@@ -1,6 +1,7 @@
 import AppKit
 import QuickLookThumbnailing
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Icons with thumbnails, in a grid.
 struct IconsView: View {
@@ -12,6 +13,11 @@ struct IconsView: View {
     @State private var gridWidth: CGFloat = 0
     @FocusState private var focused: Bool
     @ObservedObject private var settings = Settings.shared
+    @StateObject private var dragger = IconDragger()
+    /// The item whose name is being edited in place.
+    @State private var renaming: URL?
+    /// An item to select once the listing shows it (a new folder, a renamed item).
+    @State private var selectWhenListed: URL?
 
     private var cellWidth: CGFloat { max(104, settings.gridIconSize + 40) }
     private var columns: [GridItem] { [GridItem(.adaptive(minimum: cellWidth, maximum: cellWidth * 1.35), spacing: 8)] }
@@ -21,7 +27,11 @@ struct IconsView: View {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(tab.items) { item in
-                        IconCell(item: item, selected: tab.selection.contains(item.url), size: settings.gridIconSize)
+                        IconCell(item: item, selected: tab.selection.contains(item.url), size: settings.gridIconSize,
+                                 renaming: renaming.map { Self.same($0, item.url) } ?? false, onRename: { finishRename(item, $0) },
+                                 onHover: { inside in
+                                     if inside { dragger.hovered = item } else if dragger.hovered?.url == item.url { dragger.hovered = nil }
+                                 })
                             .id(item.url)
                             .onTapGesture(count: 2) { tab.open(item) }
                             .simultaneousGesture(TapGesture().onEnded { select(item) })
@@ -30,11 +40,10 @@ struct IconsView: View {
                                     for: tab.selection.contains(item.url) ? tab.selectedItems : [item],
                                     tab: tab, window: window))
                             }
-                            .onDrag { NSItemProvider(object: item.url as NSURL) }
-                            .dropDestination(for: URL.self) { urls, _ in
+                            // Drags start in IconDragger (AppKit), so they carry the whole selection.
+                            .onDrop(of: Self.dropTypes, isTargeted: nil) { providers in
                                 guard item.isBrowsable else { return false }
-                                drop(urls, into: item.url)
-                                return true
+                                return dropped(providers, into: item.url)
                             }
                     }
                 }
@@ -45,22 +54,32 @@ struct IconsView: View {
             .contentShape(Rectangle())
             .onTapGesture { tab.selection = []; focused = true }
             .contextMenu { ActionMenuContent(actions: FileActions.menu(for: [], tab: tab, window: window)) }
-            .dropDestination(for: URL.self) { urls, _ in
+            .onDrop(of: Self.dropTypes, isTargeted: nil) { providers in
                 guard !tab.isVirtual else { return false }
-                drop(urls, into: tab.url)
-                return true
+                return dropped(providers, into: tab.url)
             }
+            .onAppear { dragger.tab = tab; dragger.start() }
+            .onDisappear { dragger.stop() }
+            .onChange(of: tab.url) { _, _ in dragger.tab = tab }
             .focusable()
             .focusEffectDisabled()
             .focused($focused)
             .onChange(of: focused) { _, now in if now { window.focus(pane) } }
-            .onKeyPress(.return) { tab.openSelection(); return .handled }
+            .onKeyPress(.return) {
+                guard renaming == nil else { return .ignored }
+                tab.openSelection(); return .handled
+            }
             .onKeyPress(.space) {
+                guard renaming == nil else { return .ignored }
                 if tab.url.isRemote { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(tab.selectedURLs) }
                 return .handled
             }
-            .onKeyPress(.delete) { tab.goUp(); return .handled }
+            .onKeyPress(.delete) {
+                guard renaming == nil else { return .ignored }
+                tab.goUp(); return .handled
+            }
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+                guard renaming == nil else { return .ignored }
                 moveSelection(press.key, extend: press.modifiers.contains(.shift), proxy: proxy)
                 return .handled
             }
@@ -71,14 +90,15 @@ struct IconsView: View {
                 return tab.selectedURLs.map { NSItemProvider(object: $0 as NSURL) }
             }
             .onPasteCommand(of: [.fileURL]) { _ in Clipboard.paste(into: tab.url) }
+            // A new folder shows up in the listing a moment after it is made.
+            .onChange(of: tab.items.map(\.url)) { _, _ in selectListed() }
             .onChange(of: tab.renameRequest) { _, url in
-                // Icons view renames through a small dialog.
+                // The name turns into a text field under the icon, as in Finder.
                 guard let url else { return }
                 tab.renameRequest = nil
-                if let name = Alerts.ask(String(localized: "Rename"), value: url.lastPathComponent, button: String(localized: "Rename")),
-                   let renamed = FileQueue.rename(url, to: name) {
-                    tab.selection = [renamed]
-                }
+                renaming = url
+                select(whenListed: url)
+                proxy.scrollTo(url)
             }
         }
     }
@@ -138,6 +158,60 @@ struct IconsView: View {
         return tab.items.firstIndex { $0.url == lead }
     }
 
+    private func select(whenListed url: URL) {
+        selectWhenListed = url
+        selectListed()
+    }
+
+    private func selectListed() {
+        guard let url = selectWhenListed, let item = tab.items.first(where: { Self.same($0.url, url) }) else { return }
+        tab.selection = [item.url]
+        selectWhenListed = nil
+    }
+
+    /// A new folder's address has no trailing slash, the listing's has one.
+    private static func same(_ a: URL, _ b: URL) -> Bool {
+        a.scheme == b.scheme && a.host == b.host && a.port == b.port && a.path == b.path
+    }
+
+    /// nil: the edit was cancelled (Escape).
+    private func finishRename(_ item: FileItem, _ name: String?) {
+        renaming = nil
+        focused = true
+        guard let name, !name.isEmpty, name != item.name else { return }
+        if let renamed = FileQueue.rename(item.url, to: name) { select(whenListed: renamed) }
+    }
+
+    /// Files, folders, and server items dragged from Bamboo (their address type).
+    static let dropTypes: [UTType] = [.fileURL, UTType(importedAs: RemoteDragItem.addressType.rawValue)]
+
+    private func dropped(_ providers: [NSItemProvider], into folder: URL) -> Bool {
+        Task { @MainActor in
+            var urls: [URL] = []
+            for provider in providers {
+                if let url = await Self.url(from: provider) { urls.append(url) }
+            }
+            drop(urls, into: folder)
+        }
+        return true
+    }
+
+    private static func url(from provider: NSItemProvider) async -> URL? {
+        let address = RemoteDragItem.addressType.rawValue
+        if provider.hasItemConformingToTypeIdentifier(address) {
+            return await withCheckedContinuation { done in
+                _ = provider.loadDataRepresentation(forTypeIdentifier: address) { data, _ in
+                    done.resume(returning: data.flatMap { URL(string: String(decoding: $0, as: UTF8.self)) })
+                }
+            }
+        }
+        return await withCheckedContinuation { done in
+            _ = provider.loadObject(ofClass: NSURL.self) { object, _ in
+                done.resume(returning: (object as? NSURL) as URL?)
+            }
+        }
+    }
+
     private func drop(_ urls: [URL], into folder: URL) {
         let sources = urls.filter { $0.deletingLastPathComponent().standardizedFileURL != folder.standardizedFileURL && $0 != folder }
         guard !sources.isEmpty else { return }
@@ -150,6 +224,9 @@ private struct IconCell: View {
     let item: FileItem
     let selected: Bool
     let size: CGFloat
+    let renaming: Bool
+    let onRename: (String?) -> Void
+    let onHover: (Bool) -> Void
     @State private var thumbnail: NSImage?
     @State private var hovering = false
     @Environment(\.colorSchemeContrast) private var contrast
@@ -168,14 +245,19 @@ private struct IconCell: View {
                 }
             }
             .frame(height: item.tags.isEmpty ? 0 : 8)
-            Text(item.name)
-                .font(.callout)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .truncationMode(.middle)
-                .padding(.horizontal, 4)
-                .foregroundStyle(item.isHidden ? .secondary : .primary)
-                .background(selected ? Color.bambooTint.opacity(0.42) : .clear, in: RoundedRectangle(cornerRadius: 4))
+            if renaming {
+                RenameField(name: item.name, isFolder: item.isDirectory, done: onRename)
+                    .frame(width: max(104, size + 40) - 8)
+            } else {
+                Text(item.name)
+                    .font(.callout)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .truncationMode(.middle)
+                    .padding(.horizontal, 4)
+                    .foregroundStyle(item.isHidden ? .secondary : .primary)
+                    .background(selected ? Color.bambooTint.opacity(0.42) : .clear, in: RoundedRectangle(cornerRadius: 4))
+            }
         }
         .frame(width: max(104, size + 40), height: size + 56, alignment: .top)
         // The cell under the pointer gets a faint wash, like the sidebar rows and the list.
@@ -184,13 +266,115 @@ private struct IconCell: View {
                 .fill(Color.primary.opacity(hovering && !selected ? 0.07 : 0))
         }
         .contentShape(Rectangle())
-        .onHover { hovering = $0 }
+        .onHover { hovering = $0; onHover($0) }
         // One element for VoiceOver: the name, its tags, and whether it is selected.
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: renaming ? .contain : .ignore)
         .accessibilityLabel(item.tags.isEmpty ? item.name
             : String(localized: "\(item.name), tags: \(item.tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") { thumbnail = await Thumbnails.image(for: item.url, size: size) }
+    }
+}
+
+/// The name under an icon while it is being renamed. Return renames, Escape cancels, and
+/// clicking elsewhere keeps the new name, as in Finder.
+private struct RenameField: View {
+    let name: String
+    let isFolder: Bool
+    let done: (String?) -> Void
+    @State private var text = ""
+    @State private var selection: TextSelection?
+    @State private var finished = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("", text: $text, selection: $selection)
+            .textFieldStyle(.roundedBorder)
+            .font(.callout)
+            .multilineTextAlignment(.center)
+            .focused($focused)
+            .onAppear {
+                text = name
+                // A file's name is selected without its extension, a folder's whole.
+                let base = isFolder ? name : (name as NSString).deletingPathExtension
+                let end = text.index(text.startIndex, offsetBy: base.isEmpty ? text.count : base.count)
+                selection = TextSelection(range: text.startIndex..<end)
+                focused = true
+            }
+            .onSubmit { finish(text) }
+            .onExitCommand { finish(nil) }
+            .onChange(of: focused) { _, now in if !now { finish(text) } }
+    }
+
+    private func finish(_ value: String?) {
+        guard !finished else { return }
+        finished = true
+        done(value)
+    }
+}
+
+/// Starts drags in the icons grid with AppKit. SwiftUI's onDrag carries one item; this carries
+/// every selected item, and server files go out as file promises (RemoteDragItem), as in the
+/// details view.
+@MainActor
+final class IconDragger: NSObject, ObservableObject, NSDraggingSource {
+    /// The cell under the pointer, set by the cells.
+    var hovered: FileItem?
+    weak var tab: TabModel?
+    private var monitor: Any?
+    private var pressed: (item: FileItem, point: NSPoint, window: NSWindow)?
+
+    func start() {
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event) }
+            return event
+        }
+    }
+
+    func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        pressed = nil
+    }
+
+    private func handle(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown:
+            if let item = hovered, let window = event.window { pressed = (item, event.locationInWindow, window) } else { pressed = nil }
+        case .leftMouseDragged:
+            guard let pressed, event.window === pressed.window else { return }
+            let point = event.locationInWindow
+            guard hypot(point.x - pressed.point.x, point.y - pressed.point.y) > 4 else { return }
+            self.pressed = nil
+            begin(with: pressed.item, event: event, in: pressed.window)
+        default:
+            pressed = nil
+        }
+    }
+
+    private func begin(with item: FileItem, event: NSEvent, in window: NSWindow) {
+        guard let tab, let view = window.contentView else { return }
+        // Dragging an item outside the selection drags that item alone, as in Finder.
+        if !tab.selection.contains(item.url) { tab.selection = [item.url] }
+        let items = tab.selectedItems.isEmpty ? [item] : tab.selectedItems
+        let point = view.convert(event.locationInWindow, from: nil)
+        let side: CGFloat = 48
+        let dragging = items.enumerated().map { index, file in
+            let writer: NSPasteboardWriting = file.url.isFileURL ? file.url as NSURL : RemoteDragItem(file)
+            let drag = NSDraggingItem(pasteboardWriter: writer)
+            // A small stack under the pointer.
+            let step = CGFloat(min(index, 4)) * 6
+            drag.setDraggingFrame(NSRect(x: point.x - side / 2 + step, y: point.y - side / 2 - step, width: side, height: side),
+                                  contents: file.icon)
+            return drag
+        }
+        view.beginDraggingSession(with: dragging, event: event, source: self)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        // The same as the details view.
+        context == .outsideApplication ? [.copy, .move, .link] : [.copy, .move]
     }
 }
 
@@ -219,3 +403,4 @@ enum Thumbnails {
         return image
     }
 }
+
