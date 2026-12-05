@@ -20,6 +20,7 @@ struct DetailsView: NSViewRepresentable {
         table.allowsColumnReordering = true
         table.allowsTypeSelect = true
         table.rowHeight = 22
+        table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         table.target = context.coordinator
         table.doubleAction = #selector(Coordinator.doubleClicked)
         table.registerForDraggedTypes([.fileURL])
@@ -31,21 +32,27 @@ struct DetailsView: NSViewRepresentable {
             ("created", "Date Created", 170, .created), ("added", "Date Added", 170, .added),
             ("lastOpened", "Date Last Opened", 170, .lastOpened),
             ("size", "Size", 90, .size), ("kind", "Kind", 150, .kind),
+            ("permissions", "Permissions", 100, .permissions), ("owner", "Owner", 90, .owner),
+            ("group", "Group", 90, .group),
         ]
         for (id, title, width, key) in columns {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
             column.title = title
             column.width = width
-            column.minWidth = 60
+            // rwxr-xr-x must fit whole: a cut "drw…---" says nothing.
+            column.minWidth = id == "permissions" ? 96 : 60
+            if id == "permissions" { column.width = max(column.width, 96) }
             column.sortDescriptorPrototype = NSSortDescriptor(key: key.rawValue, ascending: true)
             if id == "size" { column.headerCell.alignment = .right }
-            // Extra date columns start hidden; right-click the header to show them.
-            column.isHidden = ["created", "added", "lastOpened"].contains(id)
+            // Name takes whatever width is left, so turning a column on squeezes Name
+            // instead of pushing the new column past the right edge (Finder does the same).
+            column.resizingMask = id == "name" ? [.autoresizingMask, .userResizingMask] : .userResizingMask
             table.addTableColumn(column)
         }
         let headerMenu = NSMenu()
         headerMenu.delegate = context.coordinator
         table.headerView?.menu = headerMenu
+        // Widths and order are saved by the table; which columns show is Settings.columns.
         table.autosaveName = "BambooDetails"
         table.autosaveTableColumns = true
 
@@ -88,6 +95,24 @@ struct DetailsView: NSViewRepresentable {
                 if url != nil { self?.startRenameWhenReady() }
             }.store(in: &bag)
             tab.$sortOrder.receive(on: RunLoop.main).sink { [weak self] order in self?.showSort(order) }.store(in: &bag)
+            Settings.shared.$columns.receive(on: RunLoop.main).sink { [weak self] _ in self?.showColumns() }.store(in: &bag)
+        }
+
+        /// Shows the columns chosen in Settings; Date Last Opened only in Recents.
+        private func showColumns() {
+            guard let table else { return }
+            var isRecents = false
+            if case .recents = VirtualLocation(tab.url) { isRecents = true }
+            let shown = Settings.shared.columns
+            for column in table.tableColumns {
+                let id = column.identifier.rawValue
+                let visible = id == "name" || (id == "lastOpened" ? isRecents : shown.contains(id))
+                if column.isHidden == visible { column.isHidden = !visible }
+            }
+            // Name first, so it is the column that gives up or takes the width.
+            let nameIndex = table.column(withIdentifier: NSUserInterfaceItemIdentifier("name"))
+            if nameIndex > 0 { table.moveColumn(nameIndex, toColumn: 0) }
+            table.sizeToFit()
         }
 
         private func showSort(_ order: SortOrder) {
@@ -102,9 +127,10 @@ struct DetailsView: NSViewRepresentable {
         func menuNeedsUpdate(_ menu: NSMenu) {
             menu.removeAllItems()
             guard let table else { return }
-            for column in table.tableColumns where column.identifier.rawValue != "name" {
-                let item = ClosureMenuItem(title: column.title) { column.isHidden.toggle() }
-                item.state = column.isHidden ? .off : .on
+            guard table != nil else { return }
+            for key in Settings.optionalColumns {
+                let item = ClosureMenuItem(title: key.title) { Settings.shared.toggleColumn(key) }
+                item.state = Settings.shared.columns.contains(key.rawValue) ? .on : .off
                 menu.addItem(item)
             }
         }
@@ -113,9 +139,7 @@ struct DetailsView: NSViewRepresentable {
             items = list
             guard let table else { return }
             // Recents shows when each file was last opened; real folders do not have that column.
-            var isRecents = false
-            if case .recents = VirtualLocation(tab.url) { isRecents = true }
-            table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("lastOpened"))?.isHidden = !isRecents
+            showColumns()
             table.reloadData()
             applySelection(tab.selection)
             startRenameWhenReady()
@@ -156,6 +180,12 @@ struct DetailsView: NSViewRepresentable {
                 cell.textField?.stringValue = item.lastOpened.map { Format.date.string(from: $0) } ?? ""
             case "size":
                 cell.textField?.stringValue = item.size.map { Format.size.string(fromByteCount: $0) } ?? "--"
+            case "permissions":
+                cell.textField?.stringValue = item.permissions
+            case "owner":
+                cell.textField?.stringValue = item.owner
+            case "group":
+                cell.textField?.stringValue = item.group
             default:
                 cell.textField?.stringValue = item.kind
             }
@@ -210,6 +240,8 @@ struct DetailsView: NSViewRepresentable {
                 text.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2).isActive = true
                 text.textColor = .secondaryLabelColor
                 if id.rawValue == "size" { text.alignment = .right }
+                // Fixed-width letters so the rwx columns line up from row to row.
+                if id.rawValue == "permissions" { text.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .regular) }
             }
             NSLayoutConstraint.activate([
                 text.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -2),

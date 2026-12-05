@@ -169,6 +169,7 @@ struct HeaderMenu: View {
                     }
                     .pickerStyle(.inline)
                 }
+                ColumnsMenu()
                 Divider()
                 Button { window.activePane.newTab() } label: { Label("New Tab", systemImage: "plus.square.on.square") }
                 Button { FileActions.newFolder(in: tab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
@@ -181,7 +182,8 @@ struct HeaderMenu: View {
                 Divider()
                 Button(action: connect) { Label("Connect to Server…", systemImage: "network") }
             } label: {
-                HeaderSymbol("line.3.horizontal", label: "Menu")
+                // The whole slot opens the menu, not only the small glyph in its middle.
+                HeaderSymbol("line.3.horizontal", label: "Menu").headerSlot()
             }
             .menuIndicator(.hidden)
             .menuStyle(.button)
@@ -376,6 +378,7 @@ struct BambooCommands: Commands {
             Button(Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") { Settings.shared.showHidden.toggle() }
                 .keyboardShortcut(".", modifiers: [.command, .shift])
             Button("Reload") { window?.activeTab.reload() }.keyboardShortcut("r")
+            ColumnsMenu()
             Menu("Sort By") {
                 ForEach(SortKey.folderKeys) { key in
                     Button(key.title) { window?.activeTab.sortOrder.key = key }
@@ -423,4 +426,18 @@ struct ShareButton: View {
 enum BambooHeader {
     /// The header's margins inside the area right of the sidebar (left and right together).
     static let reserved: CGFloat = 24
+}
+
+/// Which details-view columns are shown; the same choice as a right-click on the column headers.
+struct ColumnsMenu: View {
+    @ObservedObject private var settings = Settings.shared
+
+    var body: some View {
+        Menu("Columns") {
+            ForEach(Settings.optionalColumns) { key in
+                Toggle(key.title, isOn: Binding(get: { settings.columns.contains(key.rawValue) },
+                                                set: { _ in settings.toggleColumn(key) }))
+            }
+        }
+    }
 }

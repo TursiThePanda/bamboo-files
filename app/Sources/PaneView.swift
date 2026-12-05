@@ -492,6 +492,7 @@ struct SortMenu: View {
             .pickerStyle(.inline)
         } label: {
             Image(systemName: "arrow.up.arrow.down").font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
+                .headerSlot()
         }
         .menuIndicator(.hidden)
         .fixedSize()
@@ -687,6 +688,13 @@ struct HeaderSymbol: View {
 }
 
 extension View {
+    /// Fills one header icon slot and makes all of it clickable (for menus, whose label is
+    /// otherwise only as big as its glyph).
+    func headerSlot() -> some View {
+        self.frame(width: HeaderIconButtonStyle.slot - 4, height: HeaderBar<EmptyView>.height - 8)
+            .contentShape(Rectangle())
+    }
+
     /// The glass capsule around a group of header icons, with the same inset on both ends.
     func headerCapsule() -> some View {
         self.padding(.horizontal, 4)

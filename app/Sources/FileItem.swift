@@ -17,6 +17,10 @@ struct FileItem: Identifiable, Hashable {
     let tags: [String]
     /// When the file was last opened (Spotlight), filled only for Recents.
     var lastOpened: Date?
+    /// Unix permissions as `ls -l` prints them: "drwxr-xr-x".
+    let permissions: String
+    let owner: String
+    let group: String
 
     var id: URL { url }
 
@@ -42,6 +46,16 @@ struct FileItem: Identifiable, Hashable {
         self.added = v?.addedToDirectoryDate
         self.kind = v?.localizedTypeDescription ?? ""
         self.tags = v?.tagNames ?? []
+        var st = stat()
+        if lstat(url.path, &st) == 0 {
+            self.permissions = Permissions.string(st.st_mode)
+            self.owner = Permissions.user(st.st_uid)
+            self.group = Permissions.group(st.st_gid)
+        } else {
+            self.permissions = ""
+            self.owner = ""
+            self.group = ""
+        }
     }
 
     var icon: NSImage { NSWorkspace.shared.icon(forFile: url.path) }
@@ -55,7 +69,7 @@ enum ViewMode: String, CaseIterable, Identifiable, Codable {
 }
 
 enum SortKey: String, Codable, CaseIterable, Identifiable {
-    case name, modified, created, added, size, kind, lastOpened
+    case name, modified, created, added, size, kind, permissions, owner, group, lastOpened
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -65,11 +79,14 @@ enum SortKey: String, Codable, CaseIterable, Identifiable {
         case .added: return "Date Added"
         case .size: return "Size"
         case .kind: return "Kind"
+        case .permissions: return "Permissions"
+        case .owner: return "Owner"
+        case .group: return "Group"
         case .lastOpened: return "Date Last Opened"
         }
     }
     /// Keys a normal folder offers; Date Last Opened only makes sense in Recents.
-    static let folderKeys: [SortKey] = [.name, .modified, .created, .added, .size, .kind]
+    static let folderKeys: [SortKey] = [.name, .modified, .created, .added, .size, .kind, .permissions, .owner, .group]
 }
 
 struct SortOrder: Equatable, Codable {
@@ -89,6 +106,9 @@ struct SortOrder: Equatable, Codable {
             case .lastOpened: result = compare(a.lastOpened ?? .distantPast, b.lastOpened ?? .distantPast)
             case .size: result = compare(a.size ?? -1, b.size ?? -1)
             case .kind: result = a.kind.localizedStandardCompare(b.kind)
+            case .permissions: result = a.permissions.compare(b.permissions)
+            case .owner: result = a.owner.localizedStandardCompare(b.owner)
+            case .group: result = a.group.localizedStandardCompare(b.group)
             }
             if result == .orderedSame { return a.name.localizedStandardCompare(b.name) == .orderedAscending }
             return ascending ? result == .orderedAscending : result == .orderedDescending
@@ -129,4 +149,45 @@ extension URL {
     }
 
     var volumeURL: URL? { try? resourceValues(forKeys: [.volumeURLKey]).volume }
+}
+
+/// Unix permissions and owners, the way `ls -l` shows them.
+enum Permissions {
+    static func string(_ mode: mode_t) -> String {
+        let type: Character
+        switch mode & S_IFMT {
+        case S_IFDIR: type = "d"
+        case S_IFLNK: type = "l"
+        default: type = "-"
+        }
+        var out = String(type)
+        let bits: [(mode_t, Character)] = [
+            (S_IRUSR, "r"), (S_IWUSR, "w"), (S_IXUSR, "x"),
+            (S_IRGRP, "r"), (S_IWGRP, "w"), (S_IXGRP, "x"),
+            (S_IROTH, "r"), (S_IWOTH, "w"), (S_IXOTH, "x"),
+        ]
+        for (bit, char) in bits { out.append(mode & bit != 0 ? char : "-") }
+        return out
+    }
+
+    // Names looked up once per id; a folder has thousands of files but a handful of owners.
+    nonisolated(unsafe) private static var users: [uid_t: String] = [:]
+    nonisolated(unsafe) private static var groups: [gid_t: String] = [:]
+    private static let lock = NSLock()
+
+    static func user(_ id: uid_t) -> String {
+        lock.lock(); defer { lock.unlock() }
+        if let hit = users[id] { return hit }
+        let name = getpwuid(id).map { String(cString: $0.pointee.pw_name) } ?? String(id)
+        users[id] = name
+        return name
+    }
+
+    static func group(_ id: gid_t) -> String {
+        lock.lock(); defer { lock.unlock() }
+        if let hit = groups[id] { return hit }
+        let name = getgrgid(id).map { String(cString: $0.pointee.gr_name) } ?? String(id)
+        groups[id] = name
+        return name
+    }
 }

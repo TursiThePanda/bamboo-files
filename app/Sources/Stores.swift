@@ -14,13 +14,23 @@ final class Settings: ObservableObject {
     @Published var sortOrder: SortOrder {
         didSet { if let data = try? JSONEncoder().encode(sortOrder) { defaults.set(data, forKey: "sortOrder") } }
     }
+    /// Details view columns that are switched on, shared by every pane and window.
+    @Published var columns: Set<String> { didSet { defaults.set(Array(columns), forKey: "columns") } }
     private var folderViews: [String: String]
+
+    /// Optional columns, in table order. Name is always shown; Date Last Opened only in Recents.
+    static let optionalColumns: [SortKey] = [.modified, .created, .added, .size, .kind, .permissions, .owner, .group]
 
     private init() {
         showHidden = defaults.bool(forKey: "showHidden")
         defaultViewMode = ViewMode(rawValue: defaults.string(forKey: "defaultViewMode") ?? "") ?? .details
         folderViews = defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:]
+        columns = Set(defaults.stringArray(forKey: "columns") ?? ["modified", "size", "kind"])
         sortOrder = defaults.data(forKey: "sortOrder").flatMap { try? JSONDecoder().decode(SortOrder.self, from: $0) } ?? SortOrder()
+    }
+
+    func toggleColumn(_ key: SortKey) {
+        if columns.contains(key.rawValue) { columns.remove(key.rawValue) } else { columns.insert(key.rawValue) }
     }
 
     func viewMode(for url: URL) -> ViewMode {
