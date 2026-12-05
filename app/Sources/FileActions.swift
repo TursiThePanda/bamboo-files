@@ -10,6 +10,8 @@ struct FileAction {
     var isSeparator = false
     /// Shown with a checkmark when true (tag menu).
     var isChecked: Bool? = nil
+    /// Set on the Share entry: the system share menu for these files.
+    var shareURLs: [URL]? = nil
     var handler: (@MainActor () -> Void)?
 
     static let separator = FileAction(title: "", isSeparator: true)
@@ -72,6 +74,7 @@ enum FileActions {
         list.append(FileAction(title: "Duplicate") { FileQueue.duplicate(urls) })
         list.append(FileAction(title: "Compress to ZIP") { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
         list.append(FileAction(title: "Tags", children: tagActions(urls)))
+        list.append(FileAction(title: "Share", shareURLs: urls))
         if items.count == 1, items[0].isBrowsable, !FavoritesStore.shared.contains(urls[0]) {
             list.append(FileAction(title: "Add to Favourites", shortcut: "⌘D") { FavoritesStore.shared.add(urls[0]) })
         }
@@ -148,6 +151,11 @@ enum FileActions {
         let menu = NSMenu()
         for action in actions {
             if action.isSeparator { menu.addItem(.separator()); continue }
+            if let urls = action.shareURLs {
+                // The system's own Share item (AirDrop, Messages, Mail...), the same as in Finder.
+                menu.addItem(NSSharingServicePicker(items: urls).standardShareMenuItem)
+                continue
+            }
             let item = ClosureMenuItem(title: action.title, handler: action.handler)
             if let checked = action.isChecked {
                 item.state = checked ? .on : .off
@@ -186,6 +194,8 @@ struct ActionMenuContent: View {
         ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
             if action.isSeparator {
                 Divider()
+            } else if let urls = action.shareURLs {
+                ShareLink(items: urls) { Label("Share", systemImage: "square.and.arrow.up") }
             } else if !action.children.isEmpty {
                 Menu(action.title) { ActionMenuContent(actions: action.children) }
             } else if let checked = action.isChecked {

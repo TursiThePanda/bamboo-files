@@ -58,6 +58,7 @@ struct MainView: View {
                 Button { FileActions.newFolder(in: window.activeTab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
                     .help(ToolbarTips.text["New Folder"]!)
                     .disabled(window.activeTab.isVirtual)
+                ShareButton(tab: window.activeTab)
                 Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: "rectangle.split.2x1") }
                     .help(ToolbarTips.text["Two Panes"]!)
                 Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
@@ -285,6 +286,7 @@ struct BambooCommands: Commands {
 enum ToolbarTips {
     static let text: [String: String] = [
         "New Folder": "New folder in the current folder (⇧⌘N)",
+        "Share": "Share the selected files: AirDrop, Messages, Mail…",
         "Two Panes": "Two panes side by side, for copying between folders (⌥⌘2)",
         "Preview": "Preview pane: shows the selected file on the right (⌥⌘P)",
         "Hidden Files": "Show hidden files (⇧⌘.)",
@@ -298,5 +300,16 @@ enum ToolbarTips {
                 item.toolTip = tip
             }
         }
+    }
+}
+
+/// The toolbar's Share button. Its own view so it follows the active tab's selection.
+struct ShareButton: View {
+    @ObservedObject var tab: TabModel
+
+    var body: some View {
+        ShareLink(items: tab.selectedURLs) { Label("Share", systemImage: "square.and.arrow.up") }
+            .help(ToolbarTips.text["Share"]!)
+            .disabled(tab.selectedURLs.isEmpty)
     }
 }
