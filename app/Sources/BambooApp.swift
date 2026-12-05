@@ -5,6 +5,9 @@ import SwiftUI
 @main
 enum Main {
     static func main() {
+        // A write to a pipe whose reader ended (ssh after a dropped connection, 7zz) must give
+        // EPIPE, not kill the whole app with SIGPIPE.
+        signal(SIGPIPE, SIG_IGN)
         if Askpass.isAskpassRun { Askpass.run() }
         BambooApp.main()
     }
@@ -371,12 +374,9 @@ private struct JobRow: View {
             }
             Spacer()
             if !job.isFinished {
-                Button {
-                    job.pauseRequested.toggle()
-                    job.state = job.pauseRequested ? .paused : .running
-                } label: { Image(systemName: job.state == .paused ? "play.fill" : "pause.fill") }
+                Button { FileQueue.shared.setPaused(job, job.state != .paused) } label: { Image(systemName: job.state == .paused ? "play.fill" : "pause.fill") }
                     .help(job.state == .paused ? "Resume" : "Pause")
-                Button { job.cancelRequested = true; job.pauseRequested = false } label: { Image(systemName: "xmark.circle.fill") }
+                Button { FileQueue.shared.cancel(job) } label: { Image(systemName: "xmark.circle.fill") }
                     .help("Cancel")
             } else {
                 Button { FileQueue.shared.clearFinished() } label: { Image(systemName: "xmark") }.help("Remove from the list")
@@ -657,7 +657,15 @@ private struct SelectionCommands: View {
         @ObservedObject var tab: TabModel
 
         var body: some View {
-            Button("Move to Trash") { FileQueue.trash(tab.selectedURLs) }
+            Button("Move to Trash") {
+                // The menu sees ⌘⌫ before a text field does. While a name, path or search is being
+                // typed it means "delete to the start of the line", never "trash the selection".
+                if let editor = NSApp.keyWindow?.firstResponder as? NSTextView {
+                    editor.deleteToBeginningOfLine(nil)
+                    return
+                }
+                FileQueue.trash(tab.selectedURLs)
+            }
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(tab.selection.isEmpty)
             Button("Rename") { if let url = tab.selectedURLs.first { tab.renameRequest = url } }

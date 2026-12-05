@@ -488,6 +488,8 @@ private final class Transfer: NSObject, URLSessionDataDelegate, URLSessionTaskDe
     private var received: Int64 = 0
     private var sent: Int64 = 0
     private var failure: Error?
+    /// Writing the download to disk failed (a full disk): the task is cancelled and this is reported.
+    private var writeError: Error?
     private var response: HTTPURLResponse?
     private var errorBody = Data()
     private let lock = NSLock()
@@ -544,6 +546,7 @@ private final class Transfer: NSObject, URLSessionDataDelegate, URLSessionTaskDe
     }
 
     private func check() throws {
+        if let writeError = lock.withLock({ writeError }) { throw writeError }
         if let failure, (failure as? URLError)?.code != .cancelled { throw failure }
         guard let response else { return }
         guard (200..<300).contains(response.statusCode) else {
@@ -562,7 +565,13 @@ private final class Transfer: NSObject, URLSessionDataDelegate, URLSessionTaskDe
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
         let ok = lock.withLock { (response?.statusCode ?? 200) < 300 }
         if ok, let output {
-            try? output.write(contentsOf: data)
+            do {
+                try output.write(contentsOf: data)
+            } catch {
+                lock.withLock { if writeError == nil { writeError = error } }
+                dataTask.cancel()
+                return
+            }
             lock.withLock { received += Int64(data.count) }
         } else {
             errorBody.append(data)

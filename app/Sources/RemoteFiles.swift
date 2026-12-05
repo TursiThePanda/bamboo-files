@@ -185,7 +185,9 @@ enum RemoteFiles {
     static func withLocalCopies(_ items: [FileItem], _ use: @escaping @MainActor ([URL]) -> Void) {
         let files = items.filter { !$0.isDirectory }
         guard !files.isEmpty else { return }
-        let stale = files.filter { !isFresh($0) }
+        // A copy with edits that never reached the server is kept as it is: downloading over
+        // it would throw the edits away. RemoteEdits sends it again when it is opened.
+        let stale = files.filter { !isFresh($0) && !RemoteEdits.shared.hasUnsentEdits(cacheURL(for: $0.url)) }
         let locals = files.map { cacheURL(for: $0.url) }
         if stale.isEmpty { use(locals); return }
         // One job per file: each file has a cache folder of its own.

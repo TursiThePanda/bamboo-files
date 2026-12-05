@@ -19,6 +19,9 @@ final class RemoteEdits {
         /// The server file's date when it last matched the local copy; nil if the server gives none.
         var serverModified: Date?
         var uploading = false
+        /// The last upload failed. It is not retried by itself (an unreachable server would bring
+        /// the error back every few seconds); the next save or opening the file again retries it.
+        var unsent = false
     }
 
     private var watched: [URL: Watched] = [:]
@@ -26,12 +29,27 @@ final class RemoteEdits {
 
     func watch(_ local: URL, remote: URL, serverModified: Date?) {
         guard let (date, size) = Self.stamp(local) else { return }
-        watched[local] = Watched(remote: remote, date: date, size: size, serverModified: serverModified)
+        if hasUnsentEdits(local) {
+            // Opened again while an edit has not reached the server: keep what was known
+            // about the server and send the edit now.
+            watched[local]?.date = .distantPast
+        } else {
+            watched[local] = Watched(remote: remote, date: date, size: size, serverModified: serverModified)
+        }
         if timer == nil {
             timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
                 MainActor.assumeIsolated { RemoteEdits.shared.check() }
             }
         }
+    }
+
+    /// The local copy holds changes the server does not have yet: a failed upload, or a save
+    /// not sent yet. Such a copy must not be replaced by a fresh download.
+    func hasUnsentEdits(_ local: URL) -> Bool {
+        guard let entry = watched[local] else { return false }
+        if entry.unsent || entry.uploading { return true }
+        guard let (date, size) = Self.stamp(local) else { return false }
+        return date != entry.date || size != entry.size
     }
 
     private static func stamp(_ url: URL) -> (Date, Int)? {
@@ -86,9 +104,11 @@ final class RemoteEdits {
         FileQueue.shared.uploadReplacing(local, toFolder: folder) { ok in
             guard RemoteEdits.shared.watched[local] != nil else { return }
             RemoteEdits.shared.watched[local]?.uploading = false
-            guard ok else { return }
+            // Either way this save is dealt with; a failure is remembered, not retried in a loop.
             RemoteEdits.shared.watched[local]?.date = date
             RemoteEdits.shared.watched[local]?.size = size
+            RemoteEdits.shared.watched[local]?.unsent = !ok
+            guard ok else { return }
             // The server's new date, so the next save does not take our own upload for someone else's.
             Task.detached {
                 let fresh = try? RemoteSessions.client(for: entry.remote).stat(entry.remote.path).modified

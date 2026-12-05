@@ -37,6 +37,8 @@ final class FileJob: ObservableObject, Identifiable {
     /// Read from the worker thread.
     nonisolated(unsafe) var cancelRequested = false
     nonisolated(unsafe) var pauseRequested = false
+    /// A worker has picked the job up. Until then pausing only holds it back in the queue.
+    var started = false
 
     init(kind: Kind, sources: [URL], destination: URL) {
         self.kind = kind
@@ -144,9 +146,33 @@ final class FileQueue: ObservableObject {
 
     func clearFinished() { jobs.removeAll { $0.isFinished } }
 
+    /// Pause or resume from the queue window. A job that has not started yet goes back to
+    /// waiting when resumed; marking it running would leave it with no worker for ever.
+    func setPaused(_ job: FileJob, _ paused: Bool) {
+        job.pauseRequested = paused
+        if paused {
+            job.state = .paused
+        } else {
+            job.state = job.started ? .running : .waiting
+            runNext()
+        }
+    }
+
+    func cancel(_ job: FileJob) {
+        job.cancelRequested = true
+        job.pauseRequested = false
+        // No worker will ever see the flag of a job that never started.
+        if !job.started {
+            job.state = .cancelled
+            job.onFinish?(false)
+            job.onFinish = nil
+        }
+    }
+
     private func runNext() {
         guard !running, let job = jobs.first(where: { $0.state == .waiting }) else { return }
         running = true
+        job.started = true
         job.state = .running
         let worker = JobWorker(job: job)
         Thread.detachNewThread {
@@ -201,8 +227,13 @@ final class FileQueue: ObservableObject {
                 var result: NSURL?
                 try FileManager.default.trashItem(at: url, resultingItemURL: &result)
                 if let result { trashed.append(FileUndo.Step(from: url, to: result as URL)) }
-            } catch {
+            } catch let error as CocoaError where error.code == .featureUnsupported {
+                // The volume has no Trash (most network shares): offer to delete for good.
                 noTrash.append(url)
+            } catch {
+                // Anything else (no permission, a locked file) is reported; offering a permanent
+                // delete for it would be wrong and usually fail the same way.
+                Alerts.error(String(localized: "Could not move \(url.lastPathComponent) to the Trash", comment: "%@ is a file name"), error)
             }
         }
         FileUndo.moved(trashed, action: String(localized: "Move to Trash", comment: "Undo action name (Edit > Undo Move to Trash)"))

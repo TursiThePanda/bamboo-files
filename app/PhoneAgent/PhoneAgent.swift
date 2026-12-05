@@ -16,6 +16,7 @@ import UserNotifications
 @MainActor
 final class PhoneAgent: NSObject, NSApplicationDelegate {
     static func main() {
+        signal(SIGPIPE, SIG_IGN)
         let app = NSApplication.shared
         let delegate = PhoneAgent()
         app.delegate = delegate
@@ -106,6 +107,9 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
         process.standardError = Self.log()
         output.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
+            // End of file: the watcher closed its output. Without this the handler keeps firing
+            // with empty data and takes a whole CPU core.
+            if data.isEmpty { handle.readabilityHandler = nil; return }
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.read(data) } }
         }
         process.terminationHandler = { [weak self] ended in
