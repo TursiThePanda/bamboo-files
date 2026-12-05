@@ -394,7 +394,11 @@ Who holds the phone (only one program can have its MTP session); the disk always
 1. Phone mounted (by Bamboo Phones or Droidmount): Bamboo uses the volume. No own session.
 2. A mounter is ready but the phone is not mounted yet (agent or Droidmount retrying, about a minute): the sidebar row waits.
 3. No mounter ready (macFUSE missing or its extension off, and Droidmount not running), or the mounter gave up: Bamboo opens its own session when the phone is opened in a tab, keeps it while a phone tab is open or a copy runs, and closes it about 30 s after the last one ends. After a user eject the row stays greyed; a click offers browsing in Bamboo.
-4. A mounter becomes ready while Bamboo holds the session (macFUSE just installed, Droidmount started): Bamboo releases the session once no copy runs, the mounter then mounts, and open phone tabs move to the volume. Bamboo Phones waits for Bamboo's session to end before its first try, so it does not burn its retries.
+4. A mounter becomes ready while Bamboo holds the session (macFUSE just installed, Droidmount started): Bamboo releases the session once no copy runs (checked every 3 s), the mounter then mounts within its retries (about a minute), and open phone tabs move to the volume.
+
+Sidebar (David 2026-12-05): phones are not shown like servers but in their own section "Phones" (after This Mac, foldable like the others), and every phone looks like a USB stick under This Mac: smartphone symbol, the phone's name, an eject button while it is open. A phone mounted as a disk moves there from This Mac too. Rows: a phone volume (eject = unmount); a phone waiting for its mounter (greyed, a click explains and offers "Browse in Bamboo Files"); a phone Bamboo browses itself (eject = end the session, tabs go home). Choosing to browse while a mounter is ready is remembered until the phone is unplugged, so the session is not taken away for the mounter.
+
+Built 2026-12-05 on branch phones-mtp (worktree ~/Projects/Bamboo-phones-mtp): app/MTPHelper/mtp-session.c + mtp-batch.c (copied from Droidmount), scripts/build-mtp.sh (libusb 1.0.30 + libmtp 1.1.23 static, no macFUSE needed), MTP.swift (PluggedPhone, MTPPhones, MTPSessions, MTPClient, MTPHousekeeping every 3 s), Phones section in Sidebar.swift. The agent no longer opens the macFUSE setup window by itself when a phone is plugged in. NOT yet tested with a phone.
 
 Other points:
 - Changes made on the phone itself: refresh on F5 and when the window comes to the front; MTP object events (LIBMTP_Read_Event) maybe later.
