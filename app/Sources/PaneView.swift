@@ -209,20 +209,19 @@ struct DualHeaderBar<Trailing: View>: View {
         HStack(spacing: 0) {
             if window.panes.count == 2 {
                 PaneAddress(pane: window.panes[0], window: window)
-                    .padding(.leading, gap)
-                    .padding(.trailing, gap / 2)
+                    .padding(.horizontal, gap)
                     .frame(width: max(firstWidth, 0))
                 HStack(spacing: gap) {
                     PaneAddress(pane: window.panes[1], window: window)
                     trailing().headerCapsule()
                 }
-                .padding(.leading, gap / 2)
+                .padding(.leading, gap)
             }
         }
     }
 }
 
-/// One pane's arrows and path in the two-pane header. A narrow pane drops Forward and then
+/// One pane's arrows and path in the two-pane header, a full gap in from both pane edges. A narrow pane drops Forward and then
 /// the arrows, so the path keeps room to be read. Clicking it makes that pane the active one.
 struct PaneAddress: View {
     @ObservedObject var pane: PaneModel
@@ -278,7 +277,7 @@ struct PathBar: View {
         }
         // In the header the first segment runs to the capsule's edge, so its hover tint fills it.
         .padding(.horizontal, editing || !inToolbar ? 8 : 0)
-        .frame(height: inToolbar ? 36 : 26)
+        .frame(height: inToolbar ? HeaderBar<EmptyView>.height : 26)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(inToolbar && !editing ? Color.clear : Color(nsColor: .textBackgroundColor).opacity(editing ? 1 : 0.6),
                     in: RoundedRectangle(cornerRadius: inToolbar ? 13 : 6))
@@ -467,7 +466,7 @@ struct SortMenu: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Image(systemName: "arrow.up.arrow.down").font(.system(size: 15, weight: .regular))
+            Image(systemName: "arrow.up.arrow.down").font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
         }
         .menuIndicator(.hidden)
         .fixedSize()
@@ -551,7 +550,7 @@ struct HeaderNavButtons: View {
                 .disabled(!tab.canGoUp).help("Up (⌘↑ or ⌫)")
         }
         .labelStyle(.iconOnly)
-        .font(.system(size: 15, weight: .regular))
+        .font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
         .frame(minWidth: 0)
         .buttonStyle(HeaderIconButtonStyle())
     }
@@ -559,8 +558,8 @@ struct HeaderNavButtons: View {
 
 /// Toolbar-sized icon button: same size and colour for every header icon.
 struct HeaderIconButtonStyle: ButtonStyle {
-    /// Width of one icon slot in the header, the same as the toolbar's own buttons.
-    static let slot: CGFloat = 40
+    /// Width of one icon slot in the header.
+    static let slot: CGFloat = 32
     var selected = false
     func makeBody(configuration: Configuration) -> some View {
         HeaderIcon(selected: selected, pressed: configuration.isPressed) { configuration.label }
@@ -578,7 +577,7 @@ struct HeaderIcon<Content: View>: View {
 
     var body: some View {
         content()
-            .frame(width: HeaderIconButtonStyle.slot - 4, height: 28)
+            .frame(width: HeaderIconButtonStyle.slot - 4, height: HeaderBar<EmptyView>.height - 8)
             .background(Capsule().fill(Color.primary.opacity(highlight)))
             .frame(width: HeaderIconButtonStyle.slot)
             .contentShape(Rectangle())
@@ -605,13 +604,13 @@ struct HeaderViewControls: View {
             HeaderIcon { SortMenu(tab: tab).menuStyle(.button).buttonStyle(.plain) }
             if let newTab {
                 // The tab symbol Safari uses: a bare + would read as "new file or folder".
-                Button(action: newTab) { Image(systemName: "plus.square.on.square").font(.system(size: 15, weight: .regular)) }
+                Button(action: newTab) { Image(systemName: "plus.square.on.square").font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular)) }
                     .buttonStyle(HeaderIconButtonStyle())
                     .help("New tab (⌘T)")
             }
             ForEach(ViewMode.allCases) { mode in
                 Button { tab.setViewMode(mode) } label: {
-                    Image(systemName: mode.symbol).font(.system(size: 15, weight: .regular))
+                    Image(systemName: mode.symbol).font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
                 }
                 .buttonStyle(HeaderIconButtonStyle(selected: tab.viewMode == mode))
                 .help("\(mode.title) view (\(mode == .details ? "⌘1" : "⌘2"))")
@@ -630,6 +629,10 @@ struct HeaderBar<Actions: View>: View {
 
     /// One gap for everything: between capsules, and (via BambooHeader) at the window edges.
     static var gap: CGFloat { 8 }
+    /// Height of every capsule in the header.
+    static var height: CGFloat { 32 }
+    /// Point size of every header icon.
+    static var iconSize: CGFloat { 13 }
 
     var body: some View {
         HStack(spacing: Self.gap) {
@@ -654,7 +657,7 @@ struct HeaderSymbol: View {
     let label: String
     init(_ name: String, label: String) { self.name = name; self.label = label }
     var body: some View {
-        Image(systemName: name).font(.system(size: 15, weight: .regular)).accessibilityLabel(label)
+        Image(systemName: name).font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular)).accessibilityLabel(label)
     }
 }
 
@@ -662,7 +665,7 @@ extension View {
     /// The glass capsule around a group of header icons, with the same inset on both ends.
     func headerCapsule() -> some View {
         self.padding(.horizontal, 4)
-            .frame(height: 36)
+            .frame(height: HeaderBar<EmptyView>.height)
             .glassEffect(.regular, in: Capsule())
     }
 }
