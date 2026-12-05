@@ -334,5 +334,5 @@ struct ShareButton: View {
 
 enum BambooHeader {
     /// Room the file actions on the right of the header need, with the gaps around them.
-    static let reserved: CGFloat = 270
+    static let reserved: CGFloat = 262
 }

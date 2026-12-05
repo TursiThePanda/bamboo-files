@@ -573,13 +573,36 @@ struct HeaderNavButtons: View {
 
 /// Toolbar-sized icon button: same size and colour for every header icon.
 struct HeaderIconButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var enabled
+    /// Width of one icon slot in the header, the same as the toolbar's own buttons.
+    static let slot: CGFloat = 40
+    var selected = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(width: 30, height: 28)
-            .contentShape(Rectangle())
+        HeaderIcon(selected: selected, pressed: configuration.isPressed) { configuration.label }
+    }
+}
+
+/// One header icon: a fixed slot with the same hover, press and selected highlight as the
+/// toolbar's own buttons.
+struct HeaderIcon<Content: View>: View {
+    var selected = false
+    var pressed = false
+    @ViewBuilder let content: () -> Content
+    @State private var hover = false
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        content()
+            .frame(width: HeaderIconButtonStyle.slot, height: 28)
+            .background(Capsule().fill(Color.primary.opacity(highlight)))
+            .contentShape(Capsule())
             .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.5))
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .onHover { hover = $0 && enabled }
+    }
+
+    private var highlight: Double {
+        if pressed { return 0.2 }
+        if selected { return hover ? 0.16 : 0.12 }
+        return hover ? 0.08 : 0
     }
 }
 
@@ -588,20 +611,24 @@ struct HeaderViewControls: View {
     @ObservedObject var tab: TabModel
     var newTab: (() -> Void)?
 
+    // Every control gets the same slot, so the spacing matches the file actions next to it.
     var body: some View {
-        HStack(spacing: 10) {
-            SortMenu(tab: tab)
+        HStack(spacing: 0) {
+            HeaderIcon { SortMenu(tab: tab) }
             if let newTab {
                 Button(action: newTab) { Image(systemName: "plus").font(.system(size: 15, weight: .regular)) }
                     .buttonStyle(HeaderIconButtonStyle())
                     .help("New tab (⌘T)")
             }
-            ViewModeControl(mode: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) }))
-                .fixedSize()
+            ForEach(ViewMode.allCases) { mode in
+                Button { tab.setViewMode(mode) } label: {
+                    Image(systemName: mode.symbol).font(.system(size: 15, weight: .regular))
+                }
+                .buttonStyle(HeaderIconButtonStyle(selected: tab.viewMode == mode))
+                .help("\(mode.title) view (\(mode == .details ? "⌘1" : "⌘2"))")
+            }
         }
-        // Same colour as the other toolbar icons.
         .foregroundStyle(.primary)
-        .tint(.primary)
     }
 }
 
@@ -612,7 +639,8 @@ struct HeaderBar: View {
     var newTab: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 8) {
+        // The same gap as macOS leaves between toolbar groups.
+        HStack(spacing: 6) {
             HeaderNavButtons(tab: tab)
                 .buttonStyle(.borderless)
                 .padding(.horizontal, 6)
