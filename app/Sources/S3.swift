@@ -32,12 +32,13 @@ extension SFTPClient: RemoteClient {
     var hasPermissions: Bool { true }
 }
 
-/// The live client for any server address (sftp:// or s3://).
+/// The live client for any server address (sftp://, s3:// or ftp://).
 enum RemoteSessions {
     static func client(for url: URL) throws -> RemoteClient {
         switch url.scheme?.lowercased() {
         case "sftp": return try SFTPSessions.shared.client(for: url)
         case "s3": return try S3Sessions.shared.client(for: url)
+        case "ftp": return try FTPSessions.shared.client(for: url)
         default: throw SFTPError.connection("Not a server address: \(url.absoluteString)")
         }
     }

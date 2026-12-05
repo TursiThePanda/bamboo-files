@@ -5,7 +5,7 @@ import Network
 import Security
 
 enum NetProtocol: String, Codable, CaseIterable, Identifiable {
-    case smb, nfs, webdav, sftp, s3
+    case smb, nfs, webdav, sftp, ftp, s3
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -19,6 +19,8 @@ enum NetProtocol: String, Codable, CaseIterable, Identifiable {
     var isSupported: Bool { true }
     /// Mounted as a disk by macOS (SMB, NFS, WebDAV); SFTP and S3 are browsed by Bamboo itself.
     var isMounted: Bool { self == .smb || self == .nfs || self == .webdav }
+    /// Browsed by Bamboo's own client (SFTP, FTP, S3) instead of being mounted.
+    var isBrowsed: Bool { !isMounted }
     var symbol: String {
         switch self {
         case .webdav: return "globe"
@@ -31,7 +33,7 @@ enum NetProtocol: String, Codable, CaseIterable, Identifiable {
         case .smb: return "Share"
         case .nfs: return "Export path"
         case .webdav: return "Path"
-        case .sftp: return "Folder"
+        case .sftp, .ftp: return "Folder"
         case .s3: return "Bucket"
         }
     }
@@ -52,11 +54,15 @@ struct Server: Identifiable, Codable, Hashable {
     var region: String?
     /// S3: talk plain http (a test server on the LAN without TLS).
     var plainHTTP: Bool?
+    /// FTP: plain, explicit TLS or implicit TLS.
+    var ftpSecurity: FTPSecurity?
+    /// FTP with TLS: accept a certificate macOS does not trust (self-signed on a home device).
+    var trustAnyCertificate: Bool?
 
     var url: URL? {
         var c = URLComponents()
         c.scheme = proto.scheme
-        if proto == .sftp || proto == .s3, !user.isEmpty { c.user = user }
+        if proto.isBrowsed, !user.isEmpty { c.user = user }
         // "host:port" is allowed in the server field.
         let parts = host.split(separator: ":", maxSplits: 1)
         c.host = parts.first.map(String.init) ?? host
@@ -75,7 +81,10 @@ struct Server: Identifiable, Codable, Hashable {
     }
 
     /// The address Bamboo browses itself (SFTP and S3); nil for mounted servers.
-    var sftpTarget: SFTPTarget? { proto == .sftp || proto == .s3 ? url.flatMap(SFTPTarget.init) : nil }
+    var sftpTarget: SFTPTarget? { proto.isBrowsed ? url.flatMap(SFTPTarget.init) : nil }
+    var ftpConfig: FTPConfig {
+        FTPConfig(security: ftpSecurity ?? .plain, trustAnyCertificate: trustAnyCertificate ?? false, serverID: id)
+    }
     var s3Config: S3Config {
         let r = (region ?? "").trimmingCharacters(in: .whitespaces)
         return S3Config(region: r.isEmpty ? "us-east-1" : r, secure: !(plainHTTP ?? false), serverID: id)
@@ -128,8 +137,11 @@ final class ServerStore: ObservableObject {
     /// The password dialog finds a saved server's Keychain entry through this.
     private func registerSFTP(_ server: Server) {
         guard let target = server.sftpTarget else { return }
-        if server.proto == .s3 { S3Sessions.shared.register(target, config: server.s3Config) }
-        else { SFTPSessions.shared.register(target, serverID: server.id) }
+        switch server.proto {
+        case .s3: S3Sessions.shared.register(target, config: server.s3Config)
+        case .ftp: FTPSessions.shared.register(target, config: server.ftpConfig)
+        default: SFTPSessions.shared.register(target, serverID: server.id)
+        }
     }
 
     func state(_ server: Server) -> ServerState { states[server.id] ?? .disconnected }
@@ -165,7 +177,7 @@ final class ServerStore: ObservableObject {
     @discardableResult
     func connect(_ server: Server, password: String? = nil, quiet: Bool = false) async -> URL? {
         if !quiet { paused.remove(server.id) }
-        if server.proto == .sftp || server.proto == .s3 { return await connectSFTP(server, password: password, quiet: quiet) }
+        if server.proto.isBrowsed { return await connectSFTP(server, password: password, quiet: quiet) }
         if let url = state(server).mountURL, FileManager.default.fileExists(atPath: url.path) { return url }
         if case .connecting = state(server) { return nil }
         guard server.proto.isSupported, let url = server.url else {
@@ -192,6 +204,7 @@ final class ServerStore: ObservableObject {
     private func connectSFTP(_ server: Server, password: String?, quiet: Bool) async -> URL? {
         guard let target = server.sftpTarget, let url = server.url else { return nil }
         if server.proto == .sftp, case .mounted(let open) = state(server), SFTPSessions.shared.isConnected(target) { return open }
+        if server.proto == .ftp, case .mounted(let open) = state(server), FTPSessions.shared.isConnected(target) { return open }
         if case .connecting = state(server) { return nil }
         // A password typed in the dialog but not remembered still has to reach ssh's question once.
         if let password, !password.isEmpty, Keychain.get(server.id) == nil { Keychain.set(password, for: server.id); oneTimePassword.insert(server.id) }
@@ -224,7 +237,11 @@ final class ServerStore: ObservableObject {
 
     func disconnect(_ server: Server) {
         if let target = server.sftpTarget {
-            if server.proto == .s3 { S3Sessions.shared.disconnect(target) } else { SFTPSessions.shared.disconnect(target) }
+            switch server.proto {
+            case .s3: S3Sessions.shared.disconnect(target)
+            case .ftp: FTPSessions.shared.disconnect(target)
+            default: SFTPSessions.shared.disconnect(target)
+            }
             states[server.id] = .disconnected
             return
         }

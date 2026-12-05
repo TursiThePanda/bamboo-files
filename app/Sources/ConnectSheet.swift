@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Connect to Network Folder": SMB, NFS, WebDAV, SFTP and S3.
+/// "Connect to Network Folder": SMB, NFS, WebDAV, SFTP, FTP and S3.
 struct ConnectSheet: View {
     @ObservedObject var window: WindowModel
     var address: String?
@@ -17,14 +17,25 @@ struct ConnectSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(isEdit ? "Edit Server" : "Connect to Server").font(.title2.bold())
 
-            Picker("Protocol", selection: $server.proto) {
-                ForEach(NetProtocol.allCases) { Text($0.title).tag($0) }
+            // The label stays on one line beside the six segments (it used to wrap letter by letter).
+            HStack(spacing: 10) {
+                Text("Protocol").fixedSize()
+                Picker("Protocol", selection: $server.proto) {
+                    ForEach(NetProtocol.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
-            .pickerStyle(.segmented)
 
             if server.proto == .sftp {
                 Label("Uses the Mac's ssh: your keys, ~/.ssh/config aliases and known hosts work as in Terminal. Leave the folder empty for the home folder.",
                       systemImage: "terminal")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+
+            if server.proto == .ftp {
+                Label("FTP sends the password and files unencrypted unless the server offers TLS. Leave the user name empty for anonymous FTP.",
+                      systemImage: "network")
                     .font(.callout).foregroundStyle(.secondary)
             }
 
@@ -48,6 +59,15 @@ struct ConnectSheet: View {
                               prompt: Text("us-east-1"))
                     Toggle("Plain HTTP, without TLS (test servers on the LAN only)",
                            isOn: Binding(get: { server.plainHTTP ?? false }, set: { server.plainHTTP = $0 }))
+                }
+                if server.proto == .ftp {
+                    Picker("Encryption", selection: Binding(get: { server.ftpSecurity ?? .plain }, set: { server.ftpSecurity = $0 })) {
+                        ForEach(FTPSecurity.allCases) { Text($0.title).tag($0) }
+                    }
+                    if (server.ftpSecurity ?? .plain) != .plain {
+                        Toggle("Accept a self-signed certificate (your own device on the LAN)",
+                               isOn: Binding(get: { server.trustAnyCertificate ?? false }, set: { server.trustAnyCertificate = $0 }))
+                    }
                 }
                 TextField("Name in sidebar", text: $server.name, prompt: Text(defaultName))
             }
@@ -77,7 +97,7 @@ struct ConnectSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 520)
+        .frame(width: 600)
         .onAppear(perform: prefill)
     }
 
@@ -86,6 +106,7 @@ struct ConnectSheet: View {
         case .s3: return "s3.amazonaws.com or your endpoint"
         case .webdav: return "dav.example.com[:port]"
         case .sftp: return "host[:port] or an alias from ~/.ssh/config"
+        case .ftp: return "ftp.example.com[:port]"
         default: return "nas.local"
         }
     }
@@ -96,6 +117,7 @@ struct ConnectSheet: View {
         case .nfs: return "/volume1/share"
         case .webdav: return "remote.php/dav/files/user"
         case .sftp: return "empty = home folder"
+        case .ftp: return "empty = the server's start folder"
         case .s3: return "empty = all buckets"
         }
     }
@@ -117,6 +139,8 @@ struct ConnectSheet: View {
         case "https", "http", "webdav", "davs": server.proto = .webdav
         case "sftp": server.proto = .sftp
         case "s3": server.proto = .s3
+        case "ftp": server.proto = .ftp
+        case "ftps": server.proto = .ftp; server.ftpSecurity = .explicit
         default: server.proto = .smb
         }
         server.host = url.port.map { "\(url.host ?? ""):\($0)" } ?? (url.host ?? "")

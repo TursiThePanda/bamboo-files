@@ -16,7 +16,7 @@ struct SFTPTarget: Hashable, Sendable {
     let user: String?
 
     init?(_ url: URL) {
-        guard let scheme = url.scheme?.lowercased(), scheme == "sftp" || scheme == "s3",
+        guard let scheme = url.scheme?.lowercased(), ["sftp", "s3", "ftp"].contains(scheme),
               let host = url.host, !host.isEmpty else { return nil }
         self.scheme = scheme
         self.host = host

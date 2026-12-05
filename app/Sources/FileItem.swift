@@ -193,8 +193,9 @@ extension URL {
 
     var isSFTP: Bool { scheme?.lowercased() == "sftp" }
     var isS3: Bool { scheme?.lowercased() == "s3" }
+    var isFTP: Bool { scheme?.lowercased() == "ftp" }
     /// A server Bamboo browses itself (SFTP or S3), as opposed to a mounted disk.
-    var isRemote: Bool { isSFTP || isS3 }
+    var isRemote: Bool { isSFTP || isS3 || isFTP }
 
     /// The same place written one way: file paths standardized, no trailing "/" on server paths.
     var normalized: URL {

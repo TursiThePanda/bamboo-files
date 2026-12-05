@@ -1,0 +1,624 @@
+import Foundation
+
+// FTP and FTPS through Bamboo's own small client: a control connection for commands, a passive
+// data connection (EPSV, else PASV) for each listing or transfer. TLS can be explicit (AUTH TLS on
+// port 21, the usual kind) or implicit (TLS from the first byte, port 990).
+//
+// Address: ftp://user@host[:port]/folder. The password is in the Keychain under the saved server;
+// no user name means anonymous. Like SFTPClient this blocks: it runs on the copy queue's worker
+// thread and in detached tasks, never on the main thread.
+
+enum FTPSecurity: String, Codable, CaseIterable, Identifiable, Sendable {
+    case plain, explicit, implicit
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .plain: return "None (plain FTP)"
+        case .explicit: return "TLS (explicit, AUTH TLS)"
+        case .implicit: return "TLS (implicit, port 990)"
+        }
+    }
+}
+
+/// How to reach one FTP server; from the saved server.
+struct FTPConfig: Sendable {
+    var security: FTPSecurity = .plain
+    /// Accept a certificate macOS does not trust (a self-signed one on a home device).
+    var trustAnyCertificate = false
+    var serverID: UUID?
+}
+
+enum FTPError: LocalizedError {
+    case reply(Int, String)
+    case connection(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .reply(let code, let text):
+            switch code {
+            case 530: return "The server refused the login: the user name or password is wrong. (\(text))"
+            case 550: return "The server refused: \(text)"
+            case 553: return "The server does not allow this name: \(text)"
+            default: return "The server answered \(code): \(text)"
+            }
+        case .connection(let message): return message
+        }
+    }
+}
+
+// MARK: Sessions
+
+final class FTPSessions: @unchecked Sendable {
+    static let shared = FTPSessions()
+    private let lock = NSLock()
+    private var configs: [String: FTPConfig] = [:]
+    private var clients: [String: FTPClient] = [:]
+    /// Passwords already read from the Keychain (or typed once), so a dropped connection can come back.
+    private var passwords: [String: String] = [:]
+
+    func register(_ target: SFTPTarget, config: FTPConfig) {
+        lock.withLock {
+            configs[target.key] = config
+            clients[target.key] = nil
+            passwords[target.key] = nil
+        }
+    }
+
+    func client(for url: URL) throws -> FTPClient {
+        guard let target = SFTPTarget(url) else { throw FTPError.connection("Not an ftp:// address") }
+        return try lock.withLock {
+            if let c = clients[target.key], c.isAlive { return c }
+            let c = try FTPClient(target: target, config: configs[target.key] ?? FTPConfig(),
+                                  password: password(target))
+            clients[target.key] = c
+            return c
+        }
+    }
+
+    /// The saved password, read once. Call with the lock held.
+    private func password(_ target: SFTPTarget) -> String? {
+        if let p = passwords[target.key] { return p }
+        let p = configs[target.key]?.serverID.flatMap(Keychain.get)
+        passwords[target.key] = p
+        return p
+    }
+
+    func isConnected(_ target: SFTPTarget) -> Bool {
+        lock.withLock { clients[target.key]?.isAlive ?? false }
+    }
+
+    func disconnect(_ target: SFTPTarget) {
+        let c = lock.withLock { () -> FTPClient? in
+            passwords[target.key] = nil
+            return clients.removeValue(forKey: target.key)
+        }
+        c?.close()
+    }
+}
+
+// MARK: Socket
+
+/// One TCP connection, optionally TLS, read and written with a timeout. CFStream can start TLS on a
+/// connection that is already open, which explicit FTPS needs after AUTH TLS.
+private final class FTPSocket {
+    private let input: InputStream
+    private let output: OutputStream
+    private let host: String
+    var timeout: TimeInterval = 30
+
+    init(host: String, port: Int, tls: Bool, trustAny: Bool) throws {
+        self.host = host
+        var i: InputStream?
+        var o: OutputStream?
+        Stream.getStreamsToHost(withName: host, port: port, inputStream: &i, outputStream: &o)
+        guard let i, let o else { throw FTPError.connection("Could not reach \(host):\(port).") }
+        input = i
+        output = o
+        if tls { startTLS(trustAny: trustAny) }
+        input.open()
+        output.open()
+        let deadline = Date().addingTimeInterval(timeout)
+        while output.streamStatus == .opening || input.streamStatus == .opening {
+            if Date() > deadline { close(); throw FTPError.connection("\(host):\(port) did not answer.") }
+            usleep(2000)
+        }
+        if let error = output.streamError ?? input.streamError {
+            close()
+            throw FTPError.connection("Could not connect to \(host):\(port): \(error.localizedDescription)")
+        }
+    }
+
+    func startTLS(trustAny: Bool) {
+        var settings: [String: Any] = [kCFStreamSSLPeerName as String: host]
+        if trustAny { settings[kCFStreamSSLValidatesCertificateChain as String] = false }
+        let key = Stream.PropertyKey(kCFStreamPropertySSLSettings as String)
+        input.setProperty(settings, forKey: key)
+        output.setProperty(settings, forKey: key)
+    }
+
+    /// Waits until TLS is set up. A transfer that sends nothing (an empty file) would otherwise
+    /// close the connection before the handshake, and the server waits for it for good.
+    func waitUntilWritable() throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !output.hasSpaceAvailable {
+            if output.streamStatus == .error || output.streamStatus == .closed {
+                throw FTPError.connection(output.streamError.map(Self.describe) ?? "The connection broke.")
+            }
+            if Date() > deadline { throw FTPError.connection("The TLS handshake on the data connection did not finish.") }
+            usleep(1000)
+        }
+    }
+
+    var isOpen: Bool {
+        input.streamStatus == .open && output.streamStatus == .open
+    }
+
+    /// Reads what is there (waiting up to the timeout). 0 means the other side closed.
+    func read(_ buffer: UnsafeMutablePointer<UInt8>, max: Int) throws -> Int {
+        let deadline = Date().addingTimeInterval(timeout)
+        while true {
+            if input.hasBytesAvailable {
+                let n = input.read(buffer, maxLength: max)
+                if n < 0 { throw FTPError.connection(input.streamError.map(Self.describe) ?? "The connection broke.") }
+                return n
+            }
+            switch input.streamStatus {
+            case .atEnd, .closed: return 0
+            case .error: throw FTPError.connection(input.streamError.map(Self.describe) ?? "The connection broke.")
+            default: break
+            }
+            if Date() > deadline { throw FTPError.connection("The server stopped answering.") }
+            usleep(1000)
+        }
+    }
+
+    func write(_ data: Data) throws {
+        try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return }
+            var offset = 0
+            let deadline = Date().addingTimeInterval(timeout)
+            while offset < data.count {
+                if output.hasSpaceAvailable {
+                    let n = output.write(base + offset, maxLength: data.count - offset)
+                    if n < 0 { throw FTPError.connection(output.streamError.map(Self.describe) ?? "The connection broke.") }
+                    offset += n
+                    continue
+                }
+                if output.streamStatus == .error || output.streamStatus == .closed {
+                    throw FTPError.connection(output.streamError.map(Self.describe) ?? "The connection broke.")
+                }
+                if Date() > deadline { throw FTPError.connection("The server stopped taking data.") }
+                usleep(1000)
+            }
+        }
+    }
+
+    func close() {
+        input.close()
+        output.close()
+    }
+
+    private static func describe(_ error: Error) -> String {
+        let ns = error as NSError
+        // errSSL* codes: the certificate is not trusted.
+        if ns.domain == NSOSStatusErrorDomain, (-9849 ... -9800).contains(ns.code) || ns.code == -9813 || ns.code == -9807 {
+            return "The server's certificate is not trusted (\(ns.code)). If it is a self-signed certificate on your own device, edit the server and allow it."
+        }
+        return error.localizedDescription
+    }
+}
+
+// MARK: Client
+
+final class FTPClient: @unchecked Sendable, RemoteClient {
+    let target: SFTPTarget
+    private let config: FTPConfig
+    private let password: String?
+    private var control: FTPSocket?
+    private var pending = Data()
+    private var features: Set<String> = []
+    private var protectedData = false
+    private let lock = NSRecursiveLock()
+    private var lastUse = Date()
+
+    var hasPermissions: Bool { true }
+
+    init(target: SFTPTarget, config: FTPConfig, password: String?) throws {
+        self.target = target
+        self.config = config
+        self.password = password
+        try connect()
+    }
+
+    /// Open, and checked with NOOP when it has been quiet for a while (servers drop idle sessions).
+    var isAlive: Bool {
+        lock.withLock {
+            guard let control, control.isOpen else { return false }
+            if Date().timeIntervalSince(lastUse) < 30 { return true }
+            return (try? send("NOOP"))?.code == 200
+        }
+    }
+
+    func close() {
+        lock.withLock {
+            if let control { _ = try? control.write(Data("QUIT\r\n".utf8)); control.close() }
+            control = nil
+        }
+    }
+
+    private var tls: Bool { config.security != .plain }
+
+    private func connect() throws {
+        let port = target.port ?? (config.security == .implicit ? 990 : 21)
+        let socket = try FTPSocket(host: target.host, port: port, tls: config.security == .implicit,
+                                   trustAny: config.trustAnyCertificate)
+        control = socket
+        pending = Data()
+        let hello = try reply()
+        guard hello.code == 220 else { throw FTPError.reply(hello.code, hello.text) }
+        if config.security == .explicit {
+            let r = try send("AUTH TLS")
+            guard r.code == 234 else { throw FTPError.connection("The server does not offer TLS (\(r.code) \(r.text)). Edit the server and choose plain FTP.") }
+            socket.startTLS(trustAny: config.trustAnyCertificate)
+        }
+        let user = (target.user ?? "").isEmpty ? "anonymous" : target.user!
+        var r = try send("USER \(user)")
+        if r.code == 331 {
+            let pass = password ?? ((target.user ?? "").isEmpty ? "bamboo@" : "")
+            r = try send("PASS \(pass)")
+        }
+        guard r.code == 230 || r.code == 202 else {
+            close()
+            throw FTPError.reply(r.code == 332 ? 530 : r.code, r.text)
+        }
+        if tls {
+            _ = try send("PBSZ 0")
+            protectedData = (try send("PROT P")).code == 200
+        }
+        let feat = try send("FEAT")
+        if feat.code == 211 {
+            features = Set(feat.lines.dropFirst().map { $0.trimmingCharacters(in: .whitespaces).uppercased() })
+        }
+        if features.contains(where: { $0.hasPrefix("UTF8") }) { _ = try? send("OPTS UTF8 ON") }
+        // Ask for every fact the server knows (permissions and owner are often off by default):
+        // "MLST type*;perm*;size*;modify*;unix.mode;unix.uid;" -> "OPTS MLST type;perm;size;...".
+        if let mlst = features.first(where: { $0.hasPrefix("MLST ") }) {
+            let facts = mlst.dropFirst(5).replacingOccurrences(of: "*", with: "")
+            if !facts.isEmpty { _ = try? send("OPTS MLST \(facts)") }
+        }
+        _ = try send("TYPE I")
+    }
+
+    private var hasMLSD: Bool { features.contains { $0.hasPrefix("MLST") } }
+
+    // MARK: Control channel
+
+    private struct Reply {
+        let code: Int
+        let lines: [String]
+        var text: String { lines.last.map { String($0.dropFirst(4)) } ?? "" }
+    }
+
+    private func readLine() throws -> String {
+        guard let control else { throw FTPError.connection("Not connected.") }
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while true {
+            if let nl = pending.firstIndex(of: 0x0A) {
+                var line = pending[pending.startIndex..<nl]
+                if line.last == 0x0D { line = line.dropLast() }
+                pending = Data(pending[(nl + 1)...])
+                return String(decoding: line, as: UTF8.self)
+            }
+            let n = try buffer.withUnsafeMutableBufferPointer { try control.read($0.baseAddress!, max: $0.count) }
+            if n == 0 { self.control = nil; throw FTPError.connection("The server closed the connection.") }
+            pending.append(buffer, count: n)
+        }
+    }
+
+    /// One reply, including a multi-line one ("211-Features:" ... "211 End").
+    private func reply() throws -> Reply {
+        let first = try readLine()
+        guard first.count >= 3, let code = Int(first.prefix(3)) else { throw FTPError.connection("Unexpected answer: \(first)") }
+        var lines = [first]
+        if first.dropFirst(3).first == "-" {
+            let end = String(first.prefix(3)) + " "
+            while true {
+                let line = try readLine()
+                lines.append(line)
+                if line.hasPrefix(end) { break }
+            }
+        }
+        return Reply(code: code, lines: lines)
+    }
+
+    @discardableResult
+    private func send(_ command: String) throws -> Reply {
+        guard let control else { throw FTPError.connection("Not connected.") }
+        lastUse = Date()
+        try control.write(Data((command + "\r\n").utf8))
+        return try reply()
+    }
+
+    /// A command that must answer with one of `ok`.
+    @discardableResult
+    private func expect(_ command: String, _ ok: Set<Int>) throws -> Reply {
+        let r = try send(command)
+        guard ok.contains(r.code) else { throw FTPError.reply(r.code, r.text) }
+        return r
+    }
+
+    // MARK: Data channel
+
+    private func openData() throws -> FTPSocket {
+        var port: Int?
+        if let r = try? send("EPSV"), r.code == 229,
+           let open = r.text.firstIndex(of: "("), let close = r.text.lastIndex(of: ")") {
+            // "Entering Extended Passive Mode (|||6446|)"
+            let inner = r.text[r.text.index(after: open)..<close]
+            port = Int(inner.split(separator: "|").first ?? "")
+        }
+        if port == nil {
+            let r = try expect("PASV", [227])
+            // "Entering Passive Mode (192,168,1,2,25,46)": the address is ignored (it is often a
+            // private one behind NAT), the server's own name is used.
+            let digits = r.text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+            guard digits.count >= 6 else { throw FTPError.connection("Unexpected passive answer: \(r.text)") }
+            port = digits[digits.count - 2] * 256 + digits[digits.count - 1]
+        }
+        guard let port else { throw FTPError.connection("The server gave no data port.") }
+        return try FTPSocket(host: target.host, port: port, tls: tls && protectedData, trustAny: config.trustAnyCertificate)
+    }
+
+    /// Runs `command` with a data connection. When `body` throws or the transfer is stopped the
+    /// control connection is closed too, so the next call starts clean instead of reading the
+    /// answers of an aborted transfer.
+    private func withData(_ command: String, _ body: (FTPSocket) throws -> Bool) throws {
+        try lock.withLock {
+            if control == nil { try connect() }
+            let data = try openData()
+            let start = try send(command)
+            guard start.code == 150 || start.code == 125 else { data.close(); throw FTPError.reply(start.code, start.text) }
+            let finished: Bool
+            do {
+                if tls && protectedData { try data.waitUntilWritable() }
+                finished = try body(data)
+            } catch { data.close(); close(); throw error }
+            data.close()
+            guard finished else { close(); return }
+            let done = try reply()
+            guard done.code == 226 || done.code == 250 else { throw FTPError.reply(done.code, done.text) }
+        }
+    }
+
+    private func readAll(_ command: String) throws -> Data {
+        var all = Data()
+        try withData(command) { data in
+            var buffer = [UInt8](repeating: 0, count: 65536)
+            while true {
+                let n = try buffer.withUnsafeMutableBufferPointer { try data.read($0.baseAddress!, max: $0.count) }
+                if n == 0 { return true }
+                all.append(buffer, count: n)
+            }
+        }
+        return all
+    }
+
+    // MARK: RemoteClient
+
+    func list(_ path: String) throws -> [SFTPEntry] {
+        let dir = path.isEmpty ? "/" : path
+        if hasMLSD {
+            let text = String(decoding: try readAll("MLSD \(dir)"), as: UTF8.self)
+            return text.split(whereSeparator: \.isNewline).compactMap { FTPListing.machine(String($0)) }
+        }
+        // -a shows hidden files on Unix servers; some servers take it for a file name and refuse.
+        let raw: Data
+        do { raw = try readAll("LIST -a \(dir)") } catch FTPError.reply { raw = try readAll("LIST \(dir)") }
+        let text = String(decoding: raw, as: UTF8.self)
+        return text.split(whereSeparator: \.isNewline).compactMap { FTPListing.unix(String($0)) }
+    }
+
+    func stat(_ path: String) throws -> SFTPAttributes {
+        let clean = path.isEmpty ? "/" : path
+        if clean == "/" { return SFTPAttributes(permissions: 0o040755) }
+        if hasMLSD {
+            let r = try lock.withLock { () -> Reply in
+                if control == nil { try connect() }
+                return try send("MLST \(clean)")
+            }
+            if r.code == 250, r.lines.count >= 2, let entry = FTPListing.machine(r.lines[1].trimmingCharacters(in: .whitespaces)) {
+                return entry.attributes
+            }
+            throw FTPError.reply(r.code == 250 ? 550 : r.code, r.text)
+        }
+        let parent = (clean as NSString).deletingLastPathComponent
+        let name = (clean as NSString).lastPathComponent
+        guard let entry = try list(parent.isEmpty ? "/" : parent).first(where: { $0.name == name }) else {
+            throw FTPError.reply(550, "\(name): no such file or folder")
+        }
+        return entry.attributes
+    }
+
+    func exists(_ path: String) -> Bool { (try? stat(path)) != nil }
+
+    func makeDirectory(_ path: String) throws {
+        try lock.withLock { try expect("MKD \(path)", [257, 250]) }
+    }
+
+    func createEmptyFile(_ path: String) throws {
+        try withData("STOR \(path)") { _ in true }
+    }
+
+    func removeRecursively(_ path: String) throws {
+        if try stat(path).isDirectory {
+            for entry in try list(path) where entry.name != "." && entry.name != ".." {
+                try removeRecursively((path as NSString).appendingPathComponent(entry.name))
+            }
+            try lock.withLock { try expect("RMD \(path)", [250, 257]) }
+        } else {
+            try lock.withLock { try expect("DELE \(path)", [250]) }
+        }
+    }
+
+    func rename(_ from: String, to: String) throws {
+        try lock.withLock {
+            try expect("RNFR \(from)", [350])
+            try expect("RNTO \(to)", [250])
+        }
+    }
+
+    func setPermissions(_ path: String, _ mode: UInt32) throws {
+        try lock.withLock { try expect("SITE CHMOD \(String(mode & 0o7777, radix: 8)) \(path)", [200, 250]) }
+    }
+
+    /// Transfers run on a connection of their own, so browsing goes on while a file copies.
+    private func transferClient() throws -> FTPClient {
+        try FTPClient(target: target, config: config, password: password)
+    }
+
+    func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws {
+        let c = try transferClient()
+        defer { c.close() }
+        FileManager.default.createFile(atPath: local.path, contents: nil)
+        let handle = try FileHandle(forWritingTo: local)
+        defer { try? handle.close() }
+        var done: Int64 = 0
+        try c.withData("RETR \(remote)") { data in
+            var buffer = [UInt8](repeating: 0, count: 262_144)
+            while true {
+                let n = try buffer.withUnsafeMutableBufferPointer { try data.read($0.baseAddress!, max: $0.count) }
+                if n == 0 { return true }
+                try handle.write(contentsOf: buffer[0..<n])
+                done += Int64(n)
+                if !progress(done) { return false }
+            }
+        }
+        _ = progress(done)
+    }
+
+    func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws {
+        let c = try transferClient()
+        defer { c.close() }
+        let handle = try FileHandle(forReadingFrom: local)
+        defer { try? handle.close() }
+        var done: Int64 = 0
+        try c.withData("STOR \(remote)") { data in
+            while let chunk = try handle.read(upToCount: 262_144), !chunk.isEmpty {
+                try data.write(chunk)
+                done += Int64(chunk.count)
+                if !progress(done) { return false }
+            }
+            return true
+        }
+        _ = progress(done)
+        // Keep the permissions where the server allows it; many do not, which is fine.
+        if mode != 0 { _ = try? c.lock.withLock { try c.send("SITE CHMOD \(String(mode & 0o777, radix: 8)) \(remote)") } }
+    }
+}
+
+// MARK: Listings
+
+enum FTPListing {
+    /// One MLSD/MLST line: "type=file;size=12;modify=20261205101500;UNIX.mode=0644; name".
+    static func machine(_ line: String) -> SFTPEntry? {
+        guard let split = line.range(of: "; ") ?? line.range(of: " ") else { return nil }
+        let name = String(line[split.upperBound...])
+        guard !name.isEmpty else { return nil }
+        var facts: [String: String] = [:]
+        for fact in line[..<split.lowerBound].split(separator: ";") {
+            let kv = fact.split(separator: "=", maxSplits: 1)
+            if kv.count == 2 { facts[kv[0].lowercased()] = String(kv[1]) }
+        }
+        let type = facts["type"]?.lowercased() ?? "file"
+        if type == "cdir" || type == "pdir" || name == "." || name == ".." { return nil }
+        let isDir = type == "dir"
+        let isLink = type.hasPrefix("os.unix=slink") || type.hasPrefix("os.unix=symlink")
+        var mode: UInt32 = isDir ? 0o040000 : (isLink ? 0o120000 : 0o100000)
+        // "0644", or "0o644" from Python's pyftpdlib.
+        if let m = facts["unix.mode"], let bits = UInt32(m.hasPrefix("0o") ? String(m.dropFirst(2)) : m, radix: 8) {
+            mode |= bits & 0o7777
+        }
+        var attrs = SFTPAttributes(permissions: mode)
+        if let s = facts["size"], let size = UInt64(s) { attrs.size = size }
+        if let m = facts["modify"], let date = time(m) { attrs.modifyTime = UInt32(date.timeIntervalSince1970) }
+        let owner = facts["unix.ownername"] ?? facts["unix.owner"] ?? facts["unix.uid"] ?? ""
+        let group = facts["unix.groupname"] ?? facts["unix.group"] ?? facts["unix.gid"] ?? ""
+        let long = owner.isEmpty ? "" : "x 1 \(owner) \(group.isEmpty ? "-" : group)"
+        return SFTPEntry(name: name, longName: long, attributes: attrs)
+    }
+
+    /// "20261205101500" or "20261205101500.123", always UTC.
+    static func time(_ text: String) -> Date? {
+        let digits = text.prefix(14)
+        guard digits.count == 14 else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyyMMddHHmmss"
+        return f.date(from: String(digits))
+    }
+
+    /// One line of `ls -l` style LIST output (Unix servers), or the DOS style IIS sends.
+    static func unix(_ line: String) -> SFTPEntry? {
+        let fields = line.split(separator: " ", omittingEmptySubsequences: true)
+        if let dos = dos(line, fields) { return dos }
+        guard fields.count >= 9, let kind = fields[0].first, "-dlbcps".contains(kind) else { return nil }
+        // The name is everything after the 8th field, spaces included.
+        var rest = Substring(line)
+        for _ in 0..<8 {
+            rest = rest.drop(while: { $0 == " " })
+            rest = rest.drop(while: { $0 != " " })
+        }
+        var name = String(rest.dropFirst())
+        if kind == "l", let arrow = name.range(of: " -> ") { name = String(name[..<arrow.lowerBound]) }
+        guard !name.isEmpty, name != ".", name != ".." else { return nil }
+        var mode: UInt32 = kind == "d" ? 0o040000 : (kind == "l" ? 0o120000 : 0o100000)
+        let symbolic = Array(fields[0].dropFirst())
+        for (i, c) in symbolic.prefix(9).enumerated() where c != "-" && c != "S" && c != "T" {
+            mode |= UInt32(1) << UInt32(8 - i)
+        }
+        var attrs = SFTPAttributes(permissions: mode)
+        attrs.size = UInt64(fields[4])
+        if let date = lsDate(String(fields[5]), String(fields[6]), String(fields[7])) {
+            attrs.modifyTime = UInt32(date.timeIntervalSince1970)
+        }
+        return SFTPEntry(name: name, longName: "\(fields[0]) \(fields[1]) \(fields[2]) \(fields[3])", attributes: attrs)
+    }
+
+    /// "Dec 5 13:12" (this year, or last year if that would be in the future) or "Dec 5 2025".
+    /// The time is taken as UTC, which vsftpd and most servers send by default.
+    static func lsDate(_ month: String, _ day: String, _ yearOrTime: String) -> Date? {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        if yearOrTime.contains(":") {
+            f.dateFormat = "MMM d HH:mm yyyy"
+            let year = Calendar.current.component(.year, from: Date())
+            guard let date = f.date(from: "\(month) \(day) \(yearOrTime) \(year)") else { return nil }
+            return date > Date().addingTimeInterval(86400) ? f.date(from: "\(month) \(day) \(yearOrTime) \(year - 1)") : date
+        }
+        f.dateFormat = "MMM d yyyy"
+        return f.date(from: "\(month) \(day) \(yearOrTime)")
+    }
+
+    /// "12-05-26  01:12PM       <DIR>          folder" / "12-05-26  01:12PM   1234 file.txt".
+    private static func dos(_ line: String, _ fields: [Substring]) -> SFTPEntry? {
+        guard fields.count >= 4, fields[0].count == 8 || fields[0].count == 10, fields[0].contains("-"),
+              fields[1].hasSuffix("AM") || fields[1].hasSuffix("PM") else { return nil }
+        var rest = Substring(line)
+        for _ in 0..<3 {
+            rest = rest.drop(while: { $0 == " " })
+            rest = rest.drop(while: { $0 != " " })
+        }
+        let name = String(rest.drop(while: { $0 == " " }))
+        guard !name.isEmpty else { return nil }
+        let isDir = fields[2] == "<DIR>"
+        var attrs = SFTPAttributes(permissions: isDir ? 0o040000 : 0o100000)
+        if !isDir { attrs.size = UInt64(fields[2]) }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = fields[0].count == 8 ? "MM-dd-yy hh:mma" : "MM-dd-yyyy hh:mma"
+        if let date = f.date(from: "\(fields[0]) \(fields[1])") { attrs.modifyTime = UInt32(date.timeIntervalSince1970) }
+        return SFTPEntry(name: name, longName: "", attributes: attrs)
+    }
+}

@@ -140,6 +140,20 @@ Bamboo's own client (app/Sources/S3.swift): plain URLSession requests signed wit
 - URLSession's cache is off. With it on, a HEAD or DELETE of a file that had been downloaded was answered from the cached GET and the delete never reached the server (seen with RustFS 2026-12-05).
 - Tested 2026-12-05 against RustFS on a home server: buckets, folders, small and multipart upload, download (identical hashes), stopped upload, rename of files and folders, delete of folders and buckets, names with spaces, diacritics and `+&=`.
 
+### FTP (built 2026-12-05)
+
+David asked for it after SFTP and S3 ("I need FTP"), for servers that offer nothing else. Bamboo's own client (app/Sources/FTP.swift) on CFStream, no library: a control connection for commands and a passive data connection (EPSV, else PASV with the server's own name instead of the address it reports, which is often a private one behind NAT) for each listing or transfer.
+
+- The address is `ftp://user@host[:port]/folder`. No user name means anonymous. The password is in the Keychain under the saved server, read once per session and kept in memory so a dropped connection can come back. `ftps://` typed in the path bar opens Connect to Server with explicit TLS chosen.
+- Encryption is chosen per server: none, explicit TLS (AUTH TLS on port 21, then PBSZ 0 / PROT P so the data connections are encrypted too) or implicit TLS (port 990). CFStream can start TLS on a connection that is already open, which explicit FTPS needs. A switch accepts a self-signed certificate for a device on the LAN; without it an untrusted certificate is refused with a message that says so.
+- Listings use MLSD when the server lists MLST in FEAT, after asking for every fact it offers with OPTS MLST (permissions and owner are often off by default). Otherwise LIST -a (and plain LIST if the server refuses -a), parsed as Unix `ls -l` or the DOS style of IIS. LIST times are read as UTC, the default of vsftpd and most servers.
+- Transfers run on a connection of their own, so browsing goes on while a file copies. A stopped transfer closes its connection instead of reading the answers of an aborted one.
+- A data connection waits for the TLS handshake before it is used. A transfer that sends nothing (an empty file) otherwise closed the connection before the handshake and the server waited for good.
+- Permissions are changed with SITE CHMOD where the server allows it.
+- Tested 2026-12-05 against pyftpdlib on the Mac (plain, explicit TLS, and a server without MLSD): folders, 3 MB upload and download with identical bytes, a stopped download, rename, chmod, recursive delete, names with spaces, anonymous login, a wrong password, an untrusted certificate. In the app: connect, browse, preview, a folder with a sub-folder up and back down, delete.
+
+Not built: active mode (PORT), which only matters for servers that cannot do passive; TLS session reuse on the data connection, which vsftpd demands with `require_ssl_reuse=YES` (that server then refuses the data connection).
+
 ### Layout that is remembered (David 2026-12-05)
 
 - Details columns: each side of two panes has its own set of columns (Settings `columns` for the left or only pane, `columnsRight` for the right one) and its own saved widths and order (table autosave `BambooDetails` / `BambooDetailsRight`). View > Columns and the header menu change the active pane.
