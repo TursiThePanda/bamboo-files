@@ -178,7 +178,8 @@ final class ServerStore: ObservableObject {
     func connect(_ server: Server, password: String? = nil, quiet: Bool = false) async -> URL? {
         if !quiet { paused.remove(server.id) }
         if server.proto.isBrowsed { return await connectSFTP(server, password: password, quiet: quiet) }
-        if let url = state(server).mountURL, FileManager.default.fileExists(atPath: url.path) { return url }
+        // The mount table, not the mount point itself: a share whose server sleeps would block.
+        if let url = state(server).mountURL, MountTable.isMountPoint(url.path) { return url }
         if case .connecting = state(server) { return nil }
         guard server.proto.isSupported, let url = server.url else {
             if !quiet { Alerts.error(String(localized: "\(server.proto.title) is not supported yet", comment: "%@ is a protocol name such as SMB"),
@@ -362,8 +363,7 @@ final class MountKeeper {
         let work = DispatchWorkItem {
             MainActor.assumeIsolated {
                 guard MountKeeper.shared.networkUp else { return }
-                VolumesStore.shared.refresh()
-                ServerStore.shared.mountMissing()
+                VolumesStore.shared.refresh { ServerStore.shared.mountMissing() }
             }
         }
         pending = work

@@ -40,8 +40,9 @@ enum Phones {
     }
 
     /// The phone volumes among these mounted volumes.
-    static func phoneVolumes(among urls: [URL]) -> Set<String> {
-        let fuse = urls.map(\.path).filter { fileSystemType($0) == "macfuse" }
+    static func phoneVolumes(among urls: [URL], mounts: [String: MountTable.Entry]) -> Set<String> {
+        // From the mount table: statfs on a hung mount would wait for it.
+        let fuse = urls.map(\.path).filter { mounts[$0]?.type == "macfuse" }
         guard !fuse.isEmpty else { return [] }
         let served = simpleMTPFSMountPoints()
         return Set(fuse.filter { served.contains($0) })
@@ -99,12 +100,6 @@ enum Phones {
     }
 
     // MARK: Helpers
-
-    private static func fileSystemType(_ path: String) -> String {
-        var info = statfs()
-        guard statfs(path, &info) == 0 else { return "" }
-        return cString(info.f_fstypename)
-    }
 
     private static func cString<T>(_ tuple: T) -> String {
         withUnsafeBytes(of: tuple) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }

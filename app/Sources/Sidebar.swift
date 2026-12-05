@@ -1,6 +1,7 @@
 import AppKit
 import Quartz
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Favourites, this Mac's disks, and network servers.
 struct Sidebar: View {
@@ -31,7 +32,7 @@ struct Sidebar: View {
                         .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
                 }
                 ForEach(favorites.items) { fav in
-                    row(fav.name, icon: NSWorkspace.shared.icon(forFile: fav.path),
+                    row(fav.name, icon: favoriteIcon(fav.path),
                         rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
                         .sidebarHover()
                         .onTapGesture { openFavorite(fav) }
@@ -148,8 +149,9 @@ struct Sidebar: View {
                 ForEach(volumes.network.filter { vol in !servers.servers.contains { $0.matches(vol.remoteURL) } }) { vol in
                     HStack(spacing: 6) {
                         let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
-                        row(names.name(key, default: vol.name), icon: NSWorkspace.shared.icon(forFile: vol.url.path),
-                            rename: key) { names.set(key, $0) }
+                        // A symbol, not the volume's own icon: reading that touches the share.
+                        symbolRow(names.name(key, default: vol.name), symbol: "externaldrive.connected.to.line.below",
+                                  rename: key) { names.set(key, $0) }
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
@@ -293,15 +295,24 @@ struct Sidebar: View {
             .help("Eject “\(url.lastPathComponent)”")
     }
 
+    /// A favourite on a network share gets the plain folder icon: the real one is read from the
+    /// share, which blocks the sidebar while its server sleeps.
+    private func favoriteIcon(_ path: String) -> NSImage {
+        let onShare = volumes.network.contains { path == $0.url.path || path.hasPrefix($0.url.path + "/") }
+        let unmounted = path.hasPrefix("/Volumes/") && !MountTable.isAvailable(path)
+        return onShare || unmounted ? NSWorkspace.shared.icon(for: .folder) : NSWorkspace.shared.icon(forFile: path)
+    }
+
     private func openFavorite(_ fav: Favorite) {
-        if FileManager.default.fileExists(atPath: fav.path) {
+        // Asked without touching a network volume, which could block while its server sleeps.
+        if MountTable.isAvailable(fav.path) {
             window.open(fav.url)
             return
         }
         // A favourite on a share that is not mounted: mount the share first.
         if let server = servers.servers.first(where: { fav.path.hasPrefix(expectedMountPrefix($0)) }) {
             Task {
-                if await servers.connect(server) != nil, FileManager.default.fileExists(atPath: fav.path) {
+                if await servers.connect(server) != nil, MountTable.isAvailable(fav.path) {
                     window.open(fav.url)
                 }
             }

@@ -553,6 +553,8 @@ struct SortMenu: View {
 
 private struct StatusLine: View {
     @ObservedObject var tab: TabModel
+    /// Read off the main thread: asking a network share for its free space waits for the server.
+    @State private var freeSpace: String?
 
     var body: some View {
         HStack {
@@ -563,6 +565,11 @@ private struct StatusLine: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 3)
+        // Again when the folder changes or its contents do (a copy took space).
+        .task(id: "\(tab.url.absoluteString)|\(tab.items.count)") {
+            let url = tab.url
+            freeSpace = await Task.detached(priority: .utility) { Self.freeSpace(at: url) }.value
+        }
     }
 
     private var summary: String {
@@ -577,8 +584,8 @@ private struct StatusLine: View {
         return String(localized: "\(sel.count) of \(count) selected", comment: "Status line: selected items, all items in the folder.")
     }
 
-    private var freeSpace: String? {
-        guard let v = try? tab.url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey]) else { return nil }
+    private nonisolated static func freeSpace(at url: URL) -> String? {
+        guard url.isFileURL, let v = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey]) else { return nil }
         // Network shares report 0 for "important usage"; fall back to the plain figure.
         let important = v.volumeAvailableCapacityForImportantUsage ?? 0
         let free = important > 0 ? important : v.volumeAvailableCapacity.map(Int64.init)
