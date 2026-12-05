@@ -21,15 +21,27 @@ swiftc $OPT -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 \
 sed -e "s/@VERSION@/$VERSION/g" "$ROOT/app/Info.plist" > "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION.$BUILDNUM" "$APP/Contents/Info.plist"
 
-# Temporary icon from the first draft until the final layered icon exists.
-ICONSET="$BUILD/AppIcon.iconset"
-rm -rf "$ICONSET" && mkdir -p "$ICONSET"
-for s in 16 32 128 256 512; do
-    sips -z $s $s "$ROOT/app/AppIcon-1024.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
-    d=$((s * 2))
-    sips -z $d $d "$ROOT/app/AppIcon-1024.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
-done
-iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+# Icon: the layered Icon Composer icon app/AppIcon.icon (follows light, dark, clear and tinted)
+# needs Xcode's actool. Without Xcode the flat app/AppIcon-1024.png is used.
+if xcrun --find actool >/dev/null 2>&1; then
+    rm -rf "$BUILD/actool" && mkdir -p "$BUILD/actool"
+    xcrun actool "$ROOT/app/AppIcon.icon" --compile "$BUILD/actool" --platform macosx \
+        --minimum-deployment-target 26.0 --app-icon AppIcon --target-device mac \
+        --output-partial-info-plist "$BUILD/actool/partial.plist" >/dev/null
+    cp "$BUILD/actool/Assets.car" "$BUILD/actool/AppIcon.icns" "$APP/Contents/Resources/"
+    /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$APP/Contents/Info.plist" 2>/dev/null \
+        || /usr/libexec/PlistBuddy -c "Set :CFBundleIconName AppIcon" "$APP/Contents/Info.plist"
+else
+    echo "actool not found (no Xcode): using the flat icon"
+    ICONSET="$BUILD/AppIcon.iconset"
+    rm -rf "$ICONSET" && mkdir -p "$ICONSET"
+    for s in 16 32 128 256 512; do
+        sips -z $s $s "$ROOT/app/AppIcon-1024.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+        d=$((s * 2))
+        sips -z $d $d "$ROOT/app/AppIcon-1024.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+    done
+    iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+fi
 
 xattr -cr "$APP"
 codesign --force --sign - -r='designated => identifier "cz.red-panda.bamboo"' "$APP" >/dev/null
