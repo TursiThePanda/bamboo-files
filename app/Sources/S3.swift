@@ -470,7 +470,8 @@ private final class Transfer: NSObject, URLSessionDataDelegate, URLSessionTaskDe
 
     static func perform(_ request: URLRequest, session: URLSession) throws -> (Data, HTTPURLResponse) {
         let wait = DispatchSemaphore(value: 0)
-        var result: (Data?, URLResponse?, Error?)
+        // Set by the completion handler before it signals; read after the wait.
+        nonisolated(unsafe) var result: (Data?, URLResponse?, Error?)
         let task = session.dataTask(with: request) { d, r, e in result = (d, r, e); wait.signal() }
         task.resume()
         wait.wait()

@@ -376,7 +376,7 @@ final class DirectoryWatcher {
     private var pending: DispatchWorkItem?
     private var timer: DispatchSourceTimer?
 
-    init(url: URL, onChange: @escaping @MainActor () -> Void) {
+    init(url: URL, onChange: @escaping @MainActor @Sendable () -> Void) {
         self.url = url
         if Phones.contains(url) {
             let path = url.path

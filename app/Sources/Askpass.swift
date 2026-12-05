@@ -23,6 +23,7 @@ enum Askpass {
     static var isAskpassRun: Bool { ProcessInfo.processInfo.environment["BAMBOO_ASKPASS"] == "1" }
 
     /// Runs in the helper process; never returns.
+    @MainActor
     static func run() -> Never {
         let env = ProcessInfo.processInfo.environment
         let prompt = CommandLine.arguments.dropFirst().joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -81,6 +82,7 @@ enum Askpass {
         exit(0)
     }
 
+    @MainActor
     private static func askSecret(title: String, detail: String, offerKeychain: Bool) -> (String, Bool)? {
         let alert = NSAlert()
         alert.messageText = title

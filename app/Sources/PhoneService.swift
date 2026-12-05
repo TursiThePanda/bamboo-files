@@ -14,7 +14,7 @@ final class PhoneService: ObservableObject {
     private static let macFUSEBundle = "/Library/Filesystems/macfuse.fs"
     private static let macFUSEApp = macFUSEBundle + "/Contents/Resources/macfuse.app"
     /// The installer is checked against this signature before it is opened.
-    private static let macFUSESigner = "Developer ID Installer: Benjamin Fleischer (3T5GSNBU6W)"
+    private nonisolated static let macFUSESigner = "Developer ID Installer: Benjamin Fleischer (3T5GSNBU6W)"
 
     private let defaults = UserDefaults.standard
 

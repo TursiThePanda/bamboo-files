@@ -52,7 +52,7 @@ echo "Compiling Bamboo $VERSION ($BUILDNUM)"
 STRINGS="$BUILD/strings"
 rm -rf "$STRINGS" && mkdir -p "$STRINGS/app" "$STRINGS/agent"
 # shellcheck disable=SC2086
-swiftc $OPT -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 \
+swiftc $OPT -parse-as-library -swift-version 5 -strict-concurrency=complete -target arm64-apple-macos26.0 \
     -emit-localized-strings -emit-localized-strings-path "$STRINGS/app" \
     -framework NetFS -framework Quartz -framework QuickLookThumbnailing \
     -F "$SPK" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
@@ -90,7 +90,7 @@ if [ -x "$DROIDMOUNT/scripts/build-helpers.sh" ]; then
     AGENT="$APP/Contents/Library/LoginItems/Bamboo Phones.app"
     mkdir -p "$AGENT/Contents/MacOS" "$AGENT/Contents/Resources"
     # shellcheck disable=SC2086
-    swiftc $OPT -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 \
+    swiftc $OPT -parse-as-library -swift-version 5 -strict-concurrency=complete -target arm64-apple-macos26.0 \
         -emit-localized-strings -emit-localized-strings-path "$STRINGS/agent" \
         "$ROOT"/app/PhoneAgent/*.swift -o "$AGENT/Contents/MacOS/Bamboo Phones"
     sed -e "s/@VERSION@/$VERSION/g" "$ROOT/app/PhoneAgent/Info.plist" > "$AGENT/Contents/Info.plist"

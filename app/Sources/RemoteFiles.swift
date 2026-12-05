@@ -11,7 +11,7 @@ enum RemoteFiles {
     }
 
     /// Runs `work` on the server off the main thread, then reloads `folder` and reports errors.
-    static func perform(_ title: String, in folder: URL, then: (@MainActor () -> Void)? = nil,
+    static func perform(_ title: String, in folder: URL, then: (@MainActor @Sendable () -> Void)? = nil,
                         _ work: @escaping @Sendable (RemoteClient) throws -> Void) {
         Task.detached {
             let failure: Error?
@@ -249,7 +249,8 @@ final class RemoteDragItem: NSFilePromiseProvider {
     }
 }
 
-final class RemoteDragDelegate: NSObject, NSFilePromiseProviderDelegate {
+/// Holds no state, so one instance serves every drag.
+final class RemoteDragDelegate: NSObject, NSFilePromiseProviderDelegate, @unchecked Sendable {
     static let shared = RemoteDragDelegate()
 
     func filePromiseProvider(_ provider: NSFilePromiseProvider, fileNameForType fileType: String) -> String {
@@ -260,6 +261,8 @@ final class RemoteDragDelegate: NSObject, NSFilePromiseProviderDelegate {
                              completionHandler: @escaping (Error?) -> Void) {
         guard let remote = provider.userInfo as? URL else { completionHandler(nil); return }
         let folder = url.deletingLastPathComponent()
+        // AppKit's handler may be called from any thread.
+        nonisolated(unsafe) let completionHandler = completionHandler
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 // Tell the app that received the drop whether the file really arrived.

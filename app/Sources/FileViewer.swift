@@ -22,7 +22,7 @@ enum DefaultFileViewer {
         return (value as? String) == bundleID
     }
 
-    static func set(_ on: Bool, done: @escaping @MainActor (String?) -> Void) {
+    static func set(_ on: Bool, done: @escaping @MainActor @Sendable (String?) -> Void) {
         CFPreferencesSetValue(key, on ? bundleID as CFString : nil,
                               kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)

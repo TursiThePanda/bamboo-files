@@ -147,7 +147,8 @@ struct SortOrder: Equatable, Codable {
 }
 
 enum Format {
-    static let size: ByteCountFormatter = {
+    /// Only the views use it, on the main thread.
+    @MainActor static let size: ByteCountFormatter = {
         let f = ByteCountFormatter()
         f.countStyle = .file
         return f

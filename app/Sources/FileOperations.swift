@@ -40,12 +40,12 @@ final class FileJob: ObservableObject, Identifiable {
     /// Cancel.
     private nonisolated let flags = JobFlags()
     nonisolated var cancelRequested: Bool {
-        get { flags.get(\.cancel) }
-        set { flags.set(\.cancel, newValue) }
+        get { flags.cancel }
+        set { flags.cancel = newValue }
     }
     nonisolated var pauseRequested: Bool {
-        get { flags.get(\.pause) }
-        set { flags.set(\.pause, newValue) }
+        get { flags.pause }
+        set { flags.pause = newValue }
     }
     /// A worker has picked the job up. Until then pausing only holds it back in the queue.
     var started = false

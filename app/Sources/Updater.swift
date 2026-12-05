@@ -34,13 +34,17 @@ final class Updater: NSObject, ObservableObject {
         controller = SPUStandardUpdaterController(startingUpdater: isConfigured, updaterDelegate: nil,
                                                   userDriverDelegate: nil)
         observations = [
-            updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] updater, _ in
-                let can = updater.canCheckForUpdates
-                Task { @MainActor in self?.canCheck = can }
+            updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] _, _ in
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.canCheck = self.updater.canCheckForUpdates
+                }
             },
-            updater.observe(\.lastUpdateCheckDate, options: [.initial, .new]) { [weak self] updater, _ in
-                let date = updater.lastUpdateCheckDate
-                Task { @MainActor in self?.lastCheck = date }
+            updater.observe(\.lastUpdateCheckDate, options: [.initial, .new]) { [weak self] _, _ in
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.lastCheck = self.updater.lastUpdateCheckDate
+                }
             },
         ]
     }

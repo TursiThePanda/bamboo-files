@@ -28,7 +28,8 @@ enum InfoWindows {
         // The registration is removed with the window, so closed info windows leave nothing behind.
         let token = ObserverToken()
         token.value = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { note in
-            MainActor.assumeIsolated { open.removeAll { $0 === note.object as? NSWindow } }
+            let closed = (note.object as AnyObject?).map(ObjectIdentifier.init)
+            MainActor.assumeIsolated { open.removeAll { ObjectIdentifier($0) == closed } }
             if let value = token.value { NotificationCenter.default.removeObserver(value) }
             token.value = nil
         }

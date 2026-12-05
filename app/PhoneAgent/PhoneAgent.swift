@@ -24,7 +24,7 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
         app.run()
     }
 
-    private static let droidmountID = "io.github.tursithepanda.droidmount"
+    private nonisolated static let droidmountID = "io.github.tursithepanda.droidmount"
     private static let macFUSE = "/Library/Filesystems/macfuse.fs"
 
     /// Bamboo Files.app/Contents/Library/LoginItems/Bamboo Phones.app -> Bamboo Files.app/Contents/Helpers
@@ -110,10 +110,12 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
             // End of file: the watcher closed its output. Without this the handler keeps firing
             // with empty data and takes a whole CPU core.
             if data.isEmpty { handle.readabilityHandler = nil; return }
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.read(data) } }
+            guard let agent = self else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { agent.read(data) } }
         }
         process.terminationHandler = { [weak self] ended in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.ended(ended) } }
+            guard let agent = self else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { agent.ended(ended) } }
         }
         do {
             try process.run()

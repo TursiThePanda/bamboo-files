@@ -27,7 +27,7 @@ extension JobWorker {
         for src in sources where !(kind == .move && sameServer(src, destination)) {
             total += src.isFileURL ? Self.size(of: src) : ((try? remoteSize(try client(src), src.path)) ?? 0)
         }
-        publish { $0.totalBytes = total }
+        publish { [total] in $0.totalBytes = total }
         startTime = Date()
         var errors: [String] = []
 

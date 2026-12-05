@@ -4,6 +4,7 @@ import SwiftUI
 /// ssh starts Bamboo's own executable to ask for passwords (Askpass.swift); otherwise the app runs.
 @main
 enum Main {
+    @MainActor
     static func main() {
         // A write to a pipe whose reader ended (ssh after a dropped connection, 7zz) must give
         // EPIPE, not kill the whole app with SIGPIPE.

@@ -13,7 +13,7 @@ struct FileAction {
     var shareURLs: [URL]? = nil
     var handler: (@MainActor () -> Void)?
 
-    static let separator = FileAction(title: "", isSeparator: true)
+    static var separator: FileAction { FileAction(title: "", isSeparator: true) }
 }
 
 @MainActor
@@ -249,7 +249,7 @@ final class ClosureMenuItem: NSMenuItem {
         target = self
     }
     required init(coder: NSCoder) { fatalError() }
-    @objc private func run() { MainActor.assumeIsolated { handler?() } }
+    @MainActor @objc private func run() { handler?() }
 }
 
 /// SwiftUI version of the same menu, for the icon view.
@@ -336,7 +336,8 @@ enum Clipboard {
 
 /// The space bar preview panel.
 @MainActor
-final class QuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
+// Quick Look calls these on the main thread; @preconcurrency checks that at run time.
+final class QuickLook: NSObject, @preconcurrency QLPreviewPanelDataSource, @preconcurrency QLPreviewPanelDelegate {
     static let shared = QuickLook()
     private(set) var urls: [URL] = []
     /// The view that gets arrow keys pressed while the panel has focus.
@@ -371,20 +372,18 @@ final class QuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegat
         panel.reloadData()
     }
 
-    nonisolated func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {
-        MainActor.assumeIsolated { urls.count }
+    func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {
+        urls.count
     }
 
-    nonisolated func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> QLPreviewItem! {
-        MainActor.assumeIsolated { urls[index] as NSURL }
+    func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> QLPreviewItem! {
+        urls[index] as NSURL
     }
 
-    nonisolated func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {
-        MainActor.assumeIsolated {
-            guard event.type == .keyDown, let target = keyTarget else { return false }
-            target.keyDown(with: event)
-            return true
-        }
+    func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {
+        guard event.type == .keyDown, let target = keyTarget else { return false }
+        target.keyDown(with: event)
+        return true
     }
 }
 

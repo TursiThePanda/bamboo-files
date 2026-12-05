@@ -98,6 +98,6 @@ private struct StatusLine: View {
         // Network shares report 0 for "important usage"; fall back to the plain figure.
         let important = v.volumeAvailableCapacityForImportantUsage ?? 0
         let free = important > 0 ? important : v.volumeAvailableCapacity.map(Int64.init)
-        return free.map { String(localized: "\(Format.size.string(fromByteCount: $0)) free", comment: "Free space on the disk, e.g. 12 GB free.") }
+        return free.map { String(localized: "\(ByteCountFormatter.string(fromByteCount: $0, countStyle: .file)) free", comment: "Free space on the disk, e.g. 12 GB free.") }
     }
 }

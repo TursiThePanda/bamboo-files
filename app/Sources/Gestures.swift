@@ -26,34 +26,37 @@ enum NavigationGestures {
         installed = true
 
         NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
-            MainActor.assumeIsolated { handleScroll(event) ? nil : event }
+            MainActor.assumeIsolated { handleScroll(event) } ? nil : event
         }
         NSEvent.addLocalMonitorForEvents(matching: .otherMouseDown) { event in
-            MainActor.assumeIsolated {
-                guard let model = model(for: event) else { return event }
+            let used = MainActor.assumeIsolated {
+                guard let model = model(for: event) else { return false }
                 switch event.buttonNumber {
-                case 3: model.activeTab.goBack(); return nil
-                case 4: model.activeTab.goForward(); return nil
-                default: return event
+                case 3: model.activeTab.goBack(); return true
+                case 4: model.activeTab.goForward(); return true
+                default: return false
                 }
             }
+            return used ? nil : event
         }
         // Pinch: icon size of the view in the window, like Finder.
         NSEvent.addLocalMonitorForEvents(matching: .magnify) { event in
-            MainActor.assumeIsolated {
-                guard let model = model(for: event) else { return event }
+            let used = MainActor.assumeIsolated {
+                guard let model = model(for: event) else { return false }
                 Settings.shared.zoomIcons(model.activeTab.viewMode, by: 1 + event.magnification)
-                return nil
+                return true
             }
+            return used ? nil : event
         }
         // Three-finger swipes arrive as swipe events when the trackpad is set up that way.
         NSEvent.addLocalMonitorForEvents(matching: .swipe) { event in
-            MainActor.assumeIsolated {
-                guard let model = model(for: event) else { return event }
-                if event.deltaX > 0 { model.activeTab.goBack(); return nil }
-                if event.deltaX < 0 { model.activeTab.goForward(); return nil }
-                return event
+            let used = MainActor.assumeIsolated {
+                guard let model = model(for: event) else { return false }
+                if event.deltaX > 0 { model.activeTab.goBack(); return true }
+                if event.deltaX < 0 { model.activeTab.goForward(); return true }
+                return false
             }
+            return used ? nil : event
         }
     }
 

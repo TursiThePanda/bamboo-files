@@ -203,7 +203,8 @@ final class JobWorker: @unchecked Sendable {
             try? stdin.fileHandleForWriting.close()
         }
         // Read stderr while it runs, so a chatty tool never blocks on a full pipe.
-        var errData = Data()
+        // Written by the reader thread only; read after it finished.
+        nonisolated(unsafe) var errData = Data()
         let reader = Thread { errData = err.fileHandleForReading.readDataToEndOfFile() }
         reader.start()
         while process.isRunning {
@@ -311,7 +312,7 @@ final class JobWorker: @unchecked Sendable {
                 out = destination.appendingPathComponent("\(name) \(n)." + kind.fileExtension)
                 n += 1
             }
-            publish { $0.currentName = out.lastPathComponent }
+            publish { [out] in $0.currentName = out.lastPathComponent }
             var args = ["a", kind == .zip ? "-tzip" : "-t7z", "-bso0", "-bsp0", "-xr!.DS_Store"]
             if password != nil {
                 args.append("-p")
@@ -337,7 +338,7 @@ final class JobWorker: @unchecked Sendable {
         }
         if format != .zip {
             let out = FileQueue.uniqueURL(destination.appendingPathComponent(name + "." + format.fileExtension))
-            publish { $0.currentName = out.lastPathComponent }
+            publish { [out] in $0.currentName = out.lastPathComponent }
             var args = ["-c"] + format.tarOptions + ["-f", out.path]
             // "./name": a file called "--use-compress-program=..." must stay a file name for tar.
             for src in sources { args += ["-C", src.deletingLastPathComponent().path, "./" + src.lastPathComponent] }
@@ -399,7 +400,7 @@ final class JobWorker: @unchecked Sendable {
         try FileManager.default.removeItem(at: file)
     }
 
-    func publish(_ change: @escaping @MainActor (FileJob) -> Void) {
+    func publish(_ change: @escaping @MainActor @Sendable (FileJob) -> Void) {
         let job = self.job
         DispatchQueue.main.async { MainActor.assumeIsolated { change(job) } }
     }
@@ -421,10 +422,16 @@ final class JobWorker: @unchecked Sendable {
 // MARK: Transfers with SFTP servers
 
 /// A job's Cancel and Pause, shared between the main thread and the worker.
-final class JobFlags: Sendable {
+final class JobFlags: @unchecked Sendable {
     struct State { var cancel = false; var pause = false }
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    func get(_ key: KeyPath<State, Bool> & Sendable) -> Bool { state.withLock { $0[keyPath: key] } }
-    func set(_ key: WritableKeyPath<State, Bool> & Sendable, _ value: Bool) { state.withLock { $0[keyPath: key] = value } }
+    var cancel: Bool {
+        get { state.withLock { $0.cancel } }
+        set { state.withLock { $0.cancel = newValue } }
+    }
+    var pause: Bool {
+        get { state.withLock { $0.pause } }
+        set { state.withLock { $0.pause = newValue } }
+    }
 }

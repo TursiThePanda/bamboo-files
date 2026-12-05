@@ -400,7 +400,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     /// control connection is closed too, so the next call starts clean instead of reading the
     /// answers of an aborted transfer.
     private func withData(_ command: String, _ body: (FTPSocket) throws -> Bool) throws {
-        try lock.withLock {
+        _ = try lock.withLock {
             if control == nil { try connect() }
             let data = try openData()
             let start = try send(command)
@@ -469,7 +469,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     func exists(_ path: String) -> Bool { (try? stat(path)) != nil }
 
     func makeDirectory(_ path: String) throws {
-        try lock.withLock { try expect("MKD \(path)", [257, 250]) }
+        _ = try lock.withLock { try expect("MKD \(path)", [257, 250]) }
     }
 
     func createEmptyFile(_ path: String) throws {
@@ -481,21 +481,21 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             for entry in try list(path) where entry.name != "." && entry.name != ".." {
                 try removeRecursively((path as NSString).appendingPathComponent(entry.name))
             }
-            try lock.withLock { try expect("RMD \(path)", [250, 257]) }
+            _ = try lock.withLock { try expect("RMD \(path)", [250, 257]) }
         } else {
-            try lock.withLock { try expect("DELE \(path)", [250]) }
+            _ = try lock.withLock { try expect("DELE \(path)", [250]) }
         }
     }
 
     func rename(_ from: String, to: String) throws {
-        try lock.withLock {
+        _ = try lock.withLock {
             try expect("RNFR \(from)", [350])
             try expect("RNTO \(to)", [250])
         }
     }
 
     func setPermissions(_ path: String, _ mode: UInt32) throws {
-        try lock.withLock { try expect("SITE CHMOD \(String(mode & 0o7777, radix: 8)) \(path)", [200, 250]) }
+        _ = try lock.withLock { try expect("SITE CHMOD \(String(mode & 0o7777, radix: 8)) \(path)", [200, 250]) }
     }
 
     /// Transfers run on a connection of their own, so browsing goes on while a file copies.

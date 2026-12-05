@@ -116,7 +116,7 @@ enum Phones {
         for pid in pids.prefix(Int(max(0, found))) where pid > 0 {
             var name = [CChar](repeating: 0, count: 64)
             guard proc_name(pid, &name, UInt32(name.count)) > 0,
-                  String(cString: name) == "simple-mtpfs" else { continue }
+                  String(decoding: name.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self) == "simple-mtpfs" else { continue }
             for arg in arguments(of: pid) where arg.hasPrefix("/Volumes/") { points.insert(arg) }
         }
         return points
