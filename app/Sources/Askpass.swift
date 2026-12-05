@@ -26,7 +26,7 @@ enum Askpass {
     static func run() -> Never {
         let env = ProcessInfo.processInfo.environment
         let prompt = CommandLine.arguments.dropFirst().joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-        let target = env["BAMBOO_ASKPASS_TARGET"] ?? "the server"
+        let target = env["BAMBOO_ASKPASS_TARGET"] ?? String(localized: "the server", comment: "Stands in for user@host in the password dialogs")
         let serverID = env["BAMBOO_SERVER_ID"].flatMap(UUID.init(uuidString:))
         let statePath = env["BAMBOO_ASKPASS_STATE"]
 
@@ -43,16 +43,16 @@ enum Askpass {
         if !fromServer && prompt.hasPrefix("The authenticity of host") && lower.contains("yes/no") {
             // "The authenticity of host ... can't be established. ED25519 key fingerprint is SHA256:..."
             let alert = NSAlert()
-            alert.messageText = "First connection to \(target)"
-            alert.informativeText = """
+            alert.messageText = String(localized: "First connection to \(target)", comment: "%@ is user@host")
+            alert.informativeText = String(localized: """
                 Bamboo has not connected to this server before, so its identity cannot be checked yet. \
                 If you know the server, compare the fingerprint below with the one it shows; \
                 after this the Mac remembers the key and warns if it ever changes.
 
                 \(prompt)
-                """
-            alert.addButton(withTitle: "Connect")
-            alert.addButton(withTitle: "Cancel")
+                """, comment: "%@ is ssh's own question with the key fingerprint")
+            alert.addButton(withTitle: String(localized: "Connect"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             answer(alert.runModal() == .alertFirstButtonReturn ? "yes" : "no")
         }
 
@@ -60,15 +60,18 @@ enum Askpass {
             let attempt = statePath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.flatMap { Int($0) } ?? 0
             if let statePath { try? String(attempt + 1).write(toFile: statePath, atomically: true, encoding: .utf8) }
             if attempt == 0, let serverID, let saved = Keychain.get(serverID) { answer(saved) }
-            let title = attempt == 0 ? "Password for \(target)" : "Wrong password for \(target). Try again."
+            let title = attempt == 0 ? String(localized: "Password for \(target)", comment: "%@ is user@host")
+                : String(localized: "Wrong password for \(target). Try again.", comment: "%@ is user@host")
             guard let (password, remember) = askSecret(title: title, detail: prompt, offerKeychain: serverID != nil) else { exit(1) }
             if remember, let serverID { Keychain.set(password, for: serverID) }
             answer(password)
         }
 
         // A key passphrase, a one-time code, anything else the server asks.
-        let title = localKey ? "Passphrase for your SSH key" : "\(target) asks:"
-        let detail = localKey ? prompt : "\(prompt)\n\nThis question comes from the server; your answer is sent to it."
+        let title = localKey ? String(localized: "Passphrase for your SSH key")
+            : String(localized: "\(target) asks:", comment: "%@ is user@host; a question from the server follows")
+        let detail = localKey ? prompt
+            : String(localized: "\(prompt)\n\nThis question comes from the server; your answer is sent to it.", comment: "%@ is the server's question")
         guard let (secret, _) = askSecret(title: title, detail: detail, offerKeychain: false) else { exit(1) }
         answer(secret)
     }
@@ -82,14 +85,14 @@ enum Askpass {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = detail
-        alert.addButton(withTitle: "Connect")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Connect"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         if offerKeychain {
             alert.showsSuppressionButton = true
-            alert.suppressionButton?.title = "Remember in the Keychain"
+            alert.suppressionButton?.title = String(localized: "Remember in the Keychain")
             alert.suppressionButton?.state = .on
         }
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }

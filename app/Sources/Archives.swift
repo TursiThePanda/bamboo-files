@@ -145,10 +145,13 @@ enum ArchivePasswordPrompt {
     /// Asks for the password of an archive being extracted. nil: cancelled.
     static func forExtracting(_ archive: URL, wrong: Bool) -> String? {
         let alert = NSAlert()
-        alert.messageText = wrong ? "Wrong password for “\(archive.lastPathComponent)”. Try again." : "“\(archive.lastPathComponent)” is encrypted"
-        alert.informativeText = "Enter the password to extract it."
-        alert.addButton(withTitle: "Extract")
-        alert.addButton(withTitle: "Cancel")
+        let name = archive.lastPathComponent
+        alert.messageText = wrong
+            ? String(localized: "Wrong password for “\(name)”. Try again.", comment: "%@ is an archive name")
+            : String(localized: "“\(name)” is encrypted", comment: "%@ is an archive name")
+        alert.informativeText = String(localized: "Enter the password to extract it.")
+        alert.addButton(withTitle: String(localized: "Extract", comment: "Button that extracts an archive"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
         alert.accessoryView = field
         // Lay the alert out first: before that the accessory view is not in the window yet and the
@@ -194,9 +197,9 @@ enum CompressDialog {
         let model = Model(format: ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip)
         model.sizeMB = Settings.shared.archiveSplitMB
         let alert = NSAlert()
-        alert.messageText = "Compress \(count == 1 ? "1 item" : "\(count) items")"
-        alert.addButton(withTitle: "Compress")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(localized: "Compress \(count) items", comment: "Title of the Compress… dialog")
+        alert.addButton(withTitle: String(localized: "Compress", comment: "Button in the Compress… dialog"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         let host = NSHostingView(rootView: CompressOptionsView(model: model))
         // As tall as the form, no more: a fixed height left empty bands above and below it.
         // Rows come and go (part size, the hint line), so it is fitted again after each change.
@@ -225,16 +228,16 @@ enum CompressDialog {
             guard alert.runModal() == .alertFirstButtonReturn else { return nil }
             let canEncrypt = model.format.canEncrypt
             if canEncrypt && model.password != model.repeated {
-                model.problem = "The two passwords are not the same."
+                model.problem = String(localized: "The two passwords are not the same.")
                 continue
             }
             var split = ArchiveSplit.none
             if canEncrypt && model.splitMode == 1 {
-                guard model.sizeMB >= 1 else { model.problem = "A part must be at least 1 MB."; continue }
+                guard model.sizeMB >= 1 else { model.problem = String(localized: "A part must be at least 1 MB."); continue }
                 split = .size(Int64(model.sizeMB * 1_000_000))
                 Settings.shared.archiveSplitMB = model.sizeMB
             } else if canEncrypt && model.splitMode == 2 {
-                guard (2...999).contains(model.parts) else { model.problem = "Choose 2 to 999 parts."; continue }
+                guard (2...999).contains(model.parts) else { model.problem = String(localized: "Choose 2 to 999 parts."); continue }
                 split = .parts(model.parts)
             }
             let password = canEncrypt && !model.password.isEmpty ? model.password : nil
@@ -272,8 +275,8 @@ private struct CompressOptionsView: View {
             } else if !model.format.canEncrypt {
                 Text("A password and splitting need ZIP or 7z.").foregroundStyle(.secondary)
             } else if !model.password.isEmpty {
-                Text(model.format == .sevenZip && Settings.shared.encryptArchiveNames
-                     ? "AES-256. The file names are hidden too." : "AES-256. The file names stay readable.")
+                (model.format == .sevenZip && Settings.shared.encryptArchiveNames
+                     ? Text("AES-256. The file names are hidden too.") : Text("AES-256. The file names stay readable."))
                     .foregroundStyle(.secondary)
             }
         }

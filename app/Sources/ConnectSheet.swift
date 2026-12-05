@@ -15,7 +15,7 @@ struct ConnectSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(isEdit ? "Edit Server" : "Connect to Server").font(.title2.bold())
+            (isEdit ? Text("Edit Server") : Text("Connect to Server")).font(.title2.bold())
 
             // The label stays on one line beside the six segments (it used to wrap letter by letter).
             HStack(spacing: 10) {
@@ -46,17 +46,19 @@ struct ConnectSheet: View {
             }
 
             Form {
-                TextField(server.proto == .s3 ? "Endpoint" : "Server", text: $server.host, prompt: Text(hostPrompt))
+                TextField(server.proto == .s3 ? String(localized: "Endpoint", comment: "S3 service address") : String(localized: "Server"),
+                          text: $server.host, prompt: Text(hostPrompt))
                 TextField(server.proto.shareLabel, text: $server.share, prompt: Text(sharePrompt))
-                TextField(server.proto == .s3 ? "Access key" : "User name", text: $server.user,
-                          prompt: Text(server.proto == .nfs ? "not used by NFS" : server.proto == .s3 ? "" : "optional"))
+                TextField(server.proto == .s3 ? String(localized: "Access key") : String(localized: "User name"), text: $server.user,
+                          prompt: Text(server.proto == .nfs ? String(localized: "not used by NFS")
+                                       : server.proto == .s3 ? "" : String(localized: "optional")))
                     .disabled(server.proto == .nfs)
-                SecureField(server.proto == .s3 ? "Secret key" : "Password", text: $password,
-                            prompt: Text(isEdit ? "leave empty to keep the saved one" : ""))
+                SecureField(server.proto == .s3 ? String(localized: "Secret key") : String(localized: "Password"), text: $password,
+                            prompt: Text(isEdit ? String(localized: "leave empty to keep the saved one", comment: "Password field placeholder") : ""))
                     .disabled(server.proto == .nfs)
                 if server.proto == .s3 {
                     TextField("Region", text: Binding(get: { server.region ?? "" }, set: { server.region = $0 }),
-                              prompt: Text("us-east-1"))
+                              prompt: Text(verbatim: "us-east-1"))
                     Toggle("Plain HTTP, without TLS (test servers on the LAN only)",
                            isOn: Binding(get: { server.plainHTTP ?? false }, set: { server.plainHTTP = $0 }))
                 }
@@ -74,7 +76,8 @@ struct ConnectSheet: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Toggle("Save to Servers in the sidebar", isOn: $save).disabled(isEdit)
-                Toggle(server.proto == .s3 ? "Remember the secret key in the Keychain" : "Remember the password in the Keychain", isOn: $rememberPassword)
+                Toggle(server.proto == .s3 ? String(localized: "Remember the secret key in the Keychain")
+                                           : String(localized: "Remember the password in the Keychain"), isOn: $rememberPassword)
                     .disabled(!save || server.proto == .nfs)
                 if server.proto.isMounted {
                     Toggle("Connect when Bamboo starts and reconnect after sleep or a network change", isOn: $server.autoMount)
@@ -90,7 +93,7 @@ struct ConnectSheet: View {
                 if isEdit {
                     Button("Save") { store(); dismiss() }
                 }
-                Button(isEdit ? "Save and Connect" : "Connect") { connect() }
+                Button(isEdit ? String(localized: "Save and Connect") : String(localized: "Connect")) { connect() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(server.host.isEmpty || busy || (server.proto == .s3 && server.user.isEmpty))
                 if busy { ProgressView().controlSize(.small) }
@@ -103,11 +106,11 @@ struct ConnectSheet: View {
 
     private var hostPrompt: String {
         switch server.proto {
-        case .s3: return "s3.amazonaws.com or your endpoint"
+        case .s3: return String(localized: "s3.amazonaws.com or your endpoint")
         case .webdav: return "dav.example.com[:port]"
-        case .sftp: return "host[:port] or an alias from ~/.ssh/config"
+        case .sftp: return String(localized: "host[:port] or an alias from ~/.ssh/config")
         case .ftp: return "ftp.example.com[:port]"
-        default: return "nas.local or 192.168.1.10"
+        default: return String(localized: "nas.local or 192.168.1.10")
         }
     }
 
@@ -116,15 +119,15 @@ struct ConnectSheet: View {
         case .smb: return "home"
         case .nfs: return "/volume1/share"
         case .webdav: return "remote.php/dav/files/user"
-        case .sftp: return "empty = home folder"
-        case .ftp: return "empty = the server's start folder"
-        case .s3: return "empty = all buckets"
+        case .sftp: return String(localized: "empty = home folder", comment: "Placeholder: leave the field empty for the home folder")
+        case .ftp: return String(localized: "empty = the server's start folder", comment: "Placeholder: leave the field empty for the server's start folder")
+        case .s3: return String(localized: "empty = all buckets", comment: "Placeholder: leave the field empty to list all buckets")
         }
     }
 
     private var defaultName: String {
         let share = server.share.split(separator: "/").last.map(String.init) ?? ""
-        return share.isEmpty ? server.host : "\(share) on \(server.host)"
+        return share.isEmpty ? server.host : String(localized: "\(share) on \(server.host)", comment: "Default server name in the sidebar: share name, then host")
     }
 
     private func prefill() {

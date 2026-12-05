@@ -79,13 +79,14 @@ enum SFTPError: LocalizedError {
         switch self {
         case .status(let code, let message):
             switch code {
-            case 2: return "No such file or folder." + (message.isEmpty || message == "No such file" ? "" : " (\(message))")
-            case 3: return "Permission denied on the server."
-            case 8: return "The server does not support this operation."
-            default: return message.isEmpty ? "The server reported error \(code)." : message
+            case 2: return message.isEmpty || message == "No such file" ? String(localized: "No such file or folder.")
+                : String(localized: "No such file or folder. (\(message))", comment: "%@ is the server's own message")
+            case 3: return String(localized: "Permission denied on the server.")
+            case 8: return String(localized: "The server does not support this operation.")
+            default: return message.isEmpty ? String(localized: "The server reported error \(code).", comment: "SFTP status code") : message
             }
         case .connection(let message): return message
-        case .unexpected(let message): return "Unexpected answer from the server: \(message)"
+        case .unexpected(let message): return String(localized: "Unexpected answer from the server: \(message)", comment: "%@ is a technical detail")
         }
     }
 
@@ -136,7 +137,7 @@ final class SFTPClient: @unchecked Sendable {
         process.standardOutput = stdout
         process.standardError = stderr
         process.terminationHandler = { [weak self] proc in
-            self?.fail("ssh ended (\(proc.terminationStatus))")
+            self?.fail(String(localized: "ssh ended (\(proc.terminationStatus))", comment: "ssh is the program; the number is its exit status"))
         }
 
         let reader = stdout.fileHandleForReading
@@ -225,7 +226,7 @@ final class SFTPClient: @unchecked Sendable {
                 let length = Int(buffer.readUInt32(at: buffer.startIndex))
                 // OpenSSH's own limit is 256 KB; a server announcing gigabytes would fill memory.
                 if length > 1 << 20 {
-                    fail("the server sent a packet of \(length) bytes")
+                    fail(String(localized: "the server sent a packet of \(length) bytes", comment: "Shown after 'The connection to the server ended: '"))
                     close()
                     return
                 }
@@ -281,16 +282,17 @@ final class SFTPClient: @unchecked Sendable {
             .filter { !$0.isEmpty && !$0.hasPrefix("Warning: Permanently added") }
         let text = lines.joined(separator: "\n")
         if text.contains("REMOTE HOST IDENTIFICATION HAS CHANGED") {
-            return "The server's key has changed since the last connection. This can be an attack, or the server was reinstalled. If you know it was reinstalled, remove its old key with: ssh-keygen -R <host>"
+            return String(localized: "The server's key has changed since the last connection. This can be an attack, or the server was reinstalled. If you know it was reinstalled, remove its old key with: ssh-keygen -R <host>", comment: "Keep the command ssh-keygen -R <host> as it is")
         }
-        if text.contains("Host key verification failed") { return "The server's key was not accepted." }
-        if text.contains("Permission denied") { return "Login failed: wrong password, or the server did not accept your key.\n\(text)" }
-        if text.contains("Could not resolve hostname") { return "The server name could not be found. Check the address, the network or the VPN." }
-        if text.contains("Connection refused") { return "The server refused the connection: is SSH running on it, and is the port right?" }
-        if text.contains("timed out") { return "The server did not answer in time. Check the address, the network or the VPN." }
-        if text.contains("subsystem request failed") { return "The server has SSH but no SFTP." }
+        if text.contains("Host key verification failed") { return String(localized: "The server's key was not accepted.") }
+        if text.contains("Permission denied") { return String(localized: "Login failed: wrong password, or the server did not accept your key.\n\(text)", comment: "%@ is what ssh printed") }
+        if text.contains("Could not resolve hostname") { return String(localized: "The server name could not be found. Check the address, the network or the VPN.") }
+        if text.contains("Connection refused") { return String(localized: "The server refused the connection: is SSH running on it, and is the port right?") }
+        if text.contains("timed out") { return String(localized: "The server did not answer in time. Check the address, the network or the VPN.") }
+        if text.contains("subsystem request failed") { return String(localized: "The server has SSH but no SFTP.") }
         if !text.isEmpty { return text }
-        return "The connection to the server ended" + (status.map { ": \($0)" } ?? ".")
+        return status.map { String(localized: "The connection to the server ended: \($0)", comment: "%@ is a technical reason") }
+            ?? String(localized: "The connection to the server ended.")
     }
 
     // MARK: Answers
@@ -518,7 +520,7 @@ final class SFTPSessions: @unchecked Sendable {
 
     /// The live session for this address, connecting first if needed. Blocks: never call on the main thread.
     func client(for url: URL) throws -> SFTPClient {
-        guard let target = SFTPTarget(url) else { throw SFTPError.connection("Not an sftp:// address: \(url.absoluteString)") }
+        guard let target = SFTPTarget(url) else { throw SFTPError.connection(String(localized: "Not an sftp:// address: \(url.absoluteString)")) }
         return try client(for: target)
     }
 

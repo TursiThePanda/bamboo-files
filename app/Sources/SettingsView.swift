@@ -44,7 +44,7 @@ private struct GeneralSettings: View {
                     guard on != DefaultFileViewer.isOn else { return }
                     DefaultFileViewer.set(on) { problem in viewerProblem = problem }
                 }
-            Text(viewerProblem ?? "“Show in Finder” in other apps and folders opened from other apps come to Bamboo. Apps that are already open switch after they restart. The desktop and the Trash stay in Finder.")
+            Text(viewerProblem ?? String(localized: "“Show in Finder” in other apps and folders opened from other apps come to Bamboo. Apps that are already open switch after they restart. The desktop and the Trash stay in Finder."))
                 .font(.callout).foregroundStyle(viewerProblem == nil ? .secondary : Color.red)
             Picker("Open in Terminal uses", selection: $settings.terminalApp) {
                 ForEach(Terminals.installed) { app in
@@ -102,9 +102,9 @@ private struct UpdateSettings: View {
     }
 
     private var status: String {
-        guard updater.isConfigured else { return "This build was made without the update key, so it cannot update itself." }
-        guard let date = updater.lastCheck else { return "Not checked yet. Updates come from the releases on GitHub and must carry Bamboo's signature." }
-        return "Last checked \(date.formatted(.relative(presentation: .named))). An update installs when you quit Bamboo Files, or at once if you choose so."
+        guard updater.isConfigured else { return String(localized: "This build was made without the update key, so it cannot update itself.") }
+        guard let date = updater.lastCheck else { return String(localized: "Not checked yet. Updates come from the releases on GitHub and must carry Bamboo's signature.") }
+        return String(localized: "Last checked \(date.formatted(.relative(presentation: .named))). An update installs when you quit Bamboo Files, or at once if you choose so.", comment: "The placeholder is a relative date, e.g. yesterday or 2 hours ago.")
     }
 }
 
@@ -250,9 +250,9 @@ private struct TagSettings: View {
                                     store.setColor(i, for: tag.name)
                                 } label: {
                                     if let color = TagStore.color(index: i) {
-                                        Label { Text(TagStore.colorNames[i]) } icon: { Image(nsImage: TagDot.image(color)) }
+                                        Label { Text(TagStore.colorTitles[i]) } icon: { Image(nsImage: TagDot.image(color)) }
                                     } else {
-                                        Text(TagStore.colorNames[i])
+                                        Text(TagStore.colorTitles[i])
                                     }
                                 }
                             }

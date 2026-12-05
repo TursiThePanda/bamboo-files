@@ -37,7 +37,7 @@ enum RemoteFiles {
                 let client = try RemoteSessions.client(for: folder)
                 // At the top of an S3 server a new folder is a bucket, and bucket names are lowercase without spaces.
                 let isBucket = folder.isS3 && (folder.path.isEmpty || folder.path == "/")
-                let path = uniquePath(client, folder.path.isEmpty ? "/" : folder.path, isBucket ? "new-bucket" : "New Folder")
+                let path = uniquePath(client, folder.path.isEmpty ? "/" : folder.path, isBucket ? "new-bucket" : String(localized: "New Folder"))
                 try client.makeDirectory(path)
                 let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
                 await MainActor.run {
@@ -46,7 +46,7 @@ enum RemoteFiles {
                     tab.renameRequest = url
                 }
             } catch {
-                await MainActor.run { Alerts.error("Could not create a folder", error) }
+                await MainActor.run { Alerts.error(String(localized: "Could not create a folder"), error) }
             }
         }
     }
@@ -56,7 +56,7 @@ enum RemoteFiles {
         Task.detached {
             do {
                 let client = try RemoteSessions.client(for: folder)
-                let path = uniquePath(client, folder.path, "New Text File.txt")
+                let path = uniquePath(client, folder.path, String(localized: "New Text File", comment: "Name of a new empty text file, without the .txt extension") + ".txt")
                 try client.createEmptyFile(path)
                 let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
                 await MainActor.run {
@@ -65,7 +65,7 @@ enum RemoteFiles {
                     tab.renameRequest = url
                 }
             } catch {
-                await MainActor.run { Alerts.error("Could not create a file", error) }
+                await MainActor.run { Alerts.error(String(localized: "Could not create a file"), error) }
             }
         }
     }
@@ -74,11 +74,11 @@ enum RemoteFiles {
     static func rename(_ url: URL, to name: String) -> URL? {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean != url.lastPathComponent else { return nil }
-        guard !clean.contains("/") else { Alerts.error("A name cannot contain “/”"); return nil }
+        guard !clean.contains("/") else { Alerts.error(String(localized: "A name cannot contain “/”")); return nil }
         let folder = url.deletingLastPathComponent().normalized
         let target = folder.appendingPathComponent(clean).normalized
-        perform("Could not rename “\(url.lastPathComponent)”", in: folder) { client in
-            if client.exists(target.path) { throw SFTPError.status(4, "“\(clean)” already exists.") }
+        perform(String(localized: "Could not rename “\(url.lastPathComponent)”", comment: "%@ is a file name"), in: folder) { client in
+            if client.exists(target.path) { throw SFTPError.status(4, String(localized: "“\(clean)” already exists.", comment: "%@ is a file name")) }
             try client.rename(url.path, to: target.path)
         }
         return target
@@ -89,14 +89,21 @@ enum RemoteFiles {
         guard let first = urls.first else { return }
         let alert = NSAlert()
         alert.alertStyle = .critical
-        let what = urls.count == 1 ? "“\(first.lastPathComponent)”" : "\(urls.count) items"
-        alert.messageText = "Delete \(what) permanently?"
-        alert.informativeText = "\(first.host ?? "The server") has no Trash. Deleted items cannot be restored."
-        alert.addButton(withTitle: "Delete")
-        alert.addButton(withTitle: "Cancel")
+        let name = first.lastPathComponent
+        alert.messageText = urls.count == 1
+            ? String(localized: "Delete “\(name)” permanently?", comment: "%@ is a file name")
+            : String(localized: "Delete \(urls.count) items permanently?")
+        alert.informativeText = first.host.map {
+            String(localized: "\($0) has no Trash. Deleted items cannot be restored.", comment: "%@ is a server name")
+        } ?? String(localized: "The server has no Trash. Deleted items cannot be restored.")
+        alert.addButton(withTitle: String(localized: "Delete"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let folder = first.deletingLastPathComponent().normalized
-        perform("Could not delete \(what)", in: folder) { client in
+        let title = urls.count == 1
+            ? String(localized: "Could not delete “\(name)”", comment: "%@ is a file name")
+            : String(localized: "Could not delete \(urls.count) items")
+        perform(title, in: folder) { client in
             for url in urls { try client.removeRecursively(url.path) }
         }
     }
@@ -104,11 +111,13 @@ enum RemoteFiles {
     static func changePermissions(_ items: [FileItem]) {
         guard let first = items.first else { return }
         let current = first.permissions.isEmpty ? "644" : octal(first.permissions)
-        guard let text = Alerts.ask("Permissions for \(items.count == 1 ? "“\(first.name)”" : "\(items.count) items") (octal, e.g. 644 or 755)",
-                                    value: current, button: "Change"),
+        let question = items.count == 1
+            ? String(localized: "Permissions for “\(first.name)” (octal, e.g. 644 or 755)", comment: "%@ is a file name")
+            : String(localized: "Permissions for \(items.count) items (octal, e.g. 644 or 755)")
+        guard let text = Alerts.ask(question, value: current, button: String(localized: "Change", comment: "Button: change the permissions")),
               let mode = UInt32(text, radix: 8), mode <= 0o7777 else { return }
         let folder = first.url.deletingLastPathComponent().normalized
-        perform("Could not change the permissions", in: folder) { client in
+        perform(String(localized: "Could not change the permissions"), in: folder) { client in
             for item in items { try client.setPermissions(item.url.path, mode) }
         }
     }
@@ -247,7 +256,7 @@ final class RemoteDragDelegate: NSObject, NSFilePromiseProviderDelegate {
     static let shared = RemoteDragDelegate()
 
     func filePromiseProvider(_ provider: NSFilePromiseProvider, fileNameForType fileType: String) -> String {
-        (provider.userInfo as? URL)?.lastPathComponent ?? "Download"
+        (provider.userInfo as? URL)?.lastPathComponent ?? String(localized: "Download", comment: "Fallback file name for a dragged server file")
     }
 
     func filePromiseProvider(_ provider: NSFilePromiseProvider, writePromiseTo url: URL,

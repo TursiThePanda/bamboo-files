@@ -4,36 +4,178 @@
     "" : {
 
     },
-    "%@ View" : {
-
+    "%@\n\nThis question comes from the server; your answer is sent to it." : {
+      "comment" : "%@ is the server's question"
     },
-    "%@ is plugged in but not open. Click to see why." : {
-
+    "%@\n\nYou can download it from its website instead." : {
+      "comment" : "The placeholder is the error that stopped the download."
     },
-    "%@ view (%@)" : {
+    "%@ (default)" : {
+      "comment" : "%@ is the name of the app that opens this file by default"
+    },
+    "%@ Info" : {
+      "comment" : "Get Info window title; %@ is a file name"
+    },
+    "%@ asks:" : {
+      "comment" : "%@ is user@host; a question from the server follows"
+    },
+    "%@ copy" : {
+      "comment" : "Name of a duplicated file; %@ is the original name without its extension"
+    },
+    "%@ did not open" : {
+      "comment" : "Notification title; the placeholder is a phone's name."
+    },
+    "%@ does not exist or its disk is not connected." : {
+      "comment" : "The placeholder is a folder path."
+    },
+    "%@ failed (%d)" : {
+      "comment" : "%@ is a command-line tool such as tar or 7zz; the number is its exit status",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ view (%2$@)"
+            "value" : "%1$@ failed (%2$d)"
           }
         }
       }
     },
+    "%@ free" : {
+      "comment" : "Free space on the disk, e.g. 12 GB free."
+    },
+    "%@ has no Trash. Deleted items cannot be restored." : {
+      "comment" : "%@ is a server name"
+    },
+    "%@ is charging only" : {
+      "comment" : "Notification title; the placeholder is a phone's name."
+    },
+    "%@ is not open" : {
+      "comment" : "The placeholder is a phone's name, e.g. Pixel 9 Pro."
+    },
+    "%@ is not supported yet" : {
+      "comment" : "%@ is a protocol name such as SMB"
+    },
+    "%@ is plugged in but not open. Click to see why." : {
+
+    },
+    "%@ of %@" : {
+      "comment" : "Copy progress: bytes done of bytes in total, e.g. 1.2 GB of 4 GB.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "%@ on %@" : {
+      "comment" : "Default server name in the sidebar: share name, then host",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "%@ plus folders" : {
+      "comment" : "%@ is a size such as 12 MB: the files' size, folders not counted"
+    },
+    "%@ was not copied to the phone" : {
+      "comment" : "Notification title; the placeholder is a file name."
+    },
+    "%@/s" : {
+      "comment" : "Copy speed, e.g. 50 MB/s."
+    },
+    "%@: no such file or folder" : {
+      "comment" : "%@ is a file name"
+    },
+    "%@:%lld did not answer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@:%2$lld did not answer."
+          }
+        }
+      }
+    },
+    "%lld Items Info" : {
+      "comment" : "Get Info window title for several items"
+    },
     "%lld MB" : {
 
     },
+    "%lld files" : {
+
+    },
+    "%lld items" : {
+      "comment" : "Status line: the number of items in the folder."
+    },
+    "%lld items will be deleted for good. This cannot be undone." : {
+
+    },
+    "%lld of %lld selected" : {
+      "comment" : "Status line: selected items, all items in the folder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld selected"
+          }
+        }
+      }
+    },
+    "%lld of %lld selected, %@" : {
+      "comment" : "Status line: selected items, all items in the folder, total size of the selection.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld selected, %3$@"
+          }
+        }
+      }
+    },
     "%lld parts" : {
+
+    },
+    "(%@ bytes)" : {
+      "comment" : "Exact size; %@ is a number of bytes, always 1,000 or more"
+    },
+    "7-Zip is missing from the app." : {
 
     },
     "A Mac cannot open an Android phone’s files by itself. Android shares them over MTP, which macOS does not understand. Bamboo Files includes Droidmount, which turns the phone into a disk, so you browse and copy its files like on a USB stick." : {
 
     },
+    "A bucket cannot be renamed." : {
+
+    },
+    "A bucket with this name already exists." : {
+
+    },
     "A file opened from SFTP, FTP or S3 is edited in a local copy. When the app you edit it in saves it, Bamboo sends it back to the server. If the file changed on the server since you opened it, Bamboo asks first." : {
+
+    },
+    "A name cannot contain “/”" : {
+
+    },
+    "A part must be at least 1 MB." : {
+
+    },
+    "A part was not accepted." : {
 
     },
     "A password and splitting need ZIP or 7z." : {
 
+    },
+    "A phone opens as a disk under This Mac. Copies to it carry the file contents only. With the second switch, phones open even while Bamboo Files is closed, through a small background item called Bamboo Phones." : {
+
+    },
+    "A tag called “%@” already exists." : {
+      "comment" : "%@ is a tag name"
     },
     "AES-256. The file names are hidden too." : {
 
@@ -41,7 +183,13 @@
     "AES-256. The file names stay readable." : {
 
     },
+    "Accent colour (System Settings)" : {
+
+    },
     "Accept a self-signed certificate (your own device on the LAN)" : {
+
+    },
+    "Access denied. The key has no right to do this." : {
 
     },
     "Access key" : {
@@ -51,6 +199,9 @@
 
     },
     "Add" : {
+      "comment" : "Button that adds a new tag"
+    },
+    "Add Folder to Favourites" : {
 
     },
     "Add a server: SMB, NFS, WebDAV, SFTP (⌘K)" : {
@@ -62,13 +213,25 @@
     "Added" : {
 
     },
+    "Allow its file system extension" : {
+
+    },
     "Also when Bamboo Files is closed" : {
 
     },
     "Amazon S3 or a compatible server (MinIO, RustFS, Garage, Ceph, Backblaze, Wasabi). Leave the bucket empty to see all buckets." : {
 
     },
+    "Android Phones" : {
+
+    },
+    "Android phone" : {
+      "comment" : "Name shown for a plugged-in phone that does not report its own name."
+    },
     "Android phones" : {
+
+    },
+    "Android shares its files only while the phone is unlocked." : {
 
     },
     "App" : {
@@ -76,6 +239,12 @@
     },
     "Applications" : {
 
+    },
+    "Apply to all" : {
+      "comment" : "Checkbox in the copy conflict dialog"
+    },
+    "Archive" : {
+      "comment" : "Name of a new archive made from several items"
     },
     "Archives" : {
 
@@ -92,6 +261,12 @@
     "Back (⌘[)" : {
 
     },
+    "Back to one pane (⌥⌘2)" : {
+
+    },
+    "Bamboo" : {
+      "comment" : "Colour name: the green of the Bamboo Files icon."
+    },
     "Bamboo Files" : {
 
     },
@@ -101,7 +276,16 @@
     "Bamboo Files can open every folder and the Trash without macOS asking." : {
 
     },
+    "Bamboo Files is still copying to or from the phone. Eject it when the copy has finished." : {
+
+    },
     "Bamboo Files on GitHub" : {
+
+    },
+    "Bamboo Files opens Android phones through Droidmount, a free app by the same author that shows the phone as a disk. Install it, then unlock the phone." : {
+
+    },
+    "Bamboo Files opens Android phones through Droidmount, which is installed but not running. Start it, then unlock the phone." : {
 
     },
     "Bamboo Files will not ask again. Settings > General > Android phones has Set Up… whenever you want it." : {
@@ -110,13 +294,28 @@
     "Bamboo cannot read the Trash" : {
 
     },
+    "Bamboo cannot read the Trash." : {
+
+    },
     "Bamboo extracts ZIP, tar (gz, bz2, xz), 7z, RAR, xar and cpio, encrypted ones and split ones (open the .001 part). 7z, RAR and passwords go through the bundled 7-Zip. An archive with one item inside gives that item; several items go into a folder named after the archive." : {
 
+    },
+    "Bamboo has not connected to this server before, so its identity cannot be checked yet. If you know the server, compare the fingerprint below with the one it shows; after this the Mac remembers the key and warns if it ever changes.\n\n%@" : {
+      "comment" : "%@ is ssh's own question with the key fingerprint"
     },
     "Bigger Icons" : {
 
     },
+    "Blue" : {
+      "comment" : "Colour name\nTag colour"
+    },
+    "Bucket" : {
+      "comment" : "S3 bucket"
+    },
     "Buttons in the header" : {
+
+    },
+    "Calculating…" : {
 
     },
     "Cancel" : {
@@ -125,7 +324,16 @@
     "Cancelled" : {
 
     },
+    "Cancelled." : {
+
+    },
     "Cannot open this folder" : {
+
+    },
+    "Change" : {
+      "comment" : "Button: change the permissions"
+    },
+    "Change Permissions…" : {
 
     },
     "Check Now" : {
@@ -135,6 +343,18 @@
 
     },
     "Check for updates once a day" : {
+
+    },
+    "Checking the installer’s signature…" : {
+
+    },
+    "Checking…" : {
+      "comment" : "macFUSE status in Settings."
+    },
+    "Choose 2 to 999 parts." : {
+
+    },
+    "Choose a bucket first." : {
 
     },
     "Choose a topic." : {
@@ -153,7 +373,7 @@
 
     },
     "Cloud" : {
-
+      "comment" : "Sidebar section"
     },
     "Colour" : {
 
@@ -162,10 +382,63 @@
 
     },
     "Compress" : {
+      "comment" : "Button in the Compress… dialog"
+    },
+    "Compress %lld items" : {
+      "comment" : "Title of the Compress… dialog"
+    },
+    "Compress As" : {
 
     },
     "Compress makes" : {
 
+    },
+    "Compress to %@" : {
+      "comment" : "%@ is an archive format such as ZIP or 7z"
+    },
+    "Compressing %lld items to %@" : {
+      "comment" : "Progress line; %@ is an archive format such as ZIP or 7z",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compressing %1$lld items to %2$@"
+          }
+        }
+      }
+    },
+    "Compressing %lld items to %@ with a password" : {
+      "comment" : "Progress line; %@ is an archive format such as ZIP or 7z",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compressing %1$lld items to %2$@ with a password"
+          }
+        }
+      }
+    },
+    "Compressing “%@” to %@" : {
+      "comment" : "Progress line; second %@ is an archive format such as ZIP or 7z",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compressing “%1$@” to %2$@"
+          }
+        }
+      }
+    },
+    "Compressing “%@” to %@ with a password" : {
+      "comment" : "Progress line; second %@ is an archive format such as ZIP or 7z",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compressing “%1$@” to %2$@ with a password"
+          }
+        }
+      }
     },
     "Compress…" : {
 
@@ -185,6 +458,9 @@
     "Connect to Server…" : {
 
     },
+    "Connect to a server: SMB, NFS, WebDAV (⌘K)" : {
+
+    },
     "Connect when Bamboo starts and reconnect after sleep or a network change" : {
 
     },
@@ -194,13 +470,130 @@
     "Connect…" : {
 
     },
+    "Contents" : {
+      "comment" : "Title of the help's table of contents page."
+    },
+    "Copy" : {
+      "comment" : "Context menu: copy the selected files to the clipboard\nUndo action name (Edit > Undo Copy)"
+    },
+    "Copy Address" : {
+
+    },
     "Copy Path" : {
 
     },
     "Copy to Other Pane" : {
 
     },
+    "Copying %lld items to %@" : {
+      "comment" : "Progress line; %@ is the destination folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copying %1$lld items to %2$@"
+          }
+        }
+      }
+    },
+    "Copying “%@” to %@" : {
+      "comment" : "Progress line; first %@ is a file name, second the destination folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copying “%1$@” to %2$@"
+          }
+        }
+      }
+    },
+    "Could not change the permissions" : {
+
+    },
+    "Could not change the tags of “%@”" : {
+      "comment" : "%@ is a file name"
+    },
+    "Could not connect to %@" : {
+      "comment" : "%@ is a server name"
+    },
+    "Could not connect to %@:%lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Could not connect to %1$@:%2$lld: %3$@"
+          }
+        }
+      }
+    },
+    "Could not create a file" : {
+
+    },
+    "Could not create a file in %@" : {
+      "comment" : "%@ is a folder name"
+    },
+    "Could not create a folder" : {
+
+    },
+    "Could not delete %@" : {
+      "comment" : "%@ is a file name"
+    },
+    "Could not delete %lld items" : {
+
+    },
+    "Could not delete “%@”" : {
+      "comment" : "%@ is a file name"
+    },
+    "Could not duplicate %@" : {
+      "comment" : "%@ is a file name"
+    },
+    "Could not eject %@" : {
+      "comment" : "%@ is a disk name\nThe placeholder is a phone's name."
+    },
+    "Could not reach %@:%lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Could not reach %1$@:%2$lld."
+          }
+        }
+      }
+    },
+    "Could not rename “%@”" : {
+      "comment" : "%@ is a file name"
+    },
     "Created" : {
+
+    },
+    "Cut" : {
+
+    },
+    "Date Added" : {
+
+    },
+    "Date Created" : {
+
+    },
+    "Date Last Opened" : {
+
+    },
+    "Date Modified" : {
+
+    },
+    "Delete" : {
+      "comment" : "Button that deletes files"
+    },
+    "Delete %lld items for good?" : {
+
+    },
+    "Delete %lld items permanently?" : {
+
+    },
+    "Delete Permanently…" : {
+
+    },
+    "Delete Tag" : {
 
     },
     "Delete Tag “%@”…" : {
@@ -209,13 +602,34 @@
     "Delete the tag (also from the files that have it)" : {
 
     },
+    "Delete the tag “%@”?" : {
+      "comment" : "%@ is a tag name"
+    },
+    "Delete “%@” for good?" : {
+      "comment" : "%@ is a file name"
+    },
+    "Delete “%@” permanently?" : {
+      "comment" : "%@ is a file name"
+    },
     "Descending" : {
 
     },
     "Details" : {
+      "comment" : "View mode: a list with columns"
+    },
+    "Details View" : {
+
+    },
+    "Details view (⌘1)" : {
 
     },
     "Disconnect" : {
+
+    },
+    "Document" : {
+      "comment" : "Kind of item whose type is unknown"
+    },
+    "Don't Upload" : {
 
     },
     "Don't split" : {
@@ -224,11 +638,23 @@
     "Done" : {
 
     },
+    "Done. Files of this type now open in %@." : {
+      "comment" : "%@ is an app name"
+    },
     "Double-click on an archive extracts it" : {
 
     },
+    "Download" : {
+      "comment" : "Fallback file name for a dragged server file"
+    },
     "Download and install updates without asking" : {
 
+    },
+    "Download to Downloads" : {
+
+    },
+    "Downloading %@…" : {
+      "comment" : "Progress line; the placeholder is a release name such as macFUSE 5.1.0."
     },
     "Downloads" : {
 
@@ -248,8 +674,11 @@
     "Drag to resize the preview" : {
 
     },
-    "Duplicate" : {
+    "Droidmount is running, so it opens the phones and Bamboo Files shows them." : {
 
+    },
+    "Duplicate" : {
+      "comment" : "Undo action name (Edit > Undo Duplicate)"
     },
     "Edit Path" : {
 
@@ -269,10 +698,16 @@
     "Eject “%@”" : {
 
     },
+    "Empty Trash" : {
+
+    },
     "Empty Trash…" : {
 
     },
     "Empty folder" : {
+
+    },
+    "Empty the Trash?" : {
 
     },
     "Enclosing Folder" : {
@@ -291,18 +726,51 @@
 
     },
     "Endpoint" : {
+      "comment" : "S3 service address"
+    },
+    "Enter the password to extract it." : {
+
+    },
+    "Error %d" : {
+      "comment" : "The number is an error code"
+    },
+    "Everyone" : {
 
     },
     "Execute" : {
 
     },
+    "Export path" : {
+      "comment" : "NFS exported path field"
+    },
+    "Extension not allowed" : {
+      "comment" : "macFUSE status in Settings."
+    },
+    "Extract" : {
+      "comment" : "Button that extracts an archive"
+    },
     "Extract Here" : {
+
+    },
+    "Extract to Other Pane" : {
+
+    },
+    "Extracting %lld items" : {
+      "comment" : "Progress line"
+    },
+    "Extracting “%@”" : {
+      "comment" : "Progress line; %@ is an archive name"
+    },
+    "FTP cannot handle a name with a line break in it." : {
 
     },
     "FTP sends the password and files unencrypted unless the server offers TLS. Leave the user name empty for anonymous FTP." : {
 
     },
     "Favourites" : {
+      "comment" : "Sidebar section"
+    },
+    "Files go inside a bucket." : {
 
     },
     "Files larger than one part go up in parts, so a failed part is sent again on its own. Storage classes other than Standard are mainly for Amazon S3; MinIO, RustFS and Garage store every class the same way." : {
@@ -310,6 +778,29 @@
     },
     "Find" : {
 
+    },
+    "First connection to %@" : {
+      "comment" : "%@ is user@host"
+    },
+    "Folder" : {
+      "comment" : "Kind of item"
+    },
+    "Folder colour (System Settings)" : {
+
+    },
+    "Folder on a server" : {
+
+    },
+    "Folders still open in %@: %@" : {
+      "comment" : "First %@ is an app name (Finder or Bamboo Files), second the system's error message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Folders still open in %1$@: %2$@"
+          }
+        }
+      }
     },
     "For that, macOS needs **macFUSE**, a free and widely used add-on that lets apps show other kinds of disks. Many apps use it for cloud and network drives. Its developer signs it and Apple checks it before it can be installed. Bamboo Files uses it through FSKit, Apple’s own interface for such add-ons, so no kernel extension and no change to your Mac’s security settings is needed." : {
 
@@ -332,6 +823,9 @@
     "General" : {
 
     },
+    "Get Droidmount" : {
+
+    },
     "Get Info" : {
 
     },
@@ -340,6 +834,15 @@
     },
     "Go" : {
 
+    },
+    "Graphite" : {
+      "comment" : "Colour name"
+    },
+    "Gray" : {
+      "comment" : "Tag colour"
+    },
+    "Green" : {
+      "comment" : "Colour name\nTag colour"
     },
     "Group" : {
 
@@ -351,6 +854,12 @@
 
     },
     "Hide Hidden Files" : {
+
+    },
+    "Hide hidden files (⇧⌘.)" : {
+
+    },
+    "Hide the preview pane (⌥⌘P)" : {
 
     },
     "Highlight colour" : {
@@ -366,9 +875,18 @@
 
     },
     "Icons" : {
+      "comment" : "View mode: a grid of icons"
+    },
+    "Icons View" : {
+
+    },
+    "Icons view (⌘2)" : {
 
     },
     "In System Settings, switch the list to By Category, click ⓘ beside File System Extensions and turn on macFUSE and macFUSE (local)." : {
+
+    },
+    "Install macFUSE" : {
 
     },
     "Install macFUSE…" : {
@@ -386,7 +904,16 @@
     "Into parts of a size" : {
 
     },
+    "It comes in a later build of Bamboo." : {
+
+    },
+    "It is removed from %lld items too. The items themselves stay." : {
+      "comment" : "Deleting a tag; the number counts the files that have it"
+    },
     "Items" : {
+
+    },
+    "Keep Both" : {
 
     },
     "Keyboard Shortcuts" : {
@@ -395,7 +922,22 @@
     "Kind" : {
 
     },
+    "Last checked %@. An update installs when you quit Bamboo Files, or at once if you choose so." : {
+      "comment" : "The placeholder is a relative date, e.g. yesterday or 2 hours ago."
+    },
     "Last opened" : {
+
+    },
+    "Let Bamboo Files open all your folders?" : {
+
+    },
+    "Login failed: wrong password, or the server did not accept your key.\n%@" : {
+      "comment" : "%@ is what ssh printed"
+    },
+    "Looking for the latest macFUSE…" : {
+
+    },
+    "Menu" : {
 
     },
     "Modified" : {
@@ -403,6 +945,9 @@
     },
     "Modified %@" : {
 
+    },
+    "Move" : {
+      "comment" : "Undo action name (Edit > Undo Move)"
     },
     "Move Here" : {
 
@@ -414,7 +959,29 @@
 
     },
     "Move to Trash" : {
-
+      "comment" : "Undo action name (Edit > Undo Move to Trash)"
+    },
+    "Moving %lld items to %@" : {
+      "comment" : "Progress line; %@ is the destination folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moving %1$lld items to %2$@"
+          }
+        }
+      }
+    },
+    "Moving “%@” to %@" : {
+      "comment" : "Progress line; first %@ is a file name, second the destination folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moving “%1$@” to %2$@"
+          }
+        }
+      }
     },
     "Name" : {
 
@@ -426,7 +993,7 @@
 
     },
     "New Folder" : {
-
+      "comment" : "Name of a newly created folder\nUndo action name (Edit > Undo New Folder)"
     },
     "New Tab" : {
 
@@ -435,9 +1002,18 @@
 
     },
     "New Text File" : {
+      "comment" : "Name of a new empty text file, without the .txt extension\nName of a newly created text file, without its .txt extension\nUndo action name (Edit > Undo New Text File)"
+    },
+    "New empty text file in this folder" : {
+
+    },
+    "New folder in this folder (⇧⌘N)" : {
 
     },
     "New folders open in" : {
+
+    },
+    "New tab (⌘T)" : {
 
     },
     "New tag" : {
@@ -446,13 +1022,64 @@
     "Next Tab" : {
 
     },
-    "None" : {
+    "No answer from the server." : {
 
+    },
+    "No file has it." : {
+      "comment" : "No file has this tag"
+    },
+    "No such file or folder." : {
+
+    },
+    "No such file or folder. (%@)" : {
+      "comment" : "%@ is the server's own message"
+    },
+    "None" : {
+      "comment" : "Tag colour: no colour"
+    },
+    "None (plain FTP)" : {
+      "comment" : "FTP encryption: none"
     },
     "Not Now" : {
 
     },
+    "Not a file." : {
+
+    },
+    "Not a server address" : {
+
+    },
+    "Not a server address: %@" : {
+
+    },
+    "Not a valid bucket name: use lowercase letters, digits, dots and dashes, 3 to 63 characters." : {
+
+    },
+    "Not an ftp:// address" : {
+
+    },
+    "Not an s3:// address" : {
+
+    },
+    "Not an sftp:// address: %@" : {
+
+    },
+    "Not checked yet. Updates come from the releases on GitHub and must carry Bamboo's signature." : {
+
+    },
     "Not connected" : {
+
+    },
+    "Not connected." : {
+
+    },
+    "Not installed" : {
+      "comment" : "macFUSE status in Settings."
+    },
+    "Nothing is lost: a copy is in Unsent Files (right-click the phone in Bamboo Files)." : {
+
+    },
+    "OK" : {
 
     },
     "Off" : {
@@ -468,12 +1095,15 @@
 
     },
     "Open" : {
-
+      "comment" : "Context menu: open the selected items"
     },
     "Open Android phones in Bamboo Files" : {
 
     },
     "Open Android phones plugged in over USB" : {
+
+    },
+    "Open Droidmount" : {
 
     },
     "Open Full Disk Access Settings" : {
@@ -497,8 +1127,17 @@
     "Open in Terminal uses" : {
 
     },
+    "Open macFUSE Website" : {
+
+    },
     "Open with %@" : {
 
+    },
+    "Opening Android phones is turned off in Settings > General." : {
+
+    },
+    "Orange" : {
+      "comment" : "Colour name\nTag colour"
     },
     "Order" : {
 
@@ -509,10 +1148,22 @@
     "Part size (MB)" : {
 
     },
+    "Passphrase for your SSH key" : {
+
+    },
     "Password" : {
 
     },
+    "Password for %@" : {
+      "comment" : "%@ is user@host"
+    },
     "Passwords" : {
+
+    },
+    "Paste" : {
+
+    },
+    "Path" : {
 
     },
     "Path or smb:// address" : {
@@ -521,17 +1172,29 @@
     "Pause" : {
 
     },
+    "Permission denied on the server." : {
+
+    },
     "Permissions" : {
 
     },
+    "Permissions for %lld items (octal, e.g. 644 or 755)" : {
+
+    },
+    "Permissions for “%@” (octal, e.g. 644 or 755)" : {
+      "comment" : "%@ is a file name"
+    },
     "Pinch on the trackpad or press ⌘+ and ⌘− to change the icon size of the view you are in." : {
 
+    },
+    "Pink" : {
+      "comment" : "Colour name"
     },
     "Plain HTTP, without TLS (test servers on the LAN only)" : {
 
     },
     "Preview" : {
-
+      "comment" : "Header button that shows the preview pane"
     },
     "Preview Pane" : {
 
@@ -542,17 +1205,29 @@
     "Protocol" : {
 
     },
+    "Purple" : {
+      "comment" : "Colour name\nTag colour"
+    },
     "Quick Look" : {
 
     },
     "Read" : {
 
     },
+    "Ready" : {
+      "comment" : "macFUSE status in Settings."
+    },
     "Ready. Plug in the phone, unlock it and choose File transfer in its USB notification." : {
 
     },
     "Recents" : {
 
+    },
+    "Recents (in Favourites)" : {
+      "comment" : "Sidebar section"
+    },
+    "Red" : {
+      "comment" : "Colour name\nTag colour"
     },
     "Reduced redundancy" : {
 
@@ -563,7 +1238,13 @@
     "Reload" : {
 
     },
+    "Reload this folder (⌘R)" : {
+
+    },
     "Remember archive passwords in the Keychain" : {
+
+    },
+    "Remember in the Keychain" : {
 
     },
     "Remember the password in the Keychain" : {
@@ -573,7 +1254,7 @@
 
     },
     "Remote" : {
-
+      "comment" : "Sidebar section: servers and network shares"
     },
     "Remove" : {
 
@@ -585,12 +1266,21 @@
 
     },
     "Rename" : {
+      "comment" : "Undo action name (Edit > Undo Rename)"
+    },
+    "Rename the tag “%@”" : {
 
     },
     "Rename “%@”…" : {
 
     },
     "Repeat" : {
+
+    },
+    "Replace" : {
+
+    },
+    "Replacing it moves the existing item to the Trash where the disk has one." : {
 
     },
     "Report a Problem…" : {
@@ -605,6 +1295,9 @@
     "S3" : {
 
     },
+    "S3 has no Unix permissions." : {
+
+    },
     "Save" : {
 
     },
@@ -612,6 +1305,9 @@
 
     },
     "Save as Server…" : {
+
+    },
+    "Save this S3 server first (Connect to Server): its secret key and region are kept with it." : {
 
     },
     "Save to Servers in the sidebar" : {
@@ -624,6 +1320,15 @@
 
     },
     "Search Help" : {
+
+    },
+    "Search in %@" : {
+      "comment" : "Search field placeholder; the placeholder is a folder name."
+    },
+    "Search this folder and its subfolders by name (⌘F)" : {
+
+    },
+    "Search works in folders on this Mac and on mounted shares" : {
 
     },
     "Secret key" : {
@@ -644,7 +1349,16 @@
     "Settings…" : {
 
     },
+    "Several folders" : {
+
+    },
     "Share" : {
+      "comment" : "Noun: an SMB share name field"
+    },
+    "Share the selected files: AirDrop, Messages, Mail…" : {
+
+    },
+    "Share: select files first" : {
 
     },
     "Show Hidden Files" : {
@@ -656,6 +1370,12 @@
     "Show hidden files" : {
 
     },
+    "Show hidden files (⇧⌘.)" : {
+
+    },
+    "Show in Enclosing Folder" : {
+
+    },
     "Show in Finder" : {
 
     },
@@ -665,27 +1385,44 @@
     "Show recent dates as Today and Yesterday" : {
 
     },
+    "Show the preview pane for the selected file (⌥⌘P)" : {
+
+    },
     "Sidebar" : {
 
     },
     "Size" : {
 
     },
+    "Skip" : {
+
+    },
     "Smaller Icons" : {
+
+    },
+    "Some items could not be deleted" : {
+
+    },
+    "Some items could not be put back" : {
+
+    },
+    "Someone changed it on %@ after you opened it here. Uploading your version replaces theirs." : {
+      "comment" : "%@ is a server name"
+    },
+    "Someone changed it on the server after you opened it here. Uploading your version replaces theirs." : {
 
     },
     "Sort By" : {
 
     },
-    "Sorting: %@, %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Sorting: %1$@, %2$@"
-          }
-        }
-      }
+    "Sort, view, new tab and actions for the active pane" : {
+
+    },
+    "Sorting: %@, ascending" : {
+      "comment" : "Tooltip; the placeholder is a sort key such as Name or Size."
+    },
+    "Sorting: %@, descending" : {
+      "comment" : "Tooltip; the placeholder is a sort key such as Name or Size."
     },
     "Split" : {
 
@@ -702,20 +1439,204 @@
     "Switch Pane" : {
 
     },
-    "Switch to %@ view (%@)" : {
+    "Switch to details view (⌘1)" : {
+
+    },
+    "Switch to icons view (⌘2)" : {
+
+    },
+    "TLS (explicit, AUTH TLS)" : {
+
+    },
+    "TLS (implicit, port 990)" : {
+
+    },
+    "Tags" : {
+      "comment" : "Sidebar section"
+    },
+    "The TLS handshake on the data connection did not finish." : {
+
+    },
+    "The access key is not known to the server." : {
+
+    },
+    "The access key or secret key is missing. Edit the server and enter both." : {
+
+    },
+    "The bucket does not exist." : {
+
+    },
+    "The bucket is not empty." : {
+
+    },
+    "The computer did not answer on the network. It may be asleep or have left the network." : {
+
+    },
+    "The connection broke." : {
+
+    },
+    "The connection to the server ended." : {
+
+    },
+    "The connection to the server ended: %@" : {
+      "comment" : "%@ is a technical reason"
+    },
+    "The downloaded installer is not signed by the macFUSE developer, so it was not opened." : {
+
+    },
+    "The file does not exist." : {
+
+    },
+    "The latest macFUSE release has no disk image." : {
+
+    },
+    "The macFUSE disk image could not be opened." : {
+
+    },
+    "The macFUSE disk image holds no installer." : {
+
+    },
+    "The phone is charging only" : {
+
+    },
+    "The secret key is wrong (the signature does not match)." : {
+
+    },
+    "The server answered %lld %@" : {
+      "comment" : "HTTP status number, then the S3 error code",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Switch to %1$@ view (%2$@)"
+            "value" : "The server answered %1$lld %2$@"
           }
         }
       }
     },
-    "Tags" : {
+    "The server answered %lld: %@" : {
+      "comment" : "FTP reply code, then the server's own reply text",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The server answered %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "The server cannot be reached. Check the address and the network or VPN. (%d)" : {
+      "comment" : "The number is an error code"
+    },
+    "The server closed the connection." : {
+
+    },
+    "The server did not answer in time. Check the address, the network or the VPN." : {
+
+    },
+    "The server did not start the upload." : {
+
+    },
+    "The server does not allow this name: %@" : {
+      "comment" : "%@ is the server's own reply text"
+    },
+    "The server does not offer TLS (%lld %@). Edit the server and choose plain FTP." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The server does not offer TLS (%1$lld %2$@). Edit the server and choose plain FTP."
+          }
+        }
+      }
+    },
+    "The server does not support this operation." : {
+
+    },
+    "The server encrypts the login but not file transfers (it refused PROT P)." : {
+
+    },
+    "The server gave no data port." : {
+
+    },
+    "The server has SSH but no SFTP." : {
+
+    },
+    "The server has no Trash. Deleted items cannot be restored." : {
+
+    },
+    "The server name could not be found. Check the address, the network or the VPN." : {
+
+    },
+    "The server refused the connection: is SSH running on it, and is the port right?" : {
+
+    },
+    "The server refused the login: the user name or password is wrong. (%@)" : {
+      "comment" : "%@ is the server's own reply text"
+    },
+    "The server refused: %@" : {
+      "comment" : "%@ is the server's own reply text"
+    },
+    "The server reported error %u." : {
+      "comment" : "SFTP status code"
+    },
+    "The server reported success but gave no mount point." : {
+
+    },
+    "The server sent a line that never ends." : {
+
+    },
+    "The server sent data before TLS started." : {
+
+    },
+    "The server stopped answering." : {
+
+    },
+    "The server stopped taking data." : {
+
+    },
+    "The server's answer could not be read." : {
+
+    },
+    "The server's answer does not end." : {
+
+    },
+    "The server's certificate is not trusted (%lld). If it is a self-signed certificate on your own device, edit the server and allow it." : {
+      "comment" : "The number is an error code"
+    },
+    "The server's key has changed since the last connection. This can be an attack, or the server was reinstalled. If you know it was reinstalled, remove its old key with: ssh-keygen -R <host>" : {
+      "comment" : "Keep the command ssh-keygen -R <host> as it is"
+    },
+    "The server's key was not accepted." : {
+
+    },
+    "The share does not exist on this server. (%d)" : {
+      "comment" : "The number is an error code"
+    },
+    "The two passwords are not the same." : {
+
+    },
+    "They were moved, renamed or deleted since, or something else has their name now." : {
 
     },
     "This Mac" : {
+      "comment" : "Sidebar section"
+    },
+    "This build was made without the update key, so it cannot update itself." : {
+
+    },
+    "This cannot be undone." : {
+
+    },
+    "This location has no Trash. The items cannot be restored." : {
+
+    },
+    "To open its files, choose File transfer in the phone's USB notification." : {
+
+    },
+    "Trash" : {
+
+    },
+    "Turn On" : {
 
     },
     "Turn On…" : {
@@ -724,10 +1645,37 @@
     "Two Panes" : {
 
     },
+    "Two panes side by side, for copying between folders (⌥⌘2)" : {
+
+    },
+    "Unexpected answer from the server: %@" : {
+      "comment" : "%@ is a technical detail"
+    },
+    "Unexpected answer: %@" : {
+
+    },
+    "Unexpected passive answer: %@" : {
+
+    },
+    "Unlock %@" : {
+      "comment" : "Notification title; the placeholder is a phone's name."
+    },
+    "Unlock the phone" : {
+
+    },
+    "Unlock the phone and choose File transfer in its USB notification, then plug it in again." : {
+
+    },
+    "Unlock the phone: Android shares its files only while it is unlocked. If you ejected it, unplug it and plug it in again." : {
+
+    },
     "Up" : {
 
     },
     "Updates" : {
+
+    },
+    "Upload Mine" : {
 
     },
     "Upload a server file again each time it is saved" : {
@@ -770,22 +1718,75 @@
     "Where" : {
 
     },
+    "Without Full Disk Access, macOS asks for each protected place the first time Bamboo Files opens it: Desktop, Documents, Downloads, cloud drives, network and external disks. The Trash stays closed.\n\nTo give access once for all of them, turn on Bamboo Files in System Settings > Privacy & Security > Full Disk Access. You can do it later from Settings > General." : {
+
+    },
     "Write" : {
 
+    },
+    "Wrong password for %@. Try again." : {
+      "comment" : "%@ is user@host"
+    },
+    "Wrong password for “%@”. Try again." : {
+      "comment" : "%@ is an archive name"
+    },
+    "Wrong user name or password, or no access to this share. (%d)" : {
+      "comment" : "The number is an error code"
+    },
+    "Yellow" : {
+      "comment" : "Colour name\nTag colour"
     },
     "ZIP keeps macOS details (tags, extended attributes) and opens everywhere. 7z and tar.xz are the smallest. The other formats are always in the Compress As menu, and Compress… adds a password and splitting into parts." : {
 
     },
-    "leave empty to keep the saved one" : {
+    "about %@ left" : {
+      "comment" : "Time left for a copy, e.g. about 2m 10s left."
+    },
+    "empty = all buckets" : {
+      "comment" : "Placeholder: leave the field empty to list all buckets"
+    },
+    "empty = home folder" : {
+      "comment" : "Placeholder: leave the field empty for the home folder"
+    },
+    "empty = the server's start folder" : {
+      "comment" : "Placeholder: leave the field empty for the server's start folder"
+    },
+    "folders nested more than %lld deep (a link to itself?): %@" : {
+      "comment" : "The number is a folder depth; %@ is a path",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "folders nested more than %1$lld deep (a link to itself?): %2$@"
+          }
+        }
+      }
+    },
+    "host[:port] or an alias from ~/.ssh/config" : {
 
     },
+    "leave empty to keep the saved one" : {
+      "comment" : "Password field placeholder"
+    },
     "macFUSE" : {
+
+    },
+    "macFUSE could not be downloaded" : {
 
     },
     "macOS asks once for Desktop, Documents, Downloads, cloud drives and each kind of disk, and keeps the Trash closed. Turn on Bamboo Files in Privacy & Security > Full Disk Access to stop the questions. macOS may ask you to reopen Bamboo Files." : {
 
     },
+    "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo in System Settings > Privacy & Security > Full Disk Access, then open the Trash again.\n\n(%@)" : {
+      "comment" : "%@ is the system's error message"
+    },
     "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo, then reopen the Trash." : {
+
+    },
+    "macOS needs your approval for Bamboo Phones to run in the background: System Settings > General > Login Items & Extensions." : {
+
+    },
+    "nas.local or 192.168.1.10" : {
 
     },
     "not used by NFS" : {
@@ -794,7 +1795,62 @@
     "optional" : {
 
     },
-    "us-east-1" : {
+    "paused" : {
+      "comment" : "A copy job's state in its progress line."
+    },
+    "s3.amazonaws.com or your endpoint" : {
+
+    },
+    "ssh ended (%d)" : {
+      "comment" : "ssh is the program; the number is its exit status"
+    },
+    "the server" : {
+      "comment" : "Stands in for user@host in the password dialogs"
+    },
+    "the server sent a packet of %lld bytes" : {
+      "comment" : "Shown after 'The connection to the server ended: '"
+    },
+    "“%@” already exists in %@." : {
+      "comment" : "Copy conflict; first %@ is a file name, second a folder name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” already exists in %2$@."
+          }
+        }
+      }
+    },
+    "“%@” already exists." : {
+      "comment" : "%@ is a file name"
+    },
+    "“%@” changed on the server" : {
+      "comment" : "%@ is a file name"
+    },
+    "“%@” in %@" : {
+      "comment" : "Search results title: the search text, then a folder name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” in %2$@"
+          }
+        }
+      }
+    },
+    "“%@” is encrypted" : {
+      "comment" : "%@ is an archive name"
+    },
+    "“%@” is in use" : {
+      "comment" : "The placeholder is a phone's name."
+    },
+    "“%@” is not available" : {
+      "comment" : "The placeholder is a favourite folder's name."
+    },
+    "“%@”: not a name Bamboo will copy" : {
+      "comment" : "%@ is a file name on a server"
+    },
+    "“Show in Finder” in other apps and folders opened from other apps come to Bamboo. Apps that are already open switch after they restart. The desktop and the Trash stay in Finder." : {
 
     },
     "•" : {

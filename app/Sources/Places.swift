@@ -46,9 +46,9 @@ enum VirtualLocation {
 
     var title: String {
         switch self {
-        case .recents: return "Recents"
+        case .recents: return String(localized: "Recents")
         case .tag(let name): return name
-        case .search(let text, let folder): return "“\(text)” in \(folder.displayName)"
+        case .search(let text, let folder): return String(localized: "“\(text)” in \(folder.displayName)", comment: "Search results title: the search text, then a folder name")
         }
     }
 
@@ -148,6 +148,14 @@ final class TagStore: ObservableObject {
 
     /// The colours a tag can have, with Finder's names; index 0 is "no colour".
     nonisolated static let colorNames = ["None", "Gray", "Green", "Purple", "Blue", "Yellow", "Red", "Orange"]
+    /// The same colours named in the user's language, for showing. `colorNames` stays English: it
+    /// matches tags an English Finder wrote.
+    nonisolated static var colorTitles: [String] {
+        [String(localized: "None", comment: "Tag colour: no colour"), String(localized: "Gray", comment: "Tag colour"),
+         String(localized: "Green", comment: "Tag colour"), String(localized: "Purple", comment: "Tag colour"),
+         String(localized: "Blue", comment: "Tag colour"), String(localized: "Yellow", comment: "Tag colour"),
+         String(localized: "Red", comment: "Tag colour"), String(localized: "Orange", comment: "Tag colour")]
+    }
 
     nonisolated static func color(index: Int) -> NSColor? {
         let colors = NSWorkspace.shared.fileLabelColors
@@ -238,7 +246,7 @@ final class TagStore: ObservableObject {
         let clean = new.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean != old, let i = tags.firstIndex(where: { $0.name == old }) else { return }
         guard !tags.contains(where: { $0.name == clean }) else {
-            Alerts.error("A tag called “\(clean)” already exists.")
+            Alerts.error(String(localized: "A tag called “\(clean)” already exists.", comment: "%@ is a tag name"))
             return
         }
         tags[i].name = clean
@@ -258,12 +266,12 @@ final class TagStore: ObservableObject {
     func delete(_ name: String) {
         let files = Self.files(having: name)
         let alert = NSAlert()
-        alert.messageText = "Delete the tag “\(name)”?"
+        alert.messageText = String(localized: "Delete the tag “\(name)”?", comment: "%@ is a tag name")
         alert.informativeText = files.isEmpty
-            ? "No file has it."
-            : "It is removed from \(files.count == 1 ? "1 item" : "\(files.count) items") too. The items themselves stay."
-        alert.addButton(withTitle: "Delete Tag")
-        alert.addButton(withTitle: "Cancel")
+            ? String(localized: "No file has it.", comment: "No file has this tag")
+            : String(localized: "It is removed from \(files.count) items too. The items themselves stay.", comment: "Deleting a tag; the number counts the files that have it")
+        alert.addButton(withTitle: String(localized: "Delete Tag"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         tags.removeAll { $0.name == name }
         save()
@@ -299,7 +307,7 @@ final class TagStore: ObservableObject {
             do {
                 try write(current, to: url, colors: colors)
             } catch {
-                Alerts.error("Could not change the tags of “\(url.lastPathComponent)”", error)
+                Alerts.error(String(localized: "Could not change the tags of “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
             }
         }
         changed(urls)
@@ -401,7 +409,8 @@ final class NetworkBrowser: ObservableObject {
             // ssh needs the computer's host name, which Bonjour gives when the service is resolved.
             // It cannot be guessed from the shown name: "Jarka’s MacBook Air" is Jarkas-MacBook-Air.local.
             guard let (hostName, port) = await BonjourResolver.resolve(name: host.name, type: "_sftp-ssh._tcp.") else {
-                Alerts.error("Could not connect to \(host.name)", detail: "The computer did not answer on the network. It may be asleep or have left the network.")
+                Alerts.error(String(localized: "Could not connect to \(host.name)", comment: "%@ is a server name"),
+                             detail: String(localized: "The computer did not answer on the network. It may be asleep or have left the network."))
                 return nil
             }
             var c = URLComponents()
@@ -424,7 +433,10 @@ final class NetworkBrowser: ObservableObject {
             VolumesStore.shared.refresh()
             return mounted
         case .failure(let message):
-            if message != "Cancelled." { Alerts.error("Could not connect to \(host.name)", detail: message) }
+            // NetMount.describe gives this same localized text for a cancelled login.
+            if message != String(localized: "Cancelled.") {
+                Alerts.error(String(localized: "Could not connect to \(host.name)", comment: "%@ is a server name"), detail: message)
+            }
             return nil
         }
     }

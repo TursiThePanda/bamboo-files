@@ -30,11 +30,11 @@ enum NetProtocol: String, Codable, CaseIterable, Identifiable {
     }
     var shareLabel: String {
         switch self {
-        case .smb: return "Share"
-        case .nfs: return "Export path"
-        case .webdav: return "Path"
-        case .sftp, .ftp: return "Folder"
-        case .s3: return "Bucket"
+        case .smb: return String(localized: "Share", comment: "Noun: an SMB share name field")
+        case .nfs: return String(localized: "Export path", comment: "NFS exported path field")
+        case .webdav: return String(localized: "Path")
+        case .sftp, .ftp: return String(localized: "Folder")
+        case .s3: return String(localized: "Bucket", comment: "S3 bucket")
         }
     }
 }
@@ -181,7 +181,8 @@ final class ServerStore: ObservableObject {
         if let url = state(server).mountURL, FileManager.default.fileExists(atPath: url.path) { return url }
         if case .connecting = state(server) { return nil }
         guard server.proto.isSupported, let url = server.url else {
-            if !quiet { Alerts.error("\(server.proto.title) is not supported yet", detail: "It comes in a later build of Bamboo.") }
+            if !quiet { Alerts.error(String(localized: "\(server.proto.title) is not supported yet", comment: "%@ is a protocol name such as SMB"),
+                                    detail: String(localized: "It comes in a later build of Bamboo.")) }
             return nil
         }
         states[server.id] = .connecting
@@ -195,7 +196,7 @@ final class ServerStore: ObservableObject {
             return mountURL
         case .failure(let message):
             states[server.id] = .failed(message)
-            if !quiet { Alerts.error("Could not connect to \(server.name)", detail: message) }
+            if !quiet { Alerts.error(String(localized: "Could not connect to \(server.name)", comment: "%@ is a server name"), detail: message) }
             return nil
         }
     }
@@ -228,7 +229,7 @@ final class ServerStore: ObservableObject {
             return open
         case .failure(let error):
             states[server.id] = .failed(error.localizedDescription)
-            if !quiet { Alerts.error("Could not connect to \(server.name)", error) }
+            if !quiet { Alerts.error(String(localized: "Could not connect to \(server.name)", comment: "%@ is a server name"), error) }
             return nil
         }
     }
@@ -288,7 +289,7 @@ enum NetMount {
                 if code == 0, let points = mountpoints as? [String], let first = points.first {
                     cont.resume(returning: .success(URL(fileURLWithPath: first)))
                 } else if code == 0 {
-                    cont.resume(returning: .failure("The server reported success but gave no mount point."))
+                    cont.resume(returning: .failure(String(localized: "The server reported success but gave no mount point.")))
                 } else {
                     cont.resume(returning: .failure(describe(code)))
                 }
@@ -301,14 +302,14 @@ enum NetMount {
 
     static func describe(_ code: Int32) -> String {
         switch code {
-        case EAUTH, EACCES, EPERM: return "Wrong user name or password, or no access to this share. (\(code))"
-        case ENOENT: return "The share does not exist on this server. (\(code))"
+        case EAUTH, EACCES, EPERM: return String(localized: "Wrong user name or password, or no access to this share. (\(code))", comment: "The number is an error code")
+        case ENOENT: return String(localized: "The share does not exist on this server. (\(code))", comment: "The number is an error code")
         case EHOSTDOWN, EHOSTUNREACH, ETIMEDOUT, ECONNREFUSED, ENETUNREACH:
-            return "The server cannot be reached. Check the address and the network or VPN. (\(code))"
-        case -128, -6003: return "Cancelled."
+            return String(localized: "The server cannot be reached. Check the address and the network or VPN. (\(code))", comment: "The number is an error code")
+        case -128, -6003: return String(localized: "Cancelled.")
         default:
             if code > 0, let text = strerror(code) { return String(cString: text) + " (\(code))" }
-            return "Error \(code)"
+            return String(localized: "Error \(code)", comment: "The number is an error code")
         }
     }
 }

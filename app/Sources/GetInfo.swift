@@ -13,7 +13,9 @@ enum InfoWindows {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 640),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
-        window.title = items.count == 1 ? "\(items[0].name) Info" : "\(items.count) Items Info"
+        window.title = items.count == 1
+            ? String(localized: "\(items[0].name) Info", comment: "Get Info window title; %@ is a file name")
+            : String(localized: "\(items.count) Items Info", comment: "Get Info window title for several items")
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: InfoView(items: items))
         // Each new one a little lower and to the right, like Finder's stack of info windows.
@@ -83,7 +85,7 @@ private struct InfoView: View {
             Image(nsImage: one?.icon ?? NSWorkspace.shared.icon(for: .item))
                 .resizable().frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 2) {
-                Text(one?.name ?? "\(items.count) items").font(.headline).lineLimit(2).textSelection(.enabled)
+                Text(one?.name ?? String(localized: "\(items.count) items")).font(.headline).lineLimit(2).textSelection(.enabled)
                 Text(sizeText).font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -97,15 +99,19 @@ private struct InfoView: View {
         let fileBytes = items.filter { !$0.isDirectory }.compactMap(\.size).reduce(0, +)
         let hasFolders = items.contains(where: \.isDirectory)
         if !hasFolders { return Format.size.string(fromByteCount: fileBytes) + bytesSuffix(fileBytes) }
-        if isRemote { return items.count == 1 ? "Folder on a server" : Format.size.string(fromByteCount: fileBytes) + " plus folders" }
-        guard let folderSize else { return "Calculating…" }
+        if isRemote {
+            let size = Format.size.string(fromByteCount: fileBytes)
+            return items.count == 1 ? String(localized: "Folder on a server")
+                : String(localized: "\(size) plus folders", comment: "%@ is a size such as 12 MB: the files' size, folders not counted")
+        }
+        guard let folderSize else { return String(localized: "Calculating…") }
         let total = fileBytes + folderSize.bytes
         let count = folderSize.files + items.filter { !$0.isDirectory }.count
-        return Format.size.string(fromByteCount: total) + bytesSuffix(total) + " · \(count) files" + (folderSize.done ? "" : "…")
+        return Format.size.string(fromByteCount: total) + bytesSuffix(total) + " · " + String(localized: "\(count) files") + (folderSize.done ? "" : "…")
     }
 
     private func bytesSuffix(_ bytes: Int64) -> String {
-        bytes >= 1000 ? " (\(bytes.formatted()) bytes)" : ""
+        bytes >= 1000 ? " " + String(localized: "(\(bytes.formatted()) bytes)", comment: "Exact size; %@ is a number of bytes, always 1,000 or more") : ""
     }
 
     /// Counts what is inside the folders off the main thread, updating as it goes.
@@ -139,7 +145,7 @@ private struct InfoView: View {
 
     private var commonFolder: String {
         let folders = Set(items.map { $0.url.deletingLastPathComponent().displayPath })
-        return folders.count == 1 ? folders.first! : "Several folders"
+        return folders.count == 1 ? folders.first! : String(localized: "Several folders")
     }
 
     // MARK: Permissions
@@ -155,7 +161,7 @@ private struct InfoView: View {
                     Text("Write").font(.caption).foregroundStyle(.secondary).gridColumnAlignment(.center)
                     Text("Execute").font(.caption).foregroundStyle(.secondary).gridColumnAlignment(.center)
                 }
-                ForEach(Array(["Owner", "Group", "Everyone"].enumerated()), id: \.offset) { row, title in
+                ForEach(Array([String(localized: "Owner"), String(localized: "Group"), String(localized: "Everyone")].enumerated()), id: \.offset) { row, title in
                     GridRow {
                         Text(title)
                         ForEach(0..<3, id: \.self) { col in
@@ -221,7 +227,8 @@ private struct OpenWithSection: View {
             Picker("App", selection: $chosen) {
                 ForEach(apps, id: \.self) { app in
                     Label {
-                        Text(app.deletingPathExtension().lastPathComponent + (app == defaultApp ? " (default)" : ""))
+                        let name = app.deletingPathExtension().lastPathComponent
+                        Text(app == defaultApp ? String(localized: "\(name) (default)", comment: "%@ is the name of the app that opens this file by default") : name)
                     } icon: {
                         Image(nsImage: NSWorkspace.shared.icon(forFile: app.path))
                     }
@@ -233,7 +240,7 @@ private struct OpenWithSection: View {
                     Task {
                         do {
                             try await NSWorkspace.shared.setDefaultApplication(at: chosen, toOpen: type)
-                            note = "Done. Files of this type now open in \(chosen.deletingPathExtension().lastPathComponent)."
+                            note = String(localized: "Done. Files of this type now open in \(chosen.deletingPathExtension().lastPathComponent).", comment: "%@ is an app name")
                             load()
                         } catch {
                             note = error.localizedDescription

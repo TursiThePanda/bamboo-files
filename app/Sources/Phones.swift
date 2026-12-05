@@ -72,8 +72,8 @@ enum Phones {
             return contains(job.destination) || job.sources.contains { contains($0) }
         }
         if busy {
-            Alerts.error("“\(url.lastPathComponent)” is in use",
-                         detail: "Bamboo Files is still copying to or from the phone. Eject it when the copy has finished.")
+            Alerts.error(String(localized: "“\(url.lastPathComponent)” is in use", comment: "The placeholder is a phone's name."),
+                         detail: String(localized: "Bamboo Files is still copying to or from the phone. Eject it when the copy has finished."))
             return
         }
         let path = url.path
@@ -84,7 +84,7 @@ enum Phones {
             let err = errno
             guard isMounted(path) else { return }
             await MainActor.run {
-                Alerts.error("Could not eject \(url.lastPathComponent)",
+                Alerts.error(String(localized: "Could not eject \(url.lastPathComponent)", comment: "The placeholder is a phone's name."),
                              NSError(domain: NSPOSIXErrorDomain, code: Int(err)))
             }
         }
@@ -210,7 +210,7 @@ final class PhoneDetector: ObservableObject {
             defer { IOObjectRelease(interface) }
             guard let name = Self.string(interface, "kUSBString"), name.uppercased().contains("MTP") else { continue }
             var device: io_registry_entry_t = 0
-            var product = "Android phone"
+            var product = String(localized: "Android phone", comment: "Name shown for a plugged-in phone that does not report its own name.")
             if IORegistryEntryGetParentEntry(interface, kIOServicePlane, &device) == KERN_SUCCESS {
                 if let p = Self.string(device, "USB Product Name"), !p.isEmpty { product = p }
                 IOObjectRelease(device)
@@ -235,12 +235,12 @@ final class PhoneDetector: ObservableObject {
     static func explain(_ name: String) {
         let service = PhoneService.shared
         let alert = NSAlert()
-        alert.messageText = "\(name) is not open"
+        alert.messageText = String(localized: "\(name) is not open", comment: "The placeholder is a phone's name, e.g. Pixel 9 Pro.")
         if service.isAvailable && !Phones.droidmountIsRunning {
             if !service.enabled {
-                alert.informativeText = "Opening Android phones is turned off in Settings > General."
-                alert.addButton(withTitle: "Turn On")
-                alert.addButton(withTitle: "Cancel")
+                alert.informativeText = String(localized: "Opening Android phones is turned off in Settings > General.")
+                alert.addButton(withTitle: String(localized: "Turn On"))
+                alert.addButton(withTitle: String(localized: "Cancel"))
                 if alert.runModal() == .alertFirstButtonReturn { service.enabled = true }
                 return
             }
@@ -251,28 +251,28 @@ final class PhoneDetector: ObservableObject {
             }
         }
         if Phones.droidmountIsRunning || service.agentIsRunning {
-            alert.informativeText = """
+            alert.informativeText = String(localized: """
                 Unlock the phone: Android shares its files only while it is unlocked. If you ejected \
                 it, unplug it and plug it in again.
-                """
+                """)
             alert.runModal()
         } else if let app = Phones.droidmountURL {
-            alert.informativeText = """
+            alert.informativeText = String(localized: """
                 Bamboo Files opens Android phones through Droidmount, which is installed but not \
                 running. Start it, then unlock the phone.
-                """
-            alert.addButton(withTitle: "Open Droidmount")
-            alert.addButton(withTitle: "Cancel")
+                """)
+            alert.addButton(withTitle: String(localized: "Open Droidmount"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             if alert.runModal() == .alertFirstButtonReturn {
                 NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
             }
         } else {
-            alert.informativeText = """
+            alert.informativeText = String(localized: """
                 Bamboo Files opens Android phones through Droidmount, a free app by the same author \
                 that shows the phone as a disk. Install it, then unlock the phone.
-                """
-            alert.addButton(withTitle: "Get Droidmount")
-            alert.addButton(withTitle: "Cancel")
+                """)
+            alert.addButton(withTitle: String(localized: "Get Droidmount"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(Phones.droidmountPage) }
         }
     }

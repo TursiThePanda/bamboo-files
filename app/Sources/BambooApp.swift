@@ -248,14 +248,14 @@ extension MainView {
                 .buttonStyle(HeaderIconButtonStyle())
                 .help(Tips.reload)
         case .connect:
-            Button(action: openConnect) { HeaderSymbol(button.symbol, label: "Connect") }
+            Button(action: openConnect) { HeaderSymbol(button.symbol, label: String(localized: "Connect")) }
                 .buttonStyle(HeaderIconButtonStyle())
                 .help(Tips.connect)
         }
     }
 
     var twoPanesButton: some View {
-        Button { window.dualPane.toggle() } label: { HeaderSymbol("rectangle.split.2x1", label: "Two Panes") }
+        Button { window.dualPane.toggle() } label: { HeaderSymbol("rectangle.split.2x1", label: String(localized: "Two Panes")) }
             .buttonStyle(HeaderIconButtonStyle(selected: window.dualPane))
             .help(window.dualPane ? Tips.onePane : Tips.twoPanes)
     }
@@ -315,7 +315,7 @@ struct HeaderMenu: View {
                 SettingsLink { Label("Settings…", systemImage: "gearshape") }
             } label: {
                 // The whole slot opens the menu, not only the small glyph in its middle.
-                HeaderSymbol("line.3.horizontal", label: "Menu").headerSlot()
+                HeaderSymbol("line.3.horizontal", label: String(localized: "Menu")).headerSlot()
             }
             .menuIndicator(.hidden)
             .menuStyle(.button)
@@ -390,14 +390,16 @@ private struct JobRow: View {
     private var detail: String {
         var parts: [String] = []
         if job.totalBytes > 0 {
-            parts.append("\(Format.size.string(fromByteCount: job.doneBytes)) of \(Format.size.string(fromByteCount: job.totalBytes))")
+            let done = Format.size.string(fromByteCount: job.doneBytes)
+            let total = Format.size.string(fromByteCount: job.totalBytes)
+            parts.append(String(localized: "\(done) of \(total)", comment: "Copy progress: bytes done of bytes in total, e.g. 1.2 GB of 4 GB."))
         }
-        if job.bytesPerSecond > 0 { parts.append("\(Format.size.string(fromByteCount: Int64(job.bytesPerSecond)))/s") }
+        if job.bytesPerSecond > 0 { parts.append(String(localized: "\(Format.size.string(fromByteCount: Int64(job.bytesPerSecond)))/s", comment: "Copy speed, e.g. 50 MB/s.")) }
         if job.bytesPerSecond > 0, job.totalBytes > job.doneBytes {
             let seconds = Double(job.totalBytes - job.doneBytes) / job.bytesPerSecond
-            parts.append("about \(Self.duration.string(from: seconds) ?? "") left")
+            parts.append(String(localized: "about \(Self.duration.string(from: seconds) ?? "") left", comment: "Time left for a copy, e.g. about 2m 10s left."))
         }
-        if job.state == .paused { parts.append("paused") }
+        if job.state == .paused { parts.append(String(localized: "paused", comment: "A copy job's state in its progress line.")) }
         if !job.currentName.isEmpty { parts.append(job.currentName) }
         return parts.joined(separator: " · ")
     }
@@ -550,22 +552,22 @@ struct BambooCommands: Commands {
 @MainActor
 /// Hover texts for the header buttons. A toggle says what a click will do now.
 enum Tips {
-    static let newFolder = "New folder in this folder (⇧⌘N)"
-    static let newTextFile = "New empty text file in this folder"
-    static let search = "Search this folder and its subfolders by name (⌘F)"
-    static let searchNotHere = "Search works in folders on this Mac and on mounted shares"
-    static let reload = "Reload this folder (⌘R)"
-    static let share = "Share the selected files: AirDrop, Messages, Mail…"
-    static let shareNothing = "Share: select files first"
-    static let twoPanes = "Two panes side by side, for copying between folders (⌥⌘2)"
-    static let onePane = "Back to one pane (⌥⌘2)"
-    static let previewOn = "Show the preview pane for the selected file (⌥⌘P)"
-    static let previewOff = "Hide the preview pane (⌥⌘P)"
-    static let hiddenOn = "Show hidden files (⇧⌘.)"
-    static let hiddenOff = "Hide hidden files (⇧⌘.)"
-    static let connect = "Connect to a server: SMB, NFS, WebDAV (⌘K)"
-    static let menu = "Sort, view, new tab and actions for the active pane"
-    static let newTab = "New tab (⌘T)"
+    static var newFolder: String { String(localized: "New folder in this folder (⇧⌘N)") }
+    static var newTextFile: String { String(localized: "New empty text file in this folder") }
+    static var search: String { String(localized: "Search this folder and its subfolders by name (⌘F)") }
+    static var searchNotHere: String { String(localized: "Search works in folders on this Mac and on mounted shares") }
+    static var reload: String { String(localized: "Reload this folder (⌘R)") }
+    static var share: String { String(localized: "Share the selected files: AirDrop, Messages, Mail…") }
+    static var shareNothing: String { String(localized: "Share: select files first") }
+    static var twoPanes: String { String(localized: "Two panes side by side, for copying between folders (⌥⌘2)") }
+    static var onePane: String { String(localized: "Back to one pane (⌥⌘2)") }
+    static var previewOn: String { String(localized: "Show the preview pane for the selected file (⌥⌘P)") }
+    static var previewOff: String { String(localized: "Hide the preview pane (⌥⌘P)") }
+    static var hiddenOn: String { String(localized: "Show hidden files (⇧⌘.)") }
+    static var hiddenOff: String { String(localized: "Hide hidden files (⇧⌘.)") }
+    static var connect: String { String(localized: "Connect to a server: SMB, NFS, WebDAV (⌘K)") }
+    static var menu: String { String(localized: "Sort, view, new tab and actions for the active pane") }
+    static var newTab: String { String(localized: "New tab (⌘T)") }
 }
 
 /// The header's Share button. Its own view so it follows the active tab's selection.
@@ -573,7 +575,7 @@ struct ShareButton: View {
     @ObservedObject var tab: TabModel
 
     var body: some View {
-        ShareLink(items: tab.selectedURLs) { HeaderSymbol("square.and.arrow.up", label: "Share") }
+        ShareLink(items: tab.selectedURLs) { HeaderSymbol("square.and.arrow.up", label: String(localized: "Share")) }
             .buttonStyle(HeaderIconButtonStyle())
             .help(tab.selectedURLs.isEmpty ? Tips.shareNothing : Tips.share)
             .disabled(tab.selectedURLs.isEmpty)

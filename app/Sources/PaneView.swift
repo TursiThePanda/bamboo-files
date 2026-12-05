@@ -540,7 +540,9 @@ struct SortMenu: View {
         }
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Sorting: \(tab.sortOrder.key.title.lowercased()), \(tab.sortOrder.ascending ? "ascending" : "descending")")
+        .help(tab.sortOrder.ascending
+              ? String(localized: "Sorting: \(tab.sortOrder.key.title), ascending", comment: "Tooltip; the placeholder is a sort key such as Name or Size.")
+              : String(localized: "Sorting: \(tab.sortOrder.key.title), descending", comment: "Tooltip; the placeholder is a sort key such as Name or Size."))
     }
 
     private var keys: [SortKey] {
@@ -566,10 +568,13 @@ private struct StatusLine: View {
     private var summary: String {
         let count = tab.items.count
         let sel = tab.selectedItems
-        if sel.isEmpty { return count == 1 ? "1 item" : "\(count) items" }
+        if sel.isEmpty { return String(localized: "\(count) items", comment: "Status line: the number of items in the folder.") }
         let bytes = sel.compactMap(\.size).reduce(0, +)
-        let size = bytes > 0 ? ", \(Format.size.string(fromByteCount: bytes))" : ""
-        return "\(sel.count) of \(count) selected\(size)"
+        if bytes > 0 {
+            let size = Format.size.string(fromByteCount: bytes)
+            return String(localized: "\(sel.count) of \(count) selected, \(size)", comment: "Status line: selected items, all items in the folder, total size of the selection.")
+        }
+        return String(localized: "\(sel.count) of \(count) selected", comment: "Status line: selected items, all items in the folder.")
     }
 
     private var freeSpace: String? {
@@ -577,7 +582,7 @@ private struct StatusLine: View {
         // Network shares report 0 for "important usage"; fall back to the plain figure.
         let important = v.volumeAvailableCapacityForImportantUsage ?? 0
         let free = important > 0 ? important : v.volumeAvailableCapacity.map(Int64.init)
-        return free.map { "\(Format.size.string(fromByteCount: $0)) free" }
+        return free.map { String(localized: "\(Format.size.string(fromByteCount: $0)) free", comment: "Free space on the disk, e.g. 12 GB free.") }
     }
 }
 
@@ -684,12 +689,22 @@ struct HeaderViewControls: View {
                     Image(systemName: mode.symbol).font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
                 }
                 .buttonStyle(HeaderIconButtonStyle(selected: tab.viewMode == mode))
-                .accessibilityLabel("\(mode.title) View")
+                .accessibilityLabel(mode == .details ? String(localized: "Details View") : String(localized: "Icons View"))
                 .accessibilityAddTraits(tab.viewMode == mode ? .isSelected : [])
-                .help(tab.viewMode == mode ? "\(mode.title) view (\(mode == .details ? "⌘1" : "⌘2"))" : "Switch to \(mode.title.lowercased()) view (\(mode == .details ? "⌘1" : "⌘2"))")
+                .help(viewHelp(mode))
             }
         }
         .foregroundStyle(.primary)
+    }
+
+    /// The view switch's hover text: what the view is, or what a click switches to.
+    private func viewHelp(_ mode: ViewMode) -> String {
+        switch (mode, tab.viewMode == mode) {
+        case (.details, true): return String(localized: "Details view (⌘1)")
+        case (.icons, true): return String(localized: "Icons view (⌘2)")
+        case (.details, false): return String(localized: "Switch to details view (⌘1)")
+        case (.icons, false): return String(localized: "Switch to icons view (⌘2)")
+        }
     }
 }
 
@@ -788,6 +803,6 @@ struct SearchField: View {
     }
 
     private var prompt: String {
-        "Search in \(tab.searchScope?.displayName ?? tab.url.displayName)"
+        String(localized: "Search in \(tab.searchScope?.displayName ?? tab.url.displayName)", comment: "Search field placeholder; the placeholder is a folder name.")
     }
 }

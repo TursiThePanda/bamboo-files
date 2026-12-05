@@ -34,17 +34,17 @@ enum FileAccess {
         guard !defaults.bool(forKey: offeredKey), !hasFullDiskAccess else { return }
         defaults.set(true, forKey: offeredKey)
         let alert = NSAlert()
-        alert.messageText = "Let Bamboo Files open all your folders?"
-        alert.informativeText = """
+        alert.messageText = String(localized: "Let Bamboo Files open all your folders?")
+        alert.informativeText = String(localized: """
             Without Full Disk Access, macOS asks for each protected place the first time Bamboo Files \
             opens it: Desktop, Documents, Downloads, cloud drives, network and external disks. The \
             Trash stays closed.
 
             To give access once for all of them, turn on Bamboo Files in System Settings > Privacy & \
             Security > Full Disk Access. You can do it later from Settings > General.
-            """
-        alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "Not Now")
+            """)
+        alert.addButton(withTitle: String(localized: "Open System Settings"))
+        alert.addButton(withTitle: String(localized: "Not Now"))
         if alert.runModal() == .alertFirstButtonReturn { openSettings() }
     }
 }

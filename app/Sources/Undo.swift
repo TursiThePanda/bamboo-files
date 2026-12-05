@@ -30,8 +30,8 @@ enum FileUndo {
                     move(step.to, to: step.from) ? Step(from: step.to, to: step.from) : nil
                 }
                 if back.count < steps.count {
-                    Alerts.error("Some items could not be put back",
-                                 detail: "They were moved, renamed or deleted since, or something else has their name now.")
+                    Alerts.error(String(localized: "Some items could not be put back"),
+                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
                 }
                 // Registered while undoing, this becomes the redo (and the other way round).
                 moved(back, action: action)

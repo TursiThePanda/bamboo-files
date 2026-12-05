@@ -72,9 +72,17 @@ enum AppColor: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .folder: return "Folder colour (System Settings)"
-        case .accent: return "Accent colour (System Settings)"
-        default: return rawValue.capitalized
+        case .folder: return String(localized: "Folder colour (System Settings)")
+        case .accent: return String(localized: "Accent colour (System Settings)")
+        case .bamboo: return String(localized: "Bamboo", comment: "Colour name: the green of the Bamboo Files icon.")
+        case .blue: return String(localized: "Blue", comment: "Colour name")
+        case .purple: return String(localized: "Purple", comment: "Colour name")
+        case .pink: return String(localized: "Pink", comment: "Colour name")
+        case .red: return String(localized: "Red", comment: "Colour name")
+        case .orange: return String(localized: "Orange", comment: "Colour name")
+        case .yellow: return String(localized: "Yellow", comment: "Colour name")
+        case .green: return String(localized: "Green", comment: "Colour name")
+        case .graphite: return String(localized: "Graphite", comment: "Colour name")
         }
     }
     @MainActor var color: NSColor {

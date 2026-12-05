@@ -45,10 +45,10 @@ final class TrashStore: ObservableObject {
         let alert = NSAlert()
         // No caution icon: emptying the Trash is chosen on purpose (Apple's guidelines use it as
         // the example where the caution symbol does not belong).
-        alert.messageText = "Empty the Trash?"
-        alert.informativeText = "\(items.count == 1 ? "1 item" : "\(items.count) items") will be deleted for good. This cannot be undone."
-        alert.addButton(withTitle: "Empty Trash")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(localized: "Empty the Trash?")
+        alert.informativeText = String(localized: "\(items.count) items will be deleted for good. This cannot be undone.")
+        alert.addButton(withTitle: String(localized: "Empty Trash"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         Self.removeForGood(items)
         refresh()
@@ -59,11 +59,12 @@ final class TrashStore: ObservableObject {
         guard !urls.isEmpty else { return }
         let alert = NSAlert()
         alert.alertStyle = .critical
-        let what = urls.count == 1 ? "“\(urls[0].lastPathComponent)”" : "\(urls.count) items"
-        alert.messageText = "Delete \(what) for good?"
-        alert.informativeText = "This cannot be undone."
-        alert.addButton(withTitle: "Delete")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = urls.count == 1
+            ? String(localized: "Delete “\(urls[0].lastPathComponent)” for good?", comment: "%@ is a file name")
+            : String(localized: "Delete \(urls.count) items for good?")
+        alert.informativeText = String(localized: "This cannot be undone.")
+        alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         removeForGood(urls)
         TrashStore.shared.refresh()
@@ -74,16 +75,16 @@ final class TrashStore: ObservableObject {
         for item in urls {
             do { try FileManager.default.removeItem(at: item) } catch { failed.append("\(item.lastPathComponent): \(error.localizedDescription)") }
         }
-        if !failed.isEmpty { Alerts.error("Some items could not be deleted", detail: failed.joined(separator: "\n")) }
+        if !failed.isEmpty { Alerts.error(String(localized: "Some items could not be deleted"), detail: failed.joined(separator: "\n")) }
     }
 
     /// macOS keeps the Trash private: an app needs Full Disk Access to read it.
     static func accessProblem(_ error: Error) {
         let alert = NSAlert()
-        alert.messageText = "Bamboo cannot read the Trash."
-        alert.informativeText = "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo in System Settings > Privacy & Security > Full Disk Access, then open the Trash again.\n\n(\(error.localizedDescription))"
-        alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(localized: "Bamboo cannot read the Trash.")
+        alert.informativeText = String(localized: "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo in System Settings > Privacy & Security > Full Disk Access, then open the Trash again.\n\n(\(error.localizedDescription))", comment: "%@ is the system's error message")
+        alert.addButton(withTitle: String(localized: "Open System Settings"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         if alert.runModal() == .alertFirstButtonReturn {
             openFullDiskAccessSettings()
         }

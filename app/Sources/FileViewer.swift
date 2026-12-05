@@ -28,7 +28,8 @@ enum DefaultFileViewer {
         CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         let app = on ? Bundle.main.bundleURL : finder
         NSWorkspace.shared.setDefaultApplication(at: app, toOpen: .folder) { error in
-            let message = error.map { "Folders still open in \(on ? "Finder" : "Bamboo Files"): \($0.localizedDescription)" }
+            let app = on ? "Finder" : "Bamboo Files"
+            let message = error.map { String(localized: "Folders still open in \(app): \($0.localizedDescription)", comment: "First %@ is an app name (Finder or Bamboo Files), second the system's error message") }
             DispatchQueue.main.async { MainActor.assumeIsolated { done(message) } }
         }
     }
@@ -78,8 +79,10 @@ final class ExternalOpen {
 
     /// File > New Window, the same way the menu does it.
     private func openWindow() {
-        guard let file = NSApp.mainMenu?.items.first(where: { $0.submenu?.title == "File" })?.submenu,
-              let index = file.items.firstIndex(where: { $0.keyEquivalent == "n" && $0.keyEquivalentModifierMask == [.command] })
+        // Found by its ⌘N item, not by the menu's title, which is translated.
+        let isNewWindow: (NSMenuItem) -> Bool = { $0.keyEquivalent == "n" && $0.keyEquivalentModifierMask == [.command] }
+        guard let file = NSApp.mainMenu?.items.compactMap(\.submenu).first(where: { $0.items.contains(where: isNewWindow) }),
+              let index = file.items.firstIndex(where: isNewWindow)
         else { return }
         file.performActionForItem(at: index)
     }

@@ -68,10 +68,12 @@ final class RemoteEdits {
     private func upload(_ local: URL, _ entry: Watched, serverNow: Date?, date: Date, size: Int) {
         if let before = entry.serverModified, let now = serverNow, now.timeIntervalSince(before) > 2 {
             let alert = NSAlert()
-            alert.messageText = "“\(local.lastPathComponent)” changed on the server"
-            alert.informativeText = "Someone changed it on \(entry.remote.host ?? "the server") after you opened it here. Uploading your version replaces theirs."
-            alert.addButton(withTitle: "Upload Mine")
-            alert.addButton(withTitle: "Don't Upload")
+            alert.messageText = String(localized: "“\(local.lastPathComponent)” changed on the server", comment: "%@ is a file name")
+            alert.informativeText = entry.remote.host.map {
+                String(localized: "Someone changed it on \($0) after you opened it here. Uploading your version replaces theirs.", comment: "%@ is a server name")
+            } ?? String(localized: "Someone changed it on the server after you opened it here. Uploading your version replaces theirs.")
+            alert.addButton(withTitle: String(localized: "Upload Mine"))
+            alert.addButton(withTitle: String(localized: "Don't Upload"))
             guard alert.runModal() == .alertFirstButtonReturn else {
                 // Leave it: this save is not sent, the next one asks again.
                 watched[local]?.date = date

@@ -24,91 +24,91 @@ enum FileActions {
         let urls = items.map(\.url)
         var list: [FileAction] = []
         if items.isEmpty && tab.isVirtual {
-            list.append(FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") {
+            list.append(FileAction(title: Settings.shared.showHidden ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files")) {
                 Settings.shared.showHidden.toggle()
             })
             return list
         }
         if items.isEmpty {
-            list.append(FileAction(title: "New Folder") { newFolder(in: tab) })
-            list.append(FileAction(title: "New Text File") { newTextFile(in: tab) })
+            list.append(FileAction(title: String(localized: "New Folder")) { newFolder(in: tab) })
+            list.append(FileAction(title: String(localized: "New Text File")) { newTextFile(in: tab) })
             list.append(.separator)
-            list.append(FileAction(title: "Paste") { Clipboard.paste(into: tab.url) })
+            list.append(FileAction(title: String(localized: "Paste")) { Clipboard.paste(into: tab.url) })
             list.append(.separator)
-            list.append(FileAction(title: "Copy Path") { Clipboard.copyPaths([tab.url]) })
-            list.append(FileAction(title: "Get Info") { InfoWindows.show([FileItem(url: tab.url)]) })
-            list.append(FileAction(title: "Open in Terminal") { openInTerminal(tab.url) })
-            list.append(FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") {
+            list.append(FileAction(title: String(localized: "Copy Path")) { Clipboard.copyPaths([tab.url]) })
+            list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show([FileItem(url: tab.url)]) })
+            list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
+            list.append(FileAction(title: Settings.shared.showHidden ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files")) {
                 Settings.shared.showHidden.toggle()
             })
             if !FavoritesStore.shared.contains(tab.url) {
-                list.append(FileAction(title: "Add Folder to Favourites") { FavoritesStore.shared.add(tab.url) })
+                list.append(FileAction(title: String(localized: "Add Folder to Favourites")) { FavoritesStore.shared.add(tab.url) })
             }
             if TrashStore.shared.contains(tab.url) {
                 list.append(.separator)
-                list.append(FileAction(title: "Empty Trash…") { TrashStore.shared.empty() })
+                list.append(FileAction(title: String(localized: "Empty Trash…")) { TrashStore.shared.empty() })
             }
             return list
         }
 
-        list.append(FileAction(title: "Open") { tab.selection = Set(urls); tab.openSelection() })
+        list.append(FileAction(title: String(localized: "Open", comment: "Context menu: open the selected items")) { tab.selection = Set(urls); tab.openSelection() })
         if items.count == 1, !items[0].isBrowsable {
-            list.append(FileAction(title: "Open With", children: openWith(items[0].url)))
+            list.append(FileAction(title: String(localized: "Open With"), children: openWith(items[0].url)))
         }
         if items.contains(where: \.isBrowsable) {
-            list.append(FileAction(title: "Open in New Tab") {
+            list.append(FileAction(title: String(localized: "Open in New Tab")) {
                 for item in items where item.isBrowsable { window.activePane.newTab(item.url) }
             })
         }
-        list.append(FileAction(title: "Quick Look") { QuickLook.shared.toggle(urls) })
+        list.append(FileAction(title: String(localized: "Quick Look")) { QuickLook.shared.toggle(urls) })
         if tab.isVirtual {
-            list.append(FileAction(title: "Show in Enclosing Folder") {
+            list.append(FileAction(title: String(localized: "Show in Enclosing Folder")) {
                 tab.go(to: urls[0].deletingLastPathComponent())
                 tab.selection = [urls[0]]
             })
         }
-        list.append(FileAction(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(urls) })
+        list.append(FileAction(title: String(localized: "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting(urls) })
         if items.count == 1, items[0].isBrowsable {
-            list.append(FileAction(title: "Open in Terminal") { openInTerminal(urls[0]) })
+            list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(urls[0]) })
         }
         list.append(.separator)
         if items.count == 1 {
-            list.append(FileAction(title: "Rename") { tab.renameRequest = urls[0] })
+            list.append(FileAction(title: String(localized: "Rename")) { tab.renameRequest = urls[0] })
         }
-        list.append(FileAction(title: "Duplicate") { FileQueue.duplicate(urls) })
-        list.append(FileAction(title: "Get Info") { InfoWindows.show(items) })
+        list.append(FileAction(title: String(localized: "Duplicate")) { FileQueue.duplicate(urls) })
+        list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show(items) })
         if urls.contains(where: ArchiveFormat.isArchive) {
             let archives = urls.filter(ArchiveFormat.isArchive)
-            list.append(FileAction(title: "Extract Here") { FileQueue.shared.extract(archives) })
+            list.append(FileAction(title: String(localized: "Extract Here")) { FileQueue.shared.extract(archives) })
             if let other = window.otherTab, other.url.isFileURL {
-                list.append(FileAction(title: "Extract to Other Pane") { FileQueue.shared.extract(archives, to: other.url) })
+                list.append(FileAction(title: String(localized: "Extract to Other Pane")) { FileQueue.shared.extract(archives, to: other.url) })
             }
         }
         let format = ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip
-        list.append(FileAction(title: "Compress to \(format.title)") { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
-        list.append(FileAction(title: "Compress As", children: ArchiveFormat.allCases.map { f in
+        list.append(FileAction(title: String(localized: "Compress to \(format.title)", comment: "%@ is an archive format such as ZIP or 7z")) { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
+        list.append(FileAction(title: String(localized: "Compress As"), children: ArchiveFormat.allCases.map { f in
             FileAction(title: f.title) { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent(), format: f) }
         }))
-        list.append(FileAction(title: "Compress…") { FileQueue.shared.compressWithOptions(urls, in: urls[0].deletingLastPathComponent()) })
-        list.append(FileAction(title: "Tags", children: tagActions(urls)))
-        list.append(FileAction(title: "Share", shareURLs: urls))
+        list.append(FileAction(title: String(localized: "Compress…")) { FileQueue.shared.compressWithOptions(urls, in: urls[0].deletingLastPathComponent()) })
+        list.append(FileAction(title: String(localized: "Tags"), children: tagActions(urls)))
+        list.append(FileAction(title: String(localized: "Share"), shareURLs: urls))
         if items.count == 1, items[0].isBrowsable, !FavoritesStore.shared.contains(urls[0]) {
-            list.append(FileAction(title: "Add to Favourites") { FavoritesStore.shared.add(urls[0]) })
+            list.append(FileAction(title: String(localized: "Add to Favourites")) { FavoritesStore.shared.add(urls[0]) })
         }
         list.append(.separator)
-        list.append(FileAction(title: "Copy") { Clipboard.copy(urls) })
-        list.append(FileAction(title: "Cut") { Clipboard.cut(urls) })
-        list.append(FileAction(title: "Copy Path") { Clipboard.copyPaths(urls) })
+        list.append(FileAction(title: String(localized: "Copy", comment: "Context menu: copy the selected files to the clipboard")) { Clipboard.copy(urls) })
+        list.append(FileAction(title: String(localized: "Cut")) { Clipboard.cut(urls) })
+        list.append(FileAction(title: String(localized: "Copy Path")) { Clipboard.copyPaths(urls) })
         if let other = window.otherTab {
-            list.append(FileAction(title: "Copy to Other Pane") { FileQueue.shared.copy(urls, to: other.url) })
-            list.append(FileAction(title: "Move to Other Pane") { FileQueue.shared.move(urls, to: other.url) })
+            list.append(FileAction(title: String(localized: "Copy to Other Pane")) { FileQueue.shared.copy(urls, to: other.url) })
+            list.append(FileAction(title: String(localized: "Move to Other Pane")) { FileQueue.shared.move(urls, to: other.url) })
         }
         list.append(.separator)
         if TrashStore.shared.contains(tab.url) {
-            list.append(FileAction(title: "Delete Permanently…") { TrashStore.deletePermanently(urls) })
-            list.append(FileAction(title: "Empty Trash…") { TrashStore.shared.empty() })
+            list.append(FileAction(title: String(localized: "Delete Permanently…")) { TrashStore.deletePermanently(urls) })
+            list.append(FileAction(title: String(localized: "Empty Trash…")) { TrashStore.shared.empty() })
         } else {
-            list.append(FileAction(title: "Move to Trash") { FileQueue.trash(urls) })
+            list.append(FileAction(title: String(localized: "Move to Trash")) { FileQueue.trash(urls) })
         }
         return list
     }
@@ -117,50 +117,50 @@ enum FileActions {
     static func remoteMenu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
         let urls = items.map(\.url)
         var list: [FileAction] = []
-        let hidden = FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") {
+        let hidden = FileAction(title: Settings.shared.showHidden ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files")) {
             Settings.shared.showHidden.toggle()
         }
         if items.isEmpty {
-            list.append(FileAction(title: "New Folder") { newFolder(in: tab) })
-            list.append(FileAction(title: "New Text File") { newTextFile(in: tab) })
+            list.append(FileAction(title: String(localized: "New Folder")) { newFolder(in: tab) })
+            list.append(FileAction(title: String(localized: "New Text File")) { newTextFile(in: tab) })
             list.append(.separator)
-            list.append(FileAction(title: "Paste") { Clipboard.paste(into: tab.url) })
+            list.append(FileAction(title: String(localized: "Paste")) { Clipboard.paste(into: tab.url) })
             list.append(.separator)
-            list.append(FileAction(title: "Copy Address") { Clipboard.copyPaths([tab.url]) })
-            list.append(FileAction(title: "Reload") { tab.reload() })
+            list.append(FileAction(title: String(localized: "Copy Address")) { Clipboard.copyPaths([tab.url]) })
+            list.append(FileAction(title: String(localized: "Reload")) { tab.reload() })
             if tab.url.isSFTP {
-                list.append(FileAction(title: "Open in Terminal") { openInTerminal(tab.url) })
+                list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
             }
             list.append(hidden)
             return list
         }
-        list.append(FileAction(title: "Open") { tab.selection = Set(urls); tab.openSelection() })
+        list.append(FileAction(title: String(localized: "Open", comment: "Context menu: open the selected items")) { tab.selection = Set(urls); tab.openSelection() })
         if items.contains(where: \.isBrowsable) {
-            list.append(FileAction(title: "Open in New Tab") {
+            list.append(FileAction(title: String(localized: "Open in New Tab")) {
                 for item in items where item.isBrowsable { window.activePane.newTab(item.url) }
             })
         }
         if items.count == 1, items[0].isBrowsable, items[0].url.isSFTP {
-            list.append(FileAction(title: "Open in Terminal") { openInTerminal(urls[0]) })
+            list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(urls[0]) })
         }
-        list.append(FileAction(title: "Quick Look") { RemoteFiles.quickLook(items) })
-        list.append(FileAction(title: "Download to Downloads") { RemoteFiles.downloadToDownloads(items) })
+        list.append(FileAction(title: String(localized: "Quick Look")) { RemoteFiles.quickLook(items) })
+        list.append(FileAction(title: String(localized: "Download to Downloads")) { RemoteFiles.downloadToDownloads(items) })
         list.append(.separator)
         if items.count == 1 {
-            list.append(FileAction(title: "Rename") { tab.renameRequest = urls[0] })
+            list.append(FileAction(title: String(localized: "Rename")) { tab.renameRequest = urls[0] })
         }
-        list.append(FileAction(title: "Get Info") { InfoWindows.show(items) })
-        list.append(FileAction(title: "Change Permissions…") { RemoteFiles.changePermissions(items) })
+        list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show(items) })
+        list.append(FileAction(title: String(localized: "Change Permissions…")) { RemoteFiles.changePermissions(items) })
         list.append(.separator)
-        list.append(FileAction(title: "Copy") { Clipboard.copy(urls) })
-        list.append(FileAction(title: "Cut") { Clipboard.cut(urls) })
-        list.append(FileAction(title: "Copy Address") { Clipboard.copyPaths(urls) })
+        list.append(FileAction(title: String(localized: "Copy", comment: "Context menu: copy the selected files to the clipboard")) { Clipboard.copy(urls) })
+        list.append(FileAction(title: String(localized: "Cut")) { Clipboard.cut(urls) })
+        list.append(FileAction(title: String(localized: "Copy Address")) { Clipboard.copyPaths(urls) })
         if let other = window.otherTab {
-            list.append(FileAction(title: "Copy to Other Pane") { FileQueue.shared.copy(urls, to: other.url) })
-            list.append(FileAction(title: "Move to Other Pane") { FileQueue.shared.move(urls, to: other.url) })
+            list.append(FileAction(title: String(localized: "Copy to Other Pane")) { FileQueue.shared.copy(urls, to: other.url) })
+            list.append(FileAction(title: String(localized: "Move to Other Pane")) { FileQueue.shared.move(urls, to: other.url) })
         }
         list.append(.separator)
-        list.append(FileAction(title: "Delete Permanently…") { RemoteFiles.delete(urls) })
+        list.append(FileAction(title: String(localized: "Delete Permanently…")) { RemoteFiles.delete(urls) })
         return list
     }
 
@@ -171,8 +171,8 @@ enum FileActions {
             }
         }
         list.append(.separator)
-        list.append(FileAction(title: "New Tag…") {
-            if let name = Alerts.ask("New tag", value: "", button: "Add") {
+        list.append(FileAction(title: String(localized: "New Tag…")) {
+            if let name = Alerts.ask(String(localized: "New tag"), value: "", button: String(localized: "Add", comment: "Button that adds a new tag")) {
                 TagStore.shared.addCustom(name)
                 TagStore.toggle(name, on: urls)
             }
@@ -187,7 +187,7 @@ enum FileActions {
         return apps.compactMap { app in
             let name = FileManager.default.displayName(atPath: app.path)
             guard seen.insert(name).inserted else { return nil }
-            let title = app == defaultApp ? "\(name) (default)" : name
+            let title = app == defaultApp ? String(localized: "\(name) (default)", comment: "%@ is the name of the app that opens this file by default") : name
             return FileAction(title: title) {
                 NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
             }

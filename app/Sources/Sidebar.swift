@@ -25,7 +25,7 @@ struct Sidebar: View {
             if settings.shows(.favourites) {
             Section("Favourites") {
                 if settings.shows(.recents) {
-                    symbolRow("Recents", symbol: "clock")
+                    symbolRow(String(localized: "Recents"), symbol: "clock")
                         .sidebarHover()
                         .onTapGesture { window.open(VirtualLocation.recents.url) }
                         .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
@@ -87,7 +87,7 @@ struct Sidebar: View {
                         .onTapGesture { PhoneDetector.explain(name) }
                         .help("\(name) is plugged in but not open. Click to see why.")
                 }
-                row("Trash", icon: trash.icon)
+                row(String(localized: "Trash"), icon: trash.icon)
                     .sidebarHover()
                     .onTapGesture { window.open(trash.url) }
                     .contextMenu {
@@ -306,7 +306,8 @@ struct Sidebar: View {
                 }
             }
         } else {
-            Alerts.error("“\(fav.name)” is not available", detail: "\(fav.path) does not exist or its disk is not connected.")
+            Alerts.error(String(localized: "“\(fav.name)” is not available", comment: "The placeholder is a favourite folder's name."),
+                         detail: String(localized: "\(fav.path) does not exist or its disk is not connected.", comment: "The placeholder is a folder path."))
         }
     }
 
@@ -453,22 +454,22 @@ struct TagMenu: View {
 
     var body: some View {
         Button("Rename “\(tag.name)”…") {
-            if let name = Alerts.ask("Rename the tag “\(tag.name)”", value: tag.name, button: "Rename") {
+            if let name = Alerts.ask(String(localized: "Rename the tag “\(tag.name)”"), value: tag.name, button: String(localized: "Rename")) {
                 TagStore.shared.rename(tag.name, to: name)
             }
         }
         Picker("Colour", selection: Binding(get: { tag.colorIndex }, set: { TagStore.shared.setColor($0, for: tag.name) })) {
             ForEach(TagStore.colorNames.indices, id: \.self) { i in
                 if let color = TagStore.color(index: i) {
-                    Label { Text(TagStore.colorNames[i]) } icon: { Image(nsImage: TagDot.image(color)) }.tag(i)
+                    Label { Text(TagStore.colorTitles[i]) } icon: { Image(nsImage: TagDot.image(color)) }.tag(i)
                 } else {
-                    Text(TagStore.colorNames[i]).tag(i)
+                    Text(TagStore.colorTitles[i]).tag(i)
                 }
             }
         }
         Divider()
         Button("New Tag…") {
-            if let name = Alerts.ask("New tag", value: "", button: "Add") { TagStore.shared.add(name) }
+            if let name = Alerts.ask(String(localized: "New tag"), value: "", button: String(localized: "Add")) { TagStore.shared.add(name) }
         }
         Button("Delete Tag “\(tag.name)”…", role: .destructive) { TagStore.shared.delete(tag.name) }
     }

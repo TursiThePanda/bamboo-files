@@ -239,7 +239,7 @@ final class PhoneService: ObservableObject {
     /// through the installer and types the password; Bamboo Files never installs anything itself.
     func installMacFUSE() {
         guard installStatus == nil else { return }
-        installStatus = "Looking for the latest macFUSE…"
+        installStatus = String(localized: "Looking for the latest macFUSE…")
         Task {
             do {
                 let package = try await Self.downloadInstaller { status in
@@ -250,10 +250,10 @@ final class PhoneService: ObservableObject {
             } catch {
                 installStatus = nil
                 let alert = NSAlert()
-                alert.messageText = "macFUSE could not be downloaded"
-                alert.informativeText = "\(error.localizedDescription)\n\nYou can download it from its website instead."
-                alert.addButton(withTitle: "Open macFUSE Website")
-                alert.addButton(withTitle: "Cancel")
+                alert.messageText = String(localized: "macFUSE could not be downloaded")
+                alert.informativeText = String(localized: "\(error.localizedDescription)\n\nYou can download it from its website instead.", comment: "The placeholder is the error that stopped the download.")
+                alert.addButton(withTitle: String(localized: "Open macFUSE Website"))
+                alert.addButton(withTitle: String(localized: "Cancel"))
                 if alert.runModal() == .alertFirstButtonReturn, let url = URL(string: "https://macfuse.github.io/") {
                     NSWorkspace.shared.open(url)
                 }
@@ -276,25 +276,26 @@ final class PhoneService: ObservableObject {
         let (json, _) = try await URLSession.shared.data(from: api)
         let release = try JSONDecoder().decode(Release.self, from: json)
         guard let asset = release.assets.first(where: { $0.name.hasSuffix(".dmg") && !$0.name.contains("debug") }) else {
-            throw InstallError("The latest macFUSE release has no disk image.")
+            throw InstallError(String(localized: "The latest macFUSE release has no disk image."))
         }
-        status("Downloading \(release.tag_name.replacingOccurrences(of: "macfuse-", with: "macFUSE "))…")
+        let version = release.tag_name.replacingOccurrences(of: "macfuse-", with: "macFUSE ")
+        status(String(localized: "Downloading \(version)…", comment: "Progress line; the placeholder is a release name such as macFUSE 5.1.0."))
         let (downloaded, _) = try await URLSession.shared.download(from: asset.browser_download_url)
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("BambooMacFUSE-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         let dmg = work.appendingPathComponent(asset.name)
         try FileManager.default.moveItem(at: downloaded, to: dmg)
 
-        status("Checking the installer’s signature…")
+        status(String(localized: "Checking the installer’s signature…"))
         let mountPoint = work.appendingPathComponent("image")
         try FileManager.default.createDirectory(at: mountPoint, withIntermediateDirectories: true)
         guard run("/usr/bin/hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", mountPoint.path, dmg.path]).status == 0 else {
-            throw InstallError("The macFUSE disk image could not be opened.")
+            throw InstallError(String(localized: "The macFUSE disk image could not be opened."))
         }
         defer { _ = run("/usr/bin/hdiutil", ["detach", "-quiet", mountPoint.path]) }
         let inside = (try? FileManager.default.contentsOfDirectory(atPath: mountPoint.path)) ?? []
         guard let name = inside.first(where: { $0.hasSuffix(".pkg") }) else {
-            throw InstallError("The macFUSE disk image holds no installer.")
+            throw InstallError(String(localized: "The macFUSE disk image holds no installer."))
         }
         let package = work.appendingPathComponent(name)
         try FileManager.default.copyItem(at: mountPoint.appendingPathComponent(name), to: package)
@@ -302,7 +303,7 @@ final class PhoneService: ObservableObject {
         guard check.status == 0, check.output.contains(macFUSESigner),
               check.output.contains("Notarization: trusted by the Apple notary service") else {
             try? FileManager.default.removeItem(at: package)
-            throw InstallError("The downloaded installer is not signed by the macFUSE developer, so it was not opened.")
+            throw InstallError(String(localized: "The downloaded installer is not signed by the macFUSE developer, so it was not opened."))
         }
         return package
     }
@@ -352,7 +353,7 @@ final class PhoneService: ObservableObject {
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 560),
                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
-            w.title = "Android Phones"
+            w.title = String(localized: "Android Phones")
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: PhoneSetupView { [weak self] in self?.window?.close() })
             w.center()
@@ -428,7 +429,7 @@ struct PhoneSetupView: View {
     }
 
     @ViewBuilder
-    private func step(_ number: Int, _ title: String, done: Bool, @ViewBuilder action: () -> some View) -> some View {
+    private func step(_ number: Int, _ title: LocalizedStringKey, done: Bool, @ViewBuilder action: () -> some View) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle")
                 .foregroundStyle(done ? .green : .secondary)
@@ -465,20 +466,20 @@ struct PhoneSettings: View {
 
     private var statusText: String {
         switch (service.macFUSE, service.fileSystemExtension) {
-        case (.missing, _): return "Not installed"
-        case (.ok, .ok): return "Ready"
-        case (.ok, .missing): return "Extension not allowed"
-        default: return "Checking…"
+        case (.missing, _): return String(localized: "Not installed", comment: "macFUSE status in Settings.")
+        case (.ok, .ok): return String(localized: "Ready", comment: "macFUSE status in Settings.")
+        case (.ok, .missing): return String(localized: "Extension not allowed", comment: "macFUSE status in Settings.")
+        default: return String(localized: "Checking…", comment: "macFUSE status in Settings.")
         }
     }
 
     private var footnote: String {
         if service.backgroundNeedsApproval {
-            return "macOS needs your approval for Bamboo Phones to run in the background: System Settings > General > Login Items & Extensions."
+            return String(localized: "macOS needs your approval for Bamboo Phones to run in the background: System Settings > General > Login Items & Extensions.")
         }
         if Phones.droidmountIsRunning {
-            return "Droidmount is running, so it opens the phones and Bamboo Files shows them."
+            return String(localized: "Droidmount is running, so it opens the phones and Bamboo Files shows them.")
         }
-        return "A phone opens as a disk under This Mac. Copies to it carry the file contents only. With the second switch, phones open even while Bamboo Files is closed, through a small background item called Bamboo Phones."
+        return String(localized: "A phone opens as a disk under This Mac. Copies to it carry the file contents only. With the second switch, phones open even while Bamboo Files is closed, through a small background item called Bamboo Phones.")
     }
 }

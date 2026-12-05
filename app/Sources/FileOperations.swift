@@ -45,12 +45,29 @@ final class FileJob: ObservableObject, Identifiable {
     }
 
     var title: String {
-        let what = sources.count == 1 ? "“\(sources[0].lastPathComponent)”" : "\(sources.count) items"
+        let folder = destination.lastPathComponent
+        let formatName = format.title
+        if sources.count == 1 {
+            let name = sources[0].lastPathComponent
+            switch kind {
+            case .copy: return String(localized: "Copying “\(name)” to \(folder)", comment: "Progress line; first %@ is a file name, second the destination folder")
+            case .move: return String(localized: "Moving “\(name)” to \(folder)", comment: "Progress line; first %@ is a file name, second the destination folder")
+            case .compress:
+                return password == nil
+                    ? String(localized: "Compressing “\(name)” to \(formatName)", comment: "Progress line; second %@ is an archive format such as ZIP or 7z")
+                    : String(localized: "Compressing “\(name)” to \(formatName) with a password", comment: "Progress line; second %@ is an archive format such as ZIP or 7z")
+            case .extract: return String(localized: "Extracting “\(name)”", comment: "Progress line; %@ is an archive name")
+            }
+        }
+        let count = sources.count
         switch kind {
-        case .copy: return "Copying \(what) to \(destination.lastPathComponent)"
-        case .move: return "Moving \(what) to \(destination.lastPathComponent)"
-        case .compress: return "Compressing \(what) to \(format.title)" + (password == nil ? "" : " with a password")
-        case .extract: return "Extracting \(what)"
+        case .copy: return String(localized: "Copying \(count) items to \(folder)", comment: "Progress line; %@ is the destination folder")
+        case .move: return String(localized: "Moving \(count) items to \(folder)", comment: "Progress line; %@ is the destination folder")
+        case .compress:
+            return password == nil
+                ? String(localized: "Compressing \(count) items to \(formatName)", comment: "Progress line; %@ is an archive format such as ZIP or 7z")
+                : String(localized: "Compressing \(count) items to \(formatName) with a password", comment: "Progress line; %@ is an archive format such as ZIP or 7z")
+        case .extract: return String(localized: "Extracting \(count) items", comment: "Progress line")
         }
     }
 
@@ -149,9 +166,9 @@ final class FileQueue: ObservableObject {
                         }
                     }
                     if job.kind == .copy && !job.overwrite {
-                        FileUndo.created(job.transfers.map(\.to), action: "Copy")
+                        FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"))
                     } else if job.kind == .move {
-                        FileUndo.moved(job.transfers, action: "Move")
+                        FileUndo.moved(job.transfers, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"))
                     }
                     job.onFinish?(job.state == .done)
                     job.onFinish = nil
@@ -188,42 +205,44 @@ final class FileQueue: ObservableObject {
                 noTrash.append(url)
             }
         }
-        FileUndo.moved(trashed, action: "Move to Trash")
+        FileUndo.moved(trashed, action: String(localized: "Move to Trash", comment: "Undo action name (Edit > Undo Move to Trash)"))
         guard !noTrash.isEmpty else { return }
         let alert = NSAlert()
         alert.alertStyle = .critical
-        let what = noTrash.count == 1 ? "“\(noTrash[0].lastPathComponent)”" : "\(noTrash.count) items"
-        alert.messageText = "Delete \(what) permanently?"
-        alert.informativeText = "This location has no Trash. The items cannot be restored."
-        alert.addButton(withTitle: "Delete")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = noTrash.count == 1
+            ? String(localized: "Delete “\(noTrash[0].lastPathComponent)” permanently?", comment: "%@ is a file name")
+            : String(localized: "Delete \(noTrash.count) items permanently?")
+        alert.informativeText = String(localized: "This location has no Trash. The items cannot be restored.")
+        alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         // The person asked for the Trash, not for this: the delete is marked as destructive.
         alert.buttons[0].hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         for url in noTrash {
-            do { try FileManager.default.removeItem(at: url) } catch { Alerts.error("Could not delete \(url.lastPathComponent)", error) }
+            do { try FileManager.default.removeItem(at: url) } catch { Alerts.error(String(localized: "Could not delete \(url.lastPathComponent)", comment: "%@ is a file name"), error) }
         }
     }
 
     static func newFolder(in folder: URL) -> URL? {
-        let url = uniqueURL(folder.appendingPathComponent("New Folder"))
+        let url = uniqueURL(folder.appendingPathComponent(String(localized: "New Folder", comment: "Name of a newly created folder")))
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
-            FileUndo.created([url], action: "New Folder")
+            FileUndo.created([url], action: String(localized: "New Folder", comment: "Undo action name (Edit > Undo New Folder)"))
             return url
         } catch {
-            Alerts.error("Could not create a folder", error)
+            Alerts.error(String(localized: "Could not create a folder"), error)
             return nil
         }
     }
 
     static func newTextFile(in folder: URL) -> URL? {
-        let url = uniqueURL(folder.appendingPathComponent("New Text File.txt"))
+        let url = uniqueURL(folder.appendingPathComponent(String(localized: "New Text File", comment: "Name of a newly created text file, without its .txt extension"))
+            .appendingPathExtension("txt"))
         guard FileManager.default.createFile(atPath: url.path, contents: Data()) else {
-            Alerts.error("Could not create a file in \(folder.lastPathComponent)")
+            Alerts.error(String(localized: "Could not create a file in \(folder.lastPathComponent)", comment: "%@ is a folder name"))
             return nil
         }
-        FileUndo.created([url], action: "New Text File")
+        FileUndo.created([url], action: String(localized: "New Text File", comment: "Undo action name (Edit > Undo New Text File)"))
         return url
     }
 
@@ -231,14 +250,14 @@ final class FileQueue: ObservableObject {
         if !url.isFileURL { return RemoteFiles.rename(url, to: name) }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean != url.lastPathComponent else { return nil }
-        guard !clean.contains("/") else { Alerts.error("A name cannot contain “/”"); return nil }
+        guard !clean.contains("/") else { Alerts.error(String(localized: "A name cannot contain “/”")); return nil }
         let target = url.deletingLastPathComponent().appendingPathComponent(clean)
         do {
             try FileManager.default.moveItem(at: url, to: target)
-            FileUndo.moved([FileUndo.Step(from: url, to: target)], action: "Rename")
+            FileUndo.moved([FileUndo.Step(from: url, to: target)], action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"))
             return target
         } catch {
-            Alerts.error("Could not rename “\(url.lastPathComponent)”", error)
+            Alerts.error(String(localized: "Could not rename “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
             return nil
         }
     }
@@ -246,14 +265,15 @@ final class FileQueue: ObservableObject {
     static func duplicate(_ urls: [URL]) {
         var made: [URL] = []
         for url in urls {
-            let base = url.deletingPathExtension().lastPathComponent + " copy"
+            let original = url.deletingPathExtension().lastPathComponent
+            let base = String(localized: "\(original) copy", comment: "Name of a duplicated file; %@ is the original name without its extension")
             var target = url.deletingLastPathComponent().appendingPathComponent(base)
             if !url.pathExtension.isEmpty { target.appendPathExtension(url.pathExtension) }
             target = uniqueURL(target)
             do { try FileManager.default.copyItem(at: url, to: target); made.append(target) }
-            catch { Alerts.error("Could not duplicate \(url.lastPathComponent)", error) }
+            catch { Alerts.error(String(localized: "Could not duplicate \(url.lastPathComponent)", comment: "%@ is a file name"), error) }
         }
-        FileUndo.created(made, action: "Duplicate")
+        FileUndo.created(made, action: String(localized: "Duplicate", comment: "Undo action name (Edit > Undo Duplicate)"))
     }
 
     /// "name.txt" -> "name 2.txt" until the name is free.
@@ -425,14 +445,16 @@ final class JobWorker: @unchecked Sendable {
         var all = false
         DispatchQueue.main.sync {
             let alert = NSAlert()
-            alert.messageText = "“\(target.lastPathComponent)” already exists in \(target.deletingLastPathComponent().lastPathComponent)."
-            alert.informativeText = "Replacing it moves the existing item to the Trash where the disk has one."
-            alert.addButton(withTitle: "Replace")
-            alert.addButton(withTitle: "Keep Both")
-            alert.addButton(withTitle: "Skip")
-            alert.addButton(withTitle: "Cancel")
+            let name = target.lastPathComponent
+            let folder = target.deletingLastPathComponent().lastPathComponent
+            alert.messageText = String(localized: "“\(name)” already exists in \(folder).", comment: "Copy conflict; first %@ is a file name, second a folder name")
+            alert.informativeText = String(localized: "Replacing it moves the existing item to the Trash where the disk has one.")
+            alert.addButton(withTitle: String(localized: "Replace"))
+            alert.addButton(withTitle: String(localized: "Keep Both"))
+            alert.addButton(withTitle: String(localized: "Skip"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             alert.showsSuppressionButton = true
-            alert.suppressionButton?.title = "Apply to all"
+            alert.suppressionButton?.title = String(localized: "Apply to all", comment: "Checkbox in the copy conflict dialog")
             switch alert.runModal() {
             case .alertFirstButtonReturn: choice = .replace
             case .alertSecondButtonReturn: choice = .keepBoth
@@ -482,7 +504,8 @@ final class JobWorker: @unchecked Sendable {
         guard process.terminationStatus == 0 else {
             cleanup()
             let text = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return .failed(text.isEmpty ? "\((path as NSString).lastPathComponent) failed (\(process.terminationStatus))" : text)
+            let tool = (path as NSString).lastPathComponent
+            return .failed(text.isEmpty ? String(localized: "\(tool) failed (\(process.terminationStatus))", comment: "%@ is a command-line tool such as tar or 7zz; the number is its exit status") : text)
         }
         return .ok
     }
@@ -566,9 +589,9 @@ final class JobWorker: @unchecked Sendable {
     }
 
     private func compress() -> Result {
-        let name = sources.count == 1 ? sources[0].lastPathComponent : "Archive"
+        let name = sources.count == 1 ? sources[0].lastPathComponent : String(localized: "Archive", comment: "Name of a new archive made from several items")
         if format == .sevenZip || password != nil || split != .none {
-            guard let tool = SevenZip.path else { return .failed("7-Zip is missing from the app.") }
+            guard let tool = SevenZip.path else { return .failed(String(localized: "7-Zip is missing from the app.")) }
             let kind: ArchiveFormat = format.canEncrypt ? format : .sevenZip
             let fm = FileManager.default
             // A split archive is name.7z.001, .002…: the first part must not clash with anything either.
@@ -620,7 +643,8 @@ final class JobWorker: @unchecked Sendable {
         } else {
             // ditto takes one source: stage the items as links in a temporary folder.
             let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            let stage = tmp.appendingPathComponent("Archive")
+            // The folder's name is the one the archive holds its items in.
+            let stage = tmp.appendingPathComponent(name)
             try? FileManager.default.createDirectory(at: stage, withIntermediateDirectories: true)
             for src in sources {
                 try? FileManager.default.createSymbolicLink(at: stage.appendingPathComponent(src.lastPathComponent), withDestinationURL: src)
@@ -636,7 +660,7 @@ final class JobWorker: @unchecked Sendable {
         }
         if process.terminationStatus != 0 {
             let text = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            return .failed(text.isEmpty ? "ditto failed (\(process.terminationStatus))" : text)
+            return .failed(text.isEmpty ? String(localized: "\("ditto") failed (\(process.terminationStatus))", comment: "%@ is a command-line tool such as tar or 7zz; the number is its exit status") : text)
         }
         return .ok
     }
@@ -692,7 +716,7 @@ extension JobWorker {
         let fm = FileManager.default
         var clients: [String: RemoteClient] = [:]
         func client(_ url: URL) throws -> RemoteClient {
-            guard let target = SFTPTarget(url) else { throw SFTPError.connection("Not a server address") }
+            guard let target = SFTPTarget(url) else { throw SFTPError.connection(String(localized: "Not a server address")) }
             if let c = clients[target.key] { return c }
             let c = try RemoteSessions.client(for: url)
             clients[target.key] = c
@@ -717,7 +741,7 @@ extension JobWorker {
         for src in sources {
             if job.cancelRequested { return .cancelled }
             if !src.isFileURL, !RemoteName.isSafe(src.lastPathComponent) {
-                errors.append("“\(src.lastPathComponent)”: not a name Bamboo will copy")
+                errors.append(String(localized: "“\(src.lastPathComponent)”: not a name Bamboo will copy", comment: "%@ is a file name on a server"))
                 continue
             }
             var target = destination.appendingPathComponent(src.lastPathComponent).normalized
@@ -777,7 +801,7 @@ extension JobWorker {
 
     private static func checkDepth(_ path: String) throws {
         if path.split(separator: "/").count > maxDepth {
-            throw SFTPError.unexpected("folders nested more than \(maxDepth) deep (a link to itself?): \(path)")
+            throw SFTPError.unexpected(String(localized: "folders nested more than \(maxDepth) deep (a link to itself?): \(path)", comment: "The number is a folder depth; %@ is a path"))
         }
     }
 

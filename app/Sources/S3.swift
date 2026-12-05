@@ -39,7 +39,7 @@ enum RemoteSessions {
         case "sftp": return try SFTPSessions.shared.client(for: url)
         case "s3": return try S3Sessions.shared.client(for: url)
         case "ftp": return try FTPSessions.shared.client(for: url)
-        default: throw SFTPError.connection("Not a server address: \(url.absoluteString)")
+        default: throw SFTPError.connection(String(localized: "Not a server address: \(url.absoluteString)"))
         }
     }
 }
@@ -65,15 +65,15 @@ final class S3Sessions: @unchecked Sendable {
     }
 
     func client(for url: URL) throws -> S3Client {
-        guard let target = SFTPTarget(url) else { throw SFTPError.connection("Not an s3:// address") }
+        guard let target = SFTPTarget(url) else { throw SFTPError.connection(String(localized: "Not an s3:// address")) }
         return try lock.withLock {
             if let c = clients[target.key] { return c }
             guard let config = configs[target.key] else {
-                throw SFTPError.connection("Save this S3 server first (Connect to Server): its secret key and region are kept with it.")
+                throw SFTPError.connection(String(localized: "Save this S3 server first (Connect to Server): its secret key and region are kept with it."))
             }
             guard let access = target.user, !access.isEmpty,
                   let secret = config.serverID.flatMap(Keychain.get), !secret.isEmpty else {
-                throw SFTPError.connection("The access key or secret key is missing. Edit the server and enter both.")
+                throw SFTPError.connection(String(localized: "The access key or secret key is missing. Edit the server and enter both."))
             }
             let c = S3Client(target: target, config: config, accessKey: access, secretKey: secret)
             clients[target.key] = c
@@ -94,15 +94,15 @@ enum S3Error: LocalizedError {
         switch self {
         case .service(let status, let code, let message):
             switch code {
-            case "NoSuchBucket": return "The bucket does not exist."
-            case "NoSuchKey": return "The file does not exist."
-            case "AccessDenied": return "Access denied. The key has no right to do this."
-            case "SignatureDoesNotMatch": return "The secret key is wrong (the signature does not match)."
-            case "InvalidAccessKeyId": return "The access key is not known to the server."
-            case "BucketNotEmpty": return "The bucket is not empty."
-            case "BucketAlreadyExists", "BucketAlreadyOwnedByYou": return "A bucket with this name already exists."
-            case "InvalidBucketName": return "Not a valid bucket name: use lowercase letters, digits, dots and dashes, 3 to 63 characters."
-            default: return message.isEmpty ? "The server answered \(status) \(code)" : "\(message) (\(code))"
+            case "NoSuchBucket": return String(localized: "The bucket does not exist.")
+            case "NoSuchKey": return String(localized: "The file does not exist.")
+            case "AccessDenied": return String(localized: "Access denied. The key has no right to do this.")
+            case "SignatureDoesNotMatch": return String(localized: "The secret key is wrong (the signature does not match).")
+            case "InvalidAccessKeyId": return String(localized: "The access key is not known to the server.")
+            case "BucketNotEmpty": return String(localized: "The bucket is not empty.")
+            case "BucketAlreadyExists", "BucketAlreadyOwnedByYou": return String(localized: "A bucket with this name already exists.")
+            case "InvalidBucketName": return String(localized: "Not a valid bucket name: use lowercase letters, digits, dots and dashes, 3 to 63 characters.")
+            default: return message.isEmpty ? String(localized: "The server answered \(status) \(code)", comment: "HTTP status number, then the S3 error code") : "\(message) (\(code))"
             }
         case .unsupported(let what): return what
         }
@@ -224,7 +224,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     /// At the top a new bucket; inside a bucket an empty "folder/" object, the way the AWS console does it.
     func makeDirectory(_ path: String) throws {
         let (bucket, key) = split(path)
-        guard let bucket else { throw S3Error.unsupported("Choose a bucket first.") }
+        guard let bucket else { throw S3Error.unsupported(String(localized: "Choose a bucket first.")) }
         if key.isEmpty {
             var body = Data()
             if config.region != "us-east-1" {
@@ -238,7 +238,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
 
     func createEmptyFile(_ path: String) throws {
         let (bucket, key) = split(path)
-        guard let bucket, !key.isEmpty else { throw S3Error.unsupported("Files go inside a bucket.") }
+        guard let bucket, !key.isEmpty else { throw S3Error.unsupported(String(localized: "Files go inside a bucket.")) }
         _ = try send("PUT", bucket: bucket, key: key, body: Data())
     }
 
@@ -276,7 +276,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     func rename(_ from: String, to: String) throws {
         let (fb, fk) = split(from)
         let (tb, tk) = split(to)
-        guard let fb, let tb, !fk.isEmpty, !tk.isEmpty else { throw S3Error.unsupported("A bucket cannot be renamed.") }
+        guard let fb, let tb, !fk.isEmpty, !tk.isEmpty else { throw S3Error.unsupported(String(localized: "A bucket cannot be renamed.")) }
         if !fk.hasSuffix("/"), (try? send("HEAD", bucket: fb, key: fk)) != nil {
             try copyObject(fb, fk, tb, tk)
             _ = try send("DELETE", bucket: fb, key: fk)
@@ -296,12 +296,12 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     }
 
     func setPermissions(_ path: String, _ mode: UInt32) throws {
-        throw S3Error.unsupported("S3 has no Unix permissions.")
+        throw S3Error.unsupported(String(localized: "S3 has no Unix permissions."))
     }
 
     func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws {
         let (bucket, key) = split(remote)
-        guard let bucket, !key.isEmpty else { throw S3Error.unsupported("Not a file.") }
+        guard let bucket, !key.isEmpty else { throw S3Error.unsupported(String(localized: "Not a file.")) }
         let request = signed("GET", bucket: bucket, key: key, query: [], headers: [:], payloadHash: Self.emptyHash)
         let transfer = Transfer()
         try transfer.download(request, to: local, session: session, progress: progress)
@@ -309,7 +309,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
 
     func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws {
         let (bucket, key) = split(remote)
-        guard let bucket, !key.isEmpty else { throw S3Error.unsupported("Files go inside a bucket.") }
+        guard let bucket, !key.isEmpty else { throw S3Error.unsupported(String(localized: "Files go inside a bucket.")) }
         let size = (try? local.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 } ?? 0
         if size <= partSize {
             var request = signed("PUT", bucket: bucket, key: key, query: [], headers: storageHeaders, payloadHash: "UNSIGNED-PAYLOAD")
@@ -329,7 +329,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     /// Stopping or failing aborts the upload, so no half-made parts stay billed on the server.
     private func multipartUpload(_ local: URL, size: Int, bucket: String, key: String, progress: (Int64) -> Bool) throws {
         let start = try XMLTree(try send("POST", bucket: bucket, key: key, query: [("uploads", "")], headers: storageHeaders, body: Data()).data)
-        guard let uploadID = start.first("UploadId")?.text else { throw S3Error.unsupported("The server did not start the upload.") }
+        guard let uploadID = start.first("UploadId")?.text else { throw S3Error.unsupported(String(localized: "The server did not start the upload.")) }
         let abort = { _ = try? self.send("DELETE", bucket: bucket, key: key, query: [("uploadId", uploadID)]) }
         do {
             let input = try FileHandle(forReadingFrom: local)
@@ -349,7 +349,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
                     return true
                 }
                 if stopped { abort(); return }
-                guard let etag = response?.value(forHTTPHeaderField: "ETag") else { throw S3Error.unsupported("A part was not accepted.") }
+                guard let etag = response?.value(forHTTPHeaderField: "ETag") else { throw S3Error.unsupported(String(localized: "A part was not accepted.")) }
                 etags.append(etag)
                 done += Int64(chunk.count)
                 number += 1
@@ -499,7 +499,7 @@ private final class Transfer: NSObject, URLSessionDataDelegate, URLSessionTaskDe
         task.resume()
         wait.wait()
         if let e = result.2 { throw e }
-        guard let http = result.1 as? HTTPURLResponse else { throw S3Error.unsupported("No answer from the server.") }
+        guard let http = result.1 as? HTTPURLResponse else { throw S3Error.unsupported(String(localized: "No answer from the server.")) }
         return (result.0 ?? Data(), http)
     }
 
@@ -603,7 +603,7 @@ final class XMLTree: NSObject, XMLParserDelegate {
         guard !data.isEmpty else { return }
         let parser = XMLParser(data: data)
         parser.delegate = self
-        if !parser.parse() { throw parser.parserError ?? S3Error.unsupported("The server's answer could not be read.") }
+        if !parser.parse() { throw parser.parserError ?? S3Error.unsupported(String(localized: "The server's answer could not be read.")) }
     }
 
     func all(_ name: String) -> [Node] {

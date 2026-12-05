@@ -71,7 +71,7 @@ struct FileItem: Identifiable, Hashable {
         self.created = nil
         self.added = nil
         let type = UTType(filenameExtension: url.pathExtension)
-        self.kind = attrs.isDirectory ? "Folder" : (type?.localizedDescription ?? "Document")
+        self.kind = attrs.isDirectory ? String(localized: "Folder", comment: "Kind of item") : (type?.localizedDescription ?? String(localized: "Document", comment: "Kind of item whose type is unknown"))
         self.tags = []
         self.permissions = attrs.permissions.map { Permissions.string(mode_t($0 & 0xffff)) } ?? ""
         // "drwxr-xr-x  2 david  david  4096 Dec 5 13:12 name": owner and group are fields 3 and 4.
@@ -90,7 +90,7 @@ struct FileItem: Identifiable, Hashable {
 enum ViewMode: String, CaseIterable, Identifiable, Codable {
     case details, icons
     var id: String { rawValue }
-    var title: String { self == .details ? "Details" : "Icons" }
+    var title: String { self == .details ? String(localized: "Details", comment: "View mode: a list with columns") : String(localized: "Icons", comment: "View mode: a grid of icons") }
     var symbol: String { self == .details ? "list.bullet" : "square.grid.2x2" }
 }
 
@@ -99,16 +99,16 @@ enum SortKey: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .name: return "Name"
-        case .modified: return "Date Modified"
-        case .created: return "Date Created"
-        case .added: return "Date Added"
-        case .size: return "Size"
-        case .kind: return "Kind"
-        case .permissions: return "Permissions"
-        case .owner: return "Owner"
-        case .group: return "Group"
-        case .lastOpened: return "Date Last Opened"
+        case .name: return String(localized: "Name")
+        case .modified: return String(localized: "Date Modified")
+        case .created: return String(localized: "Date Created")
+        case .added: return String(localized: "Date Added")
+        case .size: return String(localized: "Size")
+        case .kind: return String(localized: "Kind")
+        case .permissions: return String(localized: "Permissions")
+        case .owner: return String(localized: "Owner")
+        case .group: return String(localized: "Group")
+        case .lastOpened: return String(localized: "Date Last Opened")
         }
     }
     /// Keys a normal folder offers; Date Last Opened only makes sense in Recents.
@@ -187,7 +187,7 @@ extension URL {
 
     /// Name shown in tabs and the sidebar ("/" becomes the disk name, a server root its name).
     var displayName: String {
-        if isRemote { return path == "/" || path.isEmpty ? (host ?? "Server") : lastPathComponent }
+        if isRemote { return path == "/" || path.isEmpty ? (host ?? String(localized: "Server")) : lastPathComponent }
         return FileManager.default.displayName(atPath: path)
     }
 

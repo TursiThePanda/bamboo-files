@@ -13,9 +13,9 @@ enum FTPSecurity: String, Codable, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .plain: return "None (plain FTP)"
-        case .explicit: return "TLS (explicit, AUTH TLS)"
-        case .implicit: return "TLS (implicit, port 990)"
+        case .plain: return String(localized: "None (plain FTP)", comment: "FTP encryption: none")
+        case .explicit: return String(localized: "TLS (explicit, AUTH TLS)")
+        case .implicit: return String(localized: "TLS (implicit, port 990)")
         }
     }
 }
@@ -36,10 +36,10 @@ enum FTPError: LocalizedError {
         switch self {
         case .reply(let code, let text):
             switch code {
-            case 530: return "The server refused the login: the user name or password is wrong. (\(text))"
-            case 550: return "The server refused: \(text)"
-            case 553: return "The server does not allow this name: \(text)"
-            default: return "The server answered \(code): \(text)"
+            case 530: return String(localized: "The server refused the login: the user name or password is wrong. (\(text))", comment: "%@ is the server's own reply text")
+            case 550: return String(localized: "The server refused: \(text)", comment: "%@ is the server's own reply text")
+            case 553: return String(localized: "The server does not allow this name: \(text)", comment: "%@ is the server's own reply text")
+            default: return String(localized: "The server answered \(code): \(text)", comment: "FTP reply code, then the server's own reply text")
             }
         case .connection(let message): return message
         }
@@ -65,7 +65,7 @@ final class FTPSessions: @unchecked Sendable {
     }
 
     func client(for url: URL) throws -> FTPClient {
-        guard let target = SFTPTarget(url) else { throw FTPError.connection("Not an ftp:// address") }
+        guard let target = SFTPTarget(url) else { throw FTPError.connection(String(localized: "Not an ftp:// address")) }
         return try lock.withLock {
             if let c = clients[target.key], c.isAlive { return c }
             let c = try FTPClient(target: target, config: configs[target.key] ?? FTPConfig(),
@@ -111,7 +111,7 @@ private final class FTPSocket {
         var i: InputStream?
         var o: OutputStream?
         Stream.getStreamsToHost(withName: host, port: port, inputStream: &i, outputStream: &o)
-        guard let i, let o else { throw FTPError.connection("Could not reach \(host):\(port).") }
+        guard let i, let o else { throw FTPError.connection(String(localized: "Could not reach \(host):\(port).")) }
         input = i
         output = o
         if tls { startTLS(trustAny: trustAny) }
@@ -119,12 +119,12 @@ private final class FTPSocket {
         output.open()
         let deadline = Date().addingTimeInterval(timeout)
         while output.streamStatus == .opening || input.streamStatus == .opening {
-            if Date() > deadline { close(); throw FTPError.connection("\(host):\(port) did not answer.") }
+            if Date() > deadline { close(); throw FTPError.connection(String(localized: "\(host):\(port) did not answer.")) }
             usleep(2000)
         }
         if let error = output.streamError ?? input.streamError {
             close()
-            throw FTPError.connection("Could not connect to \(host):\(port): \(error.localizedDescription)")
+            throw FTPError.connection(String(localized: "Could not connect to \(host):\(port): \(error.localizedDescription)"))
         }
     }
 
@@ -142,9 +142,9 @@ private final class FTPSocket {
         let deadline = Date().addingTimeInterval(timeout)
         while !output.hasSpaceAvailable {
             if output.streamStatus == .error || output.streamStatus == .closed {
-                throw FTPError.connection(output.streamError.map(Self.describe) ?? "The connection broke.")
+                throw FTPError.connection(output.streamError.map(Self.describe) ?? String(localized: "The connection broke."))
             }
-            if Date() > deadline { throw FTPError.connection("The TLS handshake on the data connection did not finish.") }
+            if Date() > deadline { throw FTPError.connection(String(localized: "The TLS handshake on the data connection did not finish.")) }
             usleep(1000)
         }
     }
@@ -159,15 +159,15 @@ private final class FTPSocket {
         while true {
             if input.hasBytesAvailable {
                 let n = input.read(buffer, maxLength: max)
-                if n < 0 { throw FTPError.connection(input.streamError.map(Self.describe) ?? "The connection broke.") }
+                if n < 0 { throw FTPError.connection(input.streamError.map(Self.describe) ?? String(localized: "The connection broke.")) }
                 return n
             }
             switch input.streamStatus {
             case .atEnd, .closed: return 0
-            case .error: throw FTPError.connection(input.streamError.map(Self.describe) ?? "The connection broke.")
+            case .error: throw FTPError.connection(input.streamError.map(Self.describe) ?? String(localized: "The connection broke."))
             default: break
             }
-            if Date() > deadline { throw FTPError.connection("The server stopped answering.") }
+            if Date() > deadline { throw FTPError.connection(String(localized: "The server stopped answering.")) }
             usleep(1000)
         }
     }
@@ -180,14 +180,14 @@ private final class FTPSocket {
             while offset < data.count {
                 if output.hasSpaceAvailable {
                     let n = output.write(base + offset, maxLength: data.count - offset)
-                    if n < 0 { throw FTPError.connection(output.streamError.map(Self.describe) ?? "The connection broke.") }
+                    if n < 0 { throw FTPError.connection(output.streamError.map(Self.describe) ?? String(localized: "The connection broke.")) }
                     offset += n
                     continue
                 }
                 if output.streamStatus == .error || output.streamStatus == .closed {
-                    throw FTPError.connection(output.streamError.map(Self.describe) ?? "The connection broke.")
+                    throw FTPError.connection(output.streamError.map(Self.describe) ?? String(localized: "The connection broke."))
                 }
-                if Date() > deadline { throw FTPError.connection("The server stopped taking data.") }
+                if Date() > deadline { throw FTPError.connection(String(localized: "The server stopped taking data.")) }
                 usleep(1000)
             }
         }
@@ -202,7 +202,7 @@ private final class FTPSocket {
         let ns = error as NSError
         // errSSL* codes: the certificate is not trusted.
         if ns.domain == NSOSStatusErrorDomain, (-9849 ... -9800).contains(ns.code) || ns.code == -9813 || ns.code == -9807 {
-            return "The server's certificate is not trusted (\(ns.code)). If it is a self-signed certificate on your own device, edit the server and allow it."
+            return String(localized: "The server's certificate is not trusted (\(ns.code)). If it is a self-signed certificate on your own device, edit the server and allow it.", comment: "The number is an error code")
         }
         return error.localizedDescription
     }
@@ -258,9 +258,9 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         guard hello.code == 220 else { throw FTPError.reply(hello.code, hello.text) }
         if config.security == .explicit {
             let r = try send("AUTH TLS")
-            guard r.code == 234 else { throw FTPError.connection("The server does not offer TLS (\(r.code) \(r.text)). Edit the server and choose plain FTP.") }
+            guard r.code == 234 else { throw FTPError.connection(String(localized: "The server does not offer TLS (\(r.code) \(r.text)). Edit the server and choose plain FTP.")) }
             // Anything already read came before TLS, so anyone on the way could have written it.
-            guard pending.isEmpty else { close(); throw FTPError.connection("The server sent data before TLS started.") }
+            guard pending.isEmpty else { close(); throw FTPError.connection(String(localized: "The server sent data before TLS started.")) }
             socket.startTLS(trustAny: config.trustAnyCertificate)
         }
         let user = (target.user ?? "").isEmpty ? "anonymous" : target.user!
@@ -279,7 +279,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             // TLS was asked for: files must not then travel in clear without a word.
             guard protectedData else {
                 close()
-                throw FTPError.connection("The server encrypts the login but not file transfers (it refused PROT P).")
+                throw FTPError.connection(String(localized: "The server encrypts the login but not file transfers (it refused PROT P)."))
             }
         }
         let feat = try send("FEAT")
@@ -307,7 +307,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     }
 
     private func readLine() throws -> String {
-        guard let control else { throw FTPError.connection("Not connected.") }
+        guard let control else { throw FTPError.connection(String(localized: "Not connected.")) }
         var buffer = [UInt8](repeating: 0, count: 4096)
         while true {
             if let nl = pending.firstIndex(of: 0x0A) {
@@ -317,9 +317,9 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
                 return String(decoding: line, as: UTF8.self)
             }
             // A reply line is short; one without an end in 64 KB is a broken or hostile server.
-            if pending.count > 65_536 { close(); throw FTPError.connection("The server sent a line that never ends.") }
+            if pending.count > 65_536 { close(); throw FTPError.connection(String(localized: "The server sent a line that never ends.")) }
             let n = try buffer.withUnsafeMutableBufferPointer { try control.read($0.baseAddress!, max: $0.count) }
-            if n == 0 { self.control = nil; throw FTPError.connection("The server closed the connection.") }
+            if n == 0 { self.control = nil; throw FTPError.connection(String(localized: "The server closed the connection.")) }
             pending.append(buffer, count: n)
         }
     }
@@ -327,7 +327,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     /// One reply, including a multi-line one ("211-Features:" ... "211 End").
     private func reply() throws -> Reply {
         let first = try readLine()
-        guard first.count >= 3, let code = Int(first.prefix(3)) else { throw FTPError.connection("Unexpected answer: \(first)") }
+        guard first.count >= 3, let code = Int(first.prefix(3)) else { throw FTPError.connection(String(localized: "Unexpected answer: \(first)")) }
         var lines = [first]
         if first.dropFirst(3).first == "-" {
             let end = String(first.prefix(3)) + " "
@@ -335,7 +335,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
                 let line = try readLine()
                 lines.append(line)
                 if line.hasPrefix(end) { break }
-                if lines.count > 10_000 { close(); throw FTPError.connection("The server's answer does not end.") }
+                if lines.count > 10_000 { close(); throw FTPError.connection(String(localized: "The server's answer does not end.")) }
             }
         }
         return Reply(code: code, lines: lines)
@@ -343,10 +343,10 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
     @discardableResult
     private func send(_ command: String) throws -> Reply {
-        guard let control else { throw FTPError.connection("Not connected.") }
+        guard let control else { throw FTPError.connection(String(localized: "Not connected.")) }
         // A line break in a file name would end this command and start another one.
         guard !command.contains("\r"), !command.contains("\n") else {
-            throw FTPError.connection("FTP cannot handle a name with a line break in it.")
+            throw FTPError.connection(String(localized: "FTP cannot handle a name with a line break in it."))
         }
         lastUse = Date()
         try control.write(Data((command + "\r\n").utf8))
@@ -376,10 +376,10 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             // "Entering Passive Mode (192,168,1,2,25,46)": the address is ignored (it is often a
             // private one behind NAT), the server's own name is used.
             let digits = r.text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
-            guard digits.count >= 6 else { throw FTPError.connection("Unexpected passive answer: \(r.text)") }
+            guard digits.count >= 6 else { throw FTPError.connection(String(localized: "Unexpected passive answer: \(r.text)")) }
             port = digits[digits.count - 2] * 256 + digits[digits.count - 1]
         }
-        guard let port else { throw FTPError.connection("The server gave no data port.") }
+        guard let port else { throw FTPError.connection(String(localized: "The server gave no data port.")) }
         return try FTPSocket(host: target.host, port: port, tls: tls && protectedData, trustAny: config.trustAnyCertificate)
     }
 
@@ -448,7 +448,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         let parent = (clean as NSString).deletingLastPathComponent
         let name = (clean as NSString).lastPathComponent
         guard let entry = try list(parent.isEmpty ? "/" : parent).first(where: { $0.name == name }) else {
-            throw FTPError.reply(550, "\(name): no such file or folder")
+            throw FTPError.reply(550, String(localized: "\(name): no such file or folder", comment: "%@ is a file name"))
         }
         return entry.attributes
     }

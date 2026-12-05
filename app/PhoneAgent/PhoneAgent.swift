@@ -167,20 +167,24 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
         let name = rest.components(separatedBy: "\t").first ?? rest
         switch verb {
         case "giveup":
-            notify("\(name) did not open",
-                   "Unlock the phone and choose File transfer in its USB notification, then plug it in again.")
+            notify(String(localized: "\(name) did not open", comment: "Notification title; the placeholder is a phone's name."),
+                   String(localized: "Unlock the phone and choose File transfer in its USB notification, then plug it in again."))
         case "hint":
             let hint = rest.split(separator: " ", maxSplits: 1).map(String.init)
-            let phone = hint.count > 1 ? hint[1] : "The phone"
+            // The phone's name when the watcher knows it.
+            let phone = hint.count > 1 ? hint[1] : nil
             if hint.first == "filetransfer" {
-                notify("\(phone) is charging only",
-                       "To open its files, choose File transfer in the phone's USB notification.")
+                notify(phone.map { String(localized: "\($0) is charging only", comment: "Notification title; the placeholder is a phone's name.") }
+                           ?? String(localized: "The phone is charging only"),
+                       String(localized: "To open its files, choose File transfer in the phone's USB notification."))
             } else if hint.first == "unlock" {
-                notify("Unlock \(phone)", "Android shares its files only while the phone is unlocked.")
+                notify(phone.map { String(localized: "Unlock \($0)", comment: "Notification title; the placeholder is a phone's name.") }
+                           ?? String(localized: "Unlock the phone"),
+                       String(localized: "Android shares its files only while the phone is unlocked."))
             }
         case "unsent":
-            notify("\(name) was not copied to the phone",
-                   "Nothing is lost: a copy is in Unsent Files (right-click the phone in Bamboo Files).")
+            notify(String(localized: "\(name) was not copied to the phone", comment: "Notification title; the placeholder is a file name."),
+                   String(localized: "Nothing is lost: a copy is in Unsent Files (right-click the phone in Bamboo Files)."))
         default:
             break
         }

@@ -165,7 +165,8 @@ final class FavoritesStore: ObservableObject {
                 list.append(Favorite(name: url.displayName, path: url.path))
             }
         }
-        list.append(Favorite(name: "Applications", path: "/Applications"))
+        // The system's own name for the folder, in the language of the Mac.
+        list.append(Favorite(name: fm.displayName(atPath: "/Applications"), path: "/Applications"))
         return list
     }
 
@@ -283,7 +284,7 @@ final class VolumesStore: ObservableObject {
             do {
                 try NSWorkspace.shared.unmountAndEjectDevice(at: url)
             } catch {
-                await MainActor.run { Alerts.error("Could not eject \(url.lastPathComponent)", error) }
+                await MainActor.run { Alerts.error(String(localized: "Could not eject \(url.lastPathComponent)", comment: "%@ is a disk name"), error) }
             }
         }
     }
@@ -301,11 +302,11 @@ enum Alerts {
 
     /// Asks for one line of text; nil when cancelled.
     @MainActor
-    static func ask(_ title: String, value: String, button: String = "OK") -> String? {
+    static func ask(_ title: String, value: String, button: String = String(localized: "OK")) -> String? {
         let alert = NSAlert()
         alert.messageText = title
         alert.addButton(withTitle: button)
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Cancel"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
         field.stringValue = value
         alert.accessoryView = field
@@ -344,12 +345,12 @@ enum SidebarSection: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .favourites: return "Favourites"
-        case .recents: return "Recents (in Favourites)"
-        case .thisMac: return "This Mac"
-        case .cloud: return "Cloud"
-        case .remote: return "Remote"
-        case .tags: return "Tags"
+        case .favourites: return String(localized: "Favourites", comment: "Sidebar section")
+        case .recents: return String(localized: "Recents (in Favourites)", comment: "Sidebar section")
+        case .thisMac: return String(localized: "This Mac", comment: "Sidebar section")
+        case .cloud: return String(localized: "Cloud", comment: "Sidebar section")
+        case .remote: return String(localized: "Remote", comment: "Sidebar section: servers and network shares")
+        case .tags: return String(localized: "Tags", comment: "Sidebar section")
         }
     }
 }
@@ -361,15 +362,15 @@ enum HeaderButton: String, CaseIterable, Identifiable {
     static let standard: [HeaderButton] = [.search, .newFolder, .share, .twoPanes, .preview, .hiddenFiles, .connect]
     var title: String {
         switch self {
-        case .search: return "Search"
-        case .newFolder: return "New Folder"
-        case .newTextFile: return "New Text File"
-        case .share: return "Share"
-        case .twoPanes: return "Two Panes"
-        case .preview: return "Preview"
-        case .hiddenFiles: return "Hidden Files"
-        case .reload: return "Reload"
-        case .connect: return "Connect to Server"
+        case .search: return String(localized: "Search")
+        case .newFolder: return String(localized: "New Folder")
+        case .newTextFile: return String(localized: "New Text File")
+        case .share: return String(localized: "Share")
+        case .twoPanes: return String(localized: "Two Panes")
+        case .preview: return String(localized: "Preview", comment: "Header button that shows the preview pane")
+        case .hiddenFiles: return String(localized: "Hidden Files")
+        case .reload: return String(localized: "Reload")
+        case .connect: return String(localized: "Connect to Server")
         }
     }
     var symbol: String {

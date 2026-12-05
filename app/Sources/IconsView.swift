@@ -71,7 +71,7 @@ struct IconsView: View {
                 // Icons view renames through a small dialog.
                 guard let url else { return }
                 tab.renameRequest = nil
-                if let name = Alerts.ask("Rename", value: url.lastPathComponent, button: "Rename"),
+                if let name = Alerts.ask(String(localized: "Rename"), value: url.lastPathComponent, button: String(localized: "Rename")),
                    let renamed = FileQueue.rename(url, to: name) {
                     tab.selection = [renamed]
                 }

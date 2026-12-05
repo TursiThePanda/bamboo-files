@@ -82,7 +82,7 @@ final class HelpBook: ObservableObject {
         }
         var pages: [HelpPage] = []
         if let index = load("README") {
-            pages.append(HelpPage(id: "README", title: "Contents", blocks: index.blocks))
+            pages.append(HelpPage(id: "README", title: String(localized: "Contents", comment: "Title of the help's table of contents page."), blocks: index.blocks))
             let linked = index.blocks.compactMap { block -> String? in
                 guard case .bullet(let text) = block,
                       let open = text.range(of: "]("), let close = text.range(of: ".md)") else { return nil }
@@ -120,7 +120,7 @@ enum HelpWindow {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 600),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
-            w.title = "Bamboo Files Help"
+            w.title = String(localized: "Bamboo Files Help")
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: HelpView())
             w.setFrameAutosaveName("BambooHelp")

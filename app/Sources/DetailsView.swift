@@ -31,17 +31,18 @@ struct DetailsView: NSViewRepresentable {
         table.setDraggingSourceOperationMask([.copy, .move, .link], forLocal: false)
         table.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
 
-        let columns: [(String, String, CGFloat, SortKey)] = [
-            ("name", "Name", 320, .name), ("modified", "Date Modified", 170, .modified),
-            ("created", "Date Created", 170, .created), ("added", "Date Added", 170, .added),
-            ("lastOpened", "Date Last Opened", 170, .lastOpened),
-            ("size", "Size", 90, .size), ("kind", "Kind", 150, .kind),
-            ("permissions", "Permissions", 100, .permissions), ("owner", "Owner", 90, .owner),
-            ("group", "Group", 90, .group),
+        // Headers carry the sort key's (localized) title.
+        let columns: [(String, CGFloat, SortKey)] = [
+            ("name", 320, .name), ("modified", 170, .modified),
+            ("created", 170, .created), ("added", 170, .added),
+            ("lastOpened", 170, .lastOpened),
+            ("size", 90, .size), ("kind", 150, .kind),
+            ("permissions", 100, .permissions), ("owner", 90, .owner),
+            ("group", 90, .group),
         ]
-        for (id, title, width, key) in columns {
+        for (id, width, key) in columns {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
-            column.title = title
+            column.title = key.title
             column.width = width
             // rwxr-xr-x must fit whole: a cut "drw…---" says nothing.
             column.minWidth = id == "permissions" ? 96 : id == "name" ? 110 : 44
