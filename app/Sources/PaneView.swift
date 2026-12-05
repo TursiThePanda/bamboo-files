@@ -258,13 +258,14 @@ struct PathBar: View {
     var inToolbar = false
     @State private var editing = false
     @State private var text = ""
+    @State private var selection: TextSelection?
     @State private var invalid = false
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
         Group {
             if editing {
-                TextField("Path or smb:// address", text: $text)
+                TextField("Path or smb:// address", text: $text, selection: $selection)
                     .textFieldStyle(.plain)
                     .focused($fieldFocused)
                     .onSubmit(submit)
@@ -307,12 +308,24 @@ struct PathBar: View {
                 .contentShape(Rectangle())
                 .onTapGesture(perform: startEditing)
             }
+            .contextMenu {
+                Button("Copy Path") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(fullPath, forType: .string)
+                }
+                Button("Edit Path", action: startEditing)
+            }
             .defaultScrollAnchor(.trailing)
         }
     }
 
+    /// The full path, ready to copy: /Users/david/Downloads, not ~/Downloads.
+    private var fullPath: String { tab.url.isFileURL ? tab.url.path : tab.url.displayPath }
+
     private func startEditing() {
-        text = tab.url.displayPath
+        text = fullPath
+        // All of it selected, so ⌘C copies the path and typing replaces it.
+        selection = TextSelection(range: text.startIndex..<text.endIndex)
         invalid = false
         editing = true
     }
@@ -385,8 +398,9 @@ private struct Crumb: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 if let symbol = part.symbol { Image(systemName: symbol).font(.caption) }
-                // A house alone is enough for home; other folders show their name.
-                if part.symbol != "house.fill" || isCurrent { Text(part.name).lineLimit(1) }
+                // Every step shows its name, home too ("house david › Downloads"), so the path reads
+                // the same as on disk. (A bare house for home looked like the path was cut short.)
+                Text(part.name).lineLimit(1)
             }
             .padding(.leading, isFirst ? 14 : ArrowSegment.tip + 7)
             .padding(.trailing, ArrowSegment.tip + 6)
