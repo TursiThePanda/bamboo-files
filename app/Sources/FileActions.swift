@@ -75,7 +75,18 @@ enum FileActions {
         }
         list.append(FileAction(title: "Duplicate") { FileQueue.duplicate(urls) })
         list.append(FileAction(title: "Get Info", shortcut: "⌘I") { InfoWindows.show(items) })
-        list.append(FileAction(title: "Compress to ZIP") { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
+        if urls.contains(where: ArchiveFormat.isArchive) {
+            let archives = urls.filter(ArchiveFormat.isArchive)
+            list.append(FileAction(title: "Extract Here") { FileQueue.shared.extract(archives) })
+            if let other = window.otherTab, other.url.isFileURL {
+                list.append(FileAction(title: "Extract to Other Pane") { FileQueue.shared.extract(archives, to: other.url) })
+            }
+        }
+        let format = ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip
+        list.append(FileAction(title: "Compress to \(format.title)") { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
+        list.append(FileAction(title: "Compress As", children: ArchiveFormat.allCases.map { f in
+            FileAction(title: f.title) { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent(), format: f) }
+        }))
         list.append(FileAction(title: "Tags", children: tagActions(urls)))
         list.append(FileAction(title: "Share", shareURLs: urls))
         if items.count == 1, items[0].isBrowsable, !FavoritesStore.shared.contains(urls[0]) {

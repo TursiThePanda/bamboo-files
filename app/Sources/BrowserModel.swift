@@ -149,6 +149,8 @@ final class TabModel: ObservableObject, Identifiable {
             go(to: item.url)
         } else if !item.url.isFileURL {
             RemoteFiles.open([item])
+        } else if Settings.shared.extractOnOpen && ArchiveFormat.isArchive(item.url) {
+            FileQueue.shared.extract([item.url])
         } else {
             NSWorkspace.shared.open(item.url)
         }

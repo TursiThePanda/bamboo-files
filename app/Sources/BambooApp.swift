@@ -389,15 +389,9 @@ struct BambooCommands: Commands {
             Button("Move Here") { if let w = window { Clipboard.paste(into: w.activeTab.url, forceMove: true) } }
                 .keyboardShortcut("v", modifiers: [.command, .option])
             Divider()
-            Button("Move to Trash") { if let w = window { FileQueue.trash(w.activeTab.selectedURLs) } }
-                .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(window?.activeTab.selection.isEmpty ?? true)
-            Button("Rename") { if let w = window, let url = w.activeTab.selectedURLs.first { w.activeTab.renameRequest = url } }
-                .disabled(window?.activeTab.selection.count != 1)
-            Button("Duplicate") { if let w = window { FileQueue.duplicate(w.activeTab.selectedURLs) } }
-                .keyboardShortcut("d", modifiers: [.command, .shift])
-            Button("Compress to ZIP") { if let w = window { FileQueue.shared.compress(w.activeTab.selectedURLs, in: w.activeTab.url) } }
-                .disabled(window?.activeTab.selection.isEmpty ?? true)
+            // A view of its own, so the items follow the selection (a command group only sees
+            // the window model, not changes inside its active tab).
+            if let window { SelectionCommands(window: window) }
         }
 
         CommandMenu("Go") {
@@ -509,6 +503,31 @@ struct ColumnsMenu: View {
                 Toggle(key.title, isOn: Binding(get: { settings.columns.contains(key.rawValue) },
                                                 set: { _ in settings.toggleColumn(key) }))
             }
+        }
+    }
+}
+
+private struct SelectionCommands: View {
+    @ObservedObject var window: WindowModel
+
+    var body: some View { TabCommands(tab: window.activeTab) }
+
+    private struct TabCommands: View {
+        @ObservedObject var tab: TabModel
+
+        var body: some View {
+            Button("Move to Trash") { FileQueue.trash(tab.selectedURLs) }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(tab.selection.isEmpty)
+            Button("Rename") { if let url = tab.selectedURLs.first { tab.renameRequest = url } }
+                .disabled(tab.selection.count != 1)
+            Button("Duplicate") { FileQueue.duplicate(tab.selectedURLs) }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .disabled(tab.selection.isEmpty)
+            Button("Compress") { FileQueue.shared.compress(tab.selectedURLs, in: tab.url) }
+                .disabled(tab.selection.isEmpty || !tab.url.isFileURL)
+            Button("Extract Here") { FileQueue.shared.extract(tab.selectedURLs) }
+                .disabled(!tab.selectedURLs.contains(where: ArchiveFormat.isArchive))
         }
     }
 }

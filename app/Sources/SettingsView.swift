@@ -5,6 +5,7 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
+            ArchiveSettings().tabItem { Label("Archives", systemImage: "archivebox") }
             SidebarSettings().tabItem { Label("Sidebar", systemImage: "sidebar.left") }
             HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }
         }
@@ -48,6 +49,25 @@ private struct GeneralSettings: View {
                 Slider(value: $settings.gridIconSize, in: Settings.gridIconRange, step: 16)
             }
             Text("Pinch on the trackpad or press ⌘+ and ⌘− to change the icon size of the view you are in.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct ArchiveSettings: View {
+    @ObservedObject private var settings = Settings.shared
+
+    var body: some View {
+        Form {
+            Picker("Compress makes", selection: $settings.archiveFormat) {
+                ForEach(ArchiveFormat.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            Text("ZIP keeps macOS details (tags, extended attributes) and opens everywhere. tar.xz is the smallest. The other formats are always in the Compress As menu.")
+                .font(.callout).foregroundStyle(.secondary)
+            Toggle("Double-click on an archive extracts it", isOn: $settings.extractOnOpen)
+            Toggle("Move the archive to the Trash after extracting", isOn: $settings.trashArchiveAfterExtract)
+            Text("Bamboo extracts ZIP, tar (gz, bz2, xz), 7z, RAR, xar and cpio. An archive with one item inside gives that item; several items go into a folder named after the archive.")
                 .font(.callout).foregroundStyle(.secondary)
         }
         .formStyle(.grouped)

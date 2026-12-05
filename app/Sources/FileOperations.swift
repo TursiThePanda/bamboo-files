@@ -4,13 +4,15 @@ import Combine
 /// A copy, move or compress job in the queue.
 @MainActor
 final class FileJob: ObservableObject, Identifiable {
-    enum Kind { case copy, move, compress }
+    enum Kind { case copy, move, compress, extract }
     enum State: Equatable { case waiting, running, paused, done, cancelled, failed(String) }
 
     let id = UUID()
     let kind: Kind
     let sources: [URL]
     let destination: URL
+    /// The format a compress job writes.
+    var format: ArchiveFormat = .zip
     @Published var state: State = .waiting
     @Published var totalBytes: Int64 = 0
     @Published var doneBytes: Int64 = 0
@@ -35,7 +37,8 @@ final class FileJob: ObservableObject, Identifiable {
         switch kind {
         case .copy: return "Copying \(what) to \(destination.lastPathComponent)"
         case .move: return "Moving \(what) to \(destination.lastPathComponent)"
-        case .compress: return "Compressing \(what)"
+        case .compress: return "Compressing \(what) to \(format.title)"
+        case .extract: return "Extracting \(what)"
         }
     }
 
@@ -62,9 +65,22 @@ final class FileQueue: ObservableObject {
 
     func copy(_ urls: [URL], to folder: URL, then: (@MainActor (Bool) -> Void)? = nil) { enqueue(.copy, urls, folder, then) }
     func move(_ urls: [URL], to folder: URL) { enqueue(.move, urls, folder, nil) }
-    func compress(_ urls: [URL], in folder: URL) { enqueue(.compress, urls, folder, nil) }
+    func compress(_ urls: [URL], in folder: URL, format: ArchiveFormat? = nil) {
+        enqueue(.compress, urls, folder, nil, format: format ?? ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip)
+    }
 
-    private func enqueue(_ kind: FileJob.Kind, _ urls: [URL], _ folder: URL, _ then: (@MainActor (Bool) -> Void)?) {
+    /// Extracts each archive next to itself (or into `folder`); one item comes out as it is,
+    /// several go into a folder named after the archive.
+    func extract(_ urls: [URL], to folder: URL? = nil) {
+        for url in urls where ArchiveFormat.isArchive(url) {
+            enqueue(.extract, [url], folder ?? url.deletingLastPathComponent(), { ok in
+                if ok && Settings.shared.trashArchiveAfterExtract { FileQueue.trash([url]) }
+            })
+        }
+    }
+
+    private func enqueue(_ kind: FileJob.Kind, _ urls: [URL], _ folder: URL, _ then: (@MainActor (Bool) -> Void)?,
+                         format: ArchiveFormat = .zip) {
         let dest = folder.normalized
         let sources = urls.filter { src in
             // Never copy a folder into itself (also on a server: same address prefix).
@@ -72,6 +88,7 @@ final class FileQueue: ObservableObject {
         }
         guard !sources.isEmpty else { then?(false); return }
         let job = FileJob(kind: kind, sources: sources, destination: dest)
+        job.format = format
         job.onFinish = then
         jobs.append(job)
         runNext()
@@ -213,6 +230,7 @@ final class JobWorker: @unchecked Sendable {
     private let kind: FileJob.Kind
     private let sources: [URL]
     private let destination: URL
+    private let format: ArchiveFormat
     private var finishedBytes: Int64 = 0
     private var currentBytes: Int64 = 0
     private var lastUpdate = Date.distantPast
@@ -224,10 +242,12 @@ final class JobWorker: @unchecked Sendable {
         self.kind = MainActor.assumeIsolated { job.kind }
         self.sources = MainActor.assumeIsolated { job.sources }
         self.destination = MainActor.assumeIsolated { job.destination }
+        self.format = MainActor.assumeIsolated { job.format }
     }
 
     func run() -> Result {
         if kind == .compress { return compress() }
+        if kind == .extract { return extract() }
         if !destination.isFileURL || sources.contains(where: { !$0.isFileURL }) { return runRemote() }
         let fm = FileManager.default
         let destVolume = destination.volumeURL
@@ -362,10 +382,77 @@ final class JobWorker: @unchecked Sendable {
         catch { try FileManager.default.removeItem(at: url) }
     }
 
-    // MARK: Compress to zip with the system's ditto (keeps macOS metadata)
+    // MARK: Archives
+
+    /// Runs a tool, stopping it when the job is cancelled. `cleanup` runs on cancel and failure.
+    private func runTool(_ path: String, _ arguments: [String], environment: [String: String]? = nil,
+                         cleanup: () -> Void) -> Result {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        if let environment { process.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 } }
+        let err = Pipe()
+        process.standardError = err
+        process.standardOutput = FileHandle.nullDevice
+        do { try process.run() } catch { cleanup(); return .failed(error.localizedDescription) }
+        // Read stderr while it runs, so a chatty tool never blocks on a full pipe.
+        var errData = Data()
+        let reader = Thread { errData = err.fileHandleForReading.readDataToEndOfFile() }
+        reader.start()
+        while process.isRunning {
+            if job.cancelRequested { process.terminate(); process.waitUntilExit(); cleanup(); return .cancelled }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        while !reader.isFinished { Thread.sleep(forTimeInterval: 0.02) }
+        guard process.terminationStatus == 0 else {
+            cleanup()
+            let text = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return .failed(text.isEmpty ? "\((path as NSString).lastPathComponent) failed (\(process.terminationStatus))" : text)
+        }
+        return .ok
+    }
+
+    private func extract() -> Result {
+        let archive = sources[0]
+        let fm = FileManager.default
+        // Unpack into a hidden folder first, then decide where the result goes.
+        let work = destination.appendingPathComponent(".bamboo-extract-\(UUID().uuidString)")
+        do { try fm.createDirectory(at: work, withIntermediateDirectories: true) } catch { return .failed(error.localizedDescription) }
+        publish { $0.currentName = archive.lastPathComponent }
+        let cleanup: () -> Void = { try? fm.removeItem(at: work) }
+        let result = archive.pathExtension.lowercased() == "zip"
+            ? runTool("/usr/bin/ditto", ["-x", "-k", archive.path, work.path], cleanup: cleanup)
+            : runTool("/usr/bin/tar", ["-x", "-f", archive.path, "-C", work.path], cleanup: cleanup)
+        guard case .ok = result else { return result }
+        let items = ((try? fm.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.lastPathComponent != "__MACOSX" && $0.lastPathComponent != ".DS_Store" }
+        do {
+            if items.count == 1 {
+                let target = FileQueue.uniqueURL(destination.appendingPathComponent(items[0].lastPathComponent))
+                try fm.moveItem(at: items[0], to: target)
+                cleanup()
+            } else {
+                try? fm.removeItem(at: work.appendingPathComponent("__MACOSX"))
+                let target = FileQueue.uniqueURL(destination.appendingPathComponent(ArchiveFormat.baseName(archive)))
+                try fm.moveItem(at: work, to: target)
+            }
+        } catch {
+            cleanup()
+            return .failed(error.localizedDescription)
+        }
+        return .ok
+    }
 
     private func compress() -> Result {
         let name = sources.count == 1 ? sources[0].lastPathComponent : "Archive"
+        if format != .zip {
+            let out = FileQueue.uniqueURL(destination.appendingPathComponent(name + "." + format.fileExtension))
+            publish { $0.currentName = out.lastPathComponent }
+            var args = ["-c"] + format.tarOptions + ["-f", out.path]
+            for src in sources { args += ["-C", src.deletingLastPathComponent().path, src.lastPathComponent] }
+            // COPYFILE_DISABLE: no ._ AppleDouble files, so the archive is clean on Linux and Windows.
+            return runTool("/usr/bin/tar", args, environment: ["COPYFILE_DISABLE": "1"]) { try? FileManager.default.removeItem(at: out) }
+        }
         let zip = FileQueue.uniqueURL(destination.appendingPathComponent(name).appendingPathExtension("zip"))
         publish { $0.currentName = zip.lastPathComponent }
         let process = Process()
