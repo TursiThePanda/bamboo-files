@@ -376,6 +376,40 @@ Stage 3 (release build), started 2026-12-05:
 - Trial runs work on any branch: the version check runs only for a tag push or a published run, and file names come from VERSION.
 - Checked locally 2026-12-05: actionlint (only the custom runner label xcode-27 is unknown to it), `build.sh --dmg` with the pinned checkout, the DMG holds the three helpers, Bamboo Phones and Droidmount-source.txt with the pinned commit, and passes codesign --verify --deep --strict.
 
+### Phones without macFUSE (DECIDED 2026-12-05: both ways; nothing built yet)
+David wants Bamboo to browse an Android phone with no macFUSE installed, and still work with Droidmount when it is there. Background: an own copy of macFUSE is impossible (kext and FSKit module closed source), see reviews/2026-12-05-macfuse-own-copy.md.
+
+Decision (David 2026-12-05, "spojil bych oba způsoby"): keep mounting the phone as a disk where macFUSE is installed, and add browsing over MTP inside Bamboo where it is not. macFUSE becomes optional: the setup window changes from "needed for phones" to "do you also want the phone in Finder and other apps?". Licence is fine while Bamboo is free (macFUSE clause 4 is about commercial software only).
+
+What each setup gives:
+- No macFUSE, no Droidmount: the phone works in Bamboo right after plug-in, with nothing to install. Finder and other apps do not see it.
+- macFUSE installed (Bamboo Phones agent, stage 2) or Droidmount running: the phone is a disk at /Volumes/<phone>, Bamboo uses that volume as now, Finder and other apps see it too.
+
+In-app MTP:
+- A phone becomes one more RemoteClient (RemoteClient.swift), next to SFTP, FTP and S3, with addresses like `mtp://<USB serial>/<storage>/<path>`. Internal storage and an SD card are two top folders. Copying, rename, delete, new folder, progress, cancel, Quick Look and editing through the cache come from the code the servers already use. hasPermissions = false.
+- The MTP work runs in a helper program, `mtp-session`, one process per phone, talking to Bamboo over stdin/stdout (one JSON line per request and answer, progress lines during a transfer, file data through local files Bamboo names). It links libmtp and libusb statically and reuses Droidmount's batched listing (simple-mtpfs-batch.c, GetObjectPropList) and its upload under a temporary name.
+- Proposed home of the helper: the Droidmount repository, built by its scripts/build-helpers.sh like the other helpers and copied to Contents/Helpers. The reused code is there and is GPL; Bamboo stays a separate program (exec + pipes, aggregation, as today).
+
+Who holds the phone (only one program can have its MTP session); the disk always wins:
+1. Phone mounted (by Bamboo Phones or Droidmount): Bamboo uses the volume. No own session.
+2. A mounter is ready but the phone is not mounted yet (agent or Droidmount retrying, about a minute): the sidebar row waits.
+3. No mounter ready (macFUSE missing or its extension off, and Droidmount not running), or the mounter gave up: Bamboo opens its own session when the phone is opened in a tab, keeps it while a phone tab is open or a copy runs, and closes it about 30 s after the last one ends. After a user eject the row stays greyed; a click offers browsing in Bamboo.
+4. A mounter becomes ready while Bamboo holds the session (macFUSE just installed, Droidmount started): Bamboo releases the session once no copy runs, the mounter then mounts, and open phone tabs move to the volume. Bamboo Phones waits for Bamboo's session to end before its first try, so it does not burn its retries.
+
+Other points:
+- Changes made on the phone itself: refresh on F5 and when the window comes to the front; MTP object events (LIBMTP_Read_Event) maybe later.
+- A locked phone shows no storage over MTP: the tab says to unlock it and retries.
+- PhoneSetupView: the first-launch window no longer opens by itself just because macFUSE is missing; the Finder option lives in Settings and in the phone row's menu.
+
+To check before building: libusb access from the helper under the hardened runtime (no sandbox, so no USB entitlement expected); a Pixel drops off USB and comes back when a session closes (seen in Droidmount after an eject), so closing after 30 s idle must not look like an unplug.
+
+Rejected:
+- Fork of macFUSE: closed core, nothing to fork.
+- FUSE-T: same commercial clause as macFUSE.
+- Bamboo's own FSKit module: large, FSKit has no official sample and mount hangs are reported on macOS 26, the entitlement may need a paid developer account.
+- Dropping the disk mount entirely (in-app only): David wants the phone in Finder and other apps when macFUSE is there (Lightroom, save dialogs, Terminal).
+- libmtp linked into Bamboo itself: mixes LGPL/GPL code into the app's own binary; a helper keeps them apart.
+
 ### Translations (David 2026-12-05)
 - Languages: English (source), Czech, German, French, Polish, Spanish, Italian, for the app, Bamboo Phones and the Help pages. Help: English in docs/help, translations in docs/help/<language> with the same file names (links between pages unchanged); build.sh copies them to Resources/Help/<language>, and the Help window loads the app's language, falling back page by page to English. A page edited in English needs its translations updated too. The Help parser also learned numbered lists (they used to run together into one paragraph, in English as well).
 - No Xcode project, so build.sh does what Xcode would: swiftc writes .stringsdata for every localizable string it compiles (-emit-localized-strings), `xcstringstool sync` merges them into app/Localizable.xcstrings (new keys added, removed ones marked stale; the file is committed), and `xcstringstool compile` writes a <lang>.lproj into Bamboo Files and Bamboo Phones. app/InfoPlist.xcstrings holds the Info.plist texts. Both Info.plists list the languages in CFBundleLocalizations.
