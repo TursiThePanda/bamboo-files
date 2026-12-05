@@ -145,7 +145,7 @@ private struct IconCell: View {
                 .truncationMode(.middle)
                 .padding(.horizontal, 4)
                 .foregroundStyle(selected ? Color.white : (item.isHidden ? .secondary : .primary))
-                .background(selected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 4))
+                .background(selected ? Color.bambooTint : .clear, in: RoundedRectangle(cornerRadius: 4))
         }
         .frame(width: 104, height: 120, alignment: .top)
         .contentShape(Rectangle())

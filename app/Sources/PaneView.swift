@@ -19,7 +19,7 @@ struct PaneView: View {
         }
         .overlay(alignment: .top) {
             if window.dualPane {
-                Rectangle().fill(isActive ? Color.accentColor : .clear).frame(height: 2)
+                Rectangle().fill(isActive ? Color.bambooTint : .clear).frame(height: 2)
             }
         }
         .simultaneousGesture(TapGesture().onEnded { window.focus(pane) })
@@ -394,7 +394,7 @@ private struct Crumb: View {
 
 
     private var fill: Color {
-        if isCurrent { return Color.accentColor.opacity(hover ? 0.36 : 0.28) }
+        if isCurrent { return Color.bambooTint.opacity(hover ? 0.36 : 0.28) }
         return Color.primary.opacity(hover ? 0.13 : 0.06)
     }
 }
@@ -592,9 +592,10 @@ struct HeaderIcon<Content: View>: View {
 
     var body: some View {
         content()
-            .frame(width: HeaderIconButtonStyle.slot, height: 28)
+            .frame(width: HeaderIconButtonStyle.slot - 4, height: 28)
             .background(Capsule().fill(Color.primary.opacity(highlight)))
-            .contentShape(Capsule())
+            .frame(width: HeaderIconButtonStyle.slot)
+            .contentShape(Rectangle())
             .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.5))
             .onHover { hover = $0 && enabled }
     }
@@ -634,25 +635,44 @@ struct HeaderViewControls: View {
 
 /// The window header with one pane: arrows, path, and sort / new tab / view switch,
 /// each in its own glass capsule.
-struct HeaderBar: View {
+struct HeaderBar<Actions: View>: View {
     @ObservedObject var tab: TabModel
     var newTab: (() -> Void)?
+    @ViewBuilder var actions: () -> Actions
+
+    /// One gap for everything: between capsules, and (via BambooHeader) at the window edges.
+    static var gap: CGFloat { 8 }
 
     var body: some View {
-        // The same gap as macOS leaves between toolbar groups.
-        HStack(spacing: 6) {
+        HStack(spacing: Self.gap) {
             HeaderNavButtons(tab: tab)
-                .buttonStyle(.borderless)
-                .padding(.horizontal, 6)
-                .frame(height: 36)
-                .glassEffect(.regular, in: Capsule())
+                .headerCapsule()
             PathBar(tab: tab, inToolbar: true)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: Capsule())
             HeaderViewControls(tab: tab, newTab: newTab)
-                .padding(.horizontal, 8)
-                .frame(height: 36)
-                .glassEffect(.regular, in: Capsule())
+                .headerCapsule()
+            actions()
+                .headerCapsule()
         }
+    }
+}
+
+/// A header icon: SF Symbol at the header's size.
+struct HeaderSymbol: View {
+    let name: String
+    let label: String
+    init(_ name: String, label: String) { self.name = name; self.label = label }
+    var body: some View {
+        Image(systemName: name).font(.system(size: 15, weight: .regular)).accessibilityLabel(label)
+    }
+}
+
+extension View {
+    /// The glass capsule around a group of header icons, with the same inset on both ends.
+    func headerCapsule() -> some View {
+        self.padding(.horizontal, 4)
+            .frame(height: 36)
+            .glassEffect(.regular, in: Capsule())
     }
 }

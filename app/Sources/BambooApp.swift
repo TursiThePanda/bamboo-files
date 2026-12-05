@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct MainView: View {
     @StateObject private var window = WindowModel()
     @ObservedObject private var settings = Settings.shared
+    @ObservedObject private var iconTint = IconTint.shared
     @State private var connectAddress: String?
     @State private var showPreview = false
     /// Width of the area right of the sidebar; the header's address bar is sized from it.
@@ -60,33 +61,20 @@ struct MainView: View {
         .toolbar(removing: window.dualPane ? nil : .title)
         .toolbar {
             if !window.dualPane {
-                // One pane: arrows, path and view controls live in the window header as one
-                // item with three glass capsules of its own. Separate toolbar items would not
-                // stretch: a centred item overlaps its neighbours, and a fixed ideal width
-                // pushes everything into the overflow menu.
+                // One pane: the whole header row is Bamboo's own, so every gap and margin is
+                // fixed and only the address bar changes with the window width. (System toolbar
+                // groups keep their own spacing and would not line up with it.)
                 ToolbarItem(placement: .navigation) {
                     let pane = window.activePane
                     HeaderBar(tab: window.activeTab,
-                              newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) })
-                        .frame(width: max(420, detailWidth - BambooHeader.reserved))
+                              newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) }) {
+                        actionButtons(header: true)
+                    }
+                    .frame(width: max(560, detailWidth - BambooHeader.reserved))
                 }
                 .sharedBackgroundVisibility(.hidden)
-            }
-            ToolbarItemGroup {
-                Button { FileActions.newFolder(in: window.activeTab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
-                    .help(ToolbarTips.text["New Folder"]!)
-                    .disabled(window.activeTab.isVirtual)
-                ShareButton(tab: window.activeTab)
-                Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: "rectangle.split.2x1") }
-                    .help(ToolbarTips.text["Two Panes"]!)
-                Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
-                    .help(ToolbarTips.text["Preview"]!)
-                Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: "eye") }
-                    .help(ToolbarTips.text["Hidden Files"]!)
-                Button { window.editingServer = nil; connectAddress = nil; window.showConnectSheet = true } label: {
-                    Label("Connect", systemImage: "network")
-                }
-                .help(ToolbarTips.text["Connect"]!)
+            } else {
+                ToolbarItemGroup { actionButtons(header: false) }
             }
         }
         .sheet(isPresented: $window.showConnectSheet) {
@@ -102,10 +90,60 @@ struct MainView: View {
         .onAppear { window.dualPane = storedDualPane }
         .onChange(of: window.dualPane) { _, now in storedDualPane = now }
         .focusedSceneValue(\.windowModel, window)
+        // Controls take the folder colour too, so the whole app matches the folders.
+        .tint(Color(nsColor: iconTint.color))
     }
 }
 
 /// Keeps the window title on the active tab's folder.
+
+extension MainView {
+    /// New folder, share, two panes, preview, hidden files, connect. In the one-pane header
+    /// they use Bamboo's icon slots; in the two-pane toolbar the system's own buttons.
+    @ViewBuilder
+    func actionButtons(header: Bool) -> some View {
+        let tab = window.activeTab
+        if header {
+            HStack(spacing: 0) {
+                Button { FileActions.newFolder(in: tab) } label: { HeaderSymbol("folder.badge.plus", label: "New Folder") }
+                    .buttonStyle(HeaderIconButtonStyle())
+                    .disabled(tab.isVirtual)
+                    .help(ToolbarTips.text["New Folder"]!)
+                ShareButton(tab: tab, header: true)
+                Button { window.dualPane.toggle() } label: { HeaderSymbol("rectangle.split.2x1", label: "Two Panes") }
+                    .buttonStyle(HeaderIconButtonStyle(selected: window.dualPane))
+                    .help(ToolbarTips.text["Two Panes"]!)
+                Button { showPreview.toggle() } label: { HeaderSymbol("sidebar.right", label: "Preview") }
+                    .buttonStyle(HeaderIconButtonStyle(selected: showPreview))
+                    .help(ToolbarTips.text["Preview"]!)
+                Button { settings.showHidden.toggle() } label: { HeaderSymbol("eye", label: "Hidden Files") }
+                    .buttonStyle(HeaderIconButtonStyle(selected: settings.showHidden))
+                    .help(ToolbarTips.text["Hidden Files"]!)
+                Button { window.editingServer = nil; connectAddress = nil; window.showConnectSheet = true } label: {
+                    HeaderSymbol("network", label: "Connect")
+                }
+                .buttonStyle(HeaderIconButtonStyle())
+                .help(ToolbarTips.text["Connect"]!)
+            }
+        } else {
+            Button { FileActions.newFolder(in: tab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
+                .help(ToolbarTips.text["New Folder"]!)
+                .disabled(tab.isVirtual)
+            ShareButton(tab: tab)
+            Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: "rectangle.split.2x1") }
+                .help(ToolbarTips.text["Two Panes"]!)
+            Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
+                .help(ToolbarTips.text["Preview"]!)
+            Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: "eye") }
+                .help(ToolbarTips.text["Hidden Files"]!)
+            Button { window.editingServer = nil; connectAddress = nil; window.showConnectSheet = true } label: {
+                Label("Connect", systemImage: "network")
+            }
+            .help(ToolbarTips.text["Connect"]!)
+        }
+    }
+}
+
 private struct WindowTitle: View {
     @ObservedObject var tab: TabModel
     var body: some View { Color.clear.navigationTitle(tab.title).navigationSubtitle(tab.url.displayPath) }
@@ -324,15 +362,23 @@ enum ToolbarTips {
 /// The toolbar's Share button. Its own view so it follows the active tab's selection.
 struct ShareButton: View {
     @ObservedObject var tab: TabModel
+    var header = false
 
     var body: some View {
-        ShareLink(items: tab.selectedURLs) { Label("Share", systemImage: "square.and.arrow.up") }
-            .help(ToolbarTips.text["Share"]!)
-            .disabled(tab.selectedURLs.isEmpty)
+        if header {
+            ShareLink(items: tab.selectedURLs) { HeaderSymbol("square.and.arrow.up", label: "Share") }
+                .buttonStyle(HeaderIconButtonStyle())
+                .help(ToolbarTips.text["Share"]!)
+                .disabled(tab.selectedURLs.isEmpty)
+        } else {
+            ShareLink(items: tab.selectedURLs) { Label("Share", systemImage: "square.and.arrow.up") }
+                .help(ToolbarTips.text["Share"]!)
+                .disabled(tab.selectedURLs.isEmpty)
+        }
     }
 }
 
 enum BambooHeader {
-    /// Room the file actions on the right of the header need, with the gaps around them.
-    static let reserved: CGFloat = 262
+    /// The header's margins inside the area right of the sidebar (left and right together).
+    static let reserved: CGFloat = 16
 }
