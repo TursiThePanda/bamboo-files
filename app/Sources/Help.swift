@@ -12,6 +12,8 @@ struct HelpPage: Identifiable, Hashable {
         case heading(Int, String)
         case paragraph(String)
         case bullet(String)
+        /// A numbered list item: its number as written ("1.") and the text.
+        case numbered(String, String)
     }
 
     let id: String      // file name without .md
@@ -26,7 +28,7 @@ struct HelpPage: Identifiable, Hashable {
     var plainText: String {
         blocks.map {
             switch $0 {
-            case .heading(_, let s), .paragraph(let s), .bullet(let s): return s
+            case .heading(_, let s), .paragraph(let s), .bullet(let s), .numbered(_, let s): return s
             }
         }.joined(separator: "\n")
     }
@@ -49,6 +51,11 @@ struct HelpPage: Identifiable, Hashable {
             } else if line.hasPrefix("- ") {
                 flush()
                 blocks.append(.bullet(String(line.dropFirst(2))))
+            } else if let dot = line.firstIndex(of: "."), dot > line.startIndex,
+                      line[..<dot].allSatisfy(\.isNumber), line[line.index(after: dot)...].hasPrefix(" ") {
+                flush()
+                blocks.append(.numbered(String(line[...dot]),
+                                        line[line.index(after: dot)...].trimmingCharacters(in: .whitespaces)))
             } else {
                 paragraph.append(line)
             }
@@ -74,11 +81,18 @@ final class HelpBook: ObservableObject {
     @Published var anchor: String?
 
     private init() {
-        let folder = Bundle.main.resourceURL?.appendingPathComponent("Help")
+        // English pages are in Help, translations in Help/<language> (docs/help/<language>).
+        // A page not translated yet shows in English.
+        let english = Bundle.main.resourceURL?.appendingPathComponent("Help")
+        let language = Bundle.main.preferredLocalizations.first ?? "en"
+        let translated = language == "en" ? nil : english?.appendingPathComponent(language)
         func load(_ id: String) -> HelpPage? {
-            guard let url = folder?.appendingPathComponent(id + ".md"),
-                  let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-            return HelpPage.parse(id: id, text: text)
+            for folder in [translated, english].compactMap({ $0 }) {
+                if let text = try? String(contentsOf: folder.appendingPathComponent(id + ".md"), encoding: .utf8) {
+                    return HelpPage.parse(id: id, text: text)
+                }
+            }
+            return nil
         }
         var pages: [HelpPage] = []
         if let index = load("README") {
@@ -211,6 +225,12 @@ private struct HelpPageView: View {
         case .bullet(let text):
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("•").foregroundStyle(.secondary)
+                Text(Self.inline(text)).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.leading, 4)
+        case .numbered(let number, let text):
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: number).foregroundStyle(.secondary).monospacedDigit()
                 Text(Self.inline(text)).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.leading, 4)

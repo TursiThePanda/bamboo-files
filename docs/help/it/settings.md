@@ -1,0 +1,38 @@
+# Impostazioni
+
+Bamboo Files > Impostazioni… (⌘,) ha sei schede. Si apre sull’ultima scheda che hai guardato.
+
+## Generali
+
+- **Lingua**: Lingua di sistema segue l’ordine in Impostazioni di Sistema > Generali > Lingua e Regione. Oppure scegli English, Čeština, Deutsch, Français, Polski, Español o Italiano solo per Bamboo Files. La nuova lingua compare dopo il riavvio di Bamboo Files (Riavvia ora).
+- **Le nuove cartelle si aprono in**: la vista per le cartelle che non hai mai aperto.
+- **Mostra i file nascosti**: come ⇧⌘.
+- **Usa Bamboo Files al posto del Finder**: vedi [Bamboo Files al posto del Finder](instead-of-finder.md).
+- **“Apri nel Terminale” usa**: l’app di terminale per ⇧⌘T. Vedi [Apri nel Terminale](terminal.md).
+- **Colore evidenziazione**: il colore delle righe selezionate e delle altre evidenziazioni nella finestra. Per impostazione predefinita segue il colore delle cartelle di Impostazioni di Sistema.
+- **Dimensione icone in Dettagli** e **Dimensione icone in Icone**: come un pizzico o ⌘+ e ⌘−.
+- **Mostra le date recenti come Oggi e Ieri**: se disattivato, tutte le date sono scritte allo stesso modo, così restano allineate.
+- **Telefoni Android**: apertura dei telefoni collegati via USB, anche quando Bamboo Files è chiuso, e configurazione di macFUSE. Vedi [Telefoni Android](phones.md).
+- **Accesso ai file**: se Bamboo Files ha l’Accesso completo al disco, con un pulsante che apre la pagina giusta di Impostazioni di Sistema. Vedi [Problemi e risposte](troubleshooting.md).
+- **Aggiornamenti**: vedi [Aggiornamenti](updates.md).
+
+## Archivi
+
+Il formato creato da Comprimi, se un doppio clic estrae un archivio, se l’archivio va nel Cestino dopo l’estrazione, i nomi dei file nascosti negli archivi 7z cifrati e le password degli archivi salvate. Vedi [Archivi](archives.md).
+
+## Rete
+
+- **Ricarica un file del server ogni volta che viene salvato**: vedi [Server e cartelle di rete](servers.md).
+- **S3**: la dimensione delle parti in cui vengono caricati i file grandi e la classe di archiviazione per i nuovi file.
+
+## Barra laterale
+
+Quali sezioni mostra la barra laterale: Preferiti, Recenti, Questo Mac, Cloud, Remoti e Tag.
+
+## Tag
+
+I tuoi tag, nell’ordine in cui li mostrano i menu. Trascina per riordinare, fai clic sul punto per cambiare il colore, aggiungi nuovi tag. Rinominare, cambiare colore o eliminare un tag modifica tutti i file che lo hanno, così il Finder mostra lo stesso.
+
+## Intestazione
+
+Quali pulsanti si trovano nell’intestazione della finestra e in quale ordine. Trascina quelli selezionati per riordinarli. Ciò che non è selezionato resta comunque nel menu ≡ alla fine dell’intestazione.

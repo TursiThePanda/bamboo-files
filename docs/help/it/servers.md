@@ -1,0 +1,45 @@
+# Server e cartelle di rete
+
+## Connettersi
+
+File > Connessione a una cartella di rete… (⌘K), o il pulsante + nella sezione Remoti della barra laterale, apre la finestra di connessione. Scegli il protocollo, compila il server e il resto, e fai clic su Connetti. Con "Salva in Server nella barra laterale" selezionato, il server resta nella barra laterale e un clic lo riconnette. Fai clic con il tasto destro su un server salvato per modificarlo, rinominarlo nella barra laterale o rimuoverlo.
+
+Le password vengono conservate nel tuo portachiavi login, mai in un file.
+
+Puoi anche digitare un indirizzo nella barra del percorso (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Per un server non ancora salvato, si apre la finestra di connessione già compilata.
+
+I server della tua rete locale che si annunciano (SMB, NFS, WebDAV, SFTP) compaiono da soli nella sezione Remoti. Un clic su uno di essi lo connette; macOS chiede il login e la condivisione dove serve.
+
+## SMB, NFS e WebDAV
+
+Vengono montati come fa Connessione al server del Finder: la condivisione compare in /Volumes e qualsiasi app può usarla.
+
+"Connetti all’avvio di Bamboo e riconnetti dopo lo stop o un cambio di rete" mantiene montata la condivisione mentre Bamboo Files è aperto. Quando il Mac esce dallo stop o cambia rete, Bamboo attende la rete e monta di nuovo la condivisione. La barra laterale mostra se un server è connesso, in connessione o non raggiungibile.
+
+## SFTP
+
+Bamboo usa ssh del Mac, quindi funziona come `ssh` nel Terminale: le tue chiavi in ~/.ssh, l’agente ssh, gli alias di ~/.ssh/config (Host, User, Port, ProxyJump) e known_hosts. Il server può essere un alias di ~/.ssh/config. Una cartella vuota apre la tua cartella Inizio sul server.
+
+Quando ssh ha bisogno di una password o della passphrase di una chiave, Bamboo mostra una sua finestra di dialogo. Una domanda che arriva dal server stesso (per esempio un codice monouso) ha come titolo il nome del server, così sai che la risposta va lì. La prima volta che ti connetti a un server, Bamboo mostra l’impronta della sua chiave e chiede se considerarlo attendibile, come fa ssh.
+
+## FTP e FTPS
+
+Scegli la cifratura nella finestra di connessione: nessuna, TLS esplicito (porta 21) o TLS implicito (porta 990). Senza TLS, FTP invia la password e i file senza cifratura. Lascia vuoto il nome utente per l’FTP anonimo.
+
+"Accetta un certificato autofirmato" è per un tuo dispositivo sulla rete locale, come un NAS o un router con un proprio certificato. Senza questa opzione, un certificato che il Mac non considera attendibile viene rifiutato.
+
+## S3
+
+Amazon S3 e server compatibili: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi e altri. Inserisci l’endpoint come server (`s3.amazonaws.com` per Amazon), la chiave di accesso e la chiave segreta, e la regione se il tuo provider la richiede. Lascia vuoto il bucket per vedere tutti i bucket.
+
+Al livello principale, Nuova cartella crea un bucket. I file grandi vengono caricati in parti; Impostazioni > Rete imposta la dimensione delle parti e la classe di archiviazione.
+
+## Lavorare con i file del server
+
+SFTP, FTP e S3 vengono esplorati da Bamboo stesso, quindi le altre app non li vedono come dischi. In Bamboo funzionano come qualsiasi cartella: copia, incolla e trascina file in entrata e in uscita, rinomina, crea cartelle, elimina. I trasferimenti passano per la stessa coda delle copie locali, con avanzamento, pausa e arresto.
+
+L’eliminazione su un server è definitiva; Bamboo chiede prima.
+
+Aprire un file lo scarica prima in una copia locale. Quando lo salvi nell’app in cui l’hai modificato, Bamboo lo rimanda al server. Se nel frattempo qualcuno ha modificato il file sul server, Bamboo chiede se caricare la tua versione. Impostazioni > Rete disattiva questa funzione.
+
+I file scaricati da un server ricevono lo stesso contrassegno di quarantena dei download di Safari, quindi macOS controlla un’app o uno script prima che venga eseguito.

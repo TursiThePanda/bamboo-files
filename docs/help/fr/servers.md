@@ -1,0 +1,45 @@
+# Serveurs et dossiers réseau
+
+## Se connecter
+
+Fichier > Se connecter à un dossier réseau… (⌘K), ou le + de la section Distant de la barre latérale, ouvre la fenêtre de connexion. Choisissez le protocole, renseignez le serveur et le reste, puis cliquez sur Se connecter. Si « Enregistrer dans Serveurs dans la barre latérale » est coché, le serveur reste dans la barre latérale et un clic le reconnecte. Cliquez avec le bouton droit sur un serveur enregistré pour le modifier, le renommer dans la barre latérale ou le supprimer.
+
+Les mots de passe sont conservés dans votre trousseau de session, jamais dans un fichier.
+
+Vous pouvez aussi saisir une adresse dans la barre du chemin (⌘L) : `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Pour un serveur qui n’est pas encore enregistré, la fenêtre de connexion s’ouvre déjà remplie.
+
+Les serveurs de votre réseau local qui s’annoncent (SMB, NFS, WebDAV, SFTP) apparaissent d’eux-mêmes dans la section Distant. Un clic sur l’un d’eux le connecte ; macOS demande l’identifiant et le partage quand il en a besoin.
+
+## SMB, NFS et WebDAV
+
+Ils sont montés comme le fait Se connecter au serveur dans le Finder : le partage apparaît sous /Volumes et toutes les apps peuvent l’utiliser.
+
+« Se connecter au lancement de Bamboo et se reconnecter après une suspension d’activité ou un changement de réseau » garde le partage monté tant que Bamboo Files est ouvert. Quand le Mac sort de veille ou change de réseau, Bamboo attend le réseau et remonte le partage. La barre latérale indique si un serveur est connecté, en cours de connexion ou injoignable.
+
+## SFTP
+
+Bamboo utilise le ssh du Mac, il fonctionne donc comme `ssh` dans Terminal : vos clés dans ~/.ssh, l’agent ssh, les alias de ~/.ssh/config (Host, User, Port, ProxyJump) et known_hosts. Le serveur peut être un alias de ~/.ssh/config. Un dossier vide ouvre votre dossier de départ sur le serveur.
+
+Quand ssh a besoin d’un mot de passe ou de la phrase secrète d’une clé, Bamboo affiche sa propre fenêtre. Une question qui vient du serveur lui-même (par exemple un code à usage unique) porte le nom du serveur en titre, pour que vous sachiez que la réponse lui est envoyée. La première fois que vous vous connectez à un serveur, Bamboo affiche l’empreinte de sa clé et demande s’il faut lui faire confiance, comme le fait ssh.
+
+## FTP et FTPS
+
+Choisissez le chiffrement dans la fenêtre de connexion : aucun, TLS explicite (port 21) ou TLS implicite (port 990). Sans TLS, FTP envoie le mot de passe et les fichiers sans chiffrement. Laissez le nom d’utilisateur vide pour un FTP anonyme.
+
+« Accepter un certificat autosigné » sert pour votre propre appareil sur le réseau local, comme un NAS ou un routeur avec son propre certificat. Sans cette option, un certificat auquel le Mac ne fait pas confiance est refusé.
+
+## S3
+
+Amazon S3 et les serveurs compatibles : MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi et d’autres. Saisissez le point de terminaison comme serveur (`s3.amazonaws.com` pour Amazon), la clé d’accès et la clé secrète, ainsi que la région si votre fournisseur en demande une. Laissez le bucket vide pour voir tous les buckets.
+
+Au niveau supérieur, Nouveau dossier crée un bucket. Les gros fichiers sont envoyés en plusieurs parties ; Réglages > Réseau définit la taille des parties et la classe de stockage.
+
+## Travailler avec les fichiers des serveurs
+
+SFTP, FTP et S3 sont parcourus par Bamboo lui-même, les autres apps ne les voient donc pas comme des disques. Dans Bamboo, ils fonctionnent comme n’importe quel dossier : copier, coller et faire glisser des fichiers vers l’intérieur ou l’extérieur, renommer, créer des dossiers, supprimer. Les transferts passent par la même file d’attente que les copies locales, avec progression, pause et arrêt.
+
+La suppression sur un serveur est définitive ; Bamboo demande d’abord.
+
+Ouvrir un fichier le télécharge d’abord dans une copie locale. Quand vous l’enregistrez dans l’app où vous l’avez modifié, Bamboo le renvoie au serveur. Si quelqu’un a modifié le fichier sur le serveur entre-temps, Bamboo demande s’il faut envoyer votre version. Réglages > Réseau désactive ce comportement.
+
+Les fichiers téléchargés depuis un serveur reçoivent la même marque de quarantaine que les téléchargements de Safari, pour que macOS vérifie une app ou un script avant son exécution.

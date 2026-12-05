@@ -1,0 +1,38 @@
+# Réglages
+
+Bamboo Files > Réglages… (⌘,) comporte six onglets. La fenêtre s’ouvre sur le dernier onglet consulté.
+
+## Général
+
+- **Langue** : Langue du système suit l’ordre défini dans Réglages Système > Général > Langue et région. Vous pouvez aussi choisir English, Čeština, Deutsch, Français, Polski, Español ou Italiano pour Bamboo Files uniquement. La nouvelle langue s’affiche après le redémarrage de Bamboo Files (Redémarrer maintenant).
+- **Présentation des nouveaux dossiers** : la présentation des dossiers que vous n’avez encore jamais ouverts.
+- **Afficher les fichiers masqués** : identique à ⇧⌘.
+- **Utiliser Bamboo Files à la place du Finder** : voir [Bamboo Files à la place du Finder](instead-of-finder.md).
+- **« Ouvrir dans Terminal » utilise** : l’app de terminal pour ⇧⌘T. Voir [Ouvrir dans Terminal](terminal.md).
+- **Couleur de surlignage** : la couleur des lignes sélectionnées et des autres surlignages de la fenêtre. Par défaut, elle suit la couleur des dossiers définie dans Réglages Système.
+- **Taille des icônes en Détails** et **Taille des icônes en Icônes** : identique à un pincement ou à ⌘+ et ⌘−.
+- **Afficher les dates récentes sous la forme Aujourd’hui et Hier** : désactivé, toutes les dates s’écrivent de la même façon et restent alignées.
+- **Téléphones Android** : ouvrir les téléphones branchés en USB, aussi quand Bamboo Files est fermé, et la configuration de macFUSE. Voir [Téléphones Android](phones.md).
+- **Accès aux fichiers** : indique si Bamboo Files dispose de l’accès complet au disque, avec un bouton qui ouvre la bonne page de Réglages Système. Voir [Problèmes et réponses](troubleshooting.md).
+- **Mises à jour** : voir [Mises à jour](updates.md).
+
+## Archives
+
+Le format que crée Compresser, si un double-clic extrait une archive, si l’archive va dans la corbeille après l’extraction, le masquage des noms de fichiers dans les archives 7z chiffrées et les mots de passe d’archives enregistrés. Voir [Archives](archives.md).
+
+## Réseau
+
+- **Renvoyer un fichier de serveur à chaque enregistrement** : voir [Serveurs et dossiers réseau](servers.md).
+- **S3** : la taille des parties dans lesquelles les gros fichiers sont envoyés, et la classe de stockage des nouveaux fichiers.
+
+## Barre latérale
+
+Les sections affichées dans la barre latérale : Favoris, Récents, Ce Mac, Cloud, Distant et Tags.
+
+## Tags
+
+Vos tags, dans l’ordre où les menus les affichent. Faites glisser pour réorganiser, cliquez sur le point pour changer la couleur, ajoutez de nouveaux tags. Renommer, recolorer ou supprimer un tag modifie tous les fichiers qui le portent, pour que le Finder affiche la même chose.
+
+## En-tête
+
+Les boutons présents dans l’en-tête de la fenêtre et leur ordre. Faites glisser ceux qui sont cochés pour les réorganiser. Ce qui n’est pas coché reste dans le menu ≡ au bout de l’en-tête.

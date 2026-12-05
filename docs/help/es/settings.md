@@ -1,0 +1,38 @@
+# Ajustes
+
+Bamboo Files > Ajustes… (⌘,) tiene seis pestañas. Se abre en la última pestaña que miraste.
+
+## General
+
+- **Idioma**: Idioma del sistema sigue el orden de Ajustes del Sistema > General > Idioma y región. O elige English, Čeština, Deutsch, Français, Polski, Español o Italiano solo para Bamboo Files. El nuevo idioma aparece cuando Bamboo Files se reinicia (Reiniciar ahora).
+- **Las carpetas nuevas se abren en**: la vista de las carpetas que no has abierto antes.
+- **Mostrar archivos ocultos**: lo mismo que ⇧⌘.
+- **Usar Bamboo Files en lugar del Finder**: consulta [Bamboo Files en lugar del Finder](instead-of-finder.md).
+- **“Abrir en Terminal” usa**: la app de terminal para ⇧⌘T. Consulta [Abrir en Terminal](terminal.md).
+- **Color de resalte**: el color de las filas seleccionadas y de otros resaltes de la ventana. Por omisión sigue el color de carpeta de Ajustes del Sistema.
+- **Tamaño de icono en Detalles** y **Tamaño de icono en Iconos**: lo mismo que pellizcar o ⌘+ y ⌘−.
+- **Mostrar las fechas recientes como Hoy y Ayer**: desactivado escribe todas las fechas igual, así que quedan alineadas.
+- **Teléfonos Android**: abrir los teléfonos conectados por USB, también cuando Bamboo Files está cerrado, y la configuración de macFUSE. Consulta [Teléfonos Android](phones.md).
+- **Acceso a los archivos**: si Bamboo Files tiene Acceso total al disco, con un botón que abre la página correcta de Ajustes del Sistema. Consulta [Problemas y respuestas](troubleshooting.md).
+- **Actualizaciones**: consulta [Actualizaciones](updates.md).
+
+## Archivos comprimidos
+
+El formato que crea Comprimir, si un doble clic extrae un archivo comprimido, si el archivo comprimido va a la Papelera después de extraerlo, los nombres de archivo ocultos en los archivos 7z cifrados y las contraseñas guardadas de archivos comprimidos. Consulta [Archivos comprimidos](archives.md).
+
+## Red
+
+- **Volver a subir un archivo del servidor cada vez que se guarde**: consulta [Servidores y carpetas de red](servers.md).
+- **S3**: el tamaño de las partes en que se suben los archivos grandes y la clase de almacenamiento de los archivos nuevos.
+
+## Barra lateral
+
+Qué secciones muestra la barra lateral: Favoritos, Recientes, Este Mac, Nube, Remoto y Etiquetas.
+
+## Etiquetas
+
+Tus etiquetas, en el orden en que las muestran los menús. Arrastra para reordenar, haz clic en el punto para cambiar el color, añade etiquetas nuevas. Renombrar, cambiar el color o eliminar una etiqueta cambia todos los archivos que la tienen, para que el Finder muestre lo mismo.
+
+## Cabecera
+
+Qué botones hay en la cabecera de la ventana y en qué orden. Arrastra los marcados para reordenarlos. Lo que no está marcado sigue en el menú ≡ al final de la cabecera.

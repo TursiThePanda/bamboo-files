@@ -1,0 +1,45 @@
+# Serwery i foldery sieciowe
+
+## Łączenie
+
+Plik > Połącz z folderem sieciowym… (⌘K) lub przycisk + w sekcji Zdalne na pasku bocznym otwiera okno łączenia. Wybierz protokół, podaj serwer i pozostałe dane, a potem kliknij Połącz. Gdy zaznaczona jest opcja „Zachowaj wśród serwerów na pasku bocznym”, serwer zostaje na pasku bocznym, a kliknięcie go łączy ponownie. Kliknij zachowany serwer prawym przyciskiem, aby go edytować, zmienić jego nazwę na pasku bocznym lub go usunąć.
+
+Hasła są przechowywane w pęku kluczy login, nigdy w pliku.
+
+Adres możesz też wpisać w pasku ścieżki (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Dla serwera, który nie jest jeszcze zachowany, otwiera się wypełnione okno łączenia.
+
+Serwery w sieci lokalnej, które same się ogłaszają (SMB, NFS, WebDAV, SFTP), pojawiają się w sekcji Zdalne automatycznie. Kliknięcie serwera nawiązuje połączenie. Tam, gdzie to potrzebne, macOS pyta o dane logowania i udział.
+
+## SMB, NFS i WebDAV
+
+Te serwery są montowane tak samo jak przez polecenie Połącz z serwerem w Finderze: udział pojawia się w /Volumes i może go używać każda aplikacja.
+
+Opcja „Łącz przy uruchomieniu Bamboo i ponownie po uśpieniu lub zmianie sieci” utrzymuje udział zamontowany, dopóki Bamboo Files jest otwarty. Gdy Mac się obudzi lub zmieni sieć, Bamboo czeka na sieć i montuje udział ponownie. Pasek boczny pokazuje, czy serwer jest połączony, łączy się, czy jest nieosiągalny.
+
+## SFTP
+
+Bamboo używa własnego ssh Maca, więc działa tak jak `ssh` w Terminalu: Twoje klucze w ~/.ssh, agent ssh, aliasy z ~/.ssh/config (Host, User, Port, ProxyJump) i known_hosts. Serwerem może być alias z ~/.ssh/config. Puste pole folderu otwiera Twój folder domowy na serwerze.
+
+Gdy ssh potrzebuje hasła lub hasła do klucza, Bamboo pokazuje własne okno dialogowe. Pytanie, które zadaje sam serwer (na przykład o kod jednorazowy), ma w tytule nazwę serwera, aby było jasne, że odpowiedź trafi do niego. Przy pierwszym połączeniu z serwerem Bamboo pokazuje odcisk jego klucza i pyta, czy mu ufasz, tak jak robi to ssh.
+
+## FTP i FTPS
+
+Szyfrowanie wybierasz w oknie łączenia: brak, jawne TLS (port 21) lub niejawne TLS (port 990). Bez TLS FTP wysyła hasło i pliki bez szyfrowania. Aby użyć anonimowego FTP, zostaw nazwę użytkownika pustą.
+
+Opcja „Akceptuj certyfikat z podpisem własnym” jest przeznaczona dla Twoich własnych urządzeń w sieci lokalnej, takich jak NAS czy router z własnym certyfikatem. Bez niej certyfikat, któremu Mac nie ufa, zostaje odrzucony.
+
+## S3
+
+Amazon S3 i zgodne serwery: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi i inne. Jako serwer podaj punkt końcowy (`s3.amazonaws.com` dla Amazona), klucz dostępu i tajny klucz, a także region, jeśli Twój dostawca go wymaga. Zostaw zasobnik pusty, aby zobaczyć wszystkie zasobniki.
+
+Na najwyższym poziomie Nowy folder tworzy zasobnik. Duże pliki są wysyłane w częściach. Wielkość części i klasę pamięci ustawisz w Ustawieniach > Sieć.
+
+## Praca z plikami na serwerze
+
+SFTP, FTP i S3 przegląda sam Bamboo, więc inne aplikacje nie widzą ich jako dysków. W Bamboo działają jak każdy folder: możesz kopiować, wklejać i przeciągać pliki do nich i z nich, zmieniać nazwy, tworzyć foldery i usuwać. Transfery przechodzą przez tę samą kolejkę co lokalne kopiowanie, z postępem, wstrzymywaniem i zatrzymywaniem.
+
+Usuwanie na serwerze jest trwałe. Bamboo najpierw pyta.
+
+Otwarcie pliku najpierw pobiera go do lokalnej kopii. Gdy zachowasz go w aplikacji, w której go edytujesz, Bamboo wyśle go z powrotem na serwer. Jeśli w międzyczasie ktoś zmienił plik na serwerze, Bamboo pyta, czy wysłać Twoją wersję. Można to wyłączyć w Ustawieniach > Sieć.
+
+Pliki pobrane z serwera dostają ten sam znacznik kwarantanny co pliki pobrane w Safari, więc macOS sprawdza aplikację lub skrypt przed uruchomieniem.

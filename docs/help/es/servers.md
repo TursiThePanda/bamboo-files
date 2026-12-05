@@ -1,0 +1,45 @@
+# Servidores y carpetas de red
+
+## Conectarse
+
+Archivo > Conectarse a una carpeta de red… (⌘K), o el botón + de la sección Remoto de la barra lateral, abre el cuadro de diálogo de conexión. Elige el protocolo, rellena el servidor y lo demás, y haz clic en Conectar. Con "Guardar en Servidores en la barra lateral" marcado, el servidor se queda en la barra lateral y un clic lo vuelve a conectar. Haz clic con el botón derecho en un servidor guardado para editarlo, renombrarlo en la barra lateral o eliminarlo.
+
+Las contraseñas se guardan en tu llavero de inicio de sesión, nunca en un archivo.
+
+También puedes escribir una dirección en la barra de ruta (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Si el servidor todavía no está guardado, se abre el cuadro de diálogo de conexión ya rellenado.
+
+Los servidores de tu red local que se anuncian (SMB, NFS, WebDAV, SFTP) aparecen solos en la sección Remoto. Un clic en uno lo conecta; macOS pide el inicio de sesión y el recurso compartido cuando hace falta.
+
+## SMB, NFS y WebDAV
+
+Se montan igual que con Conectarse al servidor del Finder: el recurso compartido aparece en /Volumes y todas las apps pueden usarlo.
+
+"Conectar al iniciar Bamboo y volver a conectar tras el reposo o un cambio de red" mantiene montado el recurso compartido mientras Bamboo Files está abierto. Cuando el Mac sale del reposo o cambia de red, Bamboo espera a la red y vuelve a montar el recurso compartido. La barra lateral muestra si un servidor está conectado, conectándose o inaccesible.
+
+## SFTP
+
+Bamboo usa el ssh del propio Mac, así que funciona como `ssh` en Terminal: tus claves de ~/.ssh, el agente de ssh, los alias de ~/.ssh/config (Host, User, Port, ProxyJump) y known_hosts. El servidor puede ser un alias de ~/.ssh/config. Una carpeta vacía abre tu carpeta de inicio en el servidor.
+
+Cuando ssh necesita una contraseña o la frase de contraseña de una clave, Bamboo muestra su propio cuadro de diálogo. Una pregunta que procede del propio servidor (por ejemplo, un código de un solo uso) lleva como título el nombre del servidor, para que sepas que la respuesta va allí. La primera vez que te conectas a un servidor, Bamboo muestra la huella de su clave y pregunta si confiar en él, como hace ssh.
+
+## FTP y FTPS
+
+Elige el cifrado en el cuadro de diálogo de conexión: ninguno, TLS explícito (puerto 21) o TLS implícito (puerto 990). Sin TLS, FTP envía la contraseña y los archivos sin cifrar. Deja el nombre de usuario vacío para FTP anónimo.
+
+"Aceptar un certificado autofirmado" es para tu propio dispositivo en la red local, como un NAS o un router con su propio certificado. Sin esta opción, se rechaza un certificado en el que el Mac no confía.
+
+## S3
+
+Amazon S3 y servidores compatibles: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi y otros. Introduce el endpoint como servidor (`s3.amazonaws.com` para Amazon), la clave de acceso y la clave secreta, y la región si tu proveedor la necesita. Deja el bucket vacío para ver todos los buckets.
+
+En el nivel superior, Carpeta nueva crea un bucket. Los archivos grandes se suben por partes; Ajustes > Red establece el tamaño de las partes y la clase de almacenamiento.
+
+## Trabajar con archivos del servidor
+
+SFTP, FTP y S3 los explora el propio Bamboo, así que otras apps no los ven como discos. Dentro de Bamboo funcionan como cualquier carpeta: copiar, pegar y arrastrar archivos hacia dentro y hacia fuera, renombrar, crear carpetas, eliminar. Las transferencias pasan por la misma cola que las copias locales, con progreso, pausa y detención.
+
+Eliminar en un servidor es permanente; Bamboo pregunta antes.
+
+Al abrir un archivo, primero se descarga a una copia local. Cuando lo guardas en la app en la que lo has editado, Bamboo lo devuelve al servidor. Si alguien ha modificado el archivo en el servidor mientras tanto, Bamboo pregunta si quieres subir tu versión. Ajustes > Red desactiva esto.
+
+Los archivos descargados de un servidor reciben la misma marca de cuarentena que las descargas de Safari, así que macOS comprueba una app o un script antes de que se ejecute.

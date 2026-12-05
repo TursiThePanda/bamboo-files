@@ -1,0 +1,38 @@
+# Einstellungen
+
+„Bamboo Files > Einstellungen …“ (⌘,) hat sechs Tabs. Es öffnet sich mit dem Tab, den Sie zuletzt angesehen haben.
+
+## Allgemein
+
+- **Sprache**: „Systemsprache“ folgt der Reihenfolge in „Systemeinstellungen > Allgemein > Sprache & Region“. Oder wählen Sie English, Čeština, Deutsch, Français, Polski, Español oder Italiano nur für Bamboo Files. Die neue Sprache erscheint nach einem Neustart von Bamboo Files („Jetzt neu starten“).
+- **Ansicht neuer Ordner**: die Ansicht für Ordner, die Sie noch nicht geöffnet haben.
+- **Unsichtbare Dateien einblenden**: dasselbe wie ⇧⌘.
+- **Bamboo Files statt Finder verwenden**: siehe [Bamboo Files statt Finder](instead-of-finder.md).
+- **„Im Terminal öffnen“ nutzt**: die Terminal-App für ⇧⌘T. Siehe [Im Terminal öffnen](terminal.md).
+- **Hervorhebungsfarbe**: die Farbe ausgewählter Zeilen und anderer Hervorhebungen im Fenster. Standardmäßig folgt sie der Ordnerfarbe aus den Systemeinstellungen.
+- **Symbolgröße in Details** und **Symbolgröße in Symbolen**: dasselbe wie Zusammenziehen und Aufziehen oder ⌘+ und ⌘−.
+- **Aktuelle Daten als „Heute“ und „Gestern“ zeigen**: Ausgeschaltet wird jedes Datum gleich geschrieben, sodass die Daten untereinander stehen.
+- **Android-Telefone**: per USB angeschlossene Telefone öffnen, auch wenn Bamboo Files geschlossen ist, und die Einrichtung von macFUSE. Siehe [Android-Telefone](phones.md).
+- **Zugriff auf Dateien**: ob Bamboo Files Festplattenvollzugriff hat, mit einer Taste, die die richtige Seite der Systemeinstellungen öffnet. Siehe [Probleme und Antworten](troubleshooting.md).
+- **Updates**: siehe [Updates](updates.md).
+
+## Archive
+
+Das Format, das „Komprimieren“ erzeugt, ob ein Doppelklick ein Archiv entpackt, ob das Archiv nach dem Entpacken in den Papierkorb kommt, verborgene Dateinamen in verschlüsselten 7z-Archiven und gesicherte Archivpasswörter. Siehe [Archive](archives.md).
+
+## Netzwerk
+
+- **Serverdatei bei jedem Sichern erneut hochladen**: siehe [Server und Netzwerkordner](servers.md).
+- **S3**: die Größe der Teile, in denen große Dateien hochgeladen werden, und die Speicherklasse für neue Dateien.
+
+## Seitenleiste
+
+Welche Abschnitte die Seitenleiste zeigt: Favoriten, Zuletzt benutzt, Dieser Mac, Cloud, Remote und Tags.
+
+## Tags
+
+Ihre Tags in der Reihenfolge, in der die Menüs sie zeigen. Zum Neuordnen ziehen, auf den Punkt klicken, um die Farbe zu ändern, neue Tags hinzufügen. Umbenennen, Umfärben oder Löschen eines Tags ändert jede Datei, die es hat, sodass der Finder dasselbe zeigt.
+
+## Kopfzeile
+
+Welche Tasten in der Kopfzeile des Fensters stehen und in welcher Reihenfolge. Ziehen Sie die markierten, um sie neu anzuordnen. Was nicht markiert ist, bleibt im Menü ≡ am Ende der Kopfzeile.

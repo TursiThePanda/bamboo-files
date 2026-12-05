@@ -1,0 +1,38 @@
+# Ustawienia
+
+Okno Bamboo Files > Ustawienia… (⌘,) ma sześć kart. Otwiera się na karcie, która była otwarta ostatnio.
+
+## Ogólne
+
+- **Język**: Język systemu stosuje kolejność z Ustawień systemowych > Ogólne > Język i region. Możesz też wybrać English, Čeština, Deutsch, Français, Polski, Español lub Italiano tylko dla Bamboo Files. Nowy język pojawi się po ponownym uruchomieniu Bamboo Files (Uruchom ponownie).
+- **Nowe foldery otwieraj w**: widok dla folderów, które nie były jeszcze otwierane.
+- **Pokazuj ukryte pliki**: to samo co ⇧⌘.
+- **Używaj Bamboo Files zamiast Findera**: zobacz [Bamboo Files zamiast Findera](instead-of-finder.md).
+- **Polecenie Otwórz w Terminalu używa**: aplikacja terminala dla ⇧⌘T. Zobacz [Otwórz w Terminalu](terminal.md).
+- **Kolor wyróżnienia**: kolor zaznaczonych wierszy i innych wyróżnień w oknie. Domyślnie jest to kolor folderów z Ustawień systemowych.
+- **Wielkość ikon w widoku szczegółów** i **Wielkość ikon w widoku ikon**: to samo co zsunięcie palców lub ⌘+ i ⌘−.
+- **Pokazuj ostatnie daty jako Dzisiaj i Wczoraj**: gdy opcja jest wyłączona, każda data jest zapisana tak samo, więc daty układają się równo.
+- **Telefony z Androidem**: otwieranie telefonów podłączonych przez USB, także gdy Bamboo Files nie działa, oraz konfiguracja macFUSE. Zobacz [Telefony z Androidem](phones.md).
+- **Dostęp do plików**: czy Bamboo Files ma Pełny dostęp do dysku, z przyciskiem, który otwiera właściwą stronę Ustawień systemowych. Zobacz [Problemy i rozwiązania](troubleshooting.md).
+- **Uaktualnienia**: zobacz [Uaktualnienia](updates.md).
+
+## Archiwa
+
+Format tworzony przez Kompresuj, czy dwukrotne kliknięcie rozpakowuje archiwum, czy archiwum trafia do Kosza po rozpakowaniu, ukrywanie nazw plików w zaszyfrowanych archiwach 7z oraz zachowane hasła archiwów. Zobacz [Archiwa](archives.md).
+
+## Sieć
+
+- **Wysyłaj plik z powrotem na serwer przy każdym zachowaniu**: zobacz [Serwery i foldery sieciowe](servers.md).
+- **S3**: wielkość części, w których wysyłane są duże pliki, oraz klasa pamięci dla nowych plików.
+
+## Pasek boczny
+
+Które sekcje pokazuje pasek boczny: Ulubione, Ostatnie, Ten Mac, Chmura, Zdalne i Tagi.
+
+## Tagi
+
+Twoje tagi w kolejności, w jakiej pokazują je menu. Przeciągaj, aby zmienić kolejność, kliknij kropkę, aby zmienić kolor, dodawaj nowe tagi. Zmiana nazwy, koloru lub usunięcie tagu zmienia każdy plik, który go ma, więc Finder pokazuje to samo.
+
+## Nagłówek
+
+Które przyciski są w nagłówku okna i w jakiej kolejności. Przeciągaj zaznaczone przyciski, aby zmienić ich kolejność. Wszystko, co nie jest zaznaczone, nadal jest w menu ≡ na końcu nagłówka.

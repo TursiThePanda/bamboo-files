@@ -57,7 +57,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Updates itself
 - Help in the app (Help > Bamboo Files Help) and in [docs/help](docs/help/README.md)
 
-Bamboo Files is in English, Czech, German, French, Polish, Spanish and Italian. It follows the language order in System Settings, or the language chosen in Settings > General. The Help pages are in English only for now.
+Bamboo Files is in English, Czech, German, French, Polish, Spanish and Italian. It follows the language order in System Settings, or the language chosen in Settings > General. The Help pages are in the same languages.
 
 ## Install
 
@@ -67,7 +67,7 @@ Download the DMG from the [latest release](https://github.com/TursiThePanda/bamb
 
 ## Help
 
-The [help pages](docs/help/README.md) explain every part of the app. The same pages are in the app under Help.
+The [help pages](docs/help/README.md) explain every part of the app. The same pages are in the app under Help. Also in [Čeština](docs/help/cs/README.md), [Deutsch](docs/help/de/README.md), [Français](docs/help/fr/README.md), [Polski](docs/help/pl/README.md), [Español](docs/help/es/README.md) and [Italiano](docs/help/it/README.md).
 
 Problems and ideas: [issues](https://github.com/TursiThePanda/bamboo-files/issues).
 
@@ -81,7 +81,7 @@ The app lands in `build/Bamboo Files.app`. `scripts/build.sh --dmg` also makes t
 
 - `app/Sources/` the Swift code (SwiftUI window, AppKit file lists)
 - `app/Info.plist` bundle settings
-- `docs/help/` the help pages, bundled into the app
+- `docs/help/` the help pages in English, `docs/help/<language>/` their translations, all bundled into the app
 - `scripts/build.sh` compiles, bundles and ad-hoc signs the app
 - `DESIGN.md` what Bamboo Files should become, and why
 - `icon-drafts/` icon sketches

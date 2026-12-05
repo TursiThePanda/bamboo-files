@@ -1,0 +1,38 @@
+# Nastavení
+
+Okno Bamboo Files > Nastavení… (⌘,) má šest karet. Otevře se na té, kterou jste měli otevřenou naposledy.
+
+## Obecné
+
+- **Jazyk**: Podle systému se řídí pořadím jazyků v Nastavení systému > Obecné > Jazyk a oblast. Můžete také zvolit English, Čeština, Deutsch, Français, Polski, Español nebo Italiano jen pro Bamboo Files. Nový jazyk se projeví po restartu Bamboo Files (Restartovat).
+- **Nové složky otevírat v**: zobrazení pro složky, které jste ještě neotevřeli.
+- **Zobrazovat skryté soubory**: totéž co ⇧⌘.
+- **Používat Bamboo Files místo Finderu**: viz [Bamboo Files místo Finderu](instead-of-finder.md).
+- **Příkaz Otevřít v Terminálu používá**: aplikace terminálu pro ⇧⌘T. Viz [Otevřít v Terminálu](terminal.md).
+- **Barva zvýraznění**: barva vybraných řádků a dalšího zvýraznění v okně. Ve výchozím stavu se řídí barvou složek z Nastavení systému.
+- **Velikost ikon v zobrazení podrobností** a **Velikost ikon v zobrazení ikon**: totéž co sevření prstů nebo ⌘+ a ⌘−.
+- **Zobrazovat nedávná data jako Dnes a Včera**: když je volba vypnutá, mají všechna data stejný tvar a jsou pod sebou zarovnaná.
+- **Telefony s Androidem**: otevírání telefonů připojených přes USB, i když Bamboo Files neběží, a příprava macFUSE. Viz [Telefony s Androidem](phones.md).
+- **Přístup k souborům**: jestli má Bamboo Files plný přístup k disku, s tlačítkem, které otevře správnou stránku Nastavení systému. Viz [Problémy a řešení](troubleshooting.md).
+- **Aktualizace**: viz [Aktualizace](updates.md).
+
+## Archivy
+
+Formát, který vytváří příkaz Komprimovat, jestli dvojité kliknutí archiv rozbalí, jestli se archiv po rozbalení přesune do koše, skrývání názvů souborů v šifrovaných archivech 7z a uložená hesla k archivům. Viz [Archivy](archives.md).
+
+## Síť
+
+- **Při každém uložení nahrát soubor zpět na server**: viz [Servery a síťové složky](servers.md).
+- **S3**: velikost částí, po kterých se nahrávají velké soubory, a třída úložiště pro nové soubory.
+
+## Postranní panel
+
+Které sekce postranní panel zobrazuje: Oblíbené, Nedávné, Tento Mac, Cloud, Vzdálené a Štítky.
+
+## Štítky
+
+Vaše štítky v pořadí, v jakém je ukazují nabídky. Přetažením změníte pořadí, kliknutím na tečku barvu, a můžete přidávat nové štítky. Přejmenování, změna barvy nebo smazání štítku se projeví u všech souborů, které ho mají, takže Finder ukazuje totéž.
+
+## Záhlaví
+
+Která tlačítka jsou v záhlaví okna a v jakém pořadí. Zaškrtnutá tlačítka můžete přetažením přeskládat. Co zaškrtnuté není, najdete dál v nabídce ≡ na konci záhlaví.

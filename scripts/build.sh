@@ -123,6 +123,12 @@ cp "$ROOT/LICENSE" "$ROOT/NOTICE.md" "$APP/Contents/Resources/"
 # Help > Bamboo Files Help reads the same pages GitHub shows.
 mkdir -p "$APP/Contents/Resources/Help"
 cp "$ROOT"/docs/help/*.md "$APP/Contents/Resources/Help/"
+for dir in "$ROOT"/docs/help/*/; do
+    [ -d "$dir" ] || continue
+    lang=$(basename "$dir")
+    mkdir -p "$APP/Contents/Resources/Help/$lang"
+    cp "$dir"*.md "$APP/Contents/Resources/Help/$lang/"
+done
 cp "$SPK/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 
 sed -e "s/@VERSION@/$VERSION/g" -e "s|@FEED_URL@|$FEED_URL|g" -e "s|@ED_KEY@|$ED_KEY|g" "$ROOT/app/Info.plist" > "$APP/Contents/Info.plist"
