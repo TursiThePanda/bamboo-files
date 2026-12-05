@@ -151,14 +151,13 @@ final class SidebarNames: ObservableObject {
 }
 
 enum SidebarSection: String, CaseIterable, Identifiable {
-    case favourites, recents, thisMac, phones, cloud, remote, tags
+    case favourites, recents, thisMac, cloud, remote, tags
     var id: String { rawValue }
     var title: String {
         switch self {
         case .favourites: return String(localized: "Favourites", comment: "Sidebar section")
         case .recents: return String(localized: "Recents (in Favourites)", comment: "Sidebar section")
         case .thisMac: return String(localized: "This Mac", comment: "Sidebar section")
-        case .phones: return String(localized: "Phones", comment: "Sidebar section: Android phones plugged in over USB")
         case .cloud: return String(localized: "Cloud", comment: "Sidebar section")
         case .remote: return String(localized: "Remote", comment: "Sidebar section: servers and network shares")
         case .tags: return String(localized: "Tags", comment: "Sidebar section")

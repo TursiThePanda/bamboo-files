@@ -16201,9 +16201,6 @@
         }
       }
     },
-    "Phones" : {
-      "comment" : "Sidebar section: Android phones plugged in over USB"
-    },
     "Pinch on the trackpad or choose View > Bigger Icons or Smaller Icons to change the icon size of the view you are in." : {
       "localizations" : {
         "cs" : {

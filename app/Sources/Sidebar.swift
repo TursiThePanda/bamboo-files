@@ -70,24 +70,8 @@ struct Sidebar: View {
                         return true
                     }
                 }
-                row(String(localized: "Trash"), icon: trash.icon)
-                    .tag(Row.folder(trash.url))
-                    .contextMenu {
-                        Button("Open") { window.open(trash.url) }
-                        Divider()
-                        Button("Empty Trash…") { trash.empty() }.disabled(trash.isEmpty)
-                    }
-                    .dropDestination(for: URL.self) { urls, _ in
-                        FileQueue.trash(urls)
-                        return true
-                    }
-            }
-            }
-
-            if settings.shows(.phones), !phoneRows.isEmpty {
-            Section("Phones", isExpanded: settings.expanded(.phones)) {
-                // Like a USB stick under This Mac: the phone's name, and an eject button while
-                // it is open (as a disk, or browsed by Bamboo Files itself).
+                // Android phones, like USB sticks: the name, and an eject button while the
+                // phone is open (as a disk, or browsed by Bamboo Files itself).
                 ForEach(phoneRows) { item in
                     switch item {
                     case .disk(let vol):
@@ -131,6 +115,17 @@ struct Sidebar: View {
                         }
                     }
                 }
+                row(String(localized: "Trash"), icon: trash.icon)
+                    .tag(Row.folder(trash.url))
+                    .contextMenu {
+                        Button("Open") { window.open(trash.url) }
+                        Divider()
+                        Button("Empty Trash…") { trash.empty() }.disabled(trash.isEmpty)
+                    }
+                    .dropDestination(for: URL.self) { urls, _ in
+                        FileQueue.trash(urls)
+                        return true
+                    }
             }
             }
 
