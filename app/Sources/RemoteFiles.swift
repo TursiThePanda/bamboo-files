@@ -83,7 +83,6 @@ enum RemoteFiles {
     static func delete(_ urls: [URL]) {
         guard let first = urls.first else { return }
         let alert = NSAlert()
-        alert.alertStyle = .critical
         let name = first.lastPathComponent
         alert.messageText = urls.count == 1
             ? String(localized: "Delete “\(name)” permanently?", comment: "%@ is a file name")

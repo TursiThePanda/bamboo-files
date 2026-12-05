@@ -6,6 +6,8 @@ import os
 @MainActor
 final class FileJob: ObservableObject, Identifiable {
     enum Kind { case copy, move, compress, extract }
+    /// The undo manager of the window the job was started in; its Undo step goes there.
+    weak var undoManager: UndoManager?
     enum State: Equatable { case waiting, running, paused, done, cancelled, failed(String) }
 
     let id = UUID()
@@ -34,6 +36,8 @@ final class FileJob: ObservableObject, Identifiable {
     /// Local items the job copied or moved, for Edit > Undo. Written by the worker thread
     /// before the job finishes, read on the main thread after.
     nonisolated(unsafe) var transfers: [FileUndo.Step] = []
+    /// Items that Replace moved to the Trash. Written by the worker only.
+    nonisolated(unsafe) var replaced: [FileUndo.Step] = []
 
     /// Set from the queue window, read in the worker's loops. Behind a lock: as plain stored
     /// properties they were data races the optimiser could turn into a loop that never sees
@@ -150,6 +154,7 @@ final class FileQueue: ObservableObject {
         job.overwrite = overwrite
         job.encryptNames = Settings.shared.encryptArchiveNames
         job.onFinish = then
+        job.undoManager = FileUndo.current
         jobs.append(job)
         runNext()
     }
@@ -201,10 +206,13 @@ final class FileQueue: ObservableObject {
                             RemoteFiles.changed(src.deletingLastPathComponent())
                         }
                     }
+                    // Registered first, so in the one undo group it runs last: after the new
+                    // items have left, the replaced ones come back from the Trash.
+                    if !job.overwrite { FileUndo.moved(job.replaced, action: job.kind == .move ? String(localized: "Move", comment: "Undo action name (Edit > Undo Move)") : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager) }
                     if job.kind == .copy && !job.overwrite {
-                        FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"))
+                        FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager)
                     } else if job.kind == .move {
-                        FileUndo.moved(job.transfers, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"))
+                        FileUndo.moved(job.transfers, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"), in: job.undoManager)
                     }
                     job.onFinish?(job.state == .done)
                     job.onFinish = nil

@@ -73,7 +73,7 @@ private struct TabButton: View {
                 }
                 .buttonStyle(.borderless)
                 .opacity(hover || active ? 1 : 0)
-                .help("Close tab (⌘W)")
+                .help("Close tab")
             }
         }
         .foregroundStyle(active ? .primary : .secondary)

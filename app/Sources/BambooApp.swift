@@ -70,7 +70,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             _ = PhoneDetector.shared
             // After the window is up, so the question does not come before the app.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                MainActor.assumeIsolated { FileAccess.offerOnce() }
+                MainActor.assumeIsolated {
+                    FileAccess.offerOnce()
+                    NetworkBrowser.shared.allowed = true
+                    NetworkBrowser.shared.start()
+                }
             }
         }
     }

@@ -71,22 +71,22 @@ struct HeaderMenu: View {
 @MainActor
 /// Hover texts for the header buttons. A toggle says what a click will do now.
 enum Tips {
-    static var newFolder: String { String(localized: "New folder in this folder (⇧⌘N)") }
+    static var newFolder: String { String(localized: "New folder in this folder") }
     static var newTextFile: String { String(localized: "New empty text file in this folder") }
-    static var search: String { String(localized: "Search this folder and its subfolders by name (⌘F)") }
+    static var search: String { String(localized: "Search this folder and its subfolders by name") }
     static var searchNotHere: String { String(localized: "Search works in folders on this Mac and on mounted shares") }
-    static var reload: String { String(localized: "Reload this folder (⌘R)") }
+    static var reload: String { String(localized: "Reload this folder") }
     static var share: String { String(localized: "Share the selected files: AirDrop, Messages, Mail…") }
     static var shareNothing: String { String(localized: "Share: select files first") }
-    static var twoPanes: String { String(localized: "Two panes side by side, for copying between folders (⌥⌘2)") }
-    static var onePane: String { String(localized: "Back to one pane (⌥⌘2)") }
-    static var previewOn: String { String(localized: "Show the preview pane for the selected file (⌥⌘P)") }
-    static var previewOff: String { String(localized: "Hide the preview pane (⌥⌘P)") }
-    static var hiddenOn: String { String(localized: "Show hidden files (⇧⌘.)") }
-    static var hiddenOff: String { String(localized: "Hide hidden files (⇧⌘.)") }
-    static var connect: String { String(localized: "Connect to a server: SMB, NFS, WebDAV (⌘K)") }
+    static var twoPanes: String { String(localized: "Two panes side by side, for copying between folders") }
+    static var onePane: String { String(localized: "Back to one pane") }
+    static var previewOn: String { String(localized: "Show the preview pane for the selected file") }
+    static var previewOff: String { String(localized: "Hide the preview pane") }
+    static var hiddenOn: String { String(localized: "Show hidden files") }
+    static var hiddenOff: String { String(localized: "Hide hidden files") }
+    static var connect: String { String(localized: "Connect to a server: SMB, NFS, WebDAV, SFTP, FTP, S3") }
     static var menu: String { String(localized: "Sort, view, new tab and actions for the active pane") }
-    static var newTab: String { String(localized: "New tab (⌘T)") }
+    static var newTab: String { String(localized: "New tab") }
 }
 
 /// The header's Share button. Its own view so it follows the active tab's selection.
@@ -233,13 +233,13 @@ struct HeaderNavButtons: View {
     var body: some View {
         HStack(spacing: 2) {
             Button { tab.goBack() } label: { Label("Back", systemImage: "chevron.left") }
-                .disabled(!tab.canGoBack).help("Back (⌘[)")
+                .disabled(!tab.canGoBack).help("Back")
             if showForward {
                 Button { tab.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
-                    .disabled(!tab.canGoForward).help("Forward (⌘])")
+                    .disabled(!tab.canGoForward).help("Forward")
             }
             Button { tab.goUp() } label: { Label("Up", systemImage: "arrow.up") }
-                .disabled(!tab.canGoUp).help("Enclosing folder (⌘↑ or ⌫)")
+                .disabled(!tab.canGoUp).help("Enclosing folder")
         }
         .labelStyle(.iconOnly)
         .font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
@@ -317,10 +317,10 @@ struct HeaderViewControls: View {
     /// The view switch's hover text: what the view is, or what a click switches to.
     private func viewHelp(_ mode: ViewMode) -> String {
         switch (mode, tab.viewMode == mode) {
-        case (.details, true): return String(localized: "Details view (⌘1)")
-        case (.icons, true): return String(localized: "Icons view (⌘2)")
-        case (.details, false): return String(localized: "Switch to details view (⌘1)")
-        case (.icons, false): return String(localized: "Switch to icons view (⌘2)")
+        case (.details, true): return String(localized: "Details view")
+        case (.icons, true): return String(localized: "Icons view")
+        case (.details, false): return String(localized: "Switch to details view")
+        case (.icons, false): return String(localized: "Switch to icons view")
         }
     }
 }

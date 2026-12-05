@@ -159,6 +159,17 @@ final class ServerStore: ObservableObject {
         registerRemote(server)
     }
 
+    /// Removing a server also deletes its saved password, which cannot be undone: ask first.
+    func confirmRemove(_ server: Server) {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Remove the server “\(server.name)”?", comment: "%@ is a server name")
+        alert.informativeText = String(localized: "Its saved password is deleted from the Keychain too. Files on the server are not touched.")
+        alert.addButton(withTitle: String(localized: "Remove"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        remove(server)
+    }
+
     func remove(_ server: Server) {
         servers.removeAll { $0.id == server.id }
         states[server.id] = nil

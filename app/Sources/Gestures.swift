@@ -16,6 +16,9 @@ enum NavigationGestures {
         install()
     }
 
+    /// True for a browser window (not Settings, Get Info, Help or a panel).
+    static func isBrowser(_ window: NSWindow) -> Bool { models[ObjectIdentifier(window)]?.model != nil }
+
     private static func model(for event: NSEvent) -> WindowModel? {
         guard let window = event.window else { return nil }
         return models[ObjectIdentifier(window)]?.model

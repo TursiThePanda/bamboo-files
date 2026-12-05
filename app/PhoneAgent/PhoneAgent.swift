@@ -60,7 +60,9 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
         term.setEventHandler { NSApp.terminate(nil) }
         term.resume()
         termSource = term
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        // Permission to notify is asked before the first notification, not at launch: most
+        // people have no phone plugged in when they first open Bamboo Files.
+        UNUserNotificationCenter.current().delegate = self
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
@@ -190,17 +192,42 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
             }
         case "unsent":
             notify(String(localized: "\(name) was not copied to the phone", comment: "Notification title; the placeholder is a file name."),
-                   String(localized: "Nothing is lost: a copy is in Unsent Files (right-click the phone in Bamboo Files)."))
+                   String(localized: "Nothing is lost: a copy is in Unsent Files. Click to open them in Bamboo Files."),
+                   opens: Self.unsentFolder)
         default:
             break
         }
     }
 
-    private func notify(_ title: String, _ body: String) {
+    private static let unsentFolder = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/Droidmount/unsent")
+
+    /// `opens`: a folder Bamboo Files shows when the notification is clicked.
+    private func notify(_ title: String, _ body: String, opens folder: URL? = nil) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        UNUserNotificationCenter.current().add(
-            UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+        if let folder { content.userInfo = ["open": folder.path] }
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        Task {
+            let center = UNUserNotificationCenter.current()
+            guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+            try? await center.add(request)
+        }
+    }
+}
+
+extension PhoneAgent: UNUserNotificationCenterDelegate {
+    /// A click on a notification that names a folder opens it in Bamboo Files, the app this
+    /// agent lives in (Contents/Library/LoginItems inside it).
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        if let path = response.notification.request.content.userInfo["open"] as? String {
+            let bamboo = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+                .deletingLastPathComponent().deletingLastPathComponent()
+            NSWorkspace.shared.open([URL(fileURLWithPath: path)], withApplicationAt: bamboo,
+                                    configuration: NSWorkspace.OpenConfiguration())
+        }
+        completionHandler()
     }
 }

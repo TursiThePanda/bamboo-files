@@ -2591,42 +2591,42 @@
         }
       }
     },
-    "Add a server: SMB, NFS, WebDAV, SFTP (⌘K)" : {
+    "Add a server: SMB, NFS, WebDAV, SFTP, FTP, S3" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přidat server: SMB, NFS, WebDAV, SFTP (⌘K)"
+            "value" : "Přidat server: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Server hinzufügen: SMB, NFS, WebDAV, SFTP (⌘K)"
+            "value" : "Server hinzufügen: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadir un servidor: SMB, NFS, WebDAV, SFTP (⌘K)"
+            "value" : "Añadir un servidor: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter un serveur : SMB, NFS, WebDAV, SFTP (⌘K)"
+            "value" : "Ajouter un serveur : SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi un server: SMB, NFS, WebDAV, SFTP (⌘K)"
+            "value" : "Aggiungi un server: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodaj serwer: SMB, NFS, WebDAV, SFTP (⌘K)"
+            "value" : "Dodaj serwer: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         }
       }
@@ -3314,82 +3314,42 @@
         }
       }
     },
-    "Back (⌘[)" : {
+    "Back to one pane" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zpět (⌘[)"
+            "value" : "Zpět na jedno podokno"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zurück (⌘[)"
+            "value" : "Zurück zu einem Bereich"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atrás (⌘[)"
+            "value" : "Volver a un panel"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Précédent (⌘[)"
+            "value" : "Revenir à une sous-fenêtre"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Indietro (⌘[)"
+            "value" : "Torna a un pannello"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wstecz (⌘[)"
-          }
-        }
-      }
-    },
-    "Back to one pane (⌥⌘2)" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zpět na jedno podokno (⌥⌘2)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurück zu einem Bereich (⌥⌘2)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver a un panel (⌥⌘2)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revenir à une sous-fenêtre (⌥⌘2)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Torna a un pannello (⌥⌘2)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wróć do jednego panelu (⌥⌘2)"
+            "value" : "Wróć do jednego panelu"
           }
         }
       }
@@ -3551,6 +3511,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bamboo Files może otwierać każdy folder i Kosz bez pytań ze strony macOS."
+          }
+        }
+      }
+    },
+    "Bamboo Files cannot read the Trash" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files nemá přístup do koše"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files kann den Papierkorb nicht lesen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files no puede leer la Papelera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files ne peut pas lire la corbeille"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files non può leggere il Cestino"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files nie może odczytać Kosza"
+          }
+        }
+      }
+    },
+    "Bamboo Files cannot read the Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files nemá přístup do koše."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files kann den Papierkorb nicht lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files no puede leer la Papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files ne peut pas lire la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files non può leggere il Cestino."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files nie może odczytać Kosza."
           }
         }
       }
@@ -3795,86 +3835,6 @@
         }
       }
     },
-    "Bamboo cannot read the Trash" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo nemá přístup do koše"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo kann den Papierkorb nicht lesen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo no puede leer la Papelera"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo ne peut pas lire la corbeille"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo non può leggere il Cestino"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo nie może odczytać Kosza"
-          }
-        }
-      }
-    },
-    "Bamboo cannot read the Trash." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo nemá přístup do koše."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo kann den Papierkorb nicht lesen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo no puede leer la Papelera."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo ne peut pas lire la corbeille."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo non può leggere il Cestino."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo nie może odczytać Kosza."
-          }
-        }
-      }
-    },
     "Bamboo could not check whether the file changed on the server since you opened it. Uploading your version replaces whatever is there now." : {
       "localizations" : {
         "cs" : {
@@ -3889,28 +3849,28 @@
             "value" : "Bamboo konnte nicht prüfen, ob sich die Datei auf dem Server geändert hat, seit du sie geöffnet hast. Wenn du deine Version hochlädst, ersetzt sie das, was jetzt dort liegt."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo n’a pas pu vérifier si le fichier a changé sur le serveur depuis que vous l’avez ouvert. Envoyer votre version remplace ce qui s’y trouve maintenant."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo nie mógł sprawdzić, czy plik na serwerze zmienił się od czasu otwarcia. Wysłanie Twojej wersji zastąpi to, co tam teraz jest."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bamboo no ha podido comprobar si el archivo ha cambiado en el servidor desde que lo abriste. Si subes tu versión, sustituirá lo que haya ahora."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo n’a pas pu vérifier si le fichier a changé sur le serveur depuis que vous l’avez ouvert. Envoyer votre version remplace ce qui s’y trouve maintenant."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bamboo non è riuscito a verificare se il file è cambiato sul server da quando l’hai aperto. Caricando la tua versione sostituirai ciò che c’è ora."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo nie mógł sprawdzić, czy plik na serwerze zmienił się od czasu otwarcia. Wysłanie Twojej wersji zastąpi to, co tam teraz jest."
           }
         }
       }
@@ -4760,42 +4720,42 @@
         }
       }
     },
-    "Click to type a path or copy the full path (⌘L)" : {
+    "Click to type a path or copy the full path" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klikněte a zadejte cestu, nebo zkopírujte celou cestu (⌘L)"
+            "value" : "Klikněte a zadejte cestu, nebo zkopírujte celou cestu"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klicken, um einen Pfad einzugeben oder den vollständigen Pfad zu kopieren (⌘L)"
+            "value" : "Klicken, um einen Pfad einzugeben oder den vollständigen Pfad zu kopieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haz clic para escribir una ruta o copiar la ruta completa (⌘L)"
+            "value" : "Haz clic para escribir una ruta o copiar la ruta completa"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cliquez pour saisir un chemin ou copier le chemin complet (⌘L)"
+            "value" : "Cliquez pour saisir un chemin ou copier le chemin complet"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fai clic per digitare un percorso o copiare il percorso completo (⌘L)"
+            "value" : "Fai clic per digitare un percorso o copiare il percorso completo"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kliknij, aby wpisać ścieżkę lub skopiować pełną ścieżkę (⌘L)"
+            "value" : "Kliknij, aby wpisać ścieżkę lub skopiować pełną ścieżkę"
           }
         }
       }
@@ -4880,42 +4840,82 @@
         }
       }
     },
-    "Close tab (⌘W)" : {
+    "Close Window" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zavřít panel (⌘W)"
+            "value" : "Zavřít okno"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tab schließen (⌘W)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerrar pestaña (⌘W)"
+            "value" : "Fenster schließen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fermer l’onglet (⌘W)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiudi scheda (⌘W)"
+            "value" : "Fermer la fenêtre"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zamknij kartę (⌘W)"
+            "value" : "Zamknij okno"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar ventana"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi finestra"
+          }
+        }
+      }
+    },
+    "Close tab" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zavřít panel"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab schließen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar pestaña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer l’onglet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi scheda"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamknij kartę"
           }
         }
       }
@@ -5823,6 +5823,7 @@
       }
     },
     "Connect to Network Folder…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -5942,42 +5943,42 @@
         }
       }
     },
-    "Connect to a server: SMB, NFS, WebDAV (⌘K)" : {
+    "Connect to a server: SMB, NFS, WebDAV, SFTP, FTP, S3" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Připojit k serveru: SMB, NFS, WebDAV (⌘K)"
+            "value" : "Připojit k serveru: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit Server verbinden: SMB, NFS, WebDAV (⌘K)"
+            "value" : "Mit Server verbinden: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectarse a un servidor: SMB, NFS, WebDAV (⌘K)"
+            "value" : "Conectarse a un servidor: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se connecter à un serveur : SMB, NFS, WebDAV (⌘K)"
+            "value" : "Se connecter à un serveur : SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connettiti a un server: SMB, NFS, WebDAV (⌘K)"
+            "value" : "Connettiti a un server: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Połącz z serwerem: SMB, NFS, WebDAV (⌘K)"
+            "value" : "Połącz z serwerem: SMB, NFS, WebDAV, SFTP, FTP, S3"
           }
         }
       }
@@ -8144,42 +8145,42 @@
         }
       }
     },
-    "Details view (⌘1)" : {
+    "Details view" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobrazení podrobností (⌘1)"
+            "value" : "Zobrazení podrobností"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detailansicht (⌘1)"
+            "value" : "Detailansicht"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vista de detalles (⌘1)"
+            "value" : "Vista de detalles"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Présentation Détails (⌘1)"
+            "value" : "Présentation Détails"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vista Dettagli (⌘1)"
+            "value" : "Vista Dettagli"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Widok szczegółów (⌘1)"
+            "value" : "Widok szczegółów"
           }
         }
       }
@@ -9389,42 +9390,42 @@
         }
       }
     },
-    "Enclosing folder (⌘↑ or ⌫)" : {
+    "Enclosing folder" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nadřazená složka (⌘↑ nebo ⌫)"
+            "value" : "Nadřazená složka"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Übergeordneter Ordner (⌘↑ oder ⌫)"
+            "value" : "Übergeordneter Ordner"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carpeta contenedora (⌘↑ o ⌫)"
+            "value" : "Carpeta contenedora"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dossier parent (⌘↑ ou ⌫)"
+            "value" : "Dossier parent"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartella di inclusione (⌘↑ o ⌫)"
+            "value" : "Cartella di inclusione"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folder nadrzędny (⌘↑ lub ⌫)"
+            "value" : "Folder nadrzędny"
           }
         }
       }
@@ -10736,46 +10737,6 @@
         }
       }
     },
-    "Forward (⌘])" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vpřed (⌘])"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorwärts (⌘])"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adelante (⌘])"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suivant (⌘])"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avanti (⌘])"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dalej (⌘])"
-          }
-        }
-      }
-    },
     "Full Disk Access" : {
       "localizations" : {
         "cs" : {
@@ -11299,82 +11260,82 @@
         }
       }
     },
-    "Hide hidden files (⇧⌘.)" : {
+    "Hide hidden files" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nezobrazovat skryté soubory (⇧⌘.)"
+            "value" : "Nezobrazovat skryté soubory"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unsichtbare Dateien ausblenden (⇧⌘.)"
+            "value" : "Unsichtbare Dateien ausblenden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar archivos ocultos (⇧⌘.)"
+            "value" : "Ocultar archivos ocultos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquer les fichiers masqués (⇧⌘.)"
+            "value" : "Masquer les fichiers masqués"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nascondi i file nascosti (⇧⌘.)"
+            "value" : "Nascondi i file nascosti"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie pokazuj ukrytych plików (⇧⌘.)"
+            "value" : "Nie pokazuj ukrytych plików"
           }
         }
       }
     },
-    "Hide the preview pane (⌥⌘P)" : {
+    "Hide the preview pane" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skrýt podokno náhledu (⌥⌘P)"
+            "value" : "Skrýt podokno náhledu"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vorschau ausblenden (⌥⌘P)"
+            "value" : "Vorschau ausblenden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar el panel de vista previa (⌥⌘P)"
+            "value" : "Ocultar el panel de vista previa"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquer l’aperçu (⌥⌘P)"
+            "value" : "Masquer l’aperçu"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nascondi il pannello di anteprima (⌥⌘P)"
+            "value" : "Nascondi il pannello di anteprima"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ukryj panel podglądu (⌥⌘P)"
+            "value" : "Ukryj panel podglądu"
           }
         }
       }
@@ -11620,42 +11581,42 @@
         }
       }
     },
-    "Icons view (⌘2)" : {
+    "Icons view" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobrazení ikon (⌘2)"
+            "value" : "Zobrazení ikon"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Symbolansicht (⌘2)"
+            "value" : "Symbolansicht"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vista de iconos (⌘2)"
+            "value" : "Vista de iconos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Présentation Icônes (⌘2)"
+            "value" : "Présentation Icônes"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vista Icone (⌘2)"
+            "value" : "Vista Icone"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Widok ikon (⌘2)"
+            "value" : "Widok ikon"
           }
         }
       }
@@ -12147,6 +12108,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rzeczy"
+          }
+        }
+      }
+    },
+    "Its saved password is deleted from the Keychain too. Files on the server are not touched." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložené heslo se smaže i z Klíčenky. Soubory na serveru zůstanou beze změny."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das gesicherte Passwort wird auch aus dem Schlüsselbund gelöscht. Die Dateien auf dem Server bleiben unberührt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son mot de passe enregistré est aussi supprimé du trousseau. Les fichiers du serveur ne sont pas touchés."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisane hasło zostanie też usunięte z pęku kluczy. Pliki na serwerze pozostaną nietknięte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su contraseña guardada también se elimina del llavero. Los archivos del servidor no se tocan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche la password salvata viene eliminata dal portachiavi. I file sul server non vengono toccati."
           }
         }
       }
@@ -13341,42 +13342,42 @@
         }
       }
     },
-    "New folder in this folder (⇧⌘N)" : {
+    "New folder in this folder" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nová složka v této složce (⇧⌘N)"
+            "value" : "Nová složka v této složce"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neuer Ordner in diesem Ordner (⇧⌘N)"
+            "value" : "Neuer Ordner in diesem Ordner"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carpeta nueva en esta carpeta (⇧⌘N)"
+            "value" : "Carpeta nueva en esta carpeta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouveau dossier dans ce dossier (⇧⌘N)"
+            "value" : "Nouveau dossier dans ce dossier"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuova cartella in questa cartella (⇧⌘N)"
+            "value" : "Nuova cartella in questa cartella"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nowy folder w tym folderze (⇧⌘N)"
+            "value" : "Nowy folder w tym folderze"
           }
         }
       }
@@ -13421,42 +13422,42 @@
         }
       }
     },
-    "New tab (⌘T)" : {
+    "New tab" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nový panel (⌘T)"
+            "value" : "Nový panel"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neuer Tab (⌘T)"
+            "value" : "Neuer Tab"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nueva pestaña (⌘T)"
+            "value" : "Nueva pestaña"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouvel onglet (⌘T)"
+            "value" : "Nouvel onglet"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuova scheda (⌘T)"
+            "value" : "Nuova scheda"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nowa karta (⌘T)"
+            "value" : "Nowa karta"
           }
         }
       }
@@ -14266,42 +14267,42 @@
         }
       }
     },
-    "Nothing is lost: a copy is in Unsent Files (right-click the phone in Bamboo Files)." : {
+    "Nothing is lost: a copy is in Unsent Files. Click to open them in Bamboo Files." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nic se neztratilo: kopie je v Neodeslaných souborech (klikněte pravým tlačítkem na telefon v Bamboo Files)."
+            "value" : "Nic se neztratilo: kopie je v Neodeslaných souborech. Kliknutím je otevřete v Bamboo Files."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nichts geht verloren: Eine Kopie liegt in „Nicht gesendete Dateien“ (Rechtsklick auf das Telefon in Bamboo Files)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pierde nada: hay una copia en “Archivos no enviados” (haz clic con el botón derecho en el teléfono en Bamboo Files)."
+            "value" : "Nichts geht verloren: Eine Kopie liegt in „Nicht gesendete Dateien“. Klicken Sie, um sie in Bamboo Files zu öffnen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rien n’est perdu : une copie se trouve dans Fichiers non envoyés (clic droit sur le téléphone dans Bamboo Files)."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non si perde nulla: una copia si trova in “File non inviati” (fai clic con il tasto destro sul telefono in Bamboo Files)."
+            "value" : "Rien n’est perdu : une copie se trouve dans Fichiers non envoyés. Cliquez pour les ouvrir dans Bamboo Files."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nic nie przepadło: kopia jest w Niewysłanych plikach (kliknij telefon prawym przyciskiem w Bamboo Files)."
+            "value" : "Nic nie przepadło: kopia jest w Niewysłanych plikach. Kliknij, aby otworzyć je w Bamboo Files."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pierde nada: hay una copia en “Archivos no enviados”. Haz clic para abrirlos en Bamboo Files."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non si perde nulla: una copia si trova in “File non inviati”. Fai clic per aprirli in Bamboo Files."
           }
         }
       }
@@ -16526,42 +16527,42 @@
         }
       }
     },
-    "Reload this folder (⌘R)" : {
+    "Reload this folder" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Znovu načíst tuto složku (⌘R)"
+            "value" : "Znovu načíst tuto složku"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diesen Ordner neu laden (⌘R)"
+            "value" : "Diesen Ordner neu laden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Volver a cargar esta carpeta (⌘R)"
+            "value" : "Volver a cargar esta carpeta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actualiser ce dossier (⌘R)"
+            "value" : "Actualiser ce dossier"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ricarica questa cartella (⌘R)"
+            "value" : "Ricarica questa cartella"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wczytaj ponownie ten folder (⌘R)"
+            "value" : "Wczytaj ponownie ten folder"
           }
         }
       }
@@ -16807,6 +16808,46 @@
         }
       }
     },
+    "Remove Server…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstranit server…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server entfernen …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le serveur…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń serwer…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar servidor…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi server…"
+          }
+        }
+      }
+    },
     "Remove from Favourites" : {
       "localizations" : {
         "cs" : {
@@ -16883,6 +16924,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń z listy"
+          }
+        }
+      }
+    },
+    "Remove the server “%@”?" : {
+      "comment" : "%@ is a server name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstranit server „%@“?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server „%@“ entfernen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le serveur « %@ » ?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunąć serwer „%@”?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar el servidor “%@”?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovere il server “%@”?"
           }
         }
       }
@@ -17729,42 +17811,42 @@
         }
       }
     },
-    "Search this folder and its subfolders by name (⌘F)" : {
+    "Search this folder and its subfolders by name" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hledat podle názvu v této složce a jejích podsložkách (⌘F)"
+            "value" : "Hledat podle názvu v této složce a jejích podsložkách"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diesen Ordner und seine Unterordner nach Namen durchsuchen (⌘F)"
+            "value" : "Diesen Ordner und seine Unterordner nach Namen durchsuchen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar por nombre en esta carpeta y sus subcarpetas (⌘F)"
+            "value" : "Buscar por nombre en esta carpeta y sus subcarpetas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechercher par nom dans ce dossier et ses sous-dossiers (⌘F)"
+            "value" : "Rechercher par nom dans ce dossier et ses sous-dossiers"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerca per nome in questa cartella e nelle sottocartelle (⌘F)"
+            "value" : "Cerca per nome in questa cartella e nelle sottocartelle"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Szukaj według nazwy w tym folderze i jego podfolderach (⌘F)"
+            "value" : "Szukaj według nazwy w tym folderze i jego podfolderach"
           }
         }
       }
@@ -18210,6 +18292,46 @@
         }
       }
     },
+    "Share…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sdílet…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udostępnij…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi…"
+          }
+        }
+      }
+    },
     "Show Hidden Files" : {
       "localizations" : {
         "cs" : {
@@ -18295,7 +18417,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobrazovat skryté soubory"
+            "value" : "Zobrazit skryté soubory"
           }
         },
         "de" : {
@@ -18325,47 +18447,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokazuj ukryte pliki"
-          }
-        }
-      }
-    },
-    "Show hidden files (⇧⌘.)" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazit skryté soubory (⇧⌘.)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unsichtbare Dateien einblenden (⇧⌘.)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar archivos ocultos (⇧⌘.)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les fichiers masqués (⇧⌘.)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra i file nascosti (⇧⌘.)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaż ukryte pliki (⇧⌘.)"
+            "value" : "Pokaż ukryte pliki"
           }
         }
       }
@@ -18530,42 +18612,42 @@
         }
       }
     },
-    "Show the preview pane for the selected file (⌥⌘P)" : {
+    "Show the preview pane for the selected file" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobrazit podokno náhledu pro vybraný soubor (⌥⌘P)"
+            "value" : "Zobrazit podokno náhledu pro vybraný soubor"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vorschau der ausgewählten Datei einblenden (⌥⌘P)"
+            "value" : "Vorschau der ausgewählten Datei einblenden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar el panel de vista previa del archivo seleccionado (⌥⌘P)"
+            "value" : "Mostrar el panel de vista previa del archivo seleccionado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher l’aperçu du fichier sélectionné (⌥⌘P)"
+            "value" : "Afficher l’aperçu du fichier sélectionné"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra il pannello di anteprima per il file selezionato (⌥⌘P)"
+            "value" : "Mostra il pannello di anteprima per il file selezionato"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokaż panel podglądu dla zaznaczonego pliku (⌥⌘P)"
+            "value" : "Pokaż panel podglądu dla zaznaczonego pliku"
           }
         }
       }
@@ -19253,82 +19335,82 @@
         }
       }
     },
-    "Switch to details view (⌘1)" : {
+    "Switch to details view" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přepnout na zobrazení podrobností (⌘1)"
+            "value" : "Přepnout na zobrazení podrobností"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zur Detailansicht wechseln (⌘1)"
+            "value" : "Zur Detailansicht wechseln"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambiar a la vista de detalles (⌘1)"
+            "value" : "Cambiar a la vista de detalles"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passer à la présentation Détails (⌘1)"
+            "value" : "Passer à la présentation Détails"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passa alla vista Dettagli (⌘1)"
+            "value" : "Passa alla vista Dettagli"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przełącz na widok szczegółów (⌘1)"
+            "value" : "Przełącz na widok szczegółów"
           }
         }
       }
     },
-    "Switch to icons view (⌘2)" : {
+    "Switch to icons view" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přepnout na zobrazení ikon (⌘2)"
+            "value" : "Přepnout na zobrazení ikon"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zur Symbolansicht wechseln (⌘2)"
+            "value" : "Zur Symbolansicht wechseln"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambiar a la vista de iconos (⌘2)"
+            "value" : "Cambiar a la vista de iconos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passer à la présentation Icônes (⌘2)"
+            "value" : "Passer à la présentation Icônes"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passa alla vista Icone (⌘2)"
+            "value" : "Passa alla vista Icone"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przełącz na widok ikon (⌘2)"
+            "value" : "Przełącz na widok ikon"
           }
         }
       }
@@ -19508,28 +19590,28 @@
             "value" : "Der Schlüsselbund hat es abgelehnt. Er ist vielleicht gesperrt, oder der Zugriff wurde verweigert."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le trousseau l’a refusé. Il est peut-être verrouillé, ou l’accès a été refusé."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pęk kluczy odmówił. Może być zablokowany lub dostęp został zabroniony."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "El llavero lo ha rechazado. Puede que esté bloqueado o que se haya denegado el acceso."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le trousseau l’a refusé. Il est peut-être verrouillé, ou l’accès a été refusé."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il portachiavi l’ha rifiutata. Potrebbe essere bloccato o l’accesso è stato negato."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pęk kluczy odmówił. Może być zablokowany lub dostęp został zabroniony."
           }
         }
       }
@@ -19668,28 +19750,28 @@
             "value" : "Das Archivpasswort konnte nicht gesichert werden"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’enregistrer le mot de passe de l’archive"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie można zapisać hasła archiwum"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se ha podido guardar la contraseña del archivo comprimido"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer le mot de passe de l’archive"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile salvare la password dell’archivio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można zapisać hasła archiwum"
           }
         }
       }
@@ -20150,28 +20232,28 @@
             "value" : "Das Passwort für %@ konnte nicht gesichert werden"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’enregistrer le mot de passe de %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie można zapisać hasła do %@"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se ha podido guardar la contraseña de %@"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer le mot de passe de %@"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile salvare la password di %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można zapisać hasła do %@"
           }
         }
       }
@@ -21447,37 +21529,19 @@
     "The tag could not be changed on %lld items" : {
       "comment" : "The number counts files",
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The tag could not be changed on %lld item"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The tag could not be changed on %lld items"
-                }
-              }
-            }
-          }
-        },
         "cs" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Štítek se nepodařilo změnit u %lld položky"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Štítek se nepodařilo změnit u %lld položek"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Štítek se nepodařilo změnit u %lld položky"
                 }
               },
               "other" : {
@@ -21507,49 +21571,19 @@
             }
           }
         },
-        "fr" : {
+        "en" : {
           "variations" : {
             "plural" : {
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Impossible de modifier le tag sur %lld élément"
+                  "value" : "The tag could not be changed on %lld item"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Impossible de modifier le tag sur %lld éléments"
-                }
-              }
-            }
-          }
-        },
-        "pl" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Nie można zmienić tagu w %lld rzeczy"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Nie można zmienić tagu w %lld rzeczach"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Nie można zmienić tagu w %lld rzeczach"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Nie można zmienić tagu w %lld rzeczy"
+                  "value" : "The tag could not be changed on %lld items"
                 }
               }
             }
@@ -21573,6 +21607,24 @@
             }
           }
         },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossible de modifier le tag sur %lld élément"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossible de modifier le tag sur %lld éléments"
+                }
+              }
+            }
+          }
+        },
         "it" : {
           "variations" : {
             "plural" : {
@@ -21586,6 +21638,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Impossibile modificare il tag su %lld elementi"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można zmienić tagu w %lld rzeczach"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można zmienić tagu w %lld rzeczach"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można zmienić tagu w %lld rzeczy"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można zmienić tagu w %lld rzeczy"
                 }
               }
             }
@@ -21647,28 +21729,28 @@
             "value" : "Sie liegen vielleicht auf einem Volume, auf das nicht geschrieben werden kann."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ils se trouvent peut-être sur un disque en lecture seule."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mogą znajdować się na dysku, na którym nie można zapisywać."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Puede que estén en un disco en el que no se puede escribir."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils se trouvent peut-être sur un disque en lecture seule."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Potrebbero trovarsi su un disco su cui non si può scrivere."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mogą znajdować się na dysku, na którym nie można zapisywać."
           }
         }
       }
@@ -22074,42 +22156,42 @@
         }
       }
     },
-    "Two panes side by side, for copying between folders (⌥⌘2)" : {
+    "Two panes side by side, for copying between folders" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dvě podokna vedle sebe pro kopírování mezi složkami (⌥⌘2)"
+            "value" : "Dvě podokna vedle sebe pro kopírování mezi složkami"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zwei Bereiche nebeneinander, zum Kopieren zwischen Ordnern (⌥⌘2)"
+            "value" : "Zwei Bereiche nebeneinander, zum Kopieren zwischen Ordnern"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dos paneles uno al lado del otro, para copiar entre carpetas (⌥⌘2)"
+            "value" : "Dos paneles uno al lado del otro, para copiar entre carpetas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deux sous-fenêtres côte à côte, pour copier entre dossiers (⌥⌘2)"
+            "value" : "Deux sous-fenêtres côte à côte, pour copier entre dossiers"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Due pannelli affiancati, per copiare tra cartelle (⌥⌘2)"
+            "value" : "Due pannelli affiancati, per copiare tra cartelle"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dwa panele obok siebie do kopiowania między folderami (⌥⌘2)"
+            "value" : "Dwa panele obok siebie do kopiowania między folderami"
           }
         }
       }
@@ -22611,28 +22693,28 @@
             "value" : "„%@“ hochladen?"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer « %@ » ?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wysłać „%@”?"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Subir “%@”?"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer « %@ » ?"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Caricare “%@”?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysłać „%@”?"
           }
         }
       }
@@ -23789,83 +23871,83 @@
         }
       }
     },
-    "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo in System Settings > Privacy & Security > Full Disk Access, then open the Trash again.\n\n(%@)" : {
+    "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo Files in System Settings > Privacy & Security > Full Disk Access, then open the Trash again.\n\n(%@)" : {
       "comment" : "%@ is the system's error message",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku. Zapněte ho pro Bamboo v Nastavení systému > Soukromí a zabezpečení > Plný přístup k disku a pak koš otevřete znovu.\n\n(%@)"
+            "value" : "macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku. Zapněte ho pro Bamboo Files v Nastavení systému > Soukromí a zabezpečení > Plný přístup k disku a pak koš otevřete znovu.\n\n(%@)"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen. Aktivieren Sie ihn für Bamboo in „Systemeinstellungen > Datenschutz & Sicherheit > Festplattenvollzugriff“ und öffnen Sie dann den Papierkorb erneut.\n\n(%@)"
+            "value" : "macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen. Aktivieren Sie ihn für Bamboo Files in „Systemeinstellungen > Datenschutz & Sicherheit > Festplattenvollzugriff“ und öffnen Sie dann den Papierkorb erneut.\n\n(%@)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS solo deja mirar dentro de la Papelera a las apps con Acceso total al disco. Actívalo para Bamboo en Ajustes del Sistema > Privacidad y seguridad > Acceso total al disco y vuelve a abrir la Papelera.\n\n(%@)"
+            "value" : "macOS solo deja mirar dentro de la Papelera a las apps con Acceso total al disco. Actívalo para Bamboo Files en Ajustes del Sistema > Privacidad y seguridad > Acceso total al disco y vuelve a abrir la Papelera.\n\n(%@)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Activez-le pour Bamboo dans Réglages Système > Confidentialité et sécurité > Accès complet au disque, puis rouvrez la corbeille.\n\n(%@)"
+            "value" : "macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Activez-le pour Bamboo Files dans Réglages Système > Confidentialité et sécurité > Accès complet au disque, puis rouvrez la corbeille.\n\n(%@)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco. Attivalo per Bamboo in Impostazioni di Sistema > Privacy e sicurezza > Accesso completo al disco, poi riapri il Cestino.\n\n(%@)"
+            "value" : "macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco. Attivalo per Bamboo Files in Impostazioni di Sistema > Privacy e sicurezza > Accesso completo al disco, poi riapri il Cestino.\n\n(%@)"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku. Włącz go dla Bamboo w Ustawieniach systemowych > Prywatność i ochrona > Pełny dostęp do dysku, a potem otwórz Kosz ponownie.\n\n(%@)"
+            "value" : "macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku. Włącz go dla Bamboo Files w Ustawieniach systemowych > Prywatność i ochrona > Pełny dostęp do dysku, a potem otwórz Kosz ponownie.\n\n(%@)"
           }
         }
       }
     },
-    "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo, then reopen the Trash." : {
+    "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo Files, then reopen the Trash." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku. Zapněte ho pro Bamboo a pak koš otevřete znovu."
+            "value" : "macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku. Zapněte ho pro Bamboo Files a pak koš otevřete znovu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen. Aktivieren Sie ihn für Bamboo und öffnen Sie dann den Papierkorb erneut."
+            "value" : "macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen. Aktivieren Sie ihn für Bamboo Files und öffnen Sie dann den Papierkorb erneut."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS solo deja mirar dentro de la Papelera a las apps con Acceso total al disco. Actívalo para Bamboo y vuelve a abrir la Papelera."
+            "value" : "macOS solo deja mirar dentro de la Papelera a las apps con Acceso total al disco. Actívalo para Bamboo Files y vuelve a abrir la Papelera."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Activez-le pour Bamboo, puis rouvrez la corbeille."
+            "value" : "macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Activez-le pour Bamboo Files, puis rouvrez la corbeille."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco. Attivalo per Bamboo, poi riapri il Cestino."
+            "value" : "macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco. Attivalo per Bamboo Files, poi riapri il Cestino."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku. Włącz go dla Bamboo, a potem otwórz Kosz ponownie."
+            "value" : "macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku. Włącz go dla Bamboo Files, a potem otwórz Kosz ponownie."
           }
         }
       }

@@ -57,7 +57,6 @@ final class TrashStore: ObservableObject {
     static func deletePermanently(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
         let alert = NSAlert()
-        alert.alertStyle = .critical
         alert.messageText = urls.count == 1
             ? String(localized: "Delete “\(urls[0].lastPathComponent)” for good?", comment: "%@ is a file name")
             : String(localized: "Delete \(urls.count) items for good?")
@@ -85,8 +84,8 @@ final class TrashStore: ObservableObject {
     /// macOS keeps the Trash private: an app needs Full Disk Access to read it.
     static func accessProblem(_ error: Error) {
         let alert = NSAlert()
-        alert.messageText = String(localized: "Bamboo cannot read the Trash.")
-        alert.informativeText = String(localized: "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo in System Settings > Privacy & Security > Full Disk Access, then open the Trash again.\n\n(\(error.localizedDescription))", comment: "%@ is the system's error message")
+        alert.messageText = String(localized: "Bamboo Files cannot read the Trash.")
+        alert.informativeText = String(localized: "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo Files in System Settings > Privacy & Security > Full Disk Access, then open the Trash again.\n\n(\(error.localizedDescription))", comment: "%@ is the system's error message")
         alert.addButton(withTitle: String(localized: "Open System Settings"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         if alert.runModal() == .alertFirstButtonReturn {

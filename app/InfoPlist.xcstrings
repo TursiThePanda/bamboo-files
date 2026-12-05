@@ -1,6 +1,198 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "NSDesktopFolderUsageDescription" : {
+      "comment" : "Asked by macOS the first time Bamboo Files opens the Desktop folder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files shows and manages the files on your Desktop when you open it."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zobrazuje a spravuje soubory na ploše, když ji otevřete."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zeigt und verwaltet die Dateien auf Ihrem Schreibtisch, wenn Sie ihn öffnen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files affiche et gère les fichiers de votre bureau lorsque vous l’ouvrez."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files wyświetla pliki na biurku i zarządza nimi, gdy je otworzysz."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files muestra y gestiona los archivos de tu escritorio cuando lo abres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files mostra e gestisce i file della scrivania quando la apri."
+          }
+        }
+      }
+    },
+    "NSDocumentsFolderUsageDescription" : {
+      "comment" : "Asked by macOS the first time Bamboo Files opens the Documents folder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files shows and manages the files in your Documents folder when you open it."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zobrazuje a spravuje soubory ve složce Dokumenty, když ji otevřete."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zeigt und verwaltet die Dateien in Ihrem Ordner „Dokumente“, wenn Sie ihn öffnen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files affiche et gère les fichiers de votre dossier Documents lorsque vous l’ouvrez."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files wyświetla pliki w folderze Dokumenty i zarządza nimi, gdy go otworzysz."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files muestra y gestiona los archivos de tu carpeta Documentos cuando la abres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files mostra e gestisce i file della cartella Documenti quando la apri."
+          }
+        }
+      }
+    },
+    "NSDownloadsFolderUsageDescription" : {
+      "comment" : "Asked by macOS the first time Bamboo Files opens the Downloads folder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files shows and manages the files in your Downloads folder when you open it, and saves files you download from servers there."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zobrazuje a spravuje soubory ve složce Stažené soubory, když ji otevřete, a ukládá do ní soubory stažené ze serverů."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zeigt und verwaltet die Dateien in Ihrem Ordner „Downloads“, wenn Sie ihn öffnen, und sichert dort Dateien, die Sie von Servern laden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files affiche et gère les fichiers de votre dossier Téléchargements lorsque vous l’ouvrez, et y enregistre les fichiers téléchargés depuis des serveurs."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files wyświetla pliki w folderze Pobrane i zarządza nimi, gdy go otworzysz, oraz zapisuje w nim pliki pobrane z serwerów."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files muestra y gestiona los archivos de tu carpeta Descargas cuando la abres, y guarda allí los archivos que descargas de servidores."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files mostra e gestisce i file della cartella Download quando la apri e vi salva i file scaricati dai server."
+          }
+        }
+      }
+    },
+    "NSFileProviderDomainUsageDescription" : {
+      "comment" : "Asked by macOS the first time Bamboo Files opens a cloud drive (iCloud Drive, Google Drive, Dropbox, OneDrive).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files shows and manages the files in your cloud drives when you open them."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zobrazuje a spravuje soubory na cloudových discích, když je otevřete."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zeigt und verwaltet die Dateien in Ihren Cloud-Speichern, wenn Sie sie öffnen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files affiche et gère les fichiers de vos stockages cloud lorsque vous les ouvrez."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files wyświetla pliki na dyskach w chmurze i zarządza nimi, gdy je otworzysz."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files muestra y gestiona los archivos de tus unidades en la nube cuando las abres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files mostra e gestisce i file dei tuoi archivi cloud quando li apri."
+          }
+        }
+      }
+    },
     "NSLocalNetworkUsageDescription" : {
       "comment" : "Asked by macOS before Bamboo Files looks for file servers on the local network.",
       "extractionState" : "manual",
@@ -8,43 +200,139 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bamboo Files lists file servers on your local network so you can connect to them."
+            "value" : "Bamboo Files finds file servers on your local network and connects to the ones you choose."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bamboo Files vyhledává souborové servery v místní síti, abyste se k nim mohli připojit."
+            "value" : "Bamboo Files vyhledává souborové servery v místní síti a připojuje se k těm, které vyberete."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bamboo Files sucht Dateiserver in Ihrem lokalen Netzwerk, damit Sie sich mit ihnen verbinden können."
+            "value" : "Bamboo Files sucht Dateiserver in Ihrem lokalen Netzwerk und verbindet sich mit denen, die Sie auswählen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bamboo Files recherche les serveurs de fichiers de votre réseau local pour que vous puissiez vous y connecter."
+            "value" : "Bamboo Files recherche les serveurs de fichiers de votre réseau local et se connecte à ceux que vous choisissez."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bamboo Files wyszukuje serwery plików w sieci lokalnej, aby można było się z nimi połączyć."
+            "value" : "Bamboo Files wyszukuje serwery plików w sieci lokalnej i łączy się z tymi, które wybierzesz."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bamboo Files busca servidores de archivos en tu red local para que puedas conectarte a ellos."
+            "value" : "Bamboo Files busca servidores de archivos en tu red local y se conecta a los que elijas."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bamboo Files cerca i file server nella rete locale per permetterti di connetterti."
+            "value" : "Bamboo Files cerca i file server nella rete locale e si connette a quelli che scegli."
+          }
+        }
+      }
+    },
+    "NSNetworkVolumesUsageDescription" : {
+      "comment" : "Asked by macOS the first time Bamboo Files opens a mounted network share.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files shows and manages the files on network shares you connect to."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zobrazuje a spravuje soubory na síťových sdíleních, ke kterým se připojíte."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zeigt und verwaltet die Dateien auf Netzwerkfreigaben, mit denen Sie sich verbinden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files affiche et gère les fichiers des partages réseau auxquels vous vous connectez."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files wyświetla pliki w udziałach sieciowych, z którymi się połączysz, i zarządza nimi."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files muestra y gestiona los archivos de las carpetas de red a las que te conectas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files mostra e gestisce i file delle condivisioni di rete a cui ti connetti."
+          }
+        }
+      }
+    },
+    "NSRemovableVolumesUsageDescription" : {
+      "comment" : "Asked by macOS the first time Bamboo Files opens an external disk or USB drive.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files shows and manages the files on external disks and USB drives when you open them."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zobrazuje a spravuje soubory na externích discích a USB jednotkách, když je otevřete."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files zeigt und verwaltet die Dateien auf externen Festplatten und USB-Laufwerken, wenn Sie sie öffnen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files affiche et gère les fichiers des disques externes et des clés USB lorsque vous les ouvrez."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files wyświetla pliki na dyskach zewnętrznych i nośnikach USB oraz zarządza nimi, gdy je otworzysz."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files muestra y gestiona los archivos de discos externos y unidades USB cuando los abres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files mostra e gestisce i file dei dischi esterni e delle unità USB quando li apri."
           }
         }
       }

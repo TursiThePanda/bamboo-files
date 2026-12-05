@@ -510,7 +510,7 @@ final class BambooTableView: NSTableView {
             case 36, 76: tab.openSelection(); return true                       // Return, Enter
             case 125 where cmd: tab.openSelection(); return true                // ⌘↓
             case 126 where cmd: tab.goUp(); return true                         // ⌘↑
-            case 51 where cmd, 117: FileQueue.trash(c.selectedURLs); return true // ⌘⌫, forward delete
+            case 51 where cmd, 117 where cmd: FileQueue.trash(c.selectedURLs); return true // ⌘⌫, ⌘ forward delete
             case 51: tab.goUp(); return true                                    // ⌫ goes up, like Explorer
             case 120: if let u = c.selectedURLs.first { tab.renameRequest = u }; return true // F2
             case 49: // Space
@@ -519,14 +519,17 @@ final class BambooTableView: NSTableView {
                 return true
             case 96: if let o = c.window.otherTab { FileQueue.shared.copy(c.selectedURLs, to: o.url) }; return true // F5
             case 97: if let o = c.window.otherTab { FileQueue.shared.move(c.selectedURLs, to: o.url) }; return true // F6
-            case 48 where c.window.dualPane: c.window.switchPane(); return true // Tab
+            // Plain Tab switches panes; Shift-Tab goes on through the window's controls.
+            case 48 where c.window.dualPane && !event.modifierFlags.contains(.shift): c.window.switchPane(); return true
             default: return false
             }
         }
         if !handled { super.keyDown(with: event) }
     }
 
-    // Edit menu: ⌘C, ⌘X, ⌘V reach the table through the responder chain.
+    // Edit menu: ⌘C, ⌘X, ⌘V reach the table through the responder chain. Edit > Delete moves
+    // the selection to the Trash, like ⌘⌫.
+    @objc func delete(_ sender: Any?) { MainActor.assumeIsolated { FileQueue.trash(coordinator?.selectedURLs ?? []) } }
     @objc func copy(_ sender: Any?) { MainActor.assumeIsolated { Clipboard.copy(coordinator?.selectedURLs ?? []) } }
     @objc func cut(_ sender: Any?) { MainActor.assumeIsolated { Clipboard.cut(coordinator?.selectedURLs ?? []) } }
     @objc func paste(_ sender: Any?) {

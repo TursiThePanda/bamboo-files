@@ -21,8 +21,12 @@ final class NetworkBrowser: ObservableObject {
         ("_smb._tcp", .smb), ("_nfs._tcp", .nfs), ("_webdav._tcp", .webdav), ("_webdavs._tcp", .webdav), ("_sftp-ssh._tcp", .sftp),
     ]
 
+    /// Browsing makes macOS ask about the local network. Held back until the app's own first
+    /// question (Full Disk Access) is answered, so a new user does not get both at once.
+    var allowed = false
+
     func start() {
-        guard browsers.isEmpty else { return }
+        guard allowed, browsers.isEmpty else { return }
         for (type, proto) in types {
             let browser = NWBrowser(for: .bonjour(type: type, domain: "local."), using: .tcp)
             browser.browseResultsChangedHandler = { results, _ in

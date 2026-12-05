@@ -8,7 +8,9 @@ import AppKit
 /// to the Trash (which Redo takes them out of again). Server operations are not undoable: a server
 /// has no Trash to take a deleted file back from.
 ///
-/// The undo steps go to the undo manager of the window in front, which is what Edit > Undo uses.
+/// The undo steps go to the undo manager of the browser window in front, which is what Edit > Undo
+/// uses there. A copy or move that ends later registers with the window it was started in, even
+/// when another app or another window is in front by then.
 @MainActor
 enum FileUndo {
     struct Step { let from: URL; let to: URL }
@@ -16,14 +18,16 @@ enum FileUndo {
     private final class Target {}
     private static let target = Target()
 
-    private static var manager: UndoManager? {
-        (NSApp.keyWindow ?? NSApp.mainWindow)?.undoManager
+    /// The front browser window's undo manager. Settings, Get Info and Help keep their own.
+    static var current: UndoManager? {
+        let browser = NSApp.orderedWindows.first(where: NavigationGestures.isBrowser)
+        return (browser ?? NSApp.keyWindow ?? NSApp.mainWindow)?.undoManager
     }
 
     /// Items moved (or renamed, or trashed) from `from` to `to`. Undo puts them back.
-    static func moved(_ steps: [Step], action: String) {
+    static func moved(_ steps: [Step], action: String, in given: UndoManager? = nil) {
         let steps = steps.filter { $0.from.isFileURL && $0.to.isFileURL }
-        guard !steps.isEmpty, let manager else { return }
+        guard !steps.isEmpty, let manager = given ?? current else { return }
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
                 let back = steps.compactMap { step -> Step? in
@@ -34,16 +38,16 @@ enum FileUndo {
                                  detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
                 }
                 // Registered while undoing, this becomes the redo (and the other way round).
-                moved(back, action: action)
+                moved(back, action: action, in: manager)
             }
         }
         manager.setActionName(action)
     }
 
     /// Items that an operation made. Undo moves them to the Trash.
-    static func created(_ urls: [URL], action: String) {
+    static func created(_ urls: [URL], action: String, in given: UndoManager? = nil) {
         let urls = urls.filter(\.isFileURL)
-        guard !urls.isEmpty, let manager else { return }
+        guard !urls.isEmpty, let manager = given ?? current else { return }
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
                 var trashed: [Step] = []
@@ -54,7 +58,7 @@ enum FileUndo {
                     }
                 }
                 // Redo takes them out of the Trash again.
-                moved(trashed, action: action)
+                moved(trashed, action: action, in: manager)
             }
         }
         manager.setActionName(action)

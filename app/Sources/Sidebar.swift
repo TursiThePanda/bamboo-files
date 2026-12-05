@@ -142,7 +142,7 @@ struct Sidebar: View {
                             Divider()
                             Button("Rename") { startRename("server:\(server.id)", server.name) }
                             Button("Edit…") { window.editingServer = server; window.showConnectSheet = true }
-                            Button("Remove") { servers.remove(server) }
+                            Button("Remove Server…") { servers.confirmRemove(server) }
                         }
                 }
                 // Network volumes mounted elsewhere (Finder, another app) that are not saved servers.
@@ -196,7 +196,7 @@ struct Sidebar: View {
                     // Same column as the eject buttons in the rows below.
                     .frame(width: ProtocolBadge.statusWidth)
                     .padding(.trailing, 14)
-                    .help("Add a server: SMB, NFS, WebDAV, SFTP (⌘K)")
+                    .help("Add a server: SMB, NFS, WebDAV, SFTP, FTP, S3")
                 }
             }
             }

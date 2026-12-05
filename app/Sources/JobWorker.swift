@@ -153,6 +153,7 @@ final class JobWorker: @unchecked Sendable {
         if let all = applyToAll { return all }
         var choice = ConflictChoice.cancel
         var all = false
+        let several = sources.count > 1
         DispatchQueue.main.sync {
             let alert = NSAlert()
             let name = target.lastPathComponent
@@ -161,14 +162,15 @@ final class JobWorker: @unchecked Sendable {
             alert.informativeText = String(localized: "Replacing it moves the existing item to the Trash where the disk has one.")
             alert.addButton(withTitle: String(localized: "Replace"))
             alert.addButton(withTitle: String(localized: "Keep Both"))
-            alert.addButton(withTitle: String(localized: "Skip"))
+            // With one item Skip and Cancel are the same thing, and alerts keep to three buttons.
+            if several { alert.addButton(withTitle: String(localized: "Skip")) }
             alert.addButton(withTitle: String(localized: "Cancel"))
             alert.showsSuppressionButton = true
             alert.suppressionButton?.title = String(localized: "Apply to all", comment: "Checkbox in the copy conflict dialog")
             switch alert.runModal() {
             case .alertFirstButtonReturn: choice = .replace
             case .alertSecondButtonReturn: choice = .keepBoth
-            case .alertThirdButtonReturn: choice = .skip
+            case .alertThirdButtonReturn: choice = several ? .skip : .cancel
             default: choice = .cancel
             }
             all = alert.suppressionButton?.state == .on
@@ -178,8 +180,14 @@ final class JobWorker: @unchecked Sendable {
     }
 
     func removeForReplace(_ url: URL) throws {
-        do { try FileManager.default.trashItem(at: url, resultingItemURL: nil) }
-        catch { try FileManager.default.removeItem(at: url) }
+        do {
+            var result: NSURL?
+            try FileManager.default.trashItem(at: url, resultingItemURL: &result)
+            // Undo of the copy or move puts the replaced item back.
+            if let result, url.isFileURL { job.replaced.append(FileUndo.Step(from: url, to: result as URL)) }
+        } catch {
+            try FileManager.default.removeItem(at: url)
+        }
     }
 
     // MARK: Archives

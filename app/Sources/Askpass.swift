@@ -54,6 +54,8 @@ enum Askpass {
                 """, comment: "%@ is ssh's own question with the key fingerprint")
             alert.addButton(withTitle: String(localized: "Connect"))
             alert.addButton(withTitle: String(localized: "Cancel"))
+            // No default button: Return must not accept a key nobody compared.
+            alert.buttons[0].keyEquivalent = ""
             answer(alert.runModal() == .alertFirstButtonReturn ? "yes" : "no")
         }
 

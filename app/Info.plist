@@ -47,10 +47,24 @@
 		<string>_webdavs._tcp</string>
 		<string>_sftp-ssh._tcp</string>
 	</array>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Copyright (c) 2026 David Urban. PolyForm Noncommercial 1.0.0.</string>
+	<string>© 2026 David Urban. PolyForm Noncommercial 1.0.0.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Bamboo Files shows and manages the files on your Desktop when you open it.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Bamboo Files shows and manages the files in your Documents folder when you open it.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Bamboo Files shows and manages the files in your Downloads folder when you open it, and saves files you download from servers there.</string>
+	<key>NSFileProviderDomainUsageDescription</key>
+	<string>Bamboo Files shows and manages the files in your cloud drives when you open them.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Bamboo Files lists file servers on your local network so you can connect to them.</string>
+	<string>Bamboo Files finds file servers on your local network and connects to the ones you choose.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Bamboo Files shows and manages the files on network shares you connect to.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Bamboo Files shows and manages the files on external disks and USB drives when you open them.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSSupportsAutomaticTermination</key>

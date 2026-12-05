@@ -59,7 +59,7 @@ struct PathBar: View {
                 .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: startEditing)
-                .help("Click to type a path or copy the full path (⌘L)")
+                .help("Click to type a path or copy the full path")
             }
             .contextMenu {
                 Button("Copy Path") {

@@ -39,9 +39,9 @@ private struct TabContent: View {
                 }
                 if tab.error != nil, TrashStore.shared.contains(tab.url) {
                     ContentUnavailableView {
-                        Label("Bamboo cannot read the Trash", systemImage: "trash")
+                        Label("Bamboo Files cannot read the Trash", systemImage: "trash")
                     } description: {
-                        Text("macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo, then reopen the Trash.")
+                        Text("macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo Files, then reopen the Trash.")
                     } actions: {
                         Button("Open Full Disk Access Settings") { TrashStore.openFullDiskAccessSettings() }
                     }
