@@ -11,6 +11,8 @@ struct FileAction {
     var isChecked: Bool? = nil
     /// Set on the Share entry: the system share menu for these files.
     var shareURLs: [URL]? = nil
+    /// An SF Symbol shown before the title.
+    var symbol: String? = nil
     var handler: (@MainActor () -> Void)?
 
     static var separator: FileAction { FileAction(title: "", isSeparator: true) }
@@ -36,7 +38,53 @@ enum FileActions {
 
     /// Menu for the clicked items, or for the folder background when `items` is empty.
     static func menu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
-        if tab.url.isRemote { return remoteMenu(for: items, tab: tab, window: window) }
+        withSymbols(tab.url.isRemote ? remoteMenu(for: items, tab: tab, window: window) : localMenu(for: items, tab: tab, window: window))
+    }
+
+    /// The system's symbols for the common commands, as in the menu bar and Finder (Apple's
+    /// guidelines: use the same icons as the system for Copy, Share, Delete and the like).
+    private static func withSymbols(_ list: [FileAction]) -> [FileAction] {
+        let symbols: [String: String] = [
+            String(localized: "Open", comment: "Context menu: open the selected items"): "arrow.up.forward.app",
+            String(localized: "Open With"): "arrow.up.right.square",
+            String(localized: "Open in New Tab"): "plus.square.on.square",
+            String(localized: "Quick Look"): "eye",
+            String(localized: "Show in Finder"): "folder",
+            String(localized: "Show in Enclosing Folder"): "folder",
+            String(localized: "Open in Terminal"): "terminal",
+            String(localized: "Rename"): "pencil",
+            String(localized: "Duplicate"): "plus.square.on.square",
+            String(localized: "Get Info"): "info.circle",
+            String(localized: "Extract Here"): "arrow.up.bin",
+            String(localized: "Compress…"): "archivebox",
+            String(localized: "Compress As"): "archivebox",
+            String(localized: "Tags"): "tag",
+            String(localized: "Add to Favourites"): "star",
+            String(localized: "Add Folder to Favourites"): "star",
+            String(localized: "Copy", comment: "Context menu: copy the selected files to the clipboard"): "doc.on.doc",
+            String(localized: "Cut"): "scissors",
+            String(localized: "Paste"): "doc.on.clipboard",
+            String(localized: "Copy Path"): "link",
+            String(localized: "Copy Address"): "link",
+            String(localized: "Copy to Other Pane"): "doc.on.doc",
+            String(localized: "Move to Other Pane"): "arrow.right.doc.on.clipboard",
+            String(localized: "Move to Trash"): "trash",
+            String(localized: "Delete Permanently…"): "trash.slash",
+            String(localized: "Empty Trash…"): "trash",
+            String(localized: "New Folder"): "folder.badge.plus",
+            String(localized: "New Text File"): "doc.badge.plus",
+            String(localized: "Reload"): "arrow.clockwise",
+            String(localized: "Download to Downloads"): "arrow.down.circle",
+            String(localized: "Change Permissions…"): "lock",
+        ]
+        return list.map { action in
+            var action = action
+            if action.symbol == nil, let symbol = symbols[action.title] { action.symbol = symbol }
+            return action
+        }
+    }
+
+    private static func localMenu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
         let urls = items.map(\.url)
         var list: [FileAction] = []
         if items.isEmpty && tab.isVirtual {
@@ -93,7 +141,7 @@ enum FileActions {
             }
         }
         let format = ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip
-        list.append(FileAction(title: String(localized: "Compress to \(format.title)", comment: "%@ is an archive format such as ZIP or 7z")) { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
+        list.append(FileAction(title: String(localized: "Compress to \(format.title)", comment: "%@ is an archive format such as ZIP or 7z"), symbol: "archivebox") { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
         list.append(FileAction(title: String(localized: "Compress As"), children: ArchiveFormat.allCases.map { f in
             FileAction(title: f.title) { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent(), format: f) }
         }))
@@ -225,6 +273,7 @@ enum FileActions {
                 continue
             }
             let item = ClosureMenuItem(title: action.title, handler: action.handler)
+            if let symbol = action.symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
             if let checked = action.isChecked {
                 item.state = checked ? .on : .off
                 if let color = TagStore.shared.color(for: action.title) { item.image = TagDot.image(color) }
@@ -262,7 +311,7 @@ struct ActionMenuContent: View {
             } else if let urls = action.shareURLs {
                 ShareLink(items: urls) { Label("Share", systemImage: "square.and.arrow.up") }
             } else if !action.children.isEmpty {
-                Menu(action.title) { ActionMenuContent(actions: action.children) }
+                Menu { ActionMenuContent(actions: action.children) } label: { label(action) }
             } else if let checked = action.isChecked {
                 let binding = Binding(get: { checked }, set: { _ in action.handler?() })
                 if let color = TagStore.shared.color(for: action.title) {
@@ -278,9 +327,13 @@ struct ActionMenuContent: View {
                     Toggle(action.title, isOn: binding)
                 }
             } else {
-                Button(action.title) { action.handler?() }
+                Button { action.handler?() } label: { label(action) }
             }
         }
+    }
+
+    @ViewBuilder private func label(_ action: FileAction) -> some View {
+        if let symbol = action.symbol { Label(action.title, systemImage: symbol) } else { Text(action.title) }
     }
 }
 

@@ -23,6 +23,7 @@ struct TabStrip: View {
             }
             Button { pane.newTab(); window.focus(pane) } label: {
                 Image(systemName: "plus.square.on.square").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26)
+                    .accessibilityLabel(String(localized: "New Tab"))
             }
             .buttonStyle(.borderless)
             .help(Tips.newTab)
@@ -53,6 +54,7 @@ private struct TabButton: View {
     let select: () -> Void
     let close: () -> Void
     @State private var hover = false
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         HStack(spacing: 6) {
@@ -84,10 +86,10 @@ private struct TabButton: View {
         .background {
             ZStack {
                 BrowserTabShape()
-                    .fill(active ? TabColors.page : (hover ? TabColors.hover : .clear))
+                    .fill(active ? TabColors.page(contrast) : (hover ? TabColors.hover(contrast) : .clear))
                 if active {
                     // A hairline along the top and sides, open at the bottom where the tab joins the bar.
-                    BrowserTabShape(open: true).stroke(TabColors.edge, lineWidth: 0.5)
+                    BrowserTabShape(open: true).stroke(TabColors.edge, lineWidth: contrast == .increased ? 1 : 0.5)
                 }
             }
             .padding(.horizontal, -BrowserTabShape.flare)
@@ -101,15 +103,23 @@ private struct TabButton: View {
         .onHover { hover = $0 }
         .onTapGesture(perform: select)
         .help(tab.url.isFileURL ? tab.url.path : tab.title)
+        // For VoiceOver one button per tab: its name, whether it is the active one, and Close.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(hint.map { "\(tab.title), \($0)" } ?? tab.title)
+        .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(.default, select)
+        .accessibilityActions {
+            if canClose { Button(String(localized: "Close Tab"), action: close) }
+        }
     }
 }
 
 /// Colours of the tab strip. Light tints over the window's own background, so the strip
-/// matches the rest of the UI in light and dark mode. The active tab and the bar under it
-/// share `page`, so they read as one sheet.
+/// matches the rest of the UI in light and dark mode.
 enum TabColors {
-    static let page = Color.primary.opacity(0.07)
-    static let hover = Color.primary.opacity(0.035)
+    /// Twice as strong with Increase Contrast, where a 7 % tint is too faint to tell tabs apart.
+    static func page(_ contrast: ColorSchemeContrast) -> Color { Color.primary.opacity(contrast == .increased ? 0.14 : 0.07) }
+    static func hover(_ contrast: ColorSchemeContrast) -> Color { Color.primary.opacity(contrast == .increased ? 0.07 : 0.035) }
     static let edge = Color(nsColor: .separatorColor)
 }
 

@@ -266,6 +266,7 @@ struct HeaderIcon<Content: View>: View {
     @ViewBuilder let content: () -> Content
     @State private var hover = false
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         content()
@@ -278,9 +279,11 @@ struct HeaderIcon<Content: View>: View {
     }
 
     private var highlight: Double {
-        if pressed { return 0.2 }
-        if selected { return hover ? 0.16 : 0.12 }
-        return hover ? 0.08 : 0
+        // Stronger with Increase Contrast, so the selected view button stands out.
+        let boost = contrast == .increased ? 2.0 : 1.0
+        if pressed { return 0.2 * boost }
+        if selected { return (hover ? 0.16 : 0.12) * boost }
+        return hover ? 0.08 * boost : 0
     }
 }
 
@@ -402,7 +405,10 @@ struct SearchField: View {
                 .onSubmit { tab.runSearch(text) }
                 .onExitCommand { tab.endSearch() }
             if tab.isLoading && tab.isSearch { ProgressView().controlSize(.mini) }
-            Button { tab.endSearch() } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+            Button { tab.endSearch() } label: {
+                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    .accessibilityLabel(String(localized: "End Search"))
+            }
                 .buttonStyle(.plain)
                 .help("End the search (Esc)")
         }

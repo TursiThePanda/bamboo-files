@@ -26,7 +26,7 @@ enum DropRules {
 
     static func operation(_ info: NSDraggingInfo, into folder: URL) -> NSDragOperation {
         let sources = urls(info)
-        guard !sources.isEmpty else { return [] }
+        guard !sources.isEmpty else { return promises(info).isEmpty || !folder.isFileURL ? [] : .copy }
         if sources.allSatisfy({ $0.deletingLastPathComponent().normalized == folder.normalized }) { return [] }
         if sources.contains(where: { $0.normalized == folder.normalized }) { return [] }
         return operation(sources: sources, folder: folder, mask: info.draggingSourceOperationMask)
@@ -47,9 +47,44 @@ enum DropRules {
 
     static func perform(_ info: NSDraggingInfo, into folder: URL) -> Bool {
         let sources = urls(info)
-        guard !sources.isEmpty else { return false }
+        guard !sources.isEmpty else { return receivePromises(info, into: folder) }
         let op = operation(sources: sources, folder: folder, mask: info.draggingSourceOperationMask)
         if op == .move { FileQueue.shared.move(sources, to: folder) } else { FileQueue.shared.copy(sources, to: folder) }
+        return true
+    }
+
+    // MARK: File promises
+
+    /// Files that exist only once dropped (Mail attachments, Photos, Safari images): the other
+    /// app writes them into the folder itself, as it does for Finder.
+    private static func promises(_ info: NSDraggingInfo) -> [NSFilePromiseReceiver] {
+        info.draggingPasteboard.readObjects(forClasses: [NSFilePromiseReceiver.self]) as? [NSFilePromiseReceiver] ?? []
+    }
+
+    private static let promiseQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
+    private static func receivePromises(_ info: NSDraggingInfo, into folder: URL) -> Bool {
+        let receivers = promises(info)
+        guard folder.isFileURL, !receivers.isEmpty else { return false }
+        for receiver in receivers {
+            receiver.receivePromisedFiles(atDestination: folder, options: [:], operationQueue: promiseQueue) { url, error in
+                let name = url.lastPathComponent
+                let message = error?.localizedDescription
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        if let message {
+                            Alerts.error(String(localized: "“\(name)” could not be saved here", comment: "%@ is a file name"), detail: message)
+                        }
+                        // Folders on a phone or share do not report the new file themselves.
+                        RemoteFiles.changed(folder)
+                    }
+                }
+            }
+        }
         return true
     }
 }

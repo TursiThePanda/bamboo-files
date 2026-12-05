@@ -8,6 +8,8 @@ struct IconsView: View {
     let window: WindowModel
     let pane: PaneModel
     @State private var anchor: URL?
+    /// Width of the grid, to know how many icons a row holds for ↑ and ↓.
+    @State private var gridWidth: CGFloat = 0
     @FocusState private var focused: Bool
     @ObservedObject private var settings = Settings.shared
 
@@ -39,6 +41,7 @@ struct IconsView: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
             .contentShape(Rectangle())
             .onTapGesture { tab.selection = []; focused = true }
             .contextMenu { ActionMenuContent(actions: FileActions.menu(for: [], tab: tab, window: window)) }
@@ -58,9 +61,10 @@ struct IconsView: View {
             }
             .onKeyPress(.delete) { tab.goUp(); return .handled }
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
-                moveSelection(press.key, proxy: proxy)
+                moveSelection(press.key, extend: press.modifiers.contains(.shift), proxy: proxy)
                 return .handled
             }
+            .onCommand(#selector(NSResponder.selectAll(_:))) { tab.selection = Set(tab.items.map(\.url)) }
             .onCopyCommand { tab.selectedURLs.map { NSItemProvider(object: $0 as NSURL) } }
             .onCutCommand {
                 Clipboard.cut(tab.selectedURLs)
@@ -96,11 +100,16 @@ struct IconsView: View {
         QuickLook.shared.update(tab.selectedURLs)
     }
 
-    /// Arrow keys: left/right by one, up/down by an estimated row.
-    private func moveSelection(_ key: KeyEquivalent, proxy: ScrollViewProxy) {
+    /// Icons in one row of the adaptive grid: as many minimum-width cells as fit, with the
+    /// grid's padding (12 on each side) and spacing (8).
+    private var perRow: Int { max(1, Int((gridWidth - 24 + 8) / (cellWidth + 8))) }
+
+    /// Arrow keys: left/right by one, up/down by a row. With Shift the selection grows from
+    /// the anchor instead of moving.
+    private func moveSelection(_ key: KeyEquivalent, extend: Bool, proxy: ScrollViewProxy) {
         guard !tab.items.isEmpty else { return }
-        let current = tab.items.firstIndex { tab.selection.contains($0.url) } ?? -1
-        let perRow = 6
+        let leadIndex = anchorLead
+        let current = leadIndex ?? tab.items.firstIndex { tab.selection.contains($0.url) } ?? -1
         var next = current
         switch key {
         case .leftArrow: next -= 1
@@ -110,10 +119,23 @@ struct IconsView: View {
         }
         next = max(0, min(tab.items.count - 1, next))
         let url = tab.items[next].url
-        tab.selection = [url]
-        anchor = url
+        if extend, let anchor, let a = tab.items.firstIndex(where: { $0.url == anchor }) {
+            tab.selection = Set(tab.items[min(a, next)...max(a, next)].map(\.url))
+            lead = url
+        } else {
+            tab.selection = [url]
+            anchor = url
+            lead = nil
+        }
         proxy.scrollTo(url)
-        QuickLook.shared.update([url])
+        QuickLook.shared.update(tab.selectedURLs)
+    }
+
+    /// The moving end of a Shift-arrow selection (the anchor stays put).
+    @State private var lead: URL?
+    private var anchorLead: Int? {
+        guard let lead, tab.selection.contains(lead) else { return nil }
+        return tab.items.firstIndex { $0.url == lead }
     }
 
     private func drop(_ urls: [URL], into folder: URL) {
@@ -130,6 +152,7 @@ private struct IconCell: View {
     let size: CGFloat
     @State private var thumbnail: NSImage?
     @State private var hovering = false
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(spacing: 4) {
@@ -138,7 +161,7 @@ private struct IconCell: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: size, height: size)
                 .padding(4)
-                .background(selected ? Color.secondary.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                .background(selected ? Color.secondary.opacity(contrast == .increased ? 0.45 : 0.25) : .clear, in: RoundedRectangle(cornerRadius: 8))
             HStack(spacing: 3) {
                 ForEach(TagStore.shared.colors(of: item), id: \.self) { color in
                     Circle().fill(Color(nsColor: color)).frame(width: 8, height: 8)
@@ -162,6 +185,11 @@ private struct IconCell: View {
         }
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
+        // One element for VoiceOver: the name, its tags, and whether it is selected.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.tags.isEmpty ? item.name
+            : String(localized: "\(item.name), tags: \(item.tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") { thumbnail = await Thumbnails.image(for: item.url, size: size) }
     }
 }

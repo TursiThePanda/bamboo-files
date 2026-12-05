@@ -22,20 +22,20 @@ struct Sidebar: View {
     @FocusState private var renameFocused: Bool
 
     var body: some View {
-        List {
+        // A selectable list, as macOS sidebars are: the row of the folder the window shows is
+        // selected, the arrow keys move through the rows, and choosing a row opens it.
+        List(selection: Binding(get: { currentRow }, set: { if let id = $0 { activate(id) } })) {
             if settings.shows(.favourites) {
             Section("Favourites") {
                 if settings.shows(.recents) {
                     symbolRow(String(localized: "Recents"), symbol: "clock")
-                        .sidebarHover()
-                        .onTapGesture { window.open(VirtualLocation.recents.url) }
+                        .tag(Row.recents)
                         .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
                 }
                 ForEach(favorites.items) { fav in
                     row(fav.name, icon: favoriteIcon(fav.path),
                         rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
-                        .sidebarHover()
-                        .onTapGesture { openFavorite(fav) }
+                        .tag(Row.favorite(fav.id))
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(fav.url) }
                             Button("Rename") { startRename("favorite:\(fav.id)", fav.name) }
@@ -64,8 +64,7 @@ struct Sidebar: View {
                         }
                         if vol.isEjectable || vol.isPhone { ejectButton(vol.url) }
                     }
-                    .sidebarHover()
-                    .onTapGesture { window.open(vol.url) }
+                    .tag(Row.folder(vol.url))
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
                         if vol.isEjectable || vol.isPhone { Button("Eject") { volumes.eject(vol.url) } }
@@ -84,13 +83,11 @@ struct Sidebar: View {
                 ForEach(unmountedPhones, id: \.self) { name in
                     symbolRow(name, symbol: "smartphone")
                         .foregroundStyle(.secondary)
-                        .sidebarHover()
-                        .onTapGesture { PhoneDetector.explain(name) }
+                        .tag(Row.unmountedPhone(name))
                         .help("\(name) is plugged in but not open. Click to see why.")
                 }
                 row(String(localized: "Trash"), icon: trash.icon)
-                    .sidebarHover()
-                    .onTapGesture { window.open(trash.url) }
+                    .tag(Row.folder(trash.url))
                     .contextMenu {
                         Button("Open") { window.open(trash.url) }
                         Divider()
@@ -107,8 +104,7 @@ struct Sidebar: View {
             Section("Cloud") {
                 ForEach(clouds.drives) { drive in
                     row(drive.name, icon: drive.icon)
-                        .sidebarHover()
-                        .onTapGesture { window.open(drive.url) }
+                        .tag(Row.folder(drive.url))
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(drive.url) }
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([drive.url]) }
@@ -131,8 +127,7 @@ struct Sidebar: View {
                             if !name.isEmpty { servers.add(renamed, password: nil) }
                         }
                     }
-                        .sidebarHover()
-                        .onTapGesture { openServer(server) }
+                        .tag(Row.server(server.id))
                         .contextMenu {
                             Button("Connect and Open") { openServer(server) }
                             Button("Open in New Tab") { openServer(server, newTab: true) }
@@ -155,8 +150,7 @@ struct Sidebar: View {
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
-                    .sidebarHover()
-                    .onTapGesture { window.open(vol.url) }
+                    .tag(Row.folder(vol.url))
                     .contextMenu {
                         Button("Rename") {
                             let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
@@ -178,8 +172,7 @@ struct Sidebar: View {
                         }
                         .contentShape(Rectangle())
                             .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
-                            .sidebarHover()
-                            .onTapGesture { connectHost(host) }
+                            .tag(Row.host(host.name))
                             .contextMenu {
                                 Button("Connect…") { connectHost(host) }
                                 Button("Rename") { startRename("host:\(host.name)", names.name("host:\(host.name)", default: host.name)) }
@@ -191,6 +184,7 @@ struct Sidebar: View {
                     Spacer()
                     Button { window.editingServer = nil; window.showConnectSheet = true } label: {
                         Image(systemName: "plus").font(.caption.weight(.semibold))
+                            .accessibilityLabel(String(localized: "Add Server"))
                     }
                     .buttonStyle(.borderless)
                     // Same column as the eject buttons in the rows below.
@@ -215,8 +209,7 @@ struct Sidebar: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
-                    .sidebarHover()
-                    .onTapGesture { window.open(VirtualLocation.tag(tag.name).url) }
+                    .tag(Row.tag(tag.name))
                     .dropDestination(for: URL.self) { urls, _ in
                         TagStore.toggle(tag.name, on: urls.filter { !TagStore.tags(of: $0).contains(tag.name) })
                         return true
@@ -228,6 +221,46 @@ struct Sidebar: View {
         }
         .onAppear { NetworkBrowser.shared.start() }
         .listStyle(.sidebar)
+    }
+
+    /// One sidebar row, as the list's selection sees it.
+    enum Row: Hashable {
+        case recents, favorite(UUID), folder(URL), unmountedPhone(String), server(UUID), host(String), tag(String)
+    }
+
+    /// The row of the folder the active tab shows, if the sidebar has one for exactly that
+    /// folder (as in Finder; a subfolder selects nothing).
+    private var currentRow: Row? {
+        let url = window.activeTab.url
+        switch VirtualLocation(url) {
+        case .recents?: return .recents
+        case .tag(let name)?: return .tag(name)
+        default: break
+        }
+        guard url.isFileURL else {
+            // A server folder (SFTP, FTP, S3): its server's row when the tab shows the start folder.
+            return servers.servers.first { servers.state($0).mountURL?.normalized == url.normalized }.map { .server($0.id) }
+        }
+        let path = url.standardizedFileURL.path
+        if let fav = favorites.items.first(where: { $0.url.standardizedFileURL.path == path }) { return .favorite(fav.id) }
+        if let server = servers.servers.first(where: { servers.state($0).mountURL.map { $0.isFileURL && $0.standardizedFileURL.path == path } ?? false }) {
+            return .server(server.id)
+        }
+        let folders = volumes.local.map(\.url) + [trash.url] + clouds.drives.map(\.url) + volumes.network.map(\.url)
+        return folders.first { $0.standardizedFileURL.path == path }.map(Row.folder)
+    }
+
+    /// Choosing a row: a click, or the arrow keys.
+    private func activate(_ row: Row) {
+        switch row {
+        case .recents: window.open(VirtualLocation.recents.url)
+        case .favorite(let id): if let fav = favorites.items.first(where: { $0.id == id }) { openFavorite(fav) }
+        case .folder(let url): window.open(url)
+        case .unmountedPhone(let name): PhoneDetector.explain(name)
+        case .server(let id): if let server = servers.servers.first(where: { $0.id == id }) { openServer(server) }
+        case .host(let name): if let host = network.hosts.first(where: { $0.name == name }) { connectHost(host) }
+        case .tag(let name): window.open(VirtualLocation.tag(name).url)
+        }
     }
 
     private func row(_ title: String, icon: NSImage, rename key: String? = nil,
@@ -267,7 +300,7 @@ struct Sidebar: View {
 
     private func symbolRow(_ title: String, symbol: String, rename key: String? = nil,
                            commit: @escaping (String) -> Void = { _ in }) -> some View {
-        Label { editableName(title, key: key, commit: commit) } icon: { Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 20) }
+        Label { editableName(title, key: key, commit: commit) } icon: { Image(systemName: symbol) }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
     }
@@ -289,7 +322,10 @@ struct Sidebar: View {
     }
 
     private func ejectButton(_ url: URL) -> some View {
-        Button { volumes.eject(url) } label: { Image(systemName: "eject.fill").font(.caption) }
+        Button { volumes.eject(url) } label: {
+            Image(systemName: "eject.fill").font(.caption)
+                .accessibilityLabel(String(localized: "Eject “\(url.lastPathComponent)”"))
+        }
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
             .help("Eject “\(url.lastPathComponent)”")
@@ -372,9 +408,6 @@ private struct ServerRow<Name: View>: View {
             // A Label like the other sidebar rows, so names start in the same column.
             Label { name() } icon: {
                 Image(systemName: server.proto.symbol)
-                    .font(.system(size: 15))
-                    .frame(width: 20)
-                    .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ProtocolBadge(text: server.proto.title)
@@ -408,27 +441,4 @@ struct ProtocolBadge: View {
             .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.secondary.opacity(0.5), lineWidth: 0.5))
             .fixedSize()
     }
-}
-
-/// A sidebar row lights up under the pointer, like the buttons in the header, so it is clear
-/// what a click would open.
-private struct SidebarHover: ViewModifier {
-    @State private var hovering = false
-
-    func body(content: Content) -> some View {
-        content
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .onHover { hovering = $0 }
-            .background {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.primary.opacity(hovering ? 0.09 : 0))
-                    .padding(.horizontal, -6)
-                    .padding(.vertical, -2)
-            }
-    }
-}
-
-extension View {
-    fileprivate func sidebarHover() -> some View { modifier(SidebarHover()) }
 }

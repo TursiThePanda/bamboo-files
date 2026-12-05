@@ -798,6 +798,53 @@
         }
       }
     },
+    "%@, tags: %@" : {
+      "comment" : "VoiceOver: a file name, then its tag names",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, tags: %2$@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, štítky: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, Tags: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, tags : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, tagi: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, etiquetas: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, tag: %@"
+          }
+        }
+      }
+    },
     "%@/s" : {
       "comment" : "Copy speed, e.g. 50 MB/s.",
       "localizations" : {
@@ -2587,6 +2634,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodaj folder do Ulubionych"
+          }
+        }
+      }
+    },
+    "Add Server" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidat server"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server hinzufügen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un serveur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj serwer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir servidor"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi server"
           }
         }
       }
@@ -4854,28 +4941,28 @@
             "value" : "Fenster schließen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fermer la fenêtre"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zamknij okno"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cerrar ventana"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer la fenêtre"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chiudi finestra"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamknij okno"
           }
         }
       }
@@ -4997,6 +5084,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kolor"
+          }
+        }
+      }
+    },
+    "Colour of “%@”" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barva štítku „%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbe von „%@“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleur de « %@ »"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolor tagu „%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color de “%@”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colore di “%@”"
           }
         }
       }
@@ -7942,6 +8069,46 @@
         }
       }
     },
+    "Delete “%@”" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smazat „%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ löschen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer « %@ »"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń „%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar “%@”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina “%@”"
+          }
+        }
+      }
+    },
     "Delete “%@” for good?" : {
       "comment" : "%@ is a file name",
       "localizations" : {
@@ -9506,6 +9673,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Szyfrowanie"
+          }
+        }
+      }
+    },
+    "End Search" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit hledání"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche beenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminer la recherche"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończ wyszukiwanie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar búsqueda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina ricerca"
           }
         }
       }
@@ -12126,28 +12333,28 @@
             "value" : "Das gesicherte Passwort wird auch aus dem Schlüsselbund gelöscht. Die Dateien auf dem Server bleiben unberührt."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Son mot de passe enregistré est aussi supprimé du trousseau. Les fichiers du serveur ne sont pas touchés."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapisane hasło zostanie też usunięte z pęku kluczy. Pliki na serwerze pozostaną nietknięte."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Su contraseña guardada también se elimina del llavero. Los archivos del servidor no se tocan."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son mot de passe enregistré est aussi supprimé du trousseau. Les fichiers du serveur ne sont pas touchés."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anche la password salvata viene eliminata dal portachiavi. I file sul server non vengono toccati."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisane hasło zostanie też usunięte z pęku kluczy. Pliki na serwerze pozostaną nietknięte."
           }
         }
       }
@@ -14281,28 +14488,28 @@
             "value" : "Nichts geht verloren: Eine Kopie liegt in „Nicht gesendete Dateien“. Klicken Sie, um sie in Bamboo Files zu öffnen."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien n’est perdu : une copie se trouve dans Fichiers non envoyés. Cliquez pour les ouvrir dans Bamboo Files."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nic nie przepadło: kopia jest w Niewysłanych plikach. Kliknij, aby otworzyć je w Bamboo Files."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pierde nada: hay una copia en “Archivos no enviados”. Haz clic para abrirlos en Bamboo Files."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’est perdu : une copie se trouve dans Fichiers non envoyés. Cliquez pour les ouvrir dans Bamboo Files."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non si perde nulla: una copia si trova in “File non inviati”. Fai clic per aprirli in Bamboo Files."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie przepadło: kopia jest w Niewysłanych plikach. Kliknij, aby otworzyć je w Bamboo Files."
           }
         }
       }
@@ -15801,42 +16008,42 @@
         }
       }
     },
-    "Pinch on the trackpad or press ⌘+ and ⌘− to change the icon size of the view you are in." : {
+    "Pinch on the trackpad or choose View > Bigger Icons or Smaller Icons to change the icon size of the view you are in." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sevřením prstů na trackpadu nebo klávesami ⌘+ a ⌘− změníte velikost ikon v aktuálním zobrazení."
+            "value" : "Sevřením prstů na trackpadu nebo volbou Zobrazení > Větší ikony či Menší ikony změníte velikost ikon v aktuálním zobrazení."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ziehen Sie auf dem Trackpad die Finger auf oder zu oder drücken Sie ⌘+ und ⌘−, um die Symbolgröße der aktuellen Ansicht zu ändern."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pellizca en el trackpad o pulsa ⌘+ y ⌘− para cambiar el tamaño de los iconos de la vista en la que estás."
+            "value" : "Ziehen Sie auf dem Trackpad die Finger auf oder zu oder wählen Sie „Darstellung“ > „Größere Symbole“ bzw. „Kleinere Symbole“, um die Symbolgröße der aktuellen Ansicht zu ändern."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pincez sur le trackpad ou appuyez sur ⌘+ et ⌘− pour changer la taille des icônes de la présentation active."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pizzica sul trackpad o premi ⌘+ e ⌘− per cambiare la dimensione delle icone nella vista in cui ti trovi."
+            "value" : "Pincez sur le trackpad ou choisissez Présentation > Icônes plus grandes ou Icônes plus petites pour changer la taille des icônes de la présentation active."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zsuń lub rozsuń palce na gładziku albo naciśnij ⌘+ lub ⌘−, aby zmienić wielkość ikon w bieżącym widoku."
+            "value" : "Zsuń lub rozsuń palce na gładziku albo wybierz Widok > Większe ikony lub Mniejsze ikony, aby zmienić wielkość ikon w bieżącym widoku."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pellizca en el trackpad o elige Visualización > Iconos más grandes o Iconos más pequeños para cambiar el tamaño de los iconos de la vista en la que estás."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pizzica sul trackpad o scegli Vista > Icone più grandi o Icone più piccole per cambiare la dimensione delle icone nella vista in cui ti trovi."
           }
         }
       }
@@ -16822,28 +17029,28 @@
             "value" : "Server entfernen …"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer le serveur…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usuń serwer…"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eliminar servidor…"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le serveur…"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovi server…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń serwer…"
           }
         }
       }
@@ -16943,28 +17150,28 @@
             "value" : "Server „%@“ entfernen?"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer le serveur « %@ » ?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usunąć serwer „%@”?"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Eliminar el servidor “%@”?"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le serveur « %@ » ?"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovere il server “%@”?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunąć serwer „%@”?"
           }
         }
       }
@@ -18306,28 +18513,28 @@
             "value" : "Teilen …"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Partager…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Udostępnij…"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Compartir…"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager…"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Condividi…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udostępnij…"
           }
         }
       }
@@ -24531,6 +24738,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plik „%@” zmienił się na serwerze"
+          }
+        }
+      }
+    },
+    "“%@” could not be saved here" : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ se sem nepodařilo uložit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte hier nicht gesichert werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer « %@ » ici"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zapisać „%@” w tym miejscu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido guardar “%@” aquí"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare “%@” qui"
           }
         }
       }

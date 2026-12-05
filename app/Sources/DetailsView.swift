@@ -27,7 +27,9 @@ struct DetailsView: NSViewRepresentable {
         table.columnAutoresizingStyle = .noColumnAutoresizing
         table.target = context.coordinator
         table.doubleAction = #selector(Coordinator.doubleClicked)
-        table.registerForDraggedTypes([.fileURL, .URL, RemoteDragItem.addressType])
+        // File promises too: a Mail attachment, a Photos picture or a Safari image.
+        let promised = NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) }
+        table.registerForDraggedTypes([NSPasteboard.PasteboardType.fileURL, .URL, RemoteDragItem.addressType] + promised)
         table.setDraggingSourceOperationMask([.copy, .move, .link], forLocal: false)
         table.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
 
@@ -263,6 +265,10 @@ struct DetailsView: NSViewRepresentable {
             switch id.rawValue {
             case "name":
                 cell.textField?.attributedStringValue = nameWithTags(item)
+                // VoiceOver reads the name and the tag names, not the dots drawn before the name.
+                let tags = item.url.isFileURL ? TagStore.tags(of: item.url) : []
+                cell.textField?.setAccessibilityLabel(tags.isEmpty ? item.name
+                    : String(localized: "\(item.name), tags: \(tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
                 let size = Settings.shared.listIconSize
                 cell.imageView?.image = item.icon
                 for c in cell.imageView?.constraints ?? [] where c.firstAttribute == .width || c.firstAttribute == .height { c.constant = size }

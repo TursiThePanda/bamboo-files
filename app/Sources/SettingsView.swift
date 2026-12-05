@@ -69,7 +69,7 @@ private struct GeneralSettings: View {
             LabeledContent("Icon size in Icons") {
                 Slider(value: $settings.gridIconSize, in: Settings.gridIconRange, step: 16)
             }
-            Text("Pinch on the trackpad or press ⌘+ and ⌘− to change the icon size of the view you are in.")
+            Text("Pinch on the trackpad or choose View > Bigger Icons or Smaller Icons to change the icon size of the view you are in.")
                 .font(.callout).foregroundStyle(.secondary)
             Toggle("Show recent dates as Today and Yesterday", isOn: $settings.relativeDates)
             Text("Off: every date in the list is written the same way, so the dates line up.")
@@ -267,12 +267,14 @@ private struct TagSettings: View {
                         .buttonStyle(.plain)
                         .fixedSize()
                         .help("Colour")
+                        .accessibilityLabel(String(localized: "Colour of “\(tag.name)”"))
                         TagNameField(tag: tag)
                         Spacer()
                         Button {
                             store.delete(tag.name)
                         } label: {
                             Image(systemName: "minus.circle")
+                                .accessibilityLabel(String(localized: "Delete “\(tag.name)”"))
                         }
                         .buttonStyle(.borderless)
                         .help("Delete the tag (also from the files that have it)")
