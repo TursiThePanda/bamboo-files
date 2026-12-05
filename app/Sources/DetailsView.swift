@@ -224,26 +224,28 @@ struct DetailsView: NSViewRepresentable {
             return cell
         }
 
-        /// The file name followed by its tag dots, like Finder.
+        /// Tag dots, then the file name: the colour is the first thing after the icon (David's choice;
+        /// Finder puts the dots after the name, where long names push them out of sight).
         private func nameWithTags(_ item: FileItem) -> NSAttributedString {
             let paragraph = NSMutableParagraphStyle()
             paragraph.lineBreakMode = .byTruncatingMiddle
-            let text = NSMutableAttributedString(string: item.name, attributes: [
+            let text = NSMutableAttributedString()
+            let colors = TagStore.shared.colors(of: item)
+            for (i, color) in colors.enumerated() {
+                let attachment = NSTextAttachment()
+                attachment.image = TagDot.image(color, size: 9)
+                attachment.bounds = NSRect(x: 0, y: -0.5, width: 9, height: 9)
+                text.append(NSAttributedString(attachment: attachment))
+                // Several tags overlap a little, like Finder's stack of dots.
+                if i < colors.count - 1 { text.append(NSAttributedString(string: "\u{2009}")) }
+            }
+            if !colors.isEmpty { text.append(NSAttributedString(string: " ")) }
+            text.append(NSAttributedString(string: item.name))
+            text.addAttributes([
                 .foregroundColor: item.isHidden ? NSColor.secondaryLabelColor : NSColor.labelColor,
                 .font: NSFont.systemFont(ofSize: NSFont.systemFontSize),
                 .paragraphStyle: paragraph,
-            ])
-            let colors = item.tags.compactMap { TagStore.shared.color(for: $0) }
-            if !colors.isEmpty {
-                text.append(NSAttributedString(string: "  "))
-                for color in colors {
-                    let attachment = NSTextAttachment()
-                    attachment.image = TagDot.image(color, size: 9)
-                    attachment.bounds = NSRect(x: 0, y: -0.5, width: 9, height: 9)
-                    text.append(NSAttributedString(attachment: attachment))
-                    text.append(NSAttributedString(string: " "))
-                }
-            }
+            ], range: NSRange(location: 0, length: text.length))
             return text
         }
 
@@ -335,6 +337,8 @@ struct DetailsView: NSViewRepresentable {
             guard let cell = table.view(atColumn: column, row: row, makeIfNecessary: true) as? NSTableCellView,
                   let field = cell.textField else { return }
             renaming = url
+            // Edit the bare name: the tag dots in front are not part of it.
+            field.stringValue = url.lastPathComponent
             field.isEditable = true
             field.isSelectable = true
             table.window?.makeFirstResponder(field)

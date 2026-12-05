@@ -169,6 +169,7 @@ struct Sidebar: View {
                         TagStore.toggle(tag.name, on: urls.filter { !TagStore.tags(of: $0).contains(tag.name) })
                         return true
                     }
+                    .contextMenu { TagMenu(tag: tag) }
                 }
             }
             }
@@ -374,5 +375,32 @@ private struct QLPreview: NSViewRepresentable {
 
     func updateNSView(_ view: QLPreviewView, context: Context) {
         if (view.previewItem as? URL) != url { view.previewItem = url as NSURL }
+    }
+}
+
+/// Right-click on a tag in the sidebar: rename, colour, delete.
+struct TagMenu: View {
+    let tag: TagStore.Tag
+
+    var body: some View {
+        Button("Rename “\(tag.name)”…") {
+            if let name = Alerts.ask("Rename the tag “\(tag.name)”", value: tag.name, button: "Rename") {
+                TagStore.shared.rename(tag.name, to: name)
+            }
+        }
+        Picker("Colour", selection: Binding(get: { tag.colorIndex }, set: { TagStore.shared.setColor($0, for: tag.name) })) {
+            ForEach(TagStore.colorNames.indices, id: \.self) { i in
+                if let color = TagStore.color(index: i) {
+                    Label { Text(TagStore.colorNames[i]) } icon: { Image(nsImage: TagDot.image(color)) }.tag(i)
+                } else {
+                    Text(TagStore.colorNames[i]).tag(i)
+                }
+            }
+        }
+        Divider()
+        Button("New Tag…") {
+            if let name = Alerts.ask("New tag", value: "", button: "Add") { TagStore.shared.add(name) }
+        }
+        Button("Delete Tag “\(tag.name)”…", role: .destructive) { TagStore.shared.delete(tag.name) }
     }
 }

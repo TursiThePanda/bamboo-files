@@ -135,71 +135,215 @@ enum Spotlight {
 @MainActor
 final class TagStore: ObservableObject {
     static let shared = TagStore()
-    private let key = "extraTags"
+    private let key = "tagList"
 
-    struct Tag: Identifiable, Hashable {
-        let name: String
-        let color: NSColor?
+    /// A tag in Bamboo's list. `colorIndex` is Finder's: 0 none, 1 gray, 2 green, 3 purple,
+    /// 4 blue, 5 yellow, 6 red, 7 orange (the same order as NSWorkspace.fileLabelColors).
+    struct Tag: Identifiable, Hashable, Codable {
+        var name: String
+        var colorIndex: Int
         var id: String { name }
+        var color: NSColor? { TagStore.color(index: colorIndex) }
     }
 
+    /// The colours a tag can have, with Finder's names; index 0 is "no colour".
+    nonisolated static let colorNames = ["None", "Gray", "Green", "Purple", "Blue", "Yellow", "Red", "Orange"]
+
+    nonisolated static func color(index: Int) -> NSColor? {
+        let colors = NSWorkspace.shared.fileLabelColors
+        return index > 0 && index < colors.count ? colors[index] : nil
+    }
+
+    /// In the order shown in the sidebar and the Tags menu; edited in Settings > Tags.
     @Published private(set) var tags: [Tag] = []
-    private var extra: [String]
 
     private init() {
-        extra = UserDefaults.standard.stringArray(forKey: key) ?? []
-        rebuild()
+        if let data = UserDefaults.standard.data(forKey: key), let saved = try? JSONDecoder().decode([Tag].self, from: data) {
+            tags = saved
+        } else {
+            // First run: the system's colour tags in the user's language, then the tags Bamboo
+            // added before it kept its own list.
+            let names = NSWorkspace.shared.fileLabels
+            var list = names.indices.dropFirst().map { Tag(name: names[$0], colorIndex: $0) }
+            for name in UserDefaults.standard.stringArray(forKey: "extraTags") ?? [] where !list.contains(where: { $0.name == name }) {
+                list.append(Tag(name: name, colorIndex: 0))
+            }
+            tags = list
+            save()
+        }
     }
 
-    private func rebuild() {
-        // NSWorkspace's file labels are the system's colour tags in the user's language.
-        let names = NSWorkspace.shared.fileLabels
-        let colors = NSWorkspace.shared.fileLabelColors
-        var list: [Tag] = []
-        for i in names.indices where i > 0 {
-            list.append(Tag(name: names[i], color: i < colors.count ? colors[i] : nil))
-        }
-        for name in extra where !list.contains(where: { $0.name == name }) {
-            list.append(Tag(name: name, color: nil))
-        }
-        tags = list
+    private func save() {
+        if let data = try? JSONEncoder().encode(tags) { UserDefaults.standard.set(data, forKey: key) }
     }
 
     func color(for name: String) -> NSColor? {
         if let tag = tags.first(where: { $0.name == name }) { return tag.color }
         // Tags written by an English Finder ("Red") on a system in another language.
-        let english = ["Gray", "Green", "Purple", "Blue", "Yellow", "Red", "Orange"]
-        if let i = english.firstIndex(of: name) {
-            let colors = NSWorkspace.shared.fileLabelColors
-            return i + 1 < colors.count ? colors[i + 1] : nil
-        }
+        if let i = Self.colorNames.firstIndex(of: name), i > 0 { return Self.color(index: i) }
         return nil
     }
 
-    func addCustom(_ name: String) {
-        guard !tags.contains(where: { $0.name == name }) else { return }
-        extra.append(name)
-        UserDefaults.standard.set(extra, forKey: key)
-        rebuild()
+    /// The colours of an item's tags. A tag Bamboo does not know yet (set by Finder or another
+    /// Mac) takes the colour stored with the file and joins the list, the way Finder's list grows.
+    func colors(of item: FileItem) -> [NSColor] {
+        item.tags.compactMap { name in
+            if tags.contains(where: { $0.name == name }) || Self.colorNames.contains(name) { return color(for: name) }
+            guard item.url.isFileURL else { return nil }
+            let index = Self.storedColors(of: item.url)[name] ?? 0
+            // Not while a view is being drawn: publishing then is not allowed.
+            DispatchQueue.main.async { MainActor.assumeIsolated { _ = TagStore.shared.add(name, colorIndex: index) } }
+            return Self.color(index: index)
+        }
     }
+
+    /// "name" -> colour index, read from the file's own tag attribute.
+    nonisolated static func storedColors(of url: URL) -> [String: Int] {
+        let attribute = "com.apple.metadata:_kMDItemUserTags"
+        let size = getxattr(url.path, attribute, nil, 0, 0, 0)
+        guard size > 0 else { return [:] }
+        var data = Data(count: size)
+        let read = data.withUnsafeMutableBytes { getxattr(url.path, attribute, $0.baseAddress, size, 0, 0) }
+        guard read == size,
+              let list = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String] else { return [:] }
+        var result: [String: Int] = [:]
+        for entry in list {
+            let parts = entry.split(separator: "\n", maxSplits: 1).map(String.init)
+            guard let name = parts.first else { continue }
+            result[name] = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
+        }
+        return result
+    }
+
+    // MARK: Editing the list (sidebar and Settings)
+
+    @discardableResult
+    func add(_ name: String, colorIndex: Int = 0) -> Bool {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, !tags.contains(where: { $0.name == clean }) else { return false }
+        tags.append(Tag(name: clean, colorIndex: colorIndex))
+        save()
+        return true
+    }
+
+    func addCustom(_ name: String) { add(name) }
+
+    func move(from source: IndexSet, to destination: Int) {
+        tags.move(fromOffsets: source, toOffset: destination)
+        save()
+    }
+
+    /// Renames the tag here and on every file that has it.
+    func rename(_ old: String, to new: String) {
+        let clean = new.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, clean != old, let i = tags.firstIndex(where: { $0.name == old }) else { return }
+        guard !tags.contains(where: { $0.name == clean }) else {
+            Alerts.error("A tag called “\(clean)” already exists.")
+            return
+        }
+        tags[i].name = clean
+        save()
+        rewriteFiles(having: old) { names in names.map { $0 == old ? clean : $0 } }
+    }
+
+    /// Changes the colour here and on every file that has the tag, so Finder shows it too.
+    func setColor(_ index: Int, for name: String) {
+        guard let i = tags.firstIndex(where: { $0.name == name }), tags[i].colorIndex != index else { return }
+        tags[i].colorIndex = index
+        save()
+        rewriteFiles(having: name) { $0 }
+    }
+
+    /// Asks, then removes the tag from the list and from every file that has it (as Finder does).
+    func delete(_ name: String) {
+        let files = Self.files(having: name)
+        let alert = NSAlert()
+        alert.messageText = "Delete the tag “\(name)”?"
+        alert.informativeText = files.isEmpty
+            ? "No file has it."
+            : "It is removed from \(files.count == 1 ? "1 item" : "\(files.count) items") too. The items themselves stay."
+        alert.addButton(withTitle: "Delete Tag")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        tags.removeAll { $0.name == name }
+        save()
+        rewriteFiles(having: name) { names in names.filter { $0 != name } }
+    }
+
+    /// Files with the tag, found by Spotlight.
+    nonisolated static func files(having name: String) -> [URL] {
+        let escaped = name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        return Spotlight.find("kMDItemUserTags == \"\(escaped)\"", in: nil).map { URL(fileURLWithPath: $0) }
+    }
+
+    private func rewriteFiles(having name: String, _ change: @escaping @Sendable ([String]) -> [String]) {
+        let colors = Dictionary(uniqueKeysWithValues: tags.map { ($0.name, $0.colorIndex) })
+        Task.detached {
+            let files = Self.files(having: name)
+            for url in files {
+                try? Self.write(change(Self.tags(of: url)), to: url, colors: colors)
+            }
+            await MainActor.run { Self.changed(files) }
+        }
+    }
+
+    // MARK: Tags on files
 
     /// Adds the tag to every item, or removes it when all of them already have it.
     static func toggle(_ tag: String, on urls: [URL]) {
         let all = urls.allSatisfy { tags(of: $0).contains(tag) }
+        let colors = Dictionary(uniqueKeysWithValues: shared.tags.map { ($0.name, $0.colorIndex) })
         for url in urls {
             var current = tags(of: url)
             if all { current.removeAll { $0 == tag } } else if !current.contains(tag) { current.append(tag) }
             do {
-                try (url as NSURL).setResourceValue(current, forKey: .tagNamesKey)
+                try write(current, to: url, colors: colors)
             } catch {
                 Alerts.error("Could not change the tags of “\(url.lastPathComponent)”", error)
             }
         }
+        changed(urls)
     }
 
-    static func tags(of url: URL) -> [String] {
+    nonisolated static func tags(of url: URL) -> [String] {
         (try? url.resourceValues(forKeys: [.tagNamesKey]))?.tagNames ?? []
     }
+
+    /// Writes the tags the way Finder does: the extended attribute com.apple.metadata:_kMDItemUserTags,
+    /// a binary plist of "name\n<colour index>". NSURL's tagNamesKey drops the colour, and then
+    /// Finder shows a tag Bamboo made without one.
+    nonisolated static func write(_ names: [String], to url: URL, colors: [String: Int]) throws {
+        let attribute = "com.apple.metadata:_kMDItemUserTags"
+        let path = url.path
+        if names.isEmpty {
+            if removexattr(path, attribute, 0) != 0 && errno != ENOATTR { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            return
+        }
+        // A tag Bamboo does not know keeps the colour the file already has for it.
+        let stored = storedColors(of: url)
+        let entries = names.map { name -> String in
+            let index = colors[name] ?? stored[name] ?? colorNames.firstIndex(of: name) ?? 0
+            return index > 0 ? "\(name)\n\(index)" : name
+        }
+        let data = try PropertyListSerialization.data(fromPropertyList: entries, format: .binary, options: 0)
+        let rc = data.withUnsafeBytes { setxattr(path, attribute, $0.baseAddress, data.count, 0, 0) }
+        if rc != 0 {
+            // A file system without extended attributes of this kind: let Foundation try its way.
+            try (url as NSURL).setResourceValue(names, forKey: .tagNamesKey)
+        }
+    }
+
+    /// The folders of these items (and tag views) show the new tags. A tag change touches the file,
+    /// not its folder, so the folder watcher does not see it.
+    static func changed(_ urls: [URL]) {
+        let folders = Set(urls.map { $0.deletingLastPathComponent().normalized })
+        NotificationCenter.default.post(name: .tagsChanged, object: folders)
+    }
+}
+
+extension Notification.Name {
+    /// Tags of files changed (object: Set<URL> of their folders); tabs showing them reload.
+    static let tagsChanged = Notification.Name("BambooTagsChanged")
 }
 
 /// Servers announced on the local network over Bonjour, the way Finder's Network section finds them.
@@ -254,9 +398,19 @@ final class NetworkBrowser: ObservableObject {
         let proto: NetProtocol = host.protocols.contains(.smb) ? .smb : (host.protocols.contains(.nfs) ? .nfs
             : (host.protocols.contains(.webdav) ? .webdav : .sftp))
         if proto == .sftp {
-            // ssh needs a host name, not the Bonjour service name; the announced name usually is one.
-            let hostName = host.name.replacingOccurrences(of: " ", with: "-") + ".local"
-            return SFTPTarget(URL(string: "sftp://\(hostName)/")!)?.url(path: "/~")
+            // ssh needs the computer's host name, which Bonjour gives when the service is resolved.
+            // It cannot be guessed from the shown name: "Jarka’s MacBook Air" is Jarkas-MacBook-Air.local.
+            guard let (hostName, port) = await BonjourResolver.resolve(name: host.name, type: "_sftp-ssh._tcp.") else {
+                Alerts.error("Could not connect to \(host.name)", detail: "The computer did not answer on the network. It may be asleep or have left the network.")
+                return nil
+            }
+            var c = URLComponents()
+            c.scheme = "sftp"
+            c.host = hostName
+            if port != 22 { c.port = port }
+            c.path = "/"
+            guard let url = c.url else { return nil }
+            return SFTPTarget(url)?.url(path: "/~")
         }
         // A Bonjour service URL: smb://Name._smb._tcp.local
         let service = proto == .webdav ? "_webdav._tcp" : "_\(proto.rawValue)._tcp"
@@ -273,5 +427,43 @@ final class NetworkBrowser: ObservableObject {
             if message != "Cancelled." { Alerts.error("Could not connect to \(host.name)", detail: message) }
             return nil
         }
+    }
+}
+
+/// Resolves a Bonjour service to the computer's host name and port (NetService is the API that
+/// gives the host name; Network.framework only gives addresses).
+@MainActor
+final class BonjourResolver: NSObject, NetServiceDelegate {
+    private var service: NetService?
+    private var continuation: CheckedContinuation<(String, Int)?, Never>?
+    private static var running: [BonjourResolver] = []
+
+    static func resolve(name: String, type: String, timeout: TimeInterval = 5) async -> (String, Int)? {
+        let resolver = BonjourResolver()
+        running.append(resolver)
+        defer { running.removeAll { $0 === resolver } }
+        return await withCheckedContinuation { continuation in
+            resolver.continuation = continuation
+            let service = NetService(domain: "local.", type: type, name: name)
+            resolver.service = service
+            service.delegate = resolver
+            service.resolve(withTimeout: timeout)
+        }
+    }
+
+    private func finish(_ result: (String, Int)?) {
+        continuation?.resume(returning: result)
+        continuation = nil
+        service?.stop()
+    }
+
+    nonisolated func netServiceDidResolveAddress(_ sender: NetService) {
+        let host = sender.hostName.map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }
+        let port = sender.port
+        MainActor.assumeIsolated { finish(host.map { ($0, port) }) }
+    }
+
+    nonisolated func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
+        MainActor.assumeIsolated { finish(nil) }
     }
 }

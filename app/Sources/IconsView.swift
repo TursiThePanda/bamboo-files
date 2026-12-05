@@ -139,7 +139,7 @@ private struct IconCell: View {
                 .padding(4)
                 .background(selected ? Color.secondary.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 8))
             HStack(spacing: 3) {
-                ForEach(item.tags.compactMap { TagStore.shared.color(for: $0) }, id: \.self) { color in
+                ForEach(TagStore.shared.colors(of: item), id: \.self) { color in
                     Circle().fill(Color(nsColor: color)).frame(width: 8, height: 8)
                 }
             }

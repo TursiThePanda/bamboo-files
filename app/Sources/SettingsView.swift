@@ -7,6 +7,7 @@ struct SettingsView: View {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
             ArchiveSettings().tabItem { Label("Archives", systemImage: "archivebox") }
             SidebarSettings().tabItem { Label("Sidebar", systemImage: "sidebar.left") }
+            TagSettings().tabItem { Label("Tags", systemImage: "tag") }
             HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }
         }
         .frame(width: 460)
@@ -146,5 +147,91 @@ private struct HeaderSettings: View {
                 }
             }
         }
+    }
+}
+
+/// Settings > Tags: the tag list, its order, names and colours. Renaming, recolouring and deleting
+/// also change every file that has the tag.
+private struct TagSettings: View {
+    @ObservedObject private var store = TagStore.shared
+    @State private var newName = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            List {
+                ForEach(store.tags) { tag in
+                    HStack(spacing: 10) {
+                        Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
+                        Menu {
+                            ForEach(TagStore.colorNames.indices, id: \.self) { i in
+                                Button {
+                                    store.setColor(i, for: tag.name)
+                                } label: {
+                                    if let color = TagStore.color(index: i) {
+                                        Label { Text(TagStore.colorNames[i]) } icon: { Image(nsImage: TagDot.image(color)) }
+                                    } else {
+                                        Text(TagStore.colorNames[i])
+                                    }
+                                }
+                            }
+                        } label: {
+                            Circle()
+                                .fill(tag.color.map { Color(nsColor: $0) } ?? .clear)
+                                .overlay(Circle().stroke(Color.secondary, lineWidth: tag.color == nil ? 1 : 0))
+                                .frame(width: 12, height: 12)
+                        }
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
+                        .fixedSize()
+                        .help("Colour")
+                        TagNameField(tag: tag)
+                        Spacer()
+                        Button {
+                            store.delete(tag.name)
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Delete the tag (also from the files that have it)")
+                    }
+                }
+                .onMove { store.move(from: $0, to: $1) }
+            }
+            .frame(height: 260)
+            HStack {
+                TextField("New tag", text: $newName).onSubmit(addTag)
+                Button("Add", action: addTag).disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            Text("Drag to reorder. Renaming, a new colour or deleting also changes every file that has the tag, so Finder shows the same.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(20)
+    }
+
+    private func addTag() {
+        if store.add(newName) { newName = "" }
+    }
+}
+
+/// A tag name that renames on Return or when the field loses focus.
+private struct TagNameField: View {
+    let tag: TagStore.Tag
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("Name", text: $draft)
+            .textFieldStyle(.plain)
+            .focused($focused)
+            .onAppear { draft = tag.name }
+            .onChange(of: tag.name) { _, name in draft = name }
+            .onSubmit(commit)
+            .onChange(of: focused) { _, now in if !now { commit() } }
+    }
+
+    private func commit() {
+        if draft.trimmingCharacters(in: .whitespaces).isEmpty { draft = tag.name; return }
+        if draft != tag.name { TagStore.shared.rename(tag.name, to: draft) }
     }
 }

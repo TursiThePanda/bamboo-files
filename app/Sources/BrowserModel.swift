@@ -67,6 +67,7 @@ final class TabModel: ObservableObject, Identifiable {
     private var loadTask: Task<Void, Never>?
     private var settingsObserver: AnyCancellable?
     private var remoteObserver: AnyCancellable?
+    private var tagObserver: AnyCancellable?
 
     var canGoBack: Bool { !back.isEmpty }
     var canGoForward: Bool { !forward.isEmpty }
@@ -89,6 +90,14 @@ final class TabModel: ObservableObject, Identifiable {
         remoteObserver = NotificationCenter.default.publisher(for: .remoteFolderChanged).sink { [weak self] note in
             guard let folder = note.object as? URL else { return }
             MainActor.assumeIsolated { if self?.url == folder.normalized { self?.reload() } }
+        }
+        // A tag change does not touch the folder, so its watcher stays quiet.
+        tagObserver = NotificationCenter.default.publisher(for: .tagsChanged).sink { [weak self] note in
+            let folders = note.object as? Set<URL> ?? []
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if folders.contains(self.url) || self.isVirtual { self.reload() }
+            }
         }
         load()
     }
