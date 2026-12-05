@@ -169,6 +169,9 @@ Decided 2026-12-05 (David): Droidmount stays a separate app AND is built into Ba
 - macFUSE with its FSKit module is still needed: a one-time setup that David does himself; Bamboo checks it and shows the steps, like Droidmount's Setup.
 - With Bamboo installed, Droidmount.app is not needed (David): Bamboo registers the watcher as its own background agent (SMAppService, a launchd agent in Bamboo.app/Contents/Library/LaunchAgents), so a phone mounts on plug-in even when Bamboo is closed, with an on/off switch in Bamboo's settings. The same background agent can later keep network servers mounted while Bamboo is closed (see Open questions).
 
+### Address bar in the window header (David 2026-12-05)
+With one pane, back/forward/up, the path, sort, new tab and the view switch sit in the window header and the title is hidden, since the path already says where you are. With two panes each pane keeps its own address bar (you need to see both paths when copying between them) and the header shows the title again. Rejected: one shared bar in the header that follows the active pane, because the other pane's path would be hidden.
+
 ## What 0.1.0 has (2026-12-05)
 
 Built and tried on David's Mac: sidebar (favourites with defaults, rename, reorder, drop to add; disks with eject; servers incl. shares mounted by Finder), tabs, two panes, editable path bar (also takes smb://, nfs://, https:// addresses), details view (sortable columns, rename with F2, type to select), icons view with Quick Look thumbnails, preview pane, Quick Look on Space, swipe and mouse back/forward, copy/move queue with progress, pause, cancel and conflict dialog, Trash with a fallback for shares without one, clipboard copy/cut/paste, Compress to ZIP, Connect dialog for SMB/NFS/WebDAV with Keychain passwords and auto-reconnect (launch, wake, network change, every 60 s).

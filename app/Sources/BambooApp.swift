@@ -53,7 +53,18 @@ struct MainView: View {
             NavigationGestures.register(w, model: window)
             ToolbarTips.apply(to: w)
         })
+        // With one pane the address bar is in the header, so the title would only repeat it.
+        .toolbar(removing: window.dualPane ? nil : .title)
         .toolbar {
+            if !window.dualPane {
+                // One pane: back, forward, path, sort and view switch live in the window header.
+                ToolbarItem(placement: .principal) {
+                    let pane = window.activePane
+                    NavigationBar(tab: window.activeTab,
+                                  newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) })
+                        .frame(minWidth: 320, idealWidth: 720, maxWidth: .infinity)
+                }
+            }
             ToolbarItemGroup {
                 Button { FileActions.newFolder(in: window.activeTab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
                     .help(ToolbarTips.text["New Folder"]!)

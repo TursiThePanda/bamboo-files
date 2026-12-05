@@ -35,9 +35,12 @@ private struct TabContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavigationBar(tab: tab, newTab: newTab)
-                .background(TabColors.page)
-            Divider()
+            // With one pane this bar is in the window header instead (see MainView).
+            if window.dualPane {
+                NavigationBar(tab: tab, newTab: newTab)
+                    .background(TabColors.page)
+                Divider()
+            }
             ZStack {
                 switch tab.viewMode {
                 case .details: DetailsView(tab: tab, window: window, pane: pane)
@@ -202,7 +205,7 @@ struct BrowserTabShape: Shape {
 }
 
 /// Back, forward, up, the path, and the view switch.
-private struct NavigationBar: View {
+struct NavigationBar: View {
     @ObservedObject var tab: TabModel
     var newTab: (() -> Void)?
 
