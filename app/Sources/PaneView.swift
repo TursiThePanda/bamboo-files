@@ -9,9 +9,12 @@ struct PaneView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Always shown, like a browser's tab bar, so the + for a new tab is always there.
-            TabStrip(pane: pane, window: window, isActive: isActive)
-            TabContent(tab: pane.activeTab, pane: pane, window: window)
+            // The tab bar appears from the second tab on; with one tab the + sits in the navigation bar.
+            if pane.tabs.count > 1 {
+                TabStrip(pane: pane, window: window, isActive: isActive)
+            }
+            TabContent(tab: pane.activeTab, pane: pane, window: window,
+                       newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) })
                 .id(pane.activeTabID)
         }
         .overlay(alignment: .top) {
@@ -27,10 +30,12 @@ private struct TabContent: View {
     @ObservedObject var tab: TabModel
     let pane: PaneModel
     @ObservedObject var window: WindowModel
+    /// Set when the pane has a single tab: the navigation bar then shows the + itself.
+    var newTab: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
-            NavigationBar(tab: tab)
+            NavigationBar(tab: tab, newTab: newTab)
                 .background(TabColors.page)
             Divider()
             ZStack {
@@ -199,6 +204,7 @@ struct BrowserTabShape: Shape {
 /// Back, forward, up, the path, and the view switch.
 private struct NavigationBar: View {
     @ObservedObject var tab: TabModel
+    var newTab: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 6) {
@@ -212,6 +218,11 @@ private struct NavigationBar: View {
             SortMenu(tab: tab)
             ViewModeControl(mode: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) }))
                 .fixedSize()
+            if let newTab {
+                Button(action: newTab) { Image(systemName: "plus").font(.system(size: 12, weight: .medium)) }
+                    .help("New tab (⌘T)")
+                    .padding(.leading, 2)
+            }
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 8)
