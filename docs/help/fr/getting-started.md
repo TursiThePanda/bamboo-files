@@ -13,7 +13,7 @@
 - **Distant** : les serveurs enregistrés, les partages montés par d’autres apps et les serveurs que votre réseau local annonce. Le + ajoute un serveur. Voir [Serveurs et dossiers réseau](servers.md).
 - **Tags** : les tags du Finder. Un clic liste tous les fichiers qui portent ce tag.
 
-Réglages > Barre latérale masque les sections que vous n’utilisez pas.
+Réglages > Barre latérale masque les sections que vous n’utilisez pas. Cliquez sur la flèche à côté du titre d’une section pour la replier ; Bamboo Files s’en souvient.
 
 ## Onglets et sous-fenêtres
 

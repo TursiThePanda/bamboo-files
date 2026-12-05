@@ -13,7 +13,7 @@ A la izquierda está la barra lateral. A la derecha está la carpeta en la que e
 - **Remoto**: los servidores guardados, los recursos compartidos montados por otras apps y los servidores que anuncia tu red local. El botón + añade un servidor. Consulta [Servidores y carpetas de red](servers.md).
 - **Etiquetas**: las etiquetas del Finder. Un clic muestra todos los archivos con esa etiqueta.
 
-Ajustes > Barra lateral oculta las secciones que no usas.
+Ajustes > Barra lateral oculta las secciones que no usas. Haz clic en la flecha junto al título de una sección para contraerla; Bamboo Files lo recuerda.
 
 ## Pestañas y paneles
 

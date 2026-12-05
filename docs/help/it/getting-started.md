@@ -13,7 +13,7 @@ A sinistra c’è la barra laterale. A destra c’è la cartella in cui ti trovi
 - **Remoti**: i server salvati, le condivisioni montate da altre app e i server annunciati dalla tua rete locale. Il pulsante + aggiunge un server. Vedi [Server e cartelle di rete](servers.md).
 - **Tag**: i tag del Finder. Un clic elenca tutti i file con quel tag.
 
-Impostazioni > Barra laterale nasconde le sezioni che non usi.
+Impostazioni > Barra laterale nasconde le sezioni che non usi. Fai clic sulla freccia accanto al titolo di una sezione per comprimerla; Bamboo Files lo ricorda.
 
 ## Schede e pannelli
 

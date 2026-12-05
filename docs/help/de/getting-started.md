@@ -13,7 +13,7 @@ Links ist die Seitenleiste. Rechts ist der Ordner, in dem Sie sich befinden, mit
 - **Remote**: gesicherte Server, von anderen Apps aktivierte Freigaben und Server, die Ihr lokales Netzwerk ankündigt. Das + fügt einen Server hinzu. Siehe [Server und Netzwerkordner](servers.md).
 - **Tags**: die Tags des Finder. Ein Klick listet alle Dateien mit diesem Tag auf.
 
-„Einstellungen > Seitenleiste“ blendet die Abschnitte aus, die Sie nicht nutzen.
+„Einstellungen > Seitenleiste“ blendet die Abschnitte aus, die Sie nicht nutzen. Ein Klick auf den Pfeil neben dem Titel eines Abschnitts klappt ihn zu; Bamboo Files merkt sich das.
 
 ## Tabs und Bereiche
 

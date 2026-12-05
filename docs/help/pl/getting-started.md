@@ -13,7 +13,7 @@ Po lewej stronie jest pasek boczny. Po prawej jest folder, w którym jesteś, a 
 - **Zdalne**: zachowane serwery, udziały zamontowane przez inne aplikacje i serwery ogłaszające się w sieci lokalnej. Przycisk + dodaje serwer. Zobacz [Serwery i foldery sieciowe](servers.md).
 - **Tagi**: tagi Findera. Kliknięcie pokazuje wszystkie pliki z danym tagiem.
 
-Sekcje, których nie używasz, ukryjesz w Ustawieniach > Pasek boczny.
+Sekcje, których nie używasz, ukryjesz w Ustawieniach > Pasek boczny. Strzałką obok nazwy sekcji zwiniesz ją; Bamboo Files to zapamięta.
 
 ## Karty i panele
 
