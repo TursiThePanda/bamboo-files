@@ -189,7 +189,19 @@ struct ActionMenuContent: View {
             } else if !action.children.isEmpty {
                 Menu(action.title) { ActionMenuContent(actions: action.children) }
             } else if let checked = action.isChecked {
-                Toggle(action.title, isOn: Binding(get: { checked }, set: { _ in action.handler?() }))
+                let binding = Binding(get: { checked }, set: { _ in action.handler?() })
+                if let color = TagStore.shared.color(for: action.title) {
+                    // Tag entries carry their colour, as in the details view's menu and in Finder.
+                    Toggle(isOn: binding) {
+                        Label {
+                            Text(action.title)
+                        } icon: {
+                            Image(nsImage: TagDot.image(color)).renderingMode(.original)
+                        }
+                    }
+                } else {
+                    Toggle(action.title, isOn: binding)
+                }
             } else {
                 if let key = KeyHint(action.shortcut) {
                     Button(action.title) { action.handler?() }
