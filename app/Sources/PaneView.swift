@@ -9,9 +9,8 @@ struct PaneView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if pane.tabs.count > 1 || window.dualPane {
-                TabStrip(pane: pane, window: window, isActive: isActive)
-            }
+            // Always shown, like a browser's tab bar, so the + for a new tab is always there.
+            TabStrip(pane: pane, window: window, isActive: isActive)
             TabContent(tab: pane.activeTab, pane: pane, window: window)
                 .id(pane.activeTabID)
         }
