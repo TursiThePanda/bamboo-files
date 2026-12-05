@@ -23,6 +23,7 @@ struct BambooApp: App {
         .handlesExternalEvents(matching: [])
         .commands {
             BambooCommands()
+            UpdateCommands()
             // Show Sidebar / Hide Sidebar (⌃⌘S) in the View menu.
             SidebarCommands()
         }
@@ -53,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             _ = VolumesStore.shared
+            _ = Updater.shared
             MountKeeper.shared.start()
         }
     }

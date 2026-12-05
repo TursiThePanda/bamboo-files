@@ -1,0 +1,18 @@
+Bamboo Files: first launch
+==========================
+
+1. Drag Bamboo Files to the Applications folder.
+
+2. Open it. Bamboo Files is free and not signed with a paid Apple developer
+   certificate, so the first time macOS refuses to open it:
+     - open System Settings > Privacy & Security,
+     - scroll down to "Bamboo Files was blocked..." and click "Open Anyway",
+     - confirm with your password or Touch ID.
+   This is needed only once. Updates install without asking again.
+
+3. To see the Trash and every folder, give Bamboo Files Full Disk Access in
+   System Settings > Privacy & Security > Full Disk Access. Bamboo explains this
+   when it needs it.
+
+Help: the Help menu in the app, or https://github.com/TursiThePanda/bamboo-files
+Licence: PolyForm Noncommercial 1.0.0 (free for personal use; companies ask first).

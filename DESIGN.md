@@ -1,4 +1,4 @@
-# Bamboo: design
+# Bamboo Files: design
 
 Status 2026-12-05: design agreed, David said go. Build 0.1.0 runs (stages 1 and 2 for SMB, NFS and WebDAV). See "What 0.1.0 has" at the end.
 
@@ -14,14 +14,14 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 
 | Topic | Decision |
 |---|---|
-| Name | Bamboo |
+| Name | Bamboo Files (David 2026-12-05). Short "Bamboo" in running text is fine; the product, repository and downloads say Bamboo Files. |
 | Default layout | One pane. A second pane is one click or shortcut away. |
 | Platform | macOS 27, Apple Silicon, written in Swift |
 | UI | SwiftUI for the window, sidebar, toolbar and dialogs. AppKit (NSTableView, NSOutlineView, NSCollectionView) inside it for the file lists, because they handle tens of thousands of rows smoothly. |
-| Code | Private repo on the home Forgejo |
+| Code | Two places (David 2026-12-05). The home Forgejo is the alpha: every commit, pushed as it is made. The public GitHub repository TursiThePanda/bamboo-files is the beta: it gets main when a release is ready, and the releases with the update feed live there. |
 | Checkout | ~/Projects/Bamboo. ~/Projects syncs to the NAS through Syncthing, so the build folders go into ~/Projects/.stignore. |
-| Licence | Decided later, only if the app is ever published. Until then: all rights reserved. |
-| Signing and updates | Ad-hoc signing and Sparkle, the same setup as Droidmount. The update feed on Forgejo is reachable only on the LAN or VPN, which is fine for one user. |
+| Licence | PolyForm Noncommercial 1.0.0 (David 2026-12-05), as for Ailurus. The code is public, people may use it for free, companies need David's written permission. Strictly it is source-available, not open source. Third-party parts: NOTICE.md. |
+| Signing and updates | Ad-hoc signing and Sparkle 2.10.1, the same setup as Droidmount. The feed is the appcast.xml of the latest GitHub release (David 2026-12-05: GitHub Releases, not the LAN-only Forgejo). See "Updates". |
 | Icon | A folder made of bamboo with two leaves. Three drafts in icon-drafts/. The final icon follows Apple's Human Interface Guidelines for app icons: a layered .icon from Icon Composer like Droidmount's, with its own light, dark and tinted (clear) appearances, checked in all styles with ictool before release. |
 
 ## Features
@@ -162,6 +162,17 @@ David asked for it as the WinSCP feature he misses ("Edit remote files"). A serv
 - Before uploading, Bamboo compares the server file's date with the one it had when it was opened (or last uploaded). If someone else changed it, Bamboo asks: Upload Mine or Don't Upload. After its own upload it reads the server's new date, so the next save is not taken for a foreign change.
 - Settings > Network > Server files turns it off.
 - Tested 2026-12-05 against pyftpdlib: open from the FTP pane, an atomic save of the cache copy reached the server; a change made on the server first brought the question; Upload Mine sent the local version; the next save went up without a question.
+
+### Updates (built 2026-12-05)
+
+- Sparkle 2.10.1, downloaded and checked against its sha256 by scripts/build.sh, linked and copied into Contents/Frameworks.
+- Feed: https://github.com/TursiThePanda/bamboo-files/releases/latest/download/appcast.xml. Every update must be signed with the EdDSA key whose public half is app/sparkle-public-key.txt. The private half lives in David's login Keychain (Sparkle `generate_keys --account bamboo-files`), in the GitHub secret SPARKLE_ED_PRIVATE_KEY and in Bitwarden. Losing it means installed copies can never update again.
+- Bamboo Files > Check for Updates…, and Settings > General > Updates: check once a day (on by default, Sparkle does not ask), install without asking (off by default), Check Now, the version and the last check.
+- A build without the key file still runs; the updater stays off and Settings says why. `scripts/build.sh --dmg` refuses to build a release without it.
+- Ad-hoc signing works with Sparkle because build.sh pins the designated requirement to the bundle id, so every build counts as "signed the same".
+- Release: bump VERSION, write docs/release-notes/<version>.md, commit, tag v<version>, push the tag to GitHub. .github/workflows/release.yml builds the DMG on GitHub's macOS runner, signs it, writes appcast.xml and attaches all three to the release.
+- The build number is the commit count, so the alpha (Forgejo) and the beta (GitHub) must share one history; GitHub only lags behind.
+- Tested 2026-12-05 with a throwaway key and a feed on 127.0.0.1: 0.0.9 downloaded 0.0.10 on its own and installed it on quit; a DMG changed by one byte was refused.
 
 ### Bamboo instead of Finder (built 2026-12-05)
 

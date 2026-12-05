@@ -20,7 +20,7 @@
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
-	<string>Bamboo</string>
+	<string>Bamboo Files</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
@@ -46,12 +46,20 @@
 		<string>_sftp-ssh._tcp</string>
 	</array>
 	<key>NSHumanReadableCopyright</key>
-	<string>A file manager for macOS.</string>
+	<string>Copyright (c) 2026 David Urban. PolyForm Noncommercial 1.0.0.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Bamboo Files lists file servers on your local network so you can connect to them.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSSupportsAutomaticTermination</key>
 	<false/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>@FEED_URL@</string>
+	<key>SUPublicEDKey</key>
+	<string>@ED_KEY@</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 </dict>
 </plist>

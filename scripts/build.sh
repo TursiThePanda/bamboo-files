@@ -1,5 +1,8 @@
 #!/bin/sh
-# Builds "build/Bamboo Files.app" (arm64, ad-hoc signed). Usage: scripts/build.sh [--debug]
+# Builds "build/Bamboo Files.app" (arm64, ad-hoc signed).
+# Usage: scripts/build.sh [--debug] [--dmg]
+#   --dmg  also makes build/Bamboo-Files-<version>.dmg and its .sha256 (what a release ships)
+# BAMBOO_FEED_URL and BAMBOO_ED_KEY point the updater at another feed and key (local tests).
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUILD="$ROOT/build"
@@ -7,22 +10,58 @@ APP="$BUILD/Bamboo Files.app"
 VERSION=$(cat "$ROOT/VERSION")
 BUILDNUM=$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 0)
 OPT="-O"
-[ "${1:-}" = "--debug" ] && OPT="-Onone -g"
+DMG=0
+for arg in "$@"; do
+    case $arg in
+        --debug) OPT="-Onone -g" ;;
+        --dmg) DMG=1 ;;
+        *) echo "unknown option $arg" >&2; exit 2 ;;
+    esac
+done
+
+# Sparkle, the update framework (https://sparkle-project.org). The feed is the appcast.xml of
+# the latest GitHub release; every update must be signed with the EdDSA key whose public half
+# is in app/sparkle-public-key.txt.
+SPARKLE_VER=2.10.1
+SPARKLE_SHA256=1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
+FEED_URL=${BAMBOO_FEED_URL:-https://github.com/TursiThePanda/bamboo-files/releases/latest/download/appcast.xml}
+ED_KEY=${BAMBOO_ED_KEY:-$(cat "$ROOT/app/sparkle-public-key.txt" 2>/dev/null || true)}
+if [ -z "$ED_KEY" ] && [ $DMG = 1 ]; then
+    echo "app/sparkle-public-key.txt is missing: a release without it could never be updated" >&2
+    exit 1
+fi
+
+SPK="$BUILD/sparkle"
+if [ ! -d "$SPK/Sparkle.framework" ]; then
+    mkdir -p "$BUILD/downloads"
+    txz="$BUILD/downloads/Sparkle-$SPARKLE_VER.tar.xz"
+    [ -f "$txz" ] || curl -fsSL -o "$txz" \
+        "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VER/Sparkle-$SPARKLE_VER.tar.xz"
+    if [ "$(shasum -a 256 "$txz" | cut -d' ' -f1)" != $SPARKLE_SHA256 ]; then
+        rm -f "$txz"; echo "Sparkle checksum mismatch" >&2; exit 1
+    fi
+    rm -rf "$SPK" && mkdir -p "$SPK"
+    tar -xJf "$txz" -C "$SPK"
+fi
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 
 echo "Compiling Bamboo $VERSION ($BUILDNUM)"
 # shellcheck disable=SC2086
 swiftc $OPT -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 \
     -framework NetFS -framework Quartz -framework QuickLookThumbnailing \
-    "$ROOT"/app/Sources/*.swift -o "$APP/Contents/MacOS/Bamboo"
+    -F "$SPK" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
+    "$ROOT"/app/Sources/*.swift -o "$APP/Contents/MacOS/Bamboo Files"
+ditto "$SPK/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 
 # 7-Zip (official, unmodified) for 7z, encrypted archives and RAR; see app/Tools/README.md.
 cp "$ROOT/app/Tools/7zz" "$APP/Contents/MacOS/7zz"
 cp "$ROOT/app/Tools/7-Zip-License.txt" "$APP/Contents/Resources/"
+cp "$ROOT/LICENSE" "$ROOT/NOTICE.md" "$APP/Contents/Resources/"
+cp "$SPK/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 
-sed -e "s/@VERSION@/$VERSION/g" "$ROOT/app/Info.plist" > "$APP/Contents/Info.plist"
+sed -e "s/@VERSION@/$VERSION/g" -e "s|@FEED_URL@|$FEED_URL|g" -e "s|@ED_KEY@|$ED_KEY|g" "$ROOT/app/Info.plist" > "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION.$BUILDNUM" "$APP/Contents/Info.plist"
 
 # Icon: the layered Icon Composer icon app/AppIcon.icon (follows light, dark, clear and tinted)
@@ -49,5 +88,21 @@ fi
 
 xattr -cr "$APP"
 codesign --force --sign - "$APP/Contents/MacOS/7zz" >/dev/null
+# Sparkle checks that an update is signed "the same" as the running app. An ad-hoc signature's
+# default requirement is the cdhash, which changes with every build, so the requirement is
+# pinned to the bundle identifier.
 codesign --force --sign - -r='designated => identifier "cz.red-panda.bamboo"' "$APP" >/dev/null
 echo "Built $APP"
+
+[ $DMG = 1 ] || exit 0
+stage=$(mktemp -d)
+cp -R "$APP" "$stage/"
+ln -s /Applications "$stage/Applications"
+cp "$ROOT/docs/First launch.txt" "$stage/"
+dmg="$BUILD/Bamboo-Files-$VERSION.dmg"
+rm -f "$dmg"
+hdiutil create -volname "Bamboo Files $VERSION" -srcfolder "$stage" -format UDZO -ov "$dmg" >/dev/null
+rm -rf "$stage"
+# The checksum file names only the file, not the local path.
+(cd "$BUILD" && shasum -a 256 "$(basename "$dmg")" | tee "$(basename "$dmg").sha256")
+echo "Built $dmg"

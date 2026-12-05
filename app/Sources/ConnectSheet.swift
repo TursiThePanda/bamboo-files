@@ -107,7 +107,7 @@ struct ConnectSheet: View {
         case .webdav: return "dav.example.com[:port]"
         case .sftp: return "host[:port] or an alias from ~/.ssh/config"
         case .ftp: return "ftp.example.com[:port]"
-        default: return "nas.local"
+        default: return "nas.local or 192.168.1.10"
         }
     }
 

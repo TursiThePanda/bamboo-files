@@ -73,8 +73,36 @@ private struct GeneralSettings: View {
             Toggle("Show recent dates as Today and Yesterday", isOn: $settings.relativeDates)
             Text("Off: every date in the list is written the same way, so the dates line up.")
                 .font(.callout).foregroundStyle(.secondary)
+            UpdateSettings()
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Settings > General > Updates.
+private struct UpdateSettings: View {
+    @ObservedObject private var updater = Updater.shared
+
+    var body: some View {
+        Section("Updates") {
+            Toggle("Check for updates once a day", isOn: Binding(
+                get: { updater.checksAutomatically }, set: { updater.checksAutomatically = $0 }))
+                .disabled(!updater.isConfigured)
+            Toggle("Download and install updates without asking", isOn: Binding(
+                get: { updater.installsAutomatically }, set: { updater.installsAutomatically = $0 }))
+                .disabled(!updater.checksAutomatically || !updater.isConfigured)
+            LabeledContent("Version \(updater.version)") {
+                Button("Check Now") { updater.checkForUpdates() }
+                    .disabled(!updater.canCheck || !updater.isConfigured)
+            }
+            Text(status).font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    private var status: String {
+        guard updater.isConfigured else { return "This build was made without the update key, so it cannot update itself." }
+        guard let date = updater.lastCheck else { return "Not checked yet. Updates come from the releases on GitHub and must carry Bamboo's signature." }
+        return "Last checked \(date.formatted(.relative(presentation: .named))). An update installs when you quit Bamboo Files, or at once if you choose so."
     }
 }
 
