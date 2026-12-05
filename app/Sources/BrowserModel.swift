@@ -219,7 +219,7 @@ final class TabModel: ObservableObject, Identifiable {
                         if let sftp = client as? SFTPClient, target.path == "/~" || target.path.hasPrefix("/~/") {
                             let home = try sftp.realPath(".")
                             let rest = String(target.path.dropFirst(2))
-                            return .failure(HomeResolved(url: SFTPTarget(target)!.url(path: home + rest)))
+                            return .failure(HomeResolved(url: RemoteTarget(target)!.url(path: home + rest)))
                         }
                         let entries = try client.list(target.path)
                         let items = entries.filter { showHidden || !$0.name.hasPrefix(".") }

@@ -769,7 +769,7 @@ extension JobWorker {
         let fm = FileManager.default
         var clients: [String: RemoteClient] = [:]
         func client(_ url: URL) throws -> RemoteClient {
-            guard let target = SFTPTarget(url) else { throw SFTPError.connection(String(localized: "Not a server address")) }
+            guard let target = RemoteTarget(url) else { throw RemoteError.connection(String(localized: "Not a server address")) }
             if let c = clients[target.key] { return c }
             let c = try RemoteSessions.client(for: url)
             clients[target.key] = c
@@ -779,7 +779,7 @@ extension JobWorker {
             url.isFileURL ? fm.fileExists(atPath: url.path) : ((try? client(url))?.exists(url.path) ?? false)
         }
         func sameServer(_ a: URL, _ b: URL) -> Bool {
-            !a.isFileURL && !b.isFileURL && SFTPTarget(a)?.key == SFTPTarget(b)?.key
+            !a.isFileURL && !b.isFileURL && RemoteTarget(a)?.key == RemoteTarget(b)?.key
         }
 
         // Count the bytes first, for the progress bar.
@@ -854,7 +854,7 @@ extension JobWorker {
 
     private static func checkDepth(_ path: String) throws {
         if path.split(separator: "/").count > maxDepth {
-            throw SFTPError.unexpected(String(localized: "folders nested more than \(maxDepth) deep (a link to itself?): \(path)", comment: "The number is a folder depth; %@ is a path"))
+            throw RemoteError.unexpected(String(localized: "folders nested more than \(maxDepth) deep (a link to itself?): \(path)", comment: "The number is a folder depth; %@ is a path"))
         }
     }
 

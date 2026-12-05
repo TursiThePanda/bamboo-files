@@ -59,7 +59,7 @@ final class FTPSessions: @unchecked Sendable {
     /// Passwords already read from the Keychain (or typed once), so a dropped connection can come back.
     private var passwords: [String: String] = [:]
 
-    func register(_ target: SFTPTarget, config: FTPConfig) {
+    func register(_ target: RemoteTarget, config: FTPConfig) {
         lock.withLock {
             configs[target.key] = config
             clients[target.key] = nil
@@ -68,7 +68,7 @@ final class FTPSessions: @unchecked Sendable {
     }
 
     func client(for url: URL) throws -> FTPClient {
-        guard let target = SFTPTarget(url) else { throw FTPError.connection(String(localized: "Not an ftp:// address")) }
+        guard let target = RemoteTarget(url) else { throw FTPError.connection(String(localized: "Not an ftp:// address")) }
         let key = target.key
         let gate = lock.withLock { () -> NSLock in
             if let g = connecting[key] { return g }
@@ -87,18 +87,18 @@ final class FTPSessions: @unchecked Sendable {
     }
 
     /// The saved password, read once. Call with the lock held.
-    private func password(_ target: SFTPTarget) -> String? {
+    private func password(_ target: RemoteTarget) -> String? {
         if let p = passwords[target.key] { return p }
         let p = configs[target.key]?.serverID.flatMap(Keychain.get)
         passwords[target.key] = p
         return p
     }
 
-    func isConnected(_ target: SFTPTarget) -> Bool {
+    func isConnected(_ target: RemoteTarget) -> Bool {
         lock.withLock { clients[target.key] }?.isAlive ?? false
     }
 
-    func disconnect(_ target: SFTPTarget) {
+    func disconnect(_ target: RemoteTarget) {
         let c = lock.withLock { () -> FTPClient? in
             passwords[target.key] = nil
             return clients.removeValue(forKey: target.key)
@@ -222,7 +222,7 @@ private final class FTPSocket {
 // MARK: Client
 
 final class FTPClient: @unchecked Sendable, RemoteClient {
-    let target: SFTPTarget
+    let target: RemoteTarget
     private let config: FTPConfig
     private let password: String?
     private var control: FTPSocket?
@@ -234,7 +234,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
     var hasPermissions: Bool { true }
 
-    init(target: SFTPTarget, config: FTPConfig, password: String?) throws {
+    init(target: RemoteTarget, config: FTPConfig, password: String?) throws {
         self.target = target
         self.config = config
         self.password = password
@@ -432,7 +432,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
     // MARK: RemoteClient
 
-    func list(_ path: String) throws -> [SFTPEntry] {
+    func list(_ path: String) throws -> [RemoteEntry] {
         let dir = path.isEmpty ? "/" : path
         if hasMLSD {
             let text = String(decoding: try readAll("MLSD \(dir)"), as: UTF8.self)
@@ -445,9 +445,9 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         return text.split(whereSeparator: \.isNewline).compactMap { FTPListing.unix(String($0)) }
     }
 
-    func stat(_ path: String) throws -> SFTPAttributes {
+    func stat(_ path: String) throws -> RemoteAttributes {
         let clean = path.isEmpty ? "/" : path
-        if clean == "/" { return SFTPAttributes(permissions: 0o040755) }
+        if clean == "/" { return RemoteAttributes(permissions: 0o040755) }
         if hasMLSD {
             let r = try lock.withLock { () -> Reply in
                 if control == nil { try connect() }
@@ -548,7 +548,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 enum FTPListing {
     /// One MLSD/MLST line: "type=file;size=12;modify=20261205101500;UNIX.mode=0644; name".
     /// `isPath`: an MLST answer, whose name is the full path asked about; only its facts are used.
-    static func machine(_ line: String, isPath: Bool = false) -> SFTPEntry? {
+    static func machine(_ line: String, isPath: Bool = false) -> RemoteEntry? {
         guard let split = line.range(of: "; ") ?? line.range(of: " ") else { return nil }
         let name = String(line[split.upperBound...])
         guard !name.isEmpty else { return nil }
@@ -566,13 +566,13 @@ enum FTPListing {
         if let m = facts["unix.mode"], let bits = UInt32(m.hasPrefix("0o") ? String(m.dropFirst(2)) : m, radix: 8) {
             mode |= bits & 0o7777
         }
-        var attrs = SFTPAttributes(permissions: mode)
+        var attrs = RemoteAttributes(permissions: mode)
         if let s = facts["size"], let size = UInt64(s) { attrs.size = size }
         if let m = facts["modify"], let date = time(m) { attrs.modifyTime = UInt32(date.timeIntervalSince1970) }
         let owner = facts["unix.ownername"] ?? facts["unix.owner"] ?? facts["unix.uid"] ?? ""
         let group = facts["unix.groupname"] ?? facts["unix.group"] ?? facts["unix.gid"] ?? ""
         let long = owner.isEmpty ? "" : "x 1 \(owner) \(group.isEmpty ? "-" : group)"
-        return SFTPEntry(name: name, longName: long, attributes: attrs)
+        return RemoteEntry(name: name, longName: long, attributes: attrs)
     }
 
     /// Made once: a listing of 10,000 entries used to build 10,000 formatters. DateFormatter's
@@ -598,7 +598,7 @@ enum FTPListing {
     }
 
     /// One line of `ls -l` style LIST output (Unix servers), or the DOS style IIS sends.
-    static func unix(_ line: String) -> SFTPEntry? {
+    static func unix(_ line: String) -> RemoteEntry? {
         let fields = line.split(separator: " ", omittingEmptySubsequences: true)
         if let dos = dos(line, fields) { return dos }
         guard fields.count >= 9, let kind = fields[0].first, "-dlbcps".contains(kind) else { return nil }
@@ -616,12 +616,12 @@ enum FTPListing {
         for (i, c) in symbolic.prefix(9).enumerated() where c != "-" && c != "S" && c != "T" {
             mode |= UInt32(1) << UInt32(8 - i)
         }
-        var attrs = SFTPAttributes(permissions: mode)
+        var attrs = RemoteAttributes(permissions: mode)
         attrs.size = UInt64(fields[4])
         if let date = lsDate(String(fields[5]), String(fields[6]), String(fields[7])) {
             attrs.modifyTime = UInt32(date.timeIntervalSince1970)
         }
-        return SFTPEntry(name: name, longName: "\(fields[0]) \(fields[1]) \(fields[2]) \(fields[3])", attributes: attrs)
+        return RemoteEntry(name: name, longName: "\(fields[0]) \(fields[1]) \(fields[2]) \(fields[3])", attributes: attrs)
     }
 
     /// "Dec 5 13:12" (this year, or last year if that would be in the future) or "Dec 5 2025".
@@ -637,7 +637,7 @@ enum FTPListing {
     }
 
     /// "12-05-26  01:12PM       <DIR>          folder" / "12-05-26  01:12PM   1234 file.txt".
-    private static func dos(_ line: String, _ fields: [Substring]) -> SFTPEntry? {
+    private static func dos(_ line: String, _ fields: [Substring]) -> RemoteEntry? {
         guard fields.count >= 4, fields[0].count == 8 || fields[0].count == 10, fields[0].contains("-"),
               fields[1].hasSuffix("AM") || fields[1].hasSuffix("PM") else { return nil }
         var rest = Substring(line)
@@ -648,10 +648,10 @@ enum FTPListing {
         let name = String(rest.drop(while: { $0 == " " }))
         guard RemoteName.isSafe(name) else { return nil }
         let isDir = fields[2] == "<DIR>"
-        var attrs = SFTPAttributes(permissions: isDir ? 0o040000 : 0o100000)
+        var attrs = RemoteAttributes(permissions: isDir ? 0o040000 : 0o100000)
         if !isDir { attrs.size = UInt64(fields[2]) }
         let f = fields[0].count == 8 ? dosShortFormat : dosLongFormat
         if let date = f.date(from: "\(fields[0]) \(fields[1])") { attrs.modifyTime = UInt32(date.timeIntervalSince1970) }
-        return SFTPEntry(name: name, longName: "", attributes: attrs)
+        return RemoteEntry(name: name, longName: "", attributes: attrs)
     }
 }

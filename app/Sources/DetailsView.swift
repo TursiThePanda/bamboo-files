@@ -507,7 +507,7 @@ enum DropRules {
         // Same disk (or same server) moves; anything else copies.
         let sameVolume = sources.allSatisfy { src in
             if src.isFileURL && folder.isFileURL { return src.volumeURL == folder.volumeURL }
-            return !src.isFileURL && !folder.isFileURL && SFTPTarget(src)?.key == SFTPTarget(folder)?.key
+            return !src.isFileURL && !folder.isFileURL && RemoteTarget(src)?.key == RemoteTarget(folder)?.key
         }
         if sameVolume && mask.contains(.move) { return .move }
         return .copy

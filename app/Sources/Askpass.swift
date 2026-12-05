@@ -5,7 +5,7 @@ import AppKit
 /// Keychain), prints the answer for ssh and exits. ssh passes the question as the first argument.
 enum Askpass {
     /// The environment for an ssh process started by Bamboo.
-    static func environment(for target: SFTPTarget, serverID: UUID?) -> [String: String] {
+    static func environment(for target: RemoteTarget, serverID: UUID?) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
         env["SSH_ASKPASS"] = Bundle.main.executablePath ?? CommandLine.arguments[0]
         env["SSH_ASKPASS_REQUIRE"] = "force"

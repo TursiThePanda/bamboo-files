@@ -78,7 +78,7 @@ enum RemoteFiles {
         let folder = url.deletingLastPathComponent().normalized
         let target = folder.appendingPathComponent(clean).normalized
         perform(String(localized: "Could not rename “\(url.lastPathComponent)”", comment: "%@ is a file name"), in: folder) { client in
-            if client.exists(target.path) { throw SFTPError.status(4, String(localized: "“\(clean)” already exists.", comment: "%@ is a file name")) }
+            if client.exists(target.path) { throw RemoteError.status(4, String(localized: "“\(clean)” already exists.", comment: "%@ is a file name")) }
             try client.rename(url.path, to: target.path)
         }
         return target
@@ -162,7 +162,7 @@ enum RemoteFiles {
     static func cacheURL(for url: URL) -> URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         let root = caches.appendingPathComponent("cz.red-panda.bamboo")
-        let server = (SFTPTarget(url)?.display ?? "server").replacingOccurrences(of: "/", with: "_")
+        let server = (RemoteTarget(url)?.display ?? "server").replacingOccurrences(of: "/", with: "_")
         let scheme = (url.scheme ?? "sftp").filter(\.isLetter)
         let digest = SHA256.hash(data: Data(url.normalized.absoluteString.utf8))
         let hash = digest.prefix(8).map { String(format: "%02x", $0) }.joined()

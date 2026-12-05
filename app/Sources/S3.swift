@@ -11,39 +11,6 @@ import Foundation
 // Like SFTPClient this is blocking on purpose: it runs on the copy queue's worker thread and in
 // detached tasks, never on the main thread.
 
-/// What a file browser needs from a server, whatever the protocol.
-protocol RemoteClient: AnyObject, Sendable {
-    func list(_ path: String) throws -> [SFTPEntry]
-    func stat(_ path: String) throws -> SFTPAttributes
-    func exists(_ path: String) -> Bool
-    func makeDirectory(_ path: String) throws
-    func createEmptyFile(_ path: String) throws
-    func removeRecursively(_ path: String) throws
-    func rename(_ from: String, to: String) throws
-    func setPermissions(_ path: String, _ mode: UInt32) throws
-    /// `progress` gets the bytes done so far and returns false to stop.
-    func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws
-    func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws
-    /// False where Unix permissions mean nothing (S3).
-    var hasPermissions: Bool { get }
-}
-
-extension SFTPClient: RemoteClient {
-    var hasPermissions: Bool { true }
-}
-
-/// The live client for any server address (sftp://, s3:// or ftp://).
-enum RemoteSessions {
-    static func client(for url: URL) throws -> RemoteClient {
-        switch url.scheme?.lowercased() {
-        case "sftp": return try SFTPSessions.shared.client(for: url)
-        case "s3": return try S3Sessions.shared.client(for: url)
-        case "ftp": return try FTPSessions.shared.client(for: url)
-        default: throw SFTPError.connection(String(localized: "Not a server address: \(url.absoluteString)"))
-        }
-    }
-}
-
 /// How to reach one S3 service; from the saved server.
 struct S3Config: Sendable {
     var region: String
@@ -57,7 +24,7 @@ final class S3Sessions: @unchecked Sendable {
     private var configs: [String: S3Config] = [:]
     private var clients: [String: S3Client] = [:]
 
-    func register(_ target: SFTPTarget, config: S3Config) {
+    func register(_ target: RemoteTarget, config: S3Config) {
         lock.withLock {
             configs[target.key] = config
             clients[target.key] = nil
@@ -65,15 +32,15 @@ final class S3Sessions: @unchecked Sendable {
     }
 
     func client(for url: URL) throws -> S3Client {
-        guard let target = SFTPTarget(url) else { throw SFTPError.connection(String(localized: "Not an s3:// address")) }
+        guard let target = RemoteTarget(url) else { throw RemoteError.connection(String(localized: "Not an s3:// address")) }
         return try lock.withLock {
             if let c = clients[target.key] { return c }
             guard let config = configs[target.key] else {
-                throw SFTPError.connection(String(localized: "Save this S3 server first (Connect to Server): its secret key and region are kept with it."))
+                throw RemoteError.connection(String(localized: "Save this S3 server first (Connect to Server): its secret key and region are kept with it."))
             }
             guard let access = target.user, !access.isEmpty,
                   let secret = config.serverID.flatMap(Keychain.get), !secret.isEmpty else {
-                throw SFTPError.connection(String(localized: "The access key or secret key is missing. Edit the server and enter both."))
+                throw RemoteError.connection(String(localized: "The access key or secret key is missing. Edit the server and enter both."))
             }
             let c = S3Client(target: target, config: config, accessKey: access, secretKey: secret)
             clients[target.key] = c
@@ -81,7 +48,7 @@ final class S3Sessions: @unchecked Sendable {
         }
     }
 
-    func disconnect(_ target: SFTPTarget) {
+    func disconnect(_ target: RemoteTarget) {
         lock.withLock { clients[target.key] = nil }
     }
 }
@@ -110,7 +77,7 @@ enum S3Error: LocalizedError {
 }
 
 final class S3Client: @unchecked Sendable, RemoteClient {
-    let target: SFTPTarget
+    let target: RemoteTarget
     private let config: S3Config
     private let accessKey: String
     private let secretKey: String
@@ -121,7 +88,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     /// Files up to this size go in one request; bigger ones in parts of this size.
     var partSize: Int { max(5, Settings.sharedS3PartMB) * 1_048_576 }
 
-    init(target: SFTPTarget, config: S3Config, accessKey: String, secretKey: String) {
+    init(target: RemoteTarget, config: S3Config, accessKey: String, secretKey: String) {
         self.target = target
         self.config = config
         self.accessKey = accessKey
@@ -147,11 +114,11 @@ final class S3Client: @unchecked Sendable, RemoteClient {
 
     // MARK: RemoteClient
 
-    func list(_ path: String) throws -> [SFTPEntry] {
+    func list(_ path: String) throws -> [RemoteEntry] {
         let (bucket, key) = split(path)
         guard let bucket else { return try listBuckets() }
         let prefix = key.isEmpty ? "" : (key.hasSuffix("/") ? key : key + "/")
-        var entries: [SFTPEntry] = []
+        var entries: [RemoteEntry] = []
         var token: String?
         repeat {
             var query = [("list-type", "2"), ("delimiter", "/"), ("prefix", prefix), ("max-keys", "1000")]
@@ -183,7 +150,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         return entries
     }
 
-    private func listBuckets() throws -> [SFTPEntry] {
+    private func listBuckets() throws -> [RemoteEntry] {
         let xml = try XMLTree(try send("GET", bucket: nil, key: "").data)
         return xml.all("Bucket").compactMap { b in
             guard let name = b.child("Name")?.text else { return nil }
@@ -193,7 +160,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         }
     }
 
-    func stat(_ path: String) throws -> SFTPAttributes {
+    func stat(_ path: String) throws -> RemoteAttributes {
         let (bucket, key) = split(path)
         guard let bucket else { return Self.folder("").attributes }
         if key.isEmpty {
@@ -478,12 +445,12 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         httpDate.date(from: text)
     }
 
-    static func folder(_ name: String) -> SFTPEntry {
-        SFTPEntry(name: name, longName: "", attributes: SFTPAttributes(permissions: 0o040755))
+    static func folder(_ name: String) -> RemoteEntry {
+        RemoteEntry(name: name, longName: "", attributes: RemoteAttributes(permissions: 0o040755))
     }
 
-    static func file(_ name: String, size: UInt64, modified: Date?) -> SFTPEntry {
-        SFTPEntry(name: name, longName: "", attributes: SFTPAttributes(
+    static func file(_ name: String, size: UInt64, modified: Date?) -> RemoteEntry {
+        RemoteEntry(name: name, longName: "", attributes: RemoteAttributes(
             size: size, permissions: 0o100644, modifyTime: modified.map { UInt32($0.timeIntervalSince1970) }))
     }
 }

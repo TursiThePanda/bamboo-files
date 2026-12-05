@@ -65,7 +65,7 @@ enum Terminals {
             NSWorkspace.shared.open([url], withApplicationAt: app.url, configuration: config)
             return
         }
-        guard url.isSFTP, let target = SFTPTarget(url) else { NSSound.beep(); return }
+        guard url.isSFTP, let target = RemoteTarget(url) else { NSSound.beep(); return }
         if !app.opensScripts, let terminal = installed.first(where: { $0.id == appleTerminal }) { app = terminal }
         do {
             let script = try sshScript(target: target, path: url.path)
@@ -78,7 +78,7 @@ enum Terminals {
     /// A throwaway .command script: ssh to the server, cd into the folder, then the login shell.
     /// It uses the Mac's ssh, so keys, the agent and ~/.ssh/config work as when typed by hand;
     /// a password is asked in the terminal itself.
-    static func sshScript(target: SFTPTarget, path: String) throws -> URL {
+    static func sshScript(target: RemoteTarget, path: String) throws -> URL {
         let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("cz.red-panda.bamboo/terminal")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

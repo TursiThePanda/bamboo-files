@@ -347,7 +347,7 @@ final class QuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegat
             // Server files: show local copies (downloaded first when needed).
             if panel.isVisible { panel.orderOut(nil); return }
             RemoteFiles.quickLook(urls.map { url in
-                FileItem(remote: url, entry: SFTPEntry(name: url.lastPathComponent, longName: "", attributes: SFTPAttributes()))
+                FileItem(remote: url, entry: RemoteEntry(name: url.lastPathComponent, longName: "", attributes: RemoteAttributes()))
             })
             return
         }

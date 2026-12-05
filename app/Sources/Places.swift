@@ -434,7 +434,7 @@ final class NetworkBrowser: ObservableObject {
             if port != 22 { c.port = port }
             c.path = "/"
             guard let url = c.url else { return nil }
-            return SFTPTarget(url)?.url(path: "/~")
+            return RemoteTarget(url)?.url(path: "/~")
         }
         // A Bonjour service URL: smb://Name._smb._tcp.local
         let service = proto == .webdav ? "_webdav._tcp" : "_\(proto.rawValue)._tcp"

@@ -81,7 +81,7 @@ struct Server: Identifiable, Codable, Hashable {
     }
 
     /// The address Bamboo browses itself (SFTP and S3); nil for mounted servers.
-    var sftpTarget: SFTPTarget? { proto.isBrowsed ? url.flatMap(SFTPTarget.init) : nil }
+    var remoteTarget: RemoteTarget? { proto.isBrowsed ? url.flatMap(RemoteTarget.init) : nil }
     var ftpConfig: FTPConfig {
         FTPConfig(security: ftpSecurity ?? .plain, trustAnyCertificate: trustAnyCertificate ?? false, serverID: id)
     }
@@ -131,12 +131,12 @@ final class ServerStore: ObservableObject {
         } else {
             servers = []
         }
-        for server in servers { registerSFTP(server) }
+        for server in servers { registerRemote(server) }
     }
 
     /// The password dialog finds a saved server's Keychain entry through this.
-    private func registerSFTP(_ server: Server) {
-        guard let target = server.sftpTarget else { return }
+    private func registerRemote(_ server: Server) {
+        guard let target = server.remoteTarget else { return }
         switch server.proto {
         case .s3: S3Sessions.shared.register(target, config: server.s3Config)
         case .ftp: FTPSessions.shared.register(target, config: server.ftpConfig)
@@ -156,7 +156,7 @@ final class ServerStore: ObservableObject {
             Alerts.error(String(localized: "The password of \(server.name) could not be saved", comment: "%@ is a server name"),
                          detail: String(localized: "The Keychain refused it. It may be locked, or access was denied."))
         }
-        registerSFTP(server)
+        registerRemote(server)
     }
 
     func remove(_ server: Server) {
@@ -180,7 +180,7 @@ final class ServerStore: ObservableObject {
     @discardableResult
     func connect(_ server: Server, password: String? = nil, quiet: Bool = false) async -> URL? {
         if !quiet { paused.remove(server.id) }
-        if server.proto.isBrowsed { return await connectSFTP(server, password: password, quiet: quiet) }
+        if server.proto.isBrowsed { return await connectRemote(server, password: password, quiet: quiet) }
         // The mount table, not the mount point itself: a share whose server sleeps would block.
         if let url = state(server).mountURL, MountTable.isMountPoint(url.path) { return url }
         if case .connecting = state(server) { return nil }
@@ -209,8 +209,8 @@ final class ServerStore: ObservableObject {
     }
 
     /// SFTP is not mounted: connecting starts the ssh session and finds the folder to open.
-    private func connectSFTP(_ server: Server, password: String?, quiet: Bool) async -> URL? {
-        guard let target = server.sftpTarget, let url = server.url else { return nil }
+    private func connectRemote(_ server: Server, password: String?, quiet: Bool) async -> URL? {
+        guard let target = server.remoteTarget, let url = server.url else { return nil }
         if server.proto == .sftp, case .mounted(let open) = state(server), SFTPSessions.shared.isConnected(target) { return open }
         if server.proto == .ftp, case .mounted(let open) = state(server), FTPSessions.shared.isConnected(target) { return open }
         if case .connecting = state(server) { return nil }
@@ -223,7 +223,7 @@ final class ServerStore: ObservableObject {
                 if let saved { replacedPassword[server.id] = saved }
             }
         }
-        registerSFTP(server)
+        registerRemote(server)
         states[server.id] = .connecting
         let result: Result<URL, Error> = await Task.detached {
             do {
@@ -255,7 +255,7 @@ final class ServerStore: ObservableObject {
     private var replacedPassword: [UUID: String] = [:]
 
     func disconnect(_ server: Server) {
-        if let target = server.sftpTarget {
+        if let target = server.remoteTarget {
             switch server.proto {
             case .s3: S3Sessions.shared.disconnect(target)
             case .ftp: FTPSessions.shared.disconnect(target)

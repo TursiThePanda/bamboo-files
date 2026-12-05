@@ -1,0 +1,125 @@
+import Foundation
+
+// What every server protocol shares: the address of a server (RemoteTarget), what a listing holds
+// (RemoteEntry, RemoteAttributes), the errors, and the RemoteClient protocol that SFTPClient,
+// S3Client and FTPClient implement. RemoteSessions hands out the live client for an address.
+//
+// The types were first written for SFTP and were named after it; FTP and S3 reuse them.
+
+/// Which server and account a server address means: sftp:// or ftp:// (user@host), s3:// (access key@endpoint).
+struct RemoteTarget: Hashable, Sendable {
+    let scheme: String
+    let host: String
+    let port: Int?
+    let user: String?
+
+    init?(_ url: URL) {
+        guard let scheme = url.scheme?.lowercased(), ["sftp", "s3", "ftp"].contains(scheme),
+              let host = url.host, Self.isPlainName(host) else { return nil }
+        if let user = url.user?.removingPercentEncoding ?? url.user, !user.isEmpty, !Self.isPlainName(user) { return nil }
+        self.scheme = scheme
+        self.host = host
+        self.port = url.port
+        self.user = url.user?.removingPercentEncoding ?? url.user
+    }
+
+    /// A host or user name that ssh cannot take for one of its options: "-oProxyCommand=..." as a
+    /// host would run a command. No leading dash, no spaces or control characters.
+    static func isPlainName(_ s: String) -> Bool {
+        !s.isEmpty && !s.hasPrefix("-")
+            && s.unicodeScalars.allSatisfy { !CharacterSet.whitespacesAndNewlines.contains($0) && !CharacterSet.controlCharacters.contains($0) }
+    }
+
+    /// user@host:port, as people write it (shown in password dialogs).
+    var display: String { "\(user.map { $0 + "@" } ?? "")\(host)\(port.map { ":\($0)" } ?? "")" }
+
+    /// One session per key, shared by every tab on that server.
+    var key: String { scheme == "sftp" ? display : "\(scheme)://\(display)" }
+
+    /// The same server with another path.
+    func url(path: String) -> URL {
+        var c = URLComponents()
+        c.scheme = scheme
+        c.user = user
+        c.host = host
+        c.port = port
+        c.path = path.isEmpty ? "/" : path
+        return c.url!
+    }
+}
+
+struct RemoteAttributes: Sendable {
+    var size: UInt64?
+    var uid: UInt32?
+    var gid: UInt32?
+    var permissions: UInt32?
+    var accessTime: UInt32?
+    var modifyTime: UInt32?
+
+    var isDirectory: Bool { (permissions ?? 0) & 0o170000 == 0o040000 }
+    var isSymlink: Bool { (permissions ?? 0) & 0o170000 == 0o120000 }
+    var modified: Date? { modifyTime.map { Date(timeIntervalSince1970: TimeInterval($0)) } }
+}
+
+struct RemoteEntry: Sendable {
+    let name: String
+    /// The `ls -l` line the server sends along; owner and group names come from it.
+    let longName: String
+    var attributes: RemoteAttributes
+}
+
+enum RemoteError: LocalizedError {
+    case status(UInt32, String)
+    case connection(String)
+    case unexpected(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .status(let code, let message):
+            switch code {
+            case 2: return message.isEmpty || message == "No such file" ? String(localized: "No such file or folder.")
+                : String(localized: "No such file or folder. (\(message))", comment: "%@ is the server's own message")
+            case 3: return String(localized: "Permission denied on the server.")
+            case 8: return String(localized: "The server does not support this operation.")
+            default: return message.isEmpty ? String(localized: "The server reported error \(code).", comment: "SFTP status code") : message
+            }
+        case .connection(let message): return message
+        case .unexpected(let message): return String(localized: "Unexpected answer from the server: \(message)", comment: "%@ is a technical detail")
+        }
+    }
+
+    var isNoSuchFile: Bool { if case .status(2, _) = self { return true } else { return false } }
+}
+
+/// What a file browser needs from a server, whatever the protocol.
+protocol RemoteClient: AnyObject, Sendable {
+    func list(_ path: String) throws -> [RemoteEntry]
+    func stat(_ path: String) throws -> RemoteAttributes
+    func exists(_ path: String) -> Bool
+    func makeDirectory(_ path: String) throws
+    func createEmptyFile(_ path: String) throws
+    func removeRecursively(_ path: String) throws
+    func rename(_ from: String, to: String) throws
+    func setPermissions(_ path: String, _ mode: UInt32) throws
+    /// `progress` gets the bytes done so far and returns false to stop.
+    func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws
+    func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws
+    /// False where Unix permissions mean nothing (S3).
+    var hasPermissions: Bool { get }
+}
+
+extension SFTPClient: RemoteClient {
+    var hasPermissions: Bool { true }
+}
+
+/// The live client for any server address (sftp://, s3:// or ftp://).
+enum RemoteSessions {
+    static func client(for url: URL) throws -> RemoteClient {
+        switch url.scheme?.lowercased() {
+        case "sftp": return try SFTPSessions.shared.client(for: url)
+        case "s3": return try S3Sessions.shared.client(for: url)
+        case "ftp": return try FTPSessions.shared.client(for: url)
+        default: throw RemoteError.connection(String(localized: "Not a server address: \(url.absoluteString)"))
+        }
+    }
+}

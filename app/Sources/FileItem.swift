@@ -59,7 +59,7 @@ struct FileItem: Identifiable, Hashable {
     }
 
     /// An entry on an SFTP server, from its directory listing.
-    init(remote url: URL, entry: SFTPEntry) {
+    init(remote url: URL, entry: RemoteEntry) {
         self.url = url
         self.name = entry.name
         let attrs = entry.attributes
@@ -200,7 +200,7 @@ extension URL {
     /// The same place written one way: file paths standardized, no trailing "/" on server paths.
     var normalized: URL {
         if isFileURL { return standardizedFileURL }
-        guard isRemote, let target = SFTPTarget(self) else { return self }
+        guard isRemote, let target = RemoteTarget(self) else { return self }
         var p = path
         while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
         return target.url(path: p)

@@ -8,94 +8,9 @@ import Foundation
 // The client is blocking on purpose: it is used from the copy queue's worker thread and from
 // detached tasks, never from the main thread.
 
-/// Which server and account a server address means: sftp:// (user@host) or s3:// (access key@endpoint).
-struct SFTPTarget: Hashable, Sendable {
-    let scheme: String
-    let host: String
-    let port: Int?
-    let user: String?
-
-    init?(_ url: URL) {
-        guard let scheme = url.scheme?.lowercased(), ["sftp", "s3", "ftp"].contains(scheme),
-              let host = url.host, Self.isPlainName(host) else { return nil }
-        if let user = url.user?.removingPercentEncoding ?? url.user, !user.isEmpty, !Self.isPlainName(user) { return nil }
-        self.scheme = scheme
-        self.host = host
-        self.port = url.port
-        self.user = url.user?.removingPercentEncoding ?? url.user
-    }
-
-    /// A host or user name that ssh cannot take for one of its options: "-oProxyCommand=..." as a
-    /// host would run a command. No leading dash, no spaces or control characters.
-    static func isPlainName(_ s: String) -> Bool {
-        !s.isEmpty && !s.hasPrefix("-")
-            && s.unicodeScalars.allSatisfy { !CharacterSet.whitespacesAndNewlines.contains($0) && !CharacterSet.controlCharacters.contains($0) }
-    }
-
-    /// user@host:port, as people write it (shown in password dialogs).
-    var display: String { "\(user.map { $0 + "@" } ?? "")\(host)\(port.map { ":\($0)" } ?? "")" }
-
-    /// One session per key, shared by every tab on that server.
-    var key: String { scheme == "sftp" ? display : "\(scheme)://\(display)" }
-
-    /// The same server with another path.
-    func url(path: String) -> URL {
-        var c = URLComponents()
-        c.scheme = scheme
-        c.user = user
-        c.host = host
-        c.port = port
-        c.path = path.isEmpty ? "/" : path
-        return c.url!
-    }
-}
-
-struct SFTPAttributes: Sendable {
-    var size: UInt64?
-    var uid: UInt32?
-    var gid: UInt32?
-    var permissions: UInt32?
-    var accessTime: UInt32?
-    var modifyTime: UInt32?
-
-    var isDirectory: Bool { (permissions ?? 0) & 0o170000 == 0o040000 }
-    var isSymlink: Bool { (permissions ?? 0) & 0o170000 == 0o120000 }
-    var modified: Date? { modifyTime.map { Date(timeIntervalSince1970: TimeInterval($0)) } }
-}
-
-struct SFTPEntry: Sendable {
-    let name: String
-    /// The `ls -l` line the server sends along; owner and group names come from it.
-    let longName: String
-    var attributes: SFTPAttributes
-}
-
-enum SFTPError: LocalizedError {
-    case status(UInt32, String)
-    case connection(String)
-    case unexpected(String)
-
-    var errorDescription: String? {
-        switch self {
-        case .status(let code, let message):
-            switch code {
-            case 2: return message.isEmpty || message == "No such file" ? String(localized: "No such file or folder.")
-                : String(localized: "No such file or folder. (\(message))", comment: "%@ is the server's own message")
-            case 3: return String(localized: "Permission denied on the server.")
-            case 8: return String(localized: "The server does not support this operation.")
-            default: return message.isEmpty ? String(localized: "The server reported error \(code).", comment: "SFTP status code") : message
-            }
-        case .connection(let message): return message
-        case .unexpected(let message): return String(localized: "Unexpected answer from the server: \(message)", comment: "%@ is a technical detail")
-        }
-    }
-
-    var isNoSuchFile: Bool { if case .status(2, _) = self { return true } else { return false } }
-}
-
 /// One SFTP session: an ssh process and the requests going through it.
 final class SFTPClient: @unchecked Sendable {
-    let target: SFTPTarget
+    let target: RemoteTarget
     private let process = Process()
     private let input: FileHandle
     private let lock = NSLock()
@@ -115,7 +30,7 @@ final class SFTPClient: @unchecked Sendable {
     var isAlive: Bool { lock.withLock { closedReason == nil } && process.isRunning }
 
     /// Starts ssh and waits until the server answers (a password dialog may come first).
-    init(target: SFTPTarget, serverID: UUID?) throws {
+    init(target: RemoteTarget, serverID: UUID?) throws {
         self.target = target
         let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
         input = stdin.fileHandleForWriting
@@ -161,7 +76,7 @@ final class SFTPClient: @unchecked Sendable {
         try write(type: 1, body: body)
         waiter.done.wait()
         if let error = waiter.error { throw error }
-        guard waiter.type == 2 else { throw SFTPError.unexpected("no version") }
+        guard waiter.type == 2 else { throw RemoteError.unexpected("no version") }
     }
 
     // No deinit that closes: the read thread holds the client until ssh ends, so it would never
@@ -179,7 +94,7 @@ final class SFTPClient: @unchecked Sendable {
         packet.append(type)
         packet.append(body)
         try lock.withLock {
-            if let reason = closedReason { throw SFTPError.connection(reason) }
+            if let reason = closedReason { throw RemoteError.connection(reason) }
             try input.write(contentsOf: packet)
         }
     }
@@ -272,7 +187,7 @@ final class SFTPClient: @unchecked Sendable {
             return (all, closedReason!)
         }
         for waiter in waiters {
-            waiter.error = SFTPError.connection(reason)
+            waiter.error = RemoteError.connection(reason)
             waiter.done.signal()
         }
     }
@@ -299,24 +214,24 @@ final class SFTPClient: @unchecked Sendable {
     // MARK: Answers
 
     private func checkStatus(_ answer: (type: UInt8, payload: Data)) throws {
-        guard answer.type == 101 else { throw SFTPError.unexpected("type \(answer.type)") }
+        guard answer.type == 101 else { throw RemoteError.unexpected("type \(answer.type)") }
         var r = Reader(answer.payload)
         let code = try r.uint32()
         if code == 0 { return }
         let message = (try? r.string()) ?? ""
-        throw SFTPError.status(code, message)
+        throw RemoteError.status(code, message)
     }
 
     private func handle(_ answer: (type: UInt8, payload: Data)) throws -> Data {
         if answer.type == 101 { try checkStatus(answer) }
-        guard answer.type == 102 else { throw SFTPError.unexpected("type \(answer.type)") }
+        guard answer.type == 102 else { throw RemoteError.unexpected("type \(answer.type)") }
         var r = Reader(answer.payload)
         return try r.bytes()
     }
 
-    private func attributes(_ answer: (type: UInt8, payload: Data)) throws -> SFTPAttributes {
+    private func attributes(_ answer: (type: UInt8, payload: Data)) throws -> RemoteAttributes {
         if answer.type == 101 { try checkStatus(answer) }
-        guard answer.type == 105 else { throw SFTPError.unexpected("type \(answer.type)") }
+        guard answer.type == 105 else { throw RemoteError.unexpected("type \(answer.type)") }
         var r = Reader(answer.payload)
         return try r.attributes()
     }
@@ -326,23 +241,23 @@ final class SFTPClient: @unchecked Sendable {
     func realPath(_ path: String) throws -> String {
         let answer = try request(16) { $0.appendString(path.isEmpty ? "." : path) }
         if answer.type == 101 { try checkStatus(answer) }
-        guard answer.type == 104 else { throw SFTPError.unexpected("type \(answer.type)") }
+        guard answer.type == 104 else { throw RemoteError.unexpected("type \(answer.type)") }
         var r = Reader(answer.payload)
-        guard try r.uint32() >= 1 else { throw SFTPError.unexpected("empty realpath") }
+        guard try r.uint32() >= 1 else { throw RemoteError.unexpected("empty realpath") }
         return try r.string()
     }
 
-    func stat(_ path: String) throws -> SFTPAttributes { try attributes(try request(17) { $0.appendString(path) }) }
-    func lstat(_ path: String) throws -> SFTPAttributes { try attributes(try request(7) { $0.appendString(path) }) }
+    func stat(_ path: String) throws -> RemoteAttributes { try attributes(try request(17) { $0.appendString(path) }) }
+    func lstat(_ path: String) throws -> RemoteAttributes { try attributes(try request(7) { $0.appendString(path) }) }
 
     func exists(_ path: String) -> Bool {
         do { _ = try lstat(path); return true } catch { return false }
     }
 
-    func list(_ path: String) throws -> [SFTPEntry] {
+    func list(_ path: String) throws -> [RemoteEntry] {
         let h = try handle(try request(11) { $0.appendString(path) })
         defer { _ = try? request(4) { $0.appendBytes(h) } }
-        var entries: [SFTPEntry] = []
+        var entries: [RemoteEntry] = []
         while true {
             let answer = try request(12) { $0.appendBytes(h) }
             if answer.type == 101 {
@@ -350,7 +265,7 @@ final class SFTPClient: @unchecked Sendable {
                 if try r.uint32() == 1 { break } // EOF
                 try checkStatus(answer)
             }
-            guard answer.type == 104 else { throw SFTPError.unexpected("type \(answer.type)") }
+            guard answer.type == 104 else { throw RemoteError.unexpected("type \(answer.type)") }
             var r = Reader(answer.payload)
             let count = try r.uint32()
             for _ in 0..<count {
@@ -359,7 +274,7 @@ final class SFTPClient: @unchecked Sendable {
                 let attrs = try r.attributes()
                 // A server's names are not trusted: "../x" or "a/b" would leave the folder on download.
                 guard RemoteName.isSafe(name) else { continue }
-                entries.append(SFTPEntry(name: name, longName: long, attributes: attrs))
+                entries.append(RemoteEntry(name: name, longName: long, attributes: attrs))
             }
         }
         // Links are shown as what they point to, so a link to a folder opens like a folder.
@@ -451,7 +366,7 @@ final class SFTPClient: @unchecked Sendable {
                 if try r.uint32() == 1 { reachedEnd = true; continue } // EOF
                 try checkStatus(answer)
             }
-            guard answer.type == 103 else { throw SFTPError.unexpected("type \(answer.type)") }
+            guard answer.type == 103 else { throw RemoteError.unexpected("type \(answer.type)") }
             var r = Reader(answer.payload)
             let data = try r.bytes()
             try out.seek(toOffset: request.offset)
@@ -515,17 +430,17 @@ final class SFTPSessions: @unchecked Sendable {
     /// Saved servers by session key, so the password dialog can use the Keychain.
     private var serverIDs: [String: UUID] = [:]
 
-    func register(_ target: SFTPTarget, serverID: UUID) {
+    func register(_ target: RemoteTarget, serverID: UUID) {
         lock.withLock { serverIDs[target.key] = serverID }
     }
 
     /// The live session for this address, connecting first if needed. Blocks: never call on the main thread.
     func client(for url: URL) throws -> SFTPClient {
-        guard let target = SFTPTarget(url) else { throw SFTPError.connection(String(localized: "Not an sftp:// address: \(url.absoluteString)")) }
+        guard let target = RemoteTarget(url) else { throw RemoteError.connection(String(localized: "Not an sftp:// address: \(url.absoluteString)")) }
         return try client(for: target)
     }
 
-    func client(for target: SFTPTarget) throws -> SFTPClient {
+    func client(for target: RemoteTarget) throws -> SFTPClient {
         let key = target.key
         // One connection attempt per server at a time: two tabs must not ask for the password twice.
         let gate = lock.withLock { () -> NSLock in
@@ -543,11 +458,11 @@ final class SFTPSessions: @unchecked Sendable {
         return client
     }
 
-    func isConnected(_ target: SFTPTarget) -> Bool {
+    func isConnected(_ target: RemoteTarget) -> Bool {
         lock.withLock { clients[target.key]?.isAlive ?? false }
     }
 
-    func disconnect(_ target: SFTPTarget) {
+    func disconnect(_ target: RemoteTarget) {
         let client = lock.withLock { clients.removeValue(forKey: target.key) }
         client?.close()
     }
@@ -565,7 +480,7 @@ private struct Reader {
     }
 
     mutating func uint32() throws -> UInt32 {
-        guard data.endIndex - index >= 4 else { throw SFTPError.unexpected("short packet") }
+        guard data.endIndex - index >= 4 else { throw RemoteError.unexpected("short packet") }
         let value = data.readUInt32(at: index)
         index += 4
         return value
@@ -579,7 +494,7 @@ private struct Reader {
 
     mutating func bytes() throws -> Data {
         let count = Int(try uint32())
-        guard data.endIndex - index >= count else { throw SFTPError.unexpected("short packet") }
+        guard data.endIndex - index >= count else { throw RemoteError.unexpected("short packet") }
         let value = data.subdata(in: index..<(index + count))
         index += count
         return value
@@ -587,9 +502,9 @@ private struct Reader {
 
     mutating func string() throws -> String { String(decoding: try bytes(), as: UTF8.self) }
 
-    mutating func attributes() throws -> SFTPAttributes {
+    mutating func attributes() throws -> RemoteAttributes {
         let flags = try uint32()
-        var a = SFTPAttributes()
+        var a = RemoteAttributes()
         if flags & 0x1 != 0 { a.size = try uint64() }
         if flags & 0x2 != 0 { a.uid = try uint32(); a.gid = try uint32() }
         if flags & 0x4 != 0 { a.permissions = try uint32() }

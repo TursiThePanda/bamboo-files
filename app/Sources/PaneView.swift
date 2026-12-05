@@ -352,11 +352,11 @@ struct PathBar: View {
             ConnectRequest.open(address: raw)
             return
         }
-        if let url = URL(string: raw), url.isS3 || url.isFTP, let target = SFTPTarget(url) {
+        if let url = URL(string: raw), url.isS3 || url.isFTP, let target = RemoteTarget(url) {
             editing = false
             // A saved S3 or FTP server opens at once; a new one needs its key or password and
             // settings, so the dialog asks.
-            if url.password == nil, ServerStore.shared.servers.contains(where: { $0.sftpTarget?.key == target.key }) {
+            if url.password == nil, ServerStore.shared.servers.contains(where: { $0.remoteTarget?.key == target.key }) {
                 tab.go(to: url.path.isEmpty ? target.url(path: "/") : url)
             } else {
                 ConnectRequest.open(address: raw)
@@ -367,7 +367,7 @@ struct PathBar: View {
             // sftp:// opens right here; ssh asks for anything it needs.
             editing = false
             // No path means the account's home folder, written ~ like in a shell.
-            tab.go(to: url.path.isEmpty || url.path == "/" && !raw.hasSuffix("/") ? SFTPTarget(url)!.url(path: "/~") : url)
+            tab.go(to: url.path.isEmpty || url.path == "/" && !raw.hasSuffix("/") ? RemoteTarget(url)!.url(path: "/~") : url)
             return
         }
         if let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
@@ -398,9 +398,9 @@ struct PathBar: View {
         if let virtual = VirtualLocation(url) {
             return [CrumbPart(name: virtual.title, url: url, symbol: virtual.symbol)]
         }
-        if let target = SFTPTarget(url) {
+        if let target = RemoteTarget(url) {
             // A server: its name first (as saved in the sidebar), then the folders on it.
-            let saved = ServerStore.shared.servers.first { $0.sftpTarget?.key == target.key }
+            let saved = ServerStore.shared.servers.first { $0.remoteTarget?.key == target.key }
             var list = [CrumbPart(name: saved?.name ?? target.host, url: target.url(path: "/"), symbol: target.scheme == "s3" ? "cloud" : target.scheme == "ftp" ? "network" : "server.rack")]
             var path = ""
             for part in url.path.split(separator: "/") {
