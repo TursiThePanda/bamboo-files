@@ -163,6 +163,16 @@ David asked for it as the WinSCP feature he misses ("Edit remote files"). A serv
 - Settings > Network > Server files turns it off.
 - Tested 2026-12-05 against pyftpdlib: open from the FTP pane, an atomic save of the cache copy reached the server; a change made on the server first brought the question; Upload Mine sent the local version; the next save went up without a question.
 
+### Cloud drives (built 2026-12-05)
+
+A Cloud section in the sidebar, between This Mac and Remote. It lists iCloud Drive (~/Library/Mobile Documents/com~apple~CloudDocs, when it exists) and every folder in ~/Library/CloudStorage, which is where macOS puts File Provider drives: Google Drive, Dropbox, OneDrive, Box, pCloud, Nextcloud, Proton Drive. Their own apps sync; Bamboo only browses the folders, so no protocol code is needed for any of them.
+
+- Names come from the folder: "GoogleDrive-jan@example.com" shows as "Google Drive (jan@example.com)" (CloudDrives.name).
+- Bamboo watches ~/Library/CloudStorage, so a drive appears when its app signs in and goes when it signs out.
+- The path bar starts at the drive's name ("iCloud Drive › Documents"), the same way it starts at a disk.
+- Settings > Sidebar turns the section off. It is hidden when there is no drive.
+- Direct APIs for Google Drive, OneDrive or Dropbox (without their apps) were not built: the apps already give a folder, and an API client would mean OAuth apps registered with each provider.
+
 ### Layout that is remembered (David 2026-12-05)
 
 - Details columns: each side of two panes has its own set of columns (Settings `columns` for the left or only pane, `columnsRight` for the right one) and its own saved widths and order (table autosave `BambooDetails` / `BambooDetailsRight`). View > Columns and the header menu change the active pane.

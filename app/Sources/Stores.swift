@@ -331,13 +331,14 @@ final class SidebarNames: ObservableObject {
 }
 
 enum SidebarSection: String, CaseIterable, Identifiable {
-    case favourites, recents, thisMac, remote, tags
+    case favourites, recents, thisMac, cloud, remote, tags
     var id: String { rawValue }
     var title: String {
         switch self {
         case .favourites: return "Favourites"
         case .recents: return "Recents (in Favourites)"
         case .thisMac: return "This Mac"
+        case .cloud: return "Cloud"
         case .remote: return "Remote"
         case .tags: return "Tags"
         }

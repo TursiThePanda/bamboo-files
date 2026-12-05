@@ -9,6 +9,7 @@ struct Sidebar: View {
     @ObservedObject private var volumes = VolumesStore.shared
     @ObservedObject private var servers = ServerStore.shared
     @ObservedObject private var trash = TrashStore.shared
+    @ObservedObject private var clouds = CloudDrives.shared
     @ObservedObject private var tags = TagStore.shared
     @ObservedObject private var network = NetworkBrowser.shared
     @ObservedObject private var names = SidebarNames.shared
@@ -76,6 +77,24 @@ struct Sidebar: View {
                         FileQueue.trash(urls)
                         return true
                     }
+            }
+            }
+
+            if settings.shows(.cloud), !clouds.drives.isEmpty {
+            Section("Cloud") {
+                ForEach(clouds.drives) { drive in
+                    row(drive.name, icon: drive.icon)
+                        .sidebarHover()
+                        .onTapGesture { window.open(drive.url) }
+                        .contextMenu {
+                            Button("Open in New Tab") { window.activePane.newTab(drive.url) }
+                            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([drive.url]) }
+                        }
+                        .dropDestination(for: URL.self) { urls, _ in
+                            FileQueue.shared.copyOrMove(urls, to: drive.url)
+                            return true
+                        }
+                }
             }
             }
 

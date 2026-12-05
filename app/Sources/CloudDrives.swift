@@ -1,0 +1,69 @@
+import AppKit
+import Combine
+
+/// Cloud drives the Mac already syncs: iCloud Drive, and every File Provider drive (Google Drive,
+/// Dropbox, OneDrive, Box, pCloud, Nextcloud...) in ~/Library/CloudStorage. Their own apps do the
+/// syncing; Bamboo only shows them as places in the sidebar, so no protocol of their own is needed.
+@MainActor
+final class CloudDrives: ObservableObject {
+    static let shared = CloudDrives()
+
+    struct Drive: Identifiable, Hashable {
+        let url: URL
+        let name: String
+        var id: URL { url }
+        var icon: NSImage { NSWorkspace.shared.icon(forFile: url.path) }
+    }
+
+    @Published private(set) var drives: [Drive] = []
+    private var watcher: DispatchSourceFileSystemObject?
+
+    private static let home = FileManager.default.homeDirectoryForCurrentUser
+    static let cloudStorage = home.appendingPathComponent("Library/CloudStorage")
+    static let iCloudDrive = home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs")
+
+    private init() {
+        refresh()
+        watch()
+    }
+
+    func refresh() {
+        var list: [Drive] = []
+        if FileManager.default.fileExists(atPath: Self.iCloudDrive.path) {
+            list.append(Drive(url: Self.iCloudDrive, name: "iCloud Drive"))
+        }
+        let folders = (try? FileManager.default.contentsOfDirectory(at: Self.cloudStorage, includingPropertiesForKeys: nil,
+                                                                    options: .skipsHiddenFiles)) ?? []
+        for folder in folders.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            list.append(Drive(url: folder, name: Self.name(folder.lastPathComponent)))
+        }
+        if list != drives { drives = list }
+    }
+
+    func drive(at url: URL) -> Drive? {
+        let path = url.standardizedFileURL.path
+        return drives.first { $0.url.standardizedFileURL.path == path }
+    }
+
+    /// "GoogleDrive-jan@example.com" -> "Google Drive (jan@example.com)", "OneDrive-Personal" ->
+    /// "OneDrive (Personal)", "Dropbox" -> "Dropbox".
+    static func name(_ folder: String) -> String {
+        let parts = folder.split(separator: "-", maxSplits: 1).map(String.init)
+        let known = ["GoogleDrive": "Google Drive", "OneDrive": "OneDrive", "Dropbox": "Dropbox", "Box": "Box",
+                     "pCloudDrive": "pCloud", "Nextcloud": "Nextcloud", "ProtonDrive": "Proton Drive"]
+        let provider = known[parts[0]] ?? parts[0]
+        return parts.count == 2 ? "\(provider) (\(parts[1]))" : provider
+    }
+
+    /// A drive appears in CloudStorage when its app is set up and goes when it signs out.
+    private func watch() {
+        try? FileManager.default.createDirectory(at: Self.cloudStorage, withIntermediateDirectories: true)
+        let fd = open(Self.cloudStorage.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
+        source.setEventHandler { MainActor.assumeIsolated { CloudDrives.shared.refresh() } }
+        source.setCancelHandler { close(fd) }
+        source.resume()
+        watcher = source
+    }
+}

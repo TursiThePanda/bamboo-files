@@ -413,6 +413,12 @@ struct PathBar: View {
         var list: [CrumbPart] = []
         var current = url.standardizedFileURL
         while true {
+            if let drive = CloudDrives.shared.drive(at: current) {
+                // A cloud drive starts the path with its own name, like a disk:
+                // "iCloud Drive › Documents", not "Mobile Documents › com~apple~CloudDocs › Documents".
+                list.insert(CrumbPart(name: drive.name, url: current, symbol: "icloud.fill"), at: 0)
+                break
+            }
             if current == home {
                 // The home folder is a house icon, like in Linux file managers.
                 list.insert(CrumbPart(name: home.lastPathComponent, url: current, symbol: "house.fill"), at: 0)
