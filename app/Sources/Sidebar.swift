@@ -100,12 +100,12 @@ struct Sidebar: View {
                 }
                 // Network volumes mounted elsewhere (Finder, another app) that are not saved servers.
                 ForEach(volumes.network.filter { vol in !servers.servers.contains { $0.matches(vol.remoteURL) } }) { vol in
-                    HStack {
+                    HStack(spacing: 6) {
                         let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
                         row(names.name(key, default: vol.name), icon: NSWorkspace.shared.icon(forFile: vol.url.path),
                             rename: key) { names.set(key, $0) }
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
-                        ejectButton(vol.url)
+                        ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
                     .onTapGesture { window.open(vol.url) }
                     .contextMenu {
@@ -119,13 +119,14 @@ struct Sidebar: View {
                 }
                 // Servers announced on the local network that are not saved yet.
                 ForEach(network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }) { host in
-                        HStack(spacing: 4) {
+                        HStack(spacing: 6) {
                             symbolRow(names.name("host:\(host.name)", default: host.name),
                                       symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack",
                                       rename: "host:\(host.name)") { names.set("host:\(host.name)", $0) }
                             ForEach(host.protocols.map(\.title).sorted(), id: \.self) { ProtocolBadge(text: $0) }
+                            // Empty status column, so the badges line up with the saved servers above.
+                            Color.clear.frame(width: ProtocolBadge.statusWidth, height: 1)
                         }
-                        .padding(.trailing, 6)
                         .contentShape(Rectangle())
                             .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
                             .onTapGesture { connectHost(host) }
@@ -143,7 +144,7 @@ struct Sidebar: View {
                     }
                     .buttonStyle(.borderless)
                     // Same column as the eject buttons in the rows below.
-                    .frame(width: 16)
+                    .frame(width: ProtocolBadge.statusWidth)
                     .padding(.trailing, 12)
                     .help("Add a server: SMB, NFS, WebDAV, SFTP (⌘K)")
                 }
@@ -295,19 +296,24 @@ private struct ServerRow<Name: View>: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: server.proto.symbol)
-                .font(.system(size: 15))
-                .frame(width: 20)
-                .foregroundStyle(.secondary)
-            name()
-            Spacer()
-            ProtocolBadge(text: server.proto.title)
-            switch state {
-            case .connecting: ProgressView().controlSize(.mini)
-            case .mounted: Circle().fill(.green).frame(width: 7, height: 7).help("Connected")
-            case .failed(let message): Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow).help(message)
-            case .disconnected: Circle().stroke(.secondary).frame(width: 7, height: 7).help("Not connected")
+            // A Label like the other sidebar rows, so names start in the same column.
+            Label { name() } icon: {
+                Image(systemName: server.proto.symbol)
+                    .font(.system(size: 15))
+                    .frame(width: 20)
+                    .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ProtocolBadge(text: server.proto.title)
+            Group {
+                switch state {
+                case .connecting: ProgressView().controlSize(.mini)
+                case .mounted: Circle().fill(.green).frame(width: 7, height: 7).help("Connected")
+                case .failed(let message): Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow).help(message)
+                case .disconnected: Circle().stroke(.secondary).frame(width: 7, height: 7).help("Not connected")
+                }
+            }
+            .frame(width: ProtocolBadge.statusWidth)
         }
         .contentShape(Rectangle())
         .help(server.displayAddress)
@@ -317,6 +323,8 @@ private struct ServerRow<Name: View>: View {
 /// A small label with the protocol of a server or network volume (SMB, NFS, WebDAV...).
 struct ProtocolBadge: View {
     let text: String
+    /// Width of the column after the badges (connection dot, eject button), the same in every row.
+    static let statusWidth: CGFloat = 16
 
     var body: some View {
         Text(text)

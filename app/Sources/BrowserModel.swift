@@ -191,12 +191,12 @@ final class TabModel: ObservableObject, Identifiable {
                 if let virtual = VirtualLocation(target) {
                     return .success(order.sort(virtual.items(showHidden: showHidden)))
                 }
-                if target.isSFTP {
+                if target.isRemote {
                     do {
-                        let client = try SFTPSessions.shared.client(for: target)
+                        let client = try RemoteSessions.client(for: target)
                         // sftp://host/~ and sftp://host/~/folder: the account's home folder.
-                        if target.path == "/~" || target.path.hasPrefix("/~/") {
-                            let home = try client.realPath(".")
+                        if let sftp = client as? SFTPClient, target.path == "/~" || target.path.hasPrefix("/~/") {
+                            let home = try sftp.realPath(".")
                             let rest = String(target.path.dropFirst(2))
                             return .failure(HomeResolved(url: SFTPTarget(target)!.url(path: home + rest)))
                         }

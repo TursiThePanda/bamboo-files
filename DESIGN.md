@@ -55,7 +55,7 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 
 ### Stage 2: network folders
 
-- A Connect to Network Folder dialog with a protocol picker: SMB, NFS, WebDAV, SFTP, S3. Fields: server, share or path, user name, password, "remember". SMB, NFS and WebDAV connect in stage 2. SFTP and S3 can be saved but connect only in stage 5.
+- A Connect to Network Folder dialog with a protocol picker: SMB, NFS, WebDAV, SFTP, S3. Fields: server, share or path, user name, password, "remember"; S3 adds region and plain HTTP. SMB, NFS and WebDAV connect in stage 2, SFTP and S3 in stage 5.
 - Saved servers appear in the sidebar under Servers whether they are mounted or not. A click mounts.
 - Passwords live in the login Keychain.
 - Per server: mount at app start, reconnect after sleep, reconnect after a network change.
@@ -127,6 +127,18 @@ Rejected:
 - libssh2: a C library to build and bundle with its crypto library, and again no ~/.ssh/config or ProxyJump.
 - Running the `sftp` command and reading its text output: fragile parsing, no progress per file.
 - A real mount (macFUSE + sshfs, or an FSKit module): the Homebrew sshfs build was disabled in Feb 2026, and a file system module is a big project of its own. Kept as a possible later step.
+
+### S3 (built 2026-12-05)
+
+Bamboo's own client (app/Sources/S3.swift): plain URLSession requests signed with AWS Signature Version 4 through CryptoKit, no SDK. Path-style addresses (`endpoint/bucket/key`), which every S3-compatible server accepts; virtual-host style is not used.
+
+- The address is `s3://ACCESSKEY@endpoint[:port]/bucket/folder`. The secret key is in the Keychain under the saved server's id, with region and plain HTTP saved on the server. An S3 address typed in the path bar for a server that is not saved opens Connect to Server filled in from it.
+- The top level lists the buckets; New Folder there makes a bucket (`new-bucket`, since bucket names are lowercase without spaces).
+- Folders are key prefixes. New Folder writes an empty `folder/` marker, which listings hide. Rename is copy plus delete, for a folder every object under it. Delete of a folder deletes every object under it; of a bucket, its objects and then the bucket.
+- Files larger than one part (Settings > Network, default 64 MB, at least 5 MB) go up as a multipart upload. Stopping or failing aborts it, so no parts stay on the server.
+- SFTP and S3 share one interface (RemoteClient) used by the browser, the transfer queue, Get Info and the file actions. S3 has no Unix permissions; those controls are hidden for it.
+- URLSession's cache is off. With it on, a HEAD or DELETE of a file that had been downloaded was answered from the cached GET and the delete never reached the server (seen with RustFS 2026-12-05).
+- Tested 2026-12-05 against RustFS on a home server: buckets, folders, small and multipart upload, download (identical hashes), stopped upload, rename of files and folders, delete of folders and buckets, names with spaces, diacritics and `+&=`.
 
 ### Archives
 

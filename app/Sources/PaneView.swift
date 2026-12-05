@@ -346,6 +346,16 @@ struct PathBar: View {
 
     private func submit() {
         let raw = text.trimmingCharacters(in: .whitespaces)
+        if let url = URL(string: raw), url.isS3, let target = SFTPTarget(url) {
+            editing = false
+            // A saved S3 server opens at once; a new one needs its secret key, so the dialog asks.
+            if url.password == nil, ServerStore.shared.servers.contains(where: { $0.sftpTarget?.key == target.key }) {
+                tab.go(to: url.path.isEmpty ? target.url(path: "/") : url)
+            } else {
+                ConnectRequest.open(address: raw)
+            }
+            return
+        }
         if let url = URL(string: raw), url.isSFTP, url.host != nil {
             // sftp:// opens right here; ssh asks for anything it needs.
             editing = false
@@ -383,8 +393,8 @@ struct PathBar: View {
         }
         if let target = SFTPTarget(url) {
             // A server: its name first (as saved in the sidebar), then the folders on it.
-            let saved = ServerStore.shared.servers.first { $0.proto == .sftp && $0.sftpTarget?.key == target.key }
-            var list = [CrumbPart(name: saved?.name ?? target.host, url: target.url(path: "/"), symbol: "server.rack")]
+            let saved = ServerStore.shared.servers.first { $0.sftpTarget?.key == target.key }
+            var list = [CrumbPart(name: saved?.name ?? target.host, url: target.url(path: "/"), symbol: target.scheme == "s3" ? "cloud" : "server.rack")]
             var path = ""
             for part in url.path.split(separator: "/") {
                 path += "/" + part

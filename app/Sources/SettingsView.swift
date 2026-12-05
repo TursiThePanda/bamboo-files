@@ -6,6 +6,7 @@ struct SettingsView: View {
         TabView {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
             ArchiveSettings().tabItem { Label("Archives", systemImage: "archivebox") }
+            NetworkSettings().tabItem { Label("Network", systemImage: "network") }
             SidebarSettings().tabItem { Label("Sidebar", systemImage: "sidebar.left") }
             TagSettings().tabItem { Label("Tags", systemImage: "tag") }
             HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }
@@ -77,6 +78,31 @@ private struct ArchiveSettings: View {
             }
             Text("Bamboo extracts ZIP, tar (gz, bz2, xz), 7z, RAR, xar and cpio, encrypted ones and split ones (open the .001 part). 7z, RAR and passwords go through the bundled 7-Zip. An archive with one item inside gives that item; several items go into a folder named after the archive.")
                 .font(.callout).foregroundStyle(.secondary)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct NetworkSettings: View {
+    @ObservedObject private var settings = Settings.shared
+
+    var body: some View {
+        Form {
+            Section("S3") {
+                Picker("Upload in parts of", selection: $settings.s3PartMB) {
+                    ForEach([8, 16, 32, 64, 128, 256, 512], id: \.self) { Text("\($0) MB").tag($0) }
+                }
+                Picker("Storage class", selection: $settings.s3StorageClass) {
+                    Text("Standard").tag("STANDARD")
+                    Text("Standard, infrequent access").tag("STANDARD_IA")
+                    Text("One zone, infrequent access").tag("ONEZONE_IA")
+                    Text("Intelligent tiering").tag("INTELLIGENT_TIERING")
+                    Text("Glacier instant retrieval").tag("GLACIER_IR")
+                    Text("Reduced redundancy").tag("REDUCED_REDUNDANCY")
+                }
+                Text("Files larger than one part go up in parts, so a failed part is sent again on its own. Storage classes other than Standard are mainly for Amazon S3; MinIO, RustFS and Garage store every class the same way.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
     }

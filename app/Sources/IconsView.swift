@@ -53,7 +53,7 @@ struct IconsView: View {
             .onChange(of: focused) { _, now in if now { window.focus(pane) } }
             .onKeyPress(.return) { tab.openSelection(); return .handled }
             .onKeyPress(.space) {
-                if tab.url.isSFTP { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(tab.selectedURLs) }
+                if tab.url.isRemote { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(tab.selectedURLs) }
                 return .handled
             }
             .onKeyPress(.delete) { tab.goUp(); return .handled }

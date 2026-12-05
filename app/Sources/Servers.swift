@@ -16,8 +16,7 @@ enum NetProtocol: String, Codable, CaseIterable, Identifiable {
     }
     /// URL scheme NetFS expects. WebDAV always goes over HTTPS.
     var scheme: String { self == .webdav ? "https" : rawValue }
-    /// S3 needs Bamboo's own client (a later build); it shows in the dialog but cannot connect yet.
-    var isSupported: Bool { self != .s3 }
+    var isSupported: Bool { true }
     /// Mounted as a disk by macOS (SMB, NFS, WebDAV); SFTP and S3 are browsed by Bamboo itself.
     var isMounted: Bool { self == .smb || self == .nfs || self == .webdav }
     var symbol: String {
@@ -49,11 +48,15 @@ struct Server: Identifiable, Codable, Hashable {
     var user: String = ""
     /// Mount when Bamboo starts and again after sleep or a network change.
     var autoMount = true
+    /// S3: the signing region (empty: us-east-1, which MinIO, RustFS and Garage accept by default).
+    var region: String?
+    /// S3: talk plain http (a test server on the LAN without TLS).
+    var plainHTTP: Bool?
 
     var url: URL? {
         var c = URLComponents()
         c.scheme = proto.scheme
-        if proto == .sftp, !user.isEmpty { c.user = user }
+        if proto == .sftp || proto == .s3, !user.isEmpty { c.user = user }
         // "host:port" is allowed in the server field.
         let parts = host.split(separator: ":", maxSplits: 1)
         c.host = parts.first.map(String.init) ?? host
@@ -71,7 +74,12 @@ struct Server: Identifiable, Codable, Hashable {
         return bare == name || bare == name + ".local" || bare == name.replacingOccurrences(of: " ", with: "-") + ".local"
     }
 
-    var sftpTarget: SFTPTarget? { proto == .sftp ? url.flatMap(SFTPTarget.init) : nil }
+    /// The address Bamboo browses itself (SFTP and S3); nil for mounted servers.
+    var sftpTarget: SFTPTarget? { proto == .sftp || proto == .s3 ? url.flatMap(SFTPTarget.init) : nil }
+    var s3Config: S3Config {
+        let r = (region ?? "").trimmingCharacters(in: .whitespaces)
+        return S3Config(region: r.isEmpty ? "us-east-1" : r, secure: !(plainHTTP ?? false), serverID: id)
+    }
 
     var displayAddress: String { url?.absoluteString ?? "\(proto.rawValue)://\(host)/\(share)" }
 
@@ -119,7 +127,9 @@ final class ServerStore: ObservableObject {
 
     /// The password dialog finds a saved server's Keychain entry through this.
     private func registerSFTP(_ server: Server) {
-        if let target = server.sftpTarget { SFTPSessions.shared.register(target, serverID: server.id) }
+        guard let target = server.sftpTarget else { return }
+        if server.proto == .s3 { S3Sessions.shared.register(target, config: server.s3Config) }
+        else { SFTPSessions.shared.register(target, serverID: server.id) }
     }
 
     func state(_ server: Server) -> ServerState { states[server.id] ?? .disconnected }
@@ -155,7 +165,7 @@ final class ServerStore: ObservableObject {
     @discardableResult
     func connect(_ server: Server, password: String? = nil, quiet: Bool = false) async -> URL? {
         if !quiet { paused.remove(server.id) }
-        if server.proto == .sftp { return await connectSFTP(server, password: password, quiet: quiet) }
+        if server.proto == .sftp || server.proto == .s3 { return await connectSFTP(server, password: password, quiet: quiet) }
         if let url = state(server).mountURL, FileManager.default.fileExists(atPath: url.path) { return url }
         if case .connecting = state(server) { return nil }
         guard server.proto.isSupported, let url = server.url else {
@@ -181,7 +191,7 @@ final class ServerStore: ObservableObject {
     /// SFTP is not mounted: connecting starts the ssh session and finds the folder to open.
     private func connectSFTP(_ server: Server, password: String?, quiet: Bool) async -> URL? {
         guard let target = server.sftpTarget, let url = server.url else { return nil }
-        if case .mounted(let open) = state(server), SFTPSessions.shared.isConnected(target) { return open }
+        if server.proto == .sftp, case .mounted(let open) = state(server), SFTPSessions.shared.isConnected(target) { return open }
         if case .connecting = state(server) { return nil }
         // A password typed in the dialog but not remembered still has to reach ssh's question once.
         if let password, !password.isEmpty, Keychain.get(server.id) == nil { Keychain.set(password, for: server.id); oneTimePassword.insert(server.id) }
@@ -189,9 +199,9 @@ final class ServerStore: ObservableObject {
         states[server.id] = .connecting
         let result: Result<URL, Error> = await Task.detached {
             do {
-                let client = try SFTPSessions.shared.client(for: target)
-                var path = url.path
-                if path == "/~" || path.hasPrefix("/~/") { path = try client.realPath(".") + path.dropFirst(2) }
+                let client = try RemoteSessions.client(for: url)
+                var path = url.path.isEmpty ? "/" : url.path
+                if let sftp = client as? SFTPClient, path == "/~" || path.hasPrefix("/~/") { path = try sftp.realPath(".") + path.dropFirst(2) }
                 _ = try client.stat(path)
                 return .success(target.url(path: path))
             } catch {
@@ -214,7 +224,7 @@ final class ServerStore: ObservableObject {
 
     func disconnect(_ server: Server) {
         if let target = server.sftpTarget {
-            SFTPSessions.shared.disconnect(target)
+            if server.proto == .s3 { S3Sessions.shared.disconnect(target) } else { SFTPSessions.shared.disconnect(target) }
             states[server.id] = .disconnected
             return
         }

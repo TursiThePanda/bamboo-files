@@ -1,0 +1,629 @@
+import CryptoKit
+import Foundation
+
+// S3 and S3-compatible storage (AWS, Hetzner, Cloudflare R2, MinIO, RustFS...) through Bamboo's own
+// small client: AWS Signature Version 4 over URLSession, path-style addresses
+// (https://endpoint/bucket/key), which every S3 service accepts.
+//
+// Bamboo's address for it: s3://ACCESS_KEY@endpoint[:port]/bucket/folder/file. The secret key is in
+// the Keychain under the saved server; region and http/https come from the saved server too.
+//
+// Like SFTPClient this is blocking on purpose: it runs on the copy queue's worker thread and in
+// detached tasks, never on the main thread.
+
+/// What a file browser needs from a server, whatever the protocol.
+protocol RemoteClient: AnyObject, Sendable {
+    func list(_ path: String) throws -> [SFTPEntry]
+    func stat(_ path: String) throws -> SFTPAttributes
+    func exists(_ path: String) -> Bool
+    func makeDirectory(_ path: String) throws
+    func createEmptyFile(_ path: String) throws
+    func removeRecursively(_ path: String) throws
+    func rename(_ from: String, to: String) throws
+    func setPermissions(_ path: String, _ mode: UInt32) throws
+    /// `progress` gets the bytes done so far and returns false to stop.
+    func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws
+    func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws
+    /// False where Unix permissions mean nothing (S3).
+    var hasPermissions: Bool { get }
+}
+
+extension SFTPClient: RemoteClient {
+    var hasPermissions: Bool { true }
+}
+
+/// The live client for any server address (sftp:// or s3://).
+enum RemoteSessions {
+    static func client(for url: URL) throws -> RemoteClient {
+        switch url.scheme?.lowercased() {
+        case "sftp": return try SFTPSessions.shared.client(for: url)
+        case "s3": return try S3Sessions.shared.client(for: url)
+        default: throw SFTPError.connection("Not a server address: \(url.absoluteString)")
+        }
+    }
+}
+
+/// How to reach one S3 service; from the saved server.
+struct S3Config: Sendable {
+    var region: String
+    var secure: Bool
+    var serverID: UUID?
+}
+
+final class S3Sessions: @unchecked Sendable {
+    static let shared = S3Sessions()
+    private let lock = NSLock()
+    private var configs: [String: S3Config] = [:]
+    private var clients: [String: S3Client] = [:]
+
+    func register(_ target: SFTPTarget, config: S3Config) {
+        lock.withLock {
+            configs[target.key] = config
+            clients[target.key] = nil
+        }
+    }
+
+    func client(for url: URL) throws -> S3Client {
+        guard let target = SFTPTarget(url) else { throw SFTPError.connection("Not an s3:// address") }
+        return try lock.withLock {
+            if let c = clients[target.key] { return c }
+            guard let config = configs[target.key] else {
+                throw SFTPError.connection("Save this S3 server first (Connect to Server): its secret key and region are kept with it.")
+            }
+            guard let access = target.user, !access.isEmpty,
+                  let secret = config.serverID.flatMap(Keychain.get), !secret.isEmpty else {
+                throw SFTPError.connection("The access key or secret key is missing. Edit the server and enter both.")
+            }
+            let c = S3Client(target: target, config: config, accessKey: access, secretKey: secret)
+            clients[target.key] = c
+            return c
+        }
+    }
+
+    func disconnect(_ target: SFTPTarget) {
+        lock.withLock { clients[target.key] = nil }
+    }
+}
+
+enum S3Error: LocalizedError {
+    case service(Int, String, String)
+    case unsupported(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .service(let status, let code, let message):
+            switch code {
+            case "NoSuchBucket": return "The bucket does not exist."
+            case "NoSuchKey": return "The file does not exist."
+            case "AccessDenied": return "Access denied. The key has no right to do this."
+            case "SignatureDoesNotMatch": return "The secret key is wrong (the signature does not match)."
+            case "InvalidAccessKeyId": return "The access key is not known to the server."
+            case "BucketNotEmpty": return "The bucket is not empty."
+            case "BucketAlreadyExists", "BucketAlreadyOwnedByYou": return "A bucket with this name already exists."
+            case "InvalidBucketName": return "Not a valid bucket name: use lowercase letters, digits, dots and dashes, 3 to 63 characters."
+            default: return message.isEmpty ? "The server answered \(status) \(code)" : "\(message) (\(code))"
+            }
+        case .unsupported(let what): return what
+        }
+    }
+}
+
+final class S3Client: @unchecked Sendable, RemoteClient {
+    let target: SFTPTarget
+    private let config: S3Config
+    private let accessKey: String
+    private let secretKey: String
+    private let session: URLSession
+
+    var hasPermissions: Bool { false }
+
+    /// Files up to this size go in one request; bigger ones in parts of this size.
+    var partSize: Int { max(5, Settings.sharedS3PartMB) * 1_048_576 }
+
+    init(target: SFTPTarget, config: S3Config, accessKey: String, secretKey: String) {
+        self.target = target
+        self.config = config
+        self.accessKey = accessKey
+        self.secretKey = secretKey
+        let conf = URLSessionConfiguration.ephemeral
+        conf.timeoutIntervalForRequest = 60
+        conf.httpMaximumConnectionsPerHost = 8
+        // No cache: URLSession otherwise answers a later HEAD or DELETE of a downloaded file from
+        // the cached GET, and the delete never reaches the server (seen with RustFS).
+        conf.urlCache = nil
+        conf.requestCachePolicy = .reloadIgnoringLocalCacheData
+        session = URLSession(configuration: conf)
+    }
+
+    // MARK: Paths
+
+    /// "/bucket/folder/file" -> ("bucket", "folder/file"); "/" -> (nil, "").
+    private func split(_ path: String) -> (bucket: String?, key: String) {
+        let parts = path.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: true).map(String.init)
+        guard let bucket = parts.first else { return (nil, "") }
+        return (bucket, parts.count > 1 ? parts[1] : "")
+    }
+
+    // MARK: RemoteClient
+
+    func list(_ path: String) throws -> [SFTPEntry] {
+        let (bucket, key) = split(path)
+        guard let bucket else { return try listBuckets() }
+        let prefix = key.isEmpty ? "" : (key.hasSuffix("/") ? key : key + "/")
+        var entries: [SFTPEntry] = []
+        var token: String?
+        repeat {
+            var query = [("list-type", "2"), ("delimiter", "/"), ("prefix", prefix), ("max-keys", "1000")]
+            if let token { query.append(("continuation-token", token)) }
+            let xml = try XMLTree(try send("GET", bucket: bucket, key: "", query: query).data)
+            for p in xml.all("CommonPrefixes") {
+                guard let full = p.child("Prefix")?.text, full.count > prefix.count else { continue }
+                let name = String(full.dropFirst(prefix.count).dropLast(full.hasSuffix("/") ? 1 : 0))
+                if !name.isEmpty { entries.append(Self.folder(name)) }
+            }
+            for c in xml.all("Contents") {
+                guard let full = c.child("Key")?.text, full != prefix, full.count > prefix.count else { continue }
+                let name = String(full.dropFirst(prefix.count))
+                guard !name.contains("/") else { continue }
+                let size = UInt64(c.child("Size")?.text ?? "") ?? 0
+                let date = c.child("LastModified")?.text.flatMap(Self.parseDate)
+                entries.append(Self.file(name, size: size, modified: date))
+            }
+            token = xml.first("IsTruncated")?.text == "true" ? xml.first("NextContinuationToken")?.text : nil
+        } while token != nil
+        if entries.isEmpty && !prefix.isEmpty {
+            // An empty listing of a folder that does not exist at all, as opposed to an empty one.
+            guard try exists(prefix: prefix, bucket: bucket) else {
+                throw S3Error.service(404, "NoSuchKey", "The folder does not exist.")
+            }
+        }
+        return entries
+    }
+
+    private func listBuckets() throws -> [SFTPEntry] {
+        let xml = try XMLTree(try send("GET", bucket: nil, key: "").data)
+        return xml.all("Bucket").compactMap { b in
+            guard let name = b.child("Name")?.text else { return nil }
+            var e = Self.folder(name)
+            e.attributes.modifyTime = b.child("CreationDate")?.text.flatMap(Self.parseDate).map { UInt32($0.timeIntervalSince1970) }
+            return e
+        }
+    }
+
+    func stat(_ path: String) throws -> SFTPAttributes {
+        let (bucket, key) = split(path)
+        guard let bucket else { return Self.folder("").attributes }
+        if key.isEmpty {
+            _ = try send("HEAD", bucket: bucket, key: "")
+            return Self.folder(bucket).attributes
+        }
+        if !key.hasSuffix("/") {
+            do {
+                let r = try send("HEAD", bucket: bucket, key: key)
+                let size = UInt64(r.response.value(forHTTPHeaderField: "Content-Length") ?? "") ?? 0
+                let date = r.response.value(forHTTPHeaderField: "Last-Modified").flatMap(Self.parseHTTPDate)
+                return Self.file(key, size: size, modified: date).attributes
+            } catch S3Error.service(404, _, _) {}
+        }
+        let prefix = key.hasSuffix("/") ? key : key + "/"
+        if try exists(prefix: prefix, bucket: bucket) { return Self.folder(key).attributes }
+        throw S3Error.service(404, "NoSuchKey", "")
+    }
+
+    func exists(_ path: String) -> Bool { (try? stat(path)) != nil }
+
+    private func exists(prefix: String, bucket: String) throws -> Bool {
+        let query = [("list-type", "2"), ("prefix", prefix), ("max-keys", "1")]
+        let xml = try XMLTree(try send("GET", bucket: bucket, key: "", query: query).data)
+        return !xml.all("Contents").isEmpty || !xml.all("CommonPrefixes").isEmpty
+    }
+
+    /// At the top a new bucket; inside a bucket an empty "folder/" object, the way the AWS console does it.
+    func makeDirectory(_ path: String) throws {
+        let (bucket, key) = split(path)
+        guard let bucket else { throw S3Error.unsupported("Choose a bucket first.") }
+        if key.isEmpty {
+            var body = Data()
+            if config.region != "us-east-1" {
+                body = Data("<CreateBucketConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><LocationConstraint>\(config.region)</LocationConstraint></CreateBucketConfiguration>".utf8)
+            }
+            _ = try send("PUT", bucket: bucket, key: "", body: body)
+        } else {
+            _ = try send("PUT", bucket: bucket, key: key.hasSuffix("/") ? key : key + "/", body: Data())
+        }
+    }
+
+    func createEmptyFile(_ path: String) throws {
+        let (bucket, key) = split(path)
+        guard let bucket, !key.isEmpty else { throw S3Error.unsupported("Files go inside a bucket.") }
+        _ = try send("PUT", bucket: bucket, key: key, body: Data())
+    }
+
+    func removeRecursively(_ path: String) throws {
+        let (bucket, key) = split(path)
+        guard let bucket else { return }
+        if !key.isEmpty && !key.hasSuffix("/") {
+            if (try? send("HEAD", bucket: bucket, key: key)) != nil {
+                _ = try send("DELETE", bucket: bucket, key: key)
+                return
+            }
+        }
+        // A folder (or the whole bucket): every object under the prefix, then the bucket itself.
+        let prefix = key.isEmpty ? "" : (key.hasSuffix("/") ? key : key + "/")
+        for object in try allKeys(bucket: bucket, prefix: prefix) {
+            _ = try send("DELETE", bucket: bucket, key: object)
+        }
+        if key.isEmpty { _ = try send("DELETE", bucket: bucket, key: "") }
+    }
+
+    private func allKeys(bucket: String, prefix: String) throws -> [String] {
+        var keys: [String] = []
+        var token: String?
+        repeat {
+            var query = [("list-type", "2"), ("prefix", prefix), ("max-keys", "1000")]
+            if let token { query.append(("continuation-token", token)) }
+            let xml = try XMLTree(try send("GET", bucket: bucket, key: "", query: query).data)
+            keys += xml.all("Contents").compactMap { $0.child("Key")?.text }
+            token = xml.first("IsTruncated")?.text == "true" ? xml.first("NextContinuationToken")?.text : nil
+        } while token != nil
+        return keys
+    }
+
+    /// S3 cannot rename: copy on the server, then delete. A folder is every object under it.
+    func rename(_ from: String, to: String) throws {
+        let (fb, fk) = split(from)
+        let (tb, tk) = split(to)
+        guard let fb, let tb, !fk.isEmpty, !tk.isEmpty else { throw S3Error.unsupported("A bucket cannot be renamed.") }
+        if !fk.hasSuffix("/"), (try? send("HEAD", bucket: fb, key: fk)) != nil {
+            try copyObject(fb, fk, tb, tk)
+            _ = try send("DELETE", bucket: fb, key: fk)
+            return
+        }
+        let fromPrefix = fk.hasSuffix("/") ? fk : fk + "/"
+        let toPrefix = tk.hasSuffix("/") ? tk : tk + "/"
+        for key in try allKeys(bucket: fb, prefix: fromPrefix) {
+            try copyObject(fb, key, tb, toPrefix + key.dropFirst(fromPrefix.count))
+            _ = try send("DELETE", bucket: fb, key: key)
+        }
+    }
+
+    private func copyObject(_ fb: String, _ fk: String, _ tb: String, _ tk: String) throws {
+        let source = "/" + fb + "/" + Self.encode(fk, keepSlash: true)
+        _ = try send("PUT", bucket: tb, key: tk, headers: ["x-amz-copy-source": source])
+    }
+
+    func setPermissions(_ path: String, _ mode: UInt32) throws {
+        throw S3Error.unsupported("S3 has no Unix permissions.")
+    }
+
+    func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws {
+        let (bucket, key) = split(remote)
+        guard let bucket, !key.isEmpty else { throw S3Error.unsupported("Not a file.") }
+        let request = signed("GET", bucket: bucket, key: key, query: [], headers: [:], payloadHash: Self.emptyHash)
+        let transfer = Transfer()
+        try transfer.download(request, to: local, session: session, progress: progress)
+    }
+
+    func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws {
+        let (bucket, key) = split(remote)
+        guard let bucket, !key.isEmpty else { throw S3Error.unsupported("Files go inside a bucket.") }
+        let size = (try? local.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 } ?? 0
+        if size <= partSize {
+            var request = signed("PUT", bucket: bucket, key: key, query: [], headers: storageHeaders, payloadHash: "UNSIGNED-PAYLOAD")
+            request.setValue(String(size), forHTTPHeaderField: "Content-Length")
+            try Transfer().upload(request, file: local, session: session, progress: progress)
+            return
+        }
+        try multipartUpload(local, size: size, bucket: bucket, key: key, progress: progress)
+    }
+
+    private var storageHeaders: [String: String] {
+        let cls = Settings.sharedS3StorageClass
+        return cls.isEmpty || cls == "STANDARD" ? [:] : ["x-amz-storage-class": cls]
+    }
+
+    /// Big files in parts: start, send each part (read from the file one part at a time), finish.
+    /// Stopping or failing aborts the upload, so no half-made parts stay billed on the server.
+    private func multipartUpload(_ local: URL, size: Int, bucket: String, key: String, progress: (Int64) -> Bool) throws {
+        let start = try XMLTree(try send("POST", bucket: bucket, key: key, query: [("uploads", "")], headers: storageHeaders, body: Data()).data)
+        guard let uploadID = start.first("UploadId")?.text else { throw S3Error.unsupported("The server did not start the upload.") }
+        let abort = { _ = try? self.send("DELETE", bucket: bucket, key: key, query: [("uploadId", uploadID)]) }
+        do {
+            let input = try FileHandle(forReadingFrom: local)
+            defer { try? input.close() }
+            var etags: [String] = []
+            var done: Int64 = 0
+            var number = 1
+            while let chunk = try input.read(upToCount: partSize), !chunk.isEmpty {
+                let base = done
+                var request = signed("PUT", bucket: bucket, key: key,
+                                     query: [("partNumber", String(number)), ("uploadId", uploadID)],
+                                     headers: [:], payloadHash: "UNSIGNED-PAYLOAD")
+                request.setValue(String(chunk.count), forHTTPHeaderField: "Content-Length")
+                var stopped = false
+                let response = try Transfer().upload(request, data: chunk, session: session) { sent in
+                    if !progress(base + sent) { stopped = true; return false }
+                    return true
+                }
+                if stopped { abort(); return }
+                guard let etag = response?.value(forHTTPHeaderField: "ETag") else { throw S3Error.unsupported("A part was not accepted.") }
+                etags.append(etag)
+                done += Int64(chunk.count)
+                number += 1
+            }
+            var xml = "<CompleteMultipartUpload>"
+            for (i, etag) in etags.enumerated() {
+                xml += "<Part><PartNumber>\(i + 1)</PartNumber><ETag>\(etag.replacingOccurrences(of: "&", with: "&amp;"))</ETag></Part>"
+            }
+            xml += "</CompleteMultipartUpload>"
+            let finish = try send("POST", bucket: bucket, key: key, query: [("uploadId", uploadID)], body: Data(xml.utf8))
+            // S3 can answer 200 with an error inside the body.
+            let tree = try XMLTree(finish.data)
+            if let code = tree.first("Code")?.text {
+                throw S3Error.service(200, code, tree.first("Message")?.text ?? "")
+            }
+            _ = progress(Int64(size))
+        } catch {
+            abort()
+            throw error
+        }
+    }
+
+    // MARK: Requests
+
+    @discardableResult
+    private func send(_ method: String, bucket: String?, key: String, query: [(String, String)] = [],
+                      headers: [String: String] = [:], body: Data? = nil) throws -> (data: Data, response: HTTPURLResponse) {
+        let payload = body ?? Data()
+        var request = signed(method, bucket: bucket, key: key, query: query, headers: headers,
+                             payloadHash: Self.sha256Hex(payload))
+        if method == "PUT" || method == "POST" { request.httpBody = payload }
+        let (data, response) = try Transfer.perform(request, session: session)
+        guard (200..<300).contains(response.statusCode) else {
+            let tree = try? XMLTree(data)
+            throw S3Error.service(response.statusCode,
+                                  tree?.first("Code")?.text ?? (response.statusCode == 404 ? "NoSuchKey" : "HTTP\(response.statusCode)"),
+                                  tree?.first("Message")?.text ?? "")
+        }
+        return (data, response)
+    }
+
+    /// A request signed with AWS Signature Version 4.
+    private func signed(_ method: String, bucket: String?, key: String, query: [(String, String)],
+                        headers extra: [String: String], payloadHash: String) -> URLRequest {
+        let now = Date()
+        let amzDate = Self.amzFormatter.string(from: now)
+        let day = String(amzDate.prefix(8))
+        var path = "/"
+        if let bucket { path += Self.encode(bucket, keepSlash: false) + "/" + Self.encode(key, keepSlash: true) }
+        if bucket != nil && key.isEmpty { path = "/" + Self.encode(bucket!, keepSlash: false) }
+        let encodedQuery: [(name: String, value: String)] = query.map { pair in
+            (name: Self.encode(pair.0, keepSlash: false), value: Self.encode(pair.1, keepSlash: false))
+        }
+        let sortedQuery = encodedQuery.sorted { a, b in a.name == b.name ? a.value < b.value : a.name < b.name }
+        let canonicalQuery = sortedQuery.map { $0.name + "=" + $0.value }.joined(separator: "&")
+        let hostHeader = target.host + (target.port.map { ":\($0)" } ?? "")
+        var headers = extra.reduce(into: [String: String]()) { $0[$1.key.lowercased()] = $1.value }
+        headers["host"] = hostHeader
+        headers["x-amz-date"] = amzDate
+        headers["x-amz-content-sha256"] = payloadHash
+        let names = headers.keys.sorted()
+        let canonicalHeaders = names.map { "\($0):\(headers[$0]!.trimmingCharacters(in: .whitespaces))\n" }.joined()
+        let signedHeaders = names.joined(separator: ";")
+        let canonicalRequest = [method, path, canonicalQuery, canonicalHeaders, signedHeaders, payloadHash].joined(separator: "\n")
+        let scope = "\(day)/\(config.region)/s3/aws4_request"
+        let stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, Self.sha256Hex(Data(canonicalRequest.utf8))].joined(separator: "\n")
+        var signingKey = SymmetricKey(data: Data("AWS4\(secretKey)".utf8))
+        for part in [day, config.region, "s3", "aws4_request"] {
+            signingKey = SymmetricKey(data: Data(HMAC<SHA256>.authenticationCode(for: Data(part.utf8), using: signingKey)))
+        }
+        let signature = HMAC<SHA256>.authenticationCode(for: Data(stringToSign.utf8), using: signingKey)
+            .map { String(format: "%02x", $0) }.joined()
+
+        let scheme = config.secure ? "https" : "http"
+        var request = URLRequest(url: URL(string: "\(scheme)://\(hostHeader)\(path)\(canonicalQuery.isEmpty ? "" : "?" + canonicalQuery)")!)
+        request.httpMethod = method
+        for (name, value) in headers where name != "host" { request.setValue(value, forHTTPHeaderField: name) }
+        request.setValue("AWS4-HMAC-SHA256 Credential=\(accessKey)/\(scope), SignedHeaders=\(signedHeaders), Signature=\(signature)",
+                         forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    // MARK: Helpers
+
+    static let emptyHash = sha256Hex(Data())
+
+    static func sha256Hex(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// AWS URI encoding: everything but A-Z a-z 0-9 - . _ ~ (and "/" in keys) as %XX.
+    static func encode(_ text: String, keepSlash: Bool) -> String {
+        var allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        if keepSlash { allowed.insert("/") }
+        return text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text
+    }
+
+    private static let amzFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyyMMdd'T'HHmmss'Z'"
+        return f
+    }()
+
+    static func parseDate(_ text: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: text) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: text)
+    }
+
+    static func parseHTTPDate(_ text: String) -> Date? {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "GMT")
+        f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return f.date(from: text)
+    }
+
+    static func folder(_ name: String) -> SFTPEntry {
+        SFTPEntry(name: name, longName: "", attributes: SFTPAttributes(permissions: 0o040755))
+    }
+
+    static func file(_ name: String, size: UInt64, modified: Date?) -> SFTPEntry {
+        SFTPEntry(name: name, longName: "", attributes: SFTPAttributes(
+            size: size, permissions: 0o100644, modifyTime: modified.map { UInt32($0.timeIntervalSince1970) }))
+    }
+}
+
+/// One HTTP exchange, waited for on the calling (background) thread, with progress for transfers.
+private final class Transfer: NSObject, URLSessionDataDelegate, URLSessionTaskDelegate, @unchecked Sendable {
+    private let done = DispatchSemaphore(value: 0)
+    private var output: FileHandle?
+    private var received: Int64 = 0
+    private var sent: Int64 = 0
+    private var failure: Error?
+    private var response: HTTPURLResponse?
+    private var errorBody = Data()
+    private let lock = NSLock()
+
+    static func perform(_ request: URLRequest, session: URLSession) throws -> (Data, HTTPURLResponse) {
+        let wait = DispatchSemaphore(value: 0)
+        var result: (Data?, URLResponse?, Error?)
+        let task = session.dataTask(with: request) { d, r, e in result = (d, r, e); wait.signal() }
+        task.resume()
+        wait.wait()
+        if let e = result.2 { throw e }
+        guard let http = result.1 as? HTTPURLResponse else { throw S3Error.unsupported("No answer from the server.") }
+        return (result.0 ?? Data(), http)
+    }
+
+    func download(_ request: URLRequest, to local: URL, session: URLSession, progress: (Int64) -> Bool) throws {
+        FileManager.default.createFile(atPath: local.path, contents: nil)
+        output = try FileHandle(forWritingTo: local)
+        defer { try? output?.close() }
+        let delegateSession = URLSession(configuration: session.configuration, delegate: self, delegateQueue: nil)
+        defer { delegateSession.finishTasksAndInvalidate() }
+        let task = delegateSession.dataTask(with: request)
+        task.resume()
+        try watch(task) { progress(lock.withLock { received }) }
+        try check()
+    }
+
+    func upload(_ request: URLRequest, file: URL, session: URLSession, progress: (Int64) -> Bool) throws {
+        let delegateSession = URLSession(configuration: session.configuration, delegate: self, delegateQueue: nil)
+        defer { delegateSession.finishTasksAndInvalidate() }
+        let task = delegateSession.uploadTask(with: request, fromFile: file)
+        task.resume()
+        try watch(task) { progress(lock.withLock { sent }) }
+        try check()
+    }
+
+    /// Returns the answer, or nil when `progress` stopped the upload.
+    func upload(_ request: URLRequest, data: Data, session: URLSession, progress: (Int64) -> Bool) throws -> HTTPURLResponse? {
+        let delegateSession = URLSession(configuration: session.configuration, delegate: self, delegateQueue: nil)
+        defer { delegateSession.finishTasksAndInvalidate() }
+        let task = delegateSession.uploadTask(with: request, from: data)
+        task.resume()
+        try watch(task) { progress(lock.withLock { sent }) }
+        try check()
+        return lock.withLock { failure == nil ? response : nil }
+    }
+
+    /// Reports progress until the task ends; cancels it when `progress` says stop.
+    private func watch(_ task: URLSessionTask, progress: () -> Bool) throws {
+        while done.wait(timeout: .now() + 0.1) == .timedOut {
+            if !progress() { task.cancel(); done.wait(); return }
+        }
+        _ = progress()
+    }
+
+    private func check() throws {
+        if let failure, (failure as? URLError)?.code != .cancelled { throw failure }
+        guard let response else { return }
+        guard (200..<300).contains(response.statusCode) else {
+            let tree = try? XMLTree(errorBody)
+            throw S3Error.service(response.statusCode, tree?.first("Code")?.text ?? "HTTP\(response.statusCode)",
+                                  tree?.first("Message")?.text ?? "")
+        }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        lock.withLock { self.response = response as? HTTPURLResponse }
+        completionHandler(.allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        let ok = lock.withLock { (response?.statusCode ?? 200) < 300 }
+        if ok, let output {
+            try? output.write(contentsOf: data)
+            lock.withLock { received += Int64(data.count) }
+        } else {
+            errorBody.append(data)
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64,
+                    totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        lock.withLock { sent = totalBytesSent }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        lock.withLock {
+            failure = error
+            if response == nil { response = task.response as? HTTPURLResponse }
+        }
+        done.signal()
+    }
+}
+
+/// A small XML reader for S3's answers: elements with text and children, found by name.
+final class XMLTree: NSObject, XMLParserDelegate {
+    final class Node {
+        let name: String
+        var text: String?
+        var children: [Node] = []
+        init(_ name: String) { self.name = name }
+        func child(_ name: String) -> Node? { children.first { $0.name == name } }
+    }
+
+    private let root = Node("")
+    private var stack: [Node] = []
+    private var buffer = ""
+
+    init(_ data: Data) throws {
+        super.init()
+        stack = [root]
+        guard !data.isEmpty else { return }
+        let parser = XMLParser(data: data)
+        parser.delegate = self
+        if !parser.parse() { throw parser.parserError ?? S3Error.unsupported("The server's answer could not be read.") }
+    }
+
+    func all(_ name: String) -> [Node] {
+        var out: [Node] = []
+        func walk(_ n: Node) { for c in n.children { if c.name == name { out.append(c) }; walk(c) } }
+        walk(root)
+        return out
+    }
+
+    func first(_ name: String) -> Node? { all(name).first }
+
+    func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?,
+                attributes: [String: String] = [:]) {
+        let node = Node(name)
+        stack.last?.children.append(node)
+        stack.append(node)
+        buffer = ""
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) { buffer += string }
+
+    func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
+        if let node = stack.popLast(), node.children.isEmpty { node.text = buffer }
+        buffer = ""
+    }
+}

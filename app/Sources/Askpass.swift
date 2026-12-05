@@ -11,7 +11,7 @@ enum Askpass {
         env["SSH_ASKPASS_REQUIRE"] = "force"
         env["DISPLAY"] = env["DISPLAY"] ?? ":0"
         env["BAMBOO_ASKPASS"] = "1"
-        env["BAMBOO_ASKPASS_TARGET"] = target.key
+        env["BAMBOO_ASKPASS_TARGET"] = target.display
         if let serverID { env["BAMBOO_SERVER_ID"] = serverID.uuidString }
         // Counts the password questions of this one connection: the first may come from the
         // Keychain, a second means it was wrong and the person is asked.

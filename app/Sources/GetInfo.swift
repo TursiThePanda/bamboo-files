@@ -37,7 +37,7 @@ private struct InfoView: View {
     @State private var modeError: String?
 
     private var one: FileItem? { items.count == 1 ? items[0] : nil }
-    private var isRemote: Bool { items.first?.url.isSFTP ?? false }
+    private var isRemote: Bool { items.first?.url.isRemote ?? false }
 
     var body: some View {
         Form {
@@ -200,7 +200,7 @@ private struct InfoView: View {
         let url = item.url
         Task.detached {
             do {
-                try SFTPSessions.shared.client(for: url).setPermissions(url.path, new)
+                try RemoteSessions.client(for: url).setPermissions(url.path, new)
                 await MainActor.run { RemoteFiles.changed(url.deletingLastPathComponent().normalized) }
             } catch {
                 await MainActor.run { mode = old; modeError = error.localizedDescription }

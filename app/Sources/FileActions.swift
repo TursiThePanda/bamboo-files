@@ -21,7 +21,7 @@ struct FileAction {
 enum FileActions {
     /// Menu for the clicked items, or for the folder background when `items` is empty.
     static func menu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
-        if tab.url.isSFTP { return remoteMenu(for: items, tab: tab, window: window) }
+        if tab.url.isRemote { return remoteMenu(for: items, tab: tab, window: window) }
         let urls = items.map(\.url)
         var list: [FileAction] = []
         if items.isEmpty && tab.isVirtual {
@@ -187,7 +187,7 @@ enum FileActions {
     }
 
     static func newFolder(in tab: TabModel) {
-        if tab.url.isSFTP { RemoteFiles.newFolder(in: tab); return }
+        if tab.url.isRemote { RemoteFiles.newFolder(in: tab); return }
         if let url = FileQueue.newFolder(in: tab.url) {
             tab.selection = [url]
             tab.renameRequest = url
@@ -195,7 +195,7 @@ enum FileActions {
     }
 
     static func newTextFile(in tab: TabModel) {
-        if tab.url.isSFTP { RemoteFiles.newTextFile(in: tab); return }
+        if tab.url.isRemote { RemoteFiles.newTextFile(in: tab); return }
         if let url = FileQueue.newTextFile(in: tab.url) {
             tab.selection = [url]
             tab.renameRequest = url
@@ -316,11 +316,11 @@ enum Clipboard {
     /// Files and sftp:// items on the pasteboard (other web links are left alone).
     static func fileURLs(on pb: NSPasteboard) -> [URL] {
         let urls = pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL] ?? []
-        return urls.filter { $0.isFileURL || $0.isSFTP }
+        return urls.filter { $0.isFileURL || $0.isRemote }
     }
 
     static func paste(into folder: URL, forceMove: Bool = false) {
-        guard folder.isFileURL || folder.isSFTP else { return }
+        guard folder.isFileURL || folder.isRemote else { return }
         let pb = NSPasteboard.general
         let urls = fileURLs(on: pb)
         guard !urls.isEmpty else { return }

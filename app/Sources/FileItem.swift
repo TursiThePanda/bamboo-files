@@ -165,23 +165,26 @@ enum Format {
 extension URL {
     /// Path with the home folder shortened to ~, for display.
     var displayPath: String {
-        if isSFTP { return absoluteString.removingPercentEncoding ?? absoluteString }
+        if isRemote { return absoluteString.removingPercentEncoding ?? absoluteString }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         return path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
     }
 
     /// Name shown in tabs and the sidebar ("/" becomes the disk name, a server root its name).
     var displayName: String {
-        if isSFTP { return path == "/" || path.isEmpty ? (host ?? "Server") : lastPathComponent }
+        if isRemote { return path == "/" || path.isEmpty ? (host ?? "Server") : lastPathComponent }
         return FileManager.default.displayName(atPath: path)
     }
 
     var isSFTP: Bool { scheme?.lowercased() == "sftp" }
+    var isS3: Bool { scheme?.lowercased() == "s3" }
+    /// A server Bamboo browses itself (SFTP or S3), as opposed to a mounted disk.
+    var isRemote: Bool { isSFTP || isS3 }
 
     /// The same place written one way: file paths standardized, no trailing "/" on server paths.
     var normalized: URL {
         if isFileURL { return standardizedFileURL }
-        guard isSFTP, let target = SFTPTarget(self) else { return self }
+        guard isRemote, let target = SFTPTarget(self) else { return self }
         var p = path
         while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
         return target.url(path: p)

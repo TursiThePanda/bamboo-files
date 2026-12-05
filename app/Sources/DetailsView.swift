@@ -470,7 +470,7 @@ final class BambooTableView: NSTableView {
             case 120: if let u = c.selectedURLs.first { tab.renameRequest = u }; return true // F2
             case 49: // Space
                 QuickLook.shared.keyTarget = self
-                if tab.url.isSFTP { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(c.selectedURLs) }
+                if tab.url.isRemote { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(c.selectedURLs) }
                 return true
             case 96: if let o = c.window.otherTab { FileQueue.shared.copy(c.selectedURLs, to: o.url) }; return true // F5
             case 97: if let o = c.window.otherTab { FileQueue.shared.move(c.selectedURLs, to: o.url) }; return true // F6

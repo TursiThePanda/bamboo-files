@@ -16,10 +16,10 @@ enum RemoteFiles {
 
     /// Runs `work` on the server off the main thread, then reloads `folder` and reports errors.
     static func perform(_ title: String, in folder: URL, then: (@MainActor () -> Void)? = nil,
-                        _ work: @escaping @Sendable (SFTPClient) throws -> Void) {
+                        _ work: @escaping @Sendable (RemoteClient) throws -> Void) {
         Task.detached {
             let failure: Error?
-            do { try work(try SFTPSessions.shared.client(for: folder)); failure = nil } catch { failure = error }
+            do { try work(try RemoteSessions.client(for: folder)); failure = nil } catch { failure = error }
             await MainActor.run {
                 changed(folder)
                 if let failure { Alerts.error(title, failure) } else { then?() }
@@ -33,8 +33,10 @@ enum RemoteFiles {
         let folder = tab.url
         Task.detached {
             do {
-                let client = try SFTPSessions.shared.client(for: folder)
-                let path = uniquePath(client, folder.path, "New Folder")
+                let client = try RemoteSessions.client(for: folder)
+                // At the top of an S3 server a new folder is a bucket, and bucket names are lowercase without spaces.
+                let isBucket = folder.isS3 && (folder.path.isEmpty || folder.path == "/")
+                let path = uniquePath(client, folder.path.isEmpty ? "/" : folder.path, isBucket ? "new-bucket" : "New Folder")
                 try client.makeDirectory(path)
                 let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
                 await MainActor.run {
@@ -52,7 +54,7 @@ enum RemoteFiles {
         let folder = tab.url
         Task.detached {
             do {
-                let client = try SFTPSessions.shared.client(for: folder)
+                let client = try RemoteSessions.client(for: folder)
                 let path = uniquePath(client, folder.path, "New Text File.txt")
                 try client.createEmptyFile(path)
                 let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
@@ -125,13 +127,14 @@ enum RemoteFiles {
         return digits
     }
 
-    nonisolated static func uniquePath(_ client: SFTPClient, _ folder: String, _ name: String) -> String {
+    nonisolated static func uniquePath(_ client: RemoteClient, _ folder: String, _ name: String) -> String {
         let base = folder.hasSuffix("/") ? folder : folder + "/"
         if !client.exists(base + name) { return base + name }
         let ext = (name as NSString).pathExtension
         let stem = (name as NSString).deletingPathExtension
+        let separator = name.contains(" ") ? " " : "-"
         for n in 2... {
-            let candidate = base + stem + " \(n)" + (ext.isEmpty ? "" : "." + ext)
+            let candidate = base + stem + separator + "\(n)" + (ext.isEmpty ? "" : "." + ext)
             if !client.exists(candidate) { return candidate }
         }
         return base + name
@@ -142,8 +145,8 @@ enum RemoteFiles {
     /// Where a server file is kept while it is open: ~/Library/Caches/cz.red-panda.bamboo/sftp/<server>/<path>.
     static func cacheURL(for url: URL) -> URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let server = SFTPTarget(url)?.key ?? "server"
-        return caches.appendingPathComponent("cz.red-panda.bamboo/sftp/\(server)")
+        let server = SFTPTarget(url)?.display ?? "server"
+        return caches.appendingPathComponent("cz.red-panda.bamboo/\(url.scheme ?? "sftp")/\(server)")
             .appendingPathComponent(url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
     }
 

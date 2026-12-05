@@ -35,6 +35,13 @@ final class Settings: ObservableObject {
     @Published var rememberArchivePasswords: Bool { didSet { defaults.set(rememberArchivePasswords, forKey: "rememberArchivePasswords") } }
     /// Last part size chosen in Compress… (MB).
     @Published var archiveSplitMB: Double { didSet { defaults.set(archiveSplitMB, forKey: "archiveSplitMB") } }
+    /// Part size of S3 multipart uploads (MB); files larger than one part are sent in parts.
+    @Published var s3PartMB: Int { didSet { defaults.set(s3PartMB, forKey: "s3PartMB") } }
+    /// Storage class of files uploaded to S3 ("STANDARD", "STANDARD_IA", ...).
+    @Published var s3StorageClass: String { didSet { defaults.set(s3StorageClass, forKey: "s3StorageClass") } }
+    /// The S3 client runs off the main thread and reads these straight from UserDefaults.
+    nonisolated static var sharedS3PartMB: Int { (UserDefaults.standard.object(forKey: "s3PartMB") as? Int) ?? 64 }
+    nonisolated static var sharedS3StorageClass: String { UserDefaults.standard.string(forKey: "s3StorageClass") ?? "STANDARD" }
     /// Sidebar sections switched off in Settings.
     @Published var hiddenSections: Set<String> { didSet { defaults.set(Array(hiddenSections), forKey: "hiddenSections") } }
     /// Buttons in the one-pane header, in order; the rest are in its ≡ menu.
@@ -76,6 +83,8 @@ final class Settings: ObservableObject {
         encryptArchiveNames = defaults.object(forKey: "encryptArchiveNames") as? Bool ?? true
         rememberArchivePasswords = defaults.bool(forKey: "rememberArchivePasswords")
         archiveSplitMB = defaults.object(forKey: "archiveSplitMB") as? Double ?? 100
+        s3PartMB = defaults.object(forKey: "s3PartMB") as? Int ?? 64
+        s3StorageClass = defaults.string(forKey: "s3StorageClass") ?? "STANDARD"
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
         headerButtons = defaults.stringArray(forKey: "headerButtons")?.compactMap(HeaderButton.init(rawValue:)) ?? HeaderButton.standard

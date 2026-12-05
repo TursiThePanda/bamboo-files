@@ -8,26 +8,32 @@ import Foundation
 // The client is blocking on purpose: it is used from the copy queue's worker thread and from
 // detached tasks, never from the main thread.
 
-/// Which server and account an sftp:// address means.
+/// Which server and account a server address means: sftp:// (user@host) or s3:// (access key@endpoint).
 struct SFTPTarget: Hashable, Sendable {
+    let scheme: String
     let host: String
     let port: Int?
     let user: String?
 
     init?(_ url: URL) {
-        guard url.scheme?.lowercased() == "sftp", let host = url.host, !host.isEmpty else { return nil }
+        guard let scheme = url.scheme?.lowercased(), scheme == "sftp" || scheme == "s3",
+              let host = url.host, !host.isEmpty else { return nil }
+        self.scheme = scheme
         self.host = host
         self.port = url.port
         self.user = url.user?.removingPercentEncoding ?? url.user
     }
 
-    /// One ssh process per key, shared by every tab on that server.
-    var key: String { "\(user.map { $0 + "@" } ?? "")\(host)\(port.map { ":\($0)" } ?? "")" }
+    /// user@host:port, as people write it (shown in password dialogs).
+    var display: String { "\(user.map { $0 + "@" } ?? "")\(host)\(port.map { ":\($0)" } ?? "")" }
+
+    /// One session per key, shared by every tab on that server.
+    var key: String { scheme == "sftp" ? display : "\(scheme)://\(display)" }
 
     /// The same server with another path.
     func url(path: String) -> URL {
         var c = URLComponents()
-        c.scheme = "sftp"
+        c.scheme = scheme
         c.user = user
         c.host = host
         c.port = port

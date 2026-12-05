@@ -641,11 +641,11 @@ extension JobWorker {
     /// temporary local copy). Same conflict dialog, progress, pause and cancel as local copies.
     fileprivate func runRemote() -> Result {
         let fm = FileManager.default
-        var clients: [String: SFTPClient] = [:]
-        func client(_ url: URL) throws -> SFTPClient {
+        var clients: [String: RemoteClient] = [:]
+        func client(_ url: URL) throws -> RemoteClient {
             guard let target = SFTPTarget(url) else { throw SFTPError.connection("Not a server address") }
             if let c = clients[target.key] { return c }
-            let c = try SFTPSessions.shared.client(for: target)
+            let c = try RemoteSessions.client(for: url)
             clients[target.key] = c
             return c
         }
@@ -719,7 +719,7 @@ extension JobWorker {
         return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
     }
 
-    private func remoteSize(_ client: SFTPClient, _ path: String) throws -> Int64 {
+    private func remoteSize(_ client: RemoteClient, _ path: String) throws -> Int64 {
         let attrs = try client.stat(path)
         guard attrs.isDirectory else { return Int64(attrs.size ?? 0) }
         var total: Int64 = 0
@@ -729,7 +729,7 @@ extension JobWorker {
         return total
     }
 
-    private func uniqueTarget(_ url: URL, client: SFTPClient?) -> URL {
+    private func uniqueTarget(_ url: URL, client: RemoteClient?) -> URL {
         if url.isFileURL { return FileQueue.uniqueURL(url) }
         guard let client else { return url }
         let folder = url.deletingLastPathComponent().normalized
@@ -751,7 +751,7 @@ extension JobWorker {
         report(force: true)
     }
 
-    private func upload(_ local: URL, _ client: SFTPClient, _ remote: String) throws {
+    private func upload(_ local: URL, _ client: RemoteClient, _ remote: String) throws {
         let fm = FileManager.default
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: local.path, isDirectory: &isDir) else { return }
@@ -759,7 +759,7 @@ extension JobWorker {
         let mode = (attrs?[.posixPermissions] as? NSNumber)?.uint32Value ?? (isDir.boolValue ? 0o755 : 0o644)
         if isDir.boolValue {
             if !client.exists(remote) { try client.makeDirectory(remote) }
-            try? client.setPermissions(remote, mode)
+            if client.hasPermissions { try? client.setPermissions(remote, mode) }
             for child in try fm.contentsOfDirectory(at: local, includingPropertiesForKeys: nil) {
                 if job.cancelRequested { return }
                 try upload(child, client, remote + "/" + child.lastPathComponent)
@@ -771,7 +771,7 @@ extension JobWorker {
         }
     }
 
-    private func download(_ client: SFTPClient, _ remote: String, _ local: URL, counting: Bool = true) throws {
+    private func download(_ client: RemoteClient, _ remote: String, _ local: URL, counting: Bool = true) throws {
         let fm = FileManager.default
         let attrs = try client.stat(remote)
         if attrs.isDirectory {
@@ -788,7 +788,7 @@ extension JobWorker {
         // Keep the server's date and permissions on the copy.
         var keep: [FileAttributeKey: Any] = [:]
         if let date = attrs.modified { keep[.modificationDate] = date }
-        if let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o7777) }
+        if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o7777) }
         try? fm.setAttributes(keep, ofItemAtPath: local.path)
     }
 }
