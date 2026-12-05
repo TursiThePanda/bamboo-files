@@ -9,12 +9,11 @@ struct PaneView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // The tab bar appears from the second tab on; with one tab the + sits in the navigation bar.
+            // The tab bar appears from the second tab on; with one tab the + sits in the window header.
             if pane.tabs.count > 1 {
                 TabStrip(pane: pane, window: window, isActive: isActive)
             }
-            TabContent(tab: pane.activeTab, pane: pane, window: window,
-                       newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) })
+            TabContent(tab: pane.activeTab, pane: pane, window: window)
                 .id(pane.activeTabID)
         }
         .overlay(alignment: .top) {
@@ -30,17 +29,9 @@ private struct TabContent: View {
     @ObservedObject var tab: TabModel
     let pane: PaneModel
     @ObservedObject var window: WindowModel
-    /// Set when the pane has a single tab: the navigation bar then shows the + itself.
-    var newTab: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
-            // With one pane this bar is in the window header instead (see MainView).
-            if window.dualPane {
-                NavigationBar(tab: tab, newTab: newTab)
-                    .background(TabColors.page)
-                Divider()
-            }
             ZStack {
                 switch tab.viewMode {
                 case .details: DetailsView(tab: tab, window: window, pane: pane)
@@ -90,7 +81,7 @@ private struct TabStrip: View {
                     .zIndex(active ? 1 : 0)
             }
             Button { pane.newTab(); window.focus(pane) } label: {
-                Image(systemName: "plus").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26)
+                Image(systemName: "plus.square.on.square").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26)
             }
             .buttonStyle(.borderless)
             .help("New tab (⌘T)")
@@ -204,35 +195,59 @@ struct BrowserTabShape: Shape {
     }
 }
 
-/// The per-pane bar with two panes: the same glass capsules as the window header.
-/// A narrow pane drops Forward and then the arrows, so the path keeps room to be read.
-struct NavigationBar: View {
-    @ObservedObject var tab: TabModel
-    var newTab: (() -> Void)?
+/// The window header with two panes: each pane's arrows and path sit above that pane,
+/// and one menu at the end holds what the one-pane header shows as buttons.
+struct DualHeaderBar<Trailing: View>: View {
+    @ObservedObject var window: WindowModel
+    /// Width of the left pane, so its address bar ends where the pane ends.
+    let firstWidth: CGFloat
+    @ViewBuilder var trailing: () -> Trailing
 
     private var gap: CGFloat { HeaderBar<EmptyView>.gap }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            row(nav: true, compact: false)
-            row(nav: true, compact: true)
-            row(nav: false, compact: true)
+        HStack(spacing: 0) {
+            if window.panes.count == 2 {
+                PaneAddress(pane: window.panes[0], window: window)
+                    .padding(.leading, gap)
+                    .padding(.trailing, gap / 2)
+                    .frame(width: max(firstWidth, 0))
+                HStack(spacing: gap) {
+                    PaneAddress(pane: window.panes[1], window: window)
+                    trailing().headerCapsule()
+                }
+                .padding(.leading, gap / 2)
+            }
         }
-        .padding(gap)
+    }
+}
+
+/// One pane's arrows and path in the two-pane header. A narrow pane drops Forward and then
+/// the arrows, so the path keeps room to be read. Clicking it makes that pane the active one.
+struct PaneAddress: View {
+    @ObservedObject var pane: PaneModel
+    let window: WindowModel
+
+    var body: some View {
+        let tab = pane.activeTab
+        ViewThatFits(in: .horizontal) {
+            row(tab, nav: true, forward: true)
+            row(tab, nav: true, forward: false)
+            row(tab, nav: false, forward: false)
+        }
+        .simultaneousGesture(TapGesture().onEnded { window.focus(pane) })
     }
 
-    private func row(nav: Bool, compact: Bool) -> some View {
-        HStack(spacing: gap) {
+    private func row(_ tab: TabModel, nav: Bool, forward: Bool) -> some View {
+        HStack(spacing: HeaderBar<EmptyView>.gap) {
             if nav {
-                HeaderNavButtons(tab: tab, showForward: !compact)
+                HeaderNavButtons(tab: tab, showForward: forward)
                     .headerCapsule()
             }
             PathBar(tab: tab, inToolbar: true)
-                .frame(minWidth: 160)
+                .frame(minWidth: 140)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: Capsule())
-            HeaderViewControls(tab: tab, newTab: compact ? nil : newTab)
-                .headerCapsule()
         }
     }
 }
@@ -589,7 +604,8 @@ struct HeaderViewControls: View {
             // Plain menu: outside the toolbar a Menu draws its own bezel.
             HeaderIcon { SortMenu(tab: tab).menuStyle(.button).buttonStyle(.plain) }
             if let newTab {
-                Button(action: newTab) { Image(systemName: "plus").font(.system(size: 15, weight: .regular)) }
+                // The tab symbol Safari uses: a bare + would read as "new file or folder".
+                Button(action: newTab) { Image(systemName: "plus.square.on.square").font(.system(size: 15, weight: .regular)) }
                     .buttonStyle(HeaderIconButtonStyle())
                     .help("New tab (⌘T)")
             }

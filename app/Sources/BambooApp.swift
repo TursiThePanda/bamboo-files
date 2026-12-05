@@ -31,6 +31,8 @@ struct MainView: View {
     @State private var showPreview = false
     /// Width of the area right of the sidebar; the header's address bar is sized from it.
     @State private var detailWidth: CGFloat = 900
+    /// Width of the left pane with two panes; the header puts its address bar above it.
+    @State private var firstPaneWidth: CGFloat = 450
     @SceneStorage("dualPane") private var storedDualPane = false
 
     var body: some View {
@@ -43,6 +45,9 @@ struct MainView: View {
                     ForEach(Array(window.panes.prefix(window.dualPane ? 2 : 1).enumerated()), id: \.element.id) { index, pane in
                         PaneView(pane: pane, window: window, isActive: !window.dualPane || index == window.activePaneIndex)
                             .frame(minWidth: 320)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                                if index == 0 { firstPaneWidth = width }
+                            }
                     }
                     if showPreview {
                         PreviewPane(tab: window.activeTab)
@@ -57,25 +62,34 @@ struct MainView: View {
             NavigationGestures.register(w, model: window)
             ToolbarTips.apply(to: w)
         })
-        // With one pane the address bar is in the header, so the title would only repeat it.
-        .toolbar(removing: window.dualPane ? nil : .title)
+        // The address bars are in the header, so the title would only repeat them.
+        .toolbar(removing: .title)
         .toolbar {
-            if !window.dualPane {
-                // One pane: the whole header row is Bamboo's own, so every gap and margin is
-                // fixed and only the address bar changes with the window width. (System toolbar
-                // groups keep their own spacing and would not line up with it.)
-                ToolbarItem(placement: .navigation) {
-                    let pane = window.activePane
-                    HeaderBar(tab: window.activeTab,
-                              newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) }) {
-                        actionButtons(header: true)
+            // The whole header row is Bamboo's own, so every gap and margin is fixed and only
+            // the address bars change with the window width. (System toolbar groups keep their
+            // own spacing and would not line up with it.)
+            ToolbarItem(placement: .navigation) {
+                Group {
+                    if window.dualPane {
+                        // Two panes: an address bar above each pane, the buttons in one menu.
+                        DualHeaderBar(window: window, firstWidth: firstPaneWidth) {
+                            HStack(spacing: 0) {
+                                HeaderMenu(window: window, tab: window.activeTab, showPreview: $showPreview,
+                                           connect: openConnect)
+                                twoPanesButton
+                            }
+                        }
+                    } else {
+                        let pane = window.activePane
+                        HeaderBar(tab: window.activeTab,
+                                  newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) }) {
+                            actionButtons()
+                        }
                     }
-                    .frame(width: max(560, detailWidth - BambooHeader.reserved))
                 }
-                .sharedBackgroundVisibility(.hidden)
-            } else {
-                ToolbarItemGroup { actionButtons(header: false) }
+                .frame(width: max(560, detailWidth - BambooHeader.reserved), alignment: .leading)
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .sheet(isPresented: $window.showConnectSheet) {
             ConnectSheet(window: window, address: connectAddress)
@@ -98,49 +112,94 @@ struct MainView: View {
 /// Keeps the window title on the active tab's folder.
 
 extension MainView {
-    /// New folder, share, two panes, preview, hidden files, connect. In the one-pane header
-    /// they use Bamboo's icon slots; in the two-pane toolbar the system's own buttons.
+    /// New folder, share, two panes, preview, hidden files, connect: the one-pane header's buttons.
     @ViewBuilder
-    func actionButtons(header: Bool) -> some View {
+    func actionButtons() -> some View {
         let tab = window.activeTab
-        if header {
-            HStack(spacing: 0) {
-                Button { FileActions.newFolder(in: tab) } label: { HeaderSymbol("folder.badge.plus", label: "New Folder") }
-                    .buttonStyle(HeaderIconButtonStyle())
-                    .disabled(tab.isVirtual)
-                    .help(ToolbarTips.text["New Folder"]!)
-                ShareButton(tab: tab, header: true)
-                Button { window.dualPane.toggle() } label: { HeaderSymbol("rectangle.split.2x1", label: "Two Panes") }
-                    .buttonStyle(HeaderIconButtonStyle(selected: window.dualPane))
-                    .help(ToolbarTips.text["Two Panes"]!)
-                Button { showPreview.toggle() } label: { HeaderSymbol("sidebar.right", label: "Preview") }
-                    .buttonStyle(HeaderIconButtonStyle(selected: showPreview))
-                    .help(ToolbarTips.text["Preview"]!)
-                Button { settings.showHidden.toggle() } label: { HeaderSymbol("eye", label: "Hidden Files") }
-                    .buttonStyle(HeaderIconButtonStyle(selected: settings.showHidden))
-                    .help(ToolbarTips.text["Hidden Files"]!)
-                Button { window.editingServer = nil; connectAddress = nil; window.showConnectSheet = true } label: {
-                    HeaderSymbol("network", label: "Connect")
-                }
+        HStack(spacing: 0) {
+            Button { FileActions.newFolder(in: tab) } label: { HeaderSymbol("folder.badge.plus", label: "New Folder") }
+                .buttonStyle(HeaderIconButtonStyle())
+                .disabled(tab.isVirtual)
+                .help(ToolbarTips.text["New Folder"]!)
+            ShareButton(tab: tab, header: true)
+            twoPanesButton
+            Button { showPreview.toggle() } label: { HeaderSymbol("sidebar.right", label: "Preview") }
+                .buttonStyle(HeaderIconButtonStyle(selected: showPreview))
+                .help(ToolbarTips.text["Preview"]!)
+            Button { settings.showHidden.toggle() } label: { HeaderSymbol("eye", label: "Hidden Files") }
+                .buttonStyle(HeaderIconButtonStyle(selected: settings.showHidden))
+                .help(ToolbarTips.text["Hidden Files"]!)
+            Button(action: openConnect) { HeaderSymbol("network", label: "Connect") }
                 .buttonStyle(HeaderIconButtonStyle())
                 .help(ToolbarTips.text["Connect"]!)
-            }
-        } else {
-            Button { FileActions.newFolder(in: tab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
-                .help(ToolbarTips.text["New Folder"]!)
-                .disabled(tab.isVirtual)
-            ShareButton(tab: tab)
-            Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: "rectangle.split.2x1") }
-                .help(ToolbarTips.text["Two Panes"]!)
-            Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
-                .help(ToolbarTips.text["Preview"]!)
-            Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: "eye") }
-                .help(ToolbarTips.text["Hidden Files"]!)
-            Button { window.editingServer = nil; connectAddress = nil; window.showConnectSheet = true } label: {
-                Label("Connect", systemImage: "network")
-            }
-            .help(ToolbarTips.text["Connect"]!)
         }
+    }
+
+    var twoPanesButton: some View {
+        Button { window.dualPane.toggle() } label: { HeaderSymbol("rectangle.split.2x1", label: "Two Panes") }
+            .buttonStyle(HeaderIconButtonStyle(selected: window.dualPane))
+            .help(ToolbarTips.text["Two Panes"]!)
+    }
+
+    func openConnect() {
+        window.editingServer = nil
+        connectAddress = nil
+        window.showConnectSheet = true
+    }
+}
+
+/// The two-pane header's menu: everything the one-pane header has as buttons, for the active pane.
+struct HeaderMenu: View {
+    @ObservedObject var window: WindowModel
+    @ObservedObject var tab: TabModel
+    @Binding var showPreview: Bool
+    let connect: () -> Void
+    @ObservedObject private var settings = Settings.shared
+
+    var body: some View {
+        HeaderIcon {
+            Menu {
+                Picker("View", selection: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) })) {
+                    ForEach(ViewMode.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                }
+                .pickerStyle(.inline)
+                Menu("Sort By") {
+                    Picker("Sort By", selection: Binding(get: { tab.sortOrder.key }, set: { tab.sortOrder.key = $0 })) {
+                        ForEach(sortKeys) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    Divider()
+                    Picker("Order", selection: Binding(get: { tab.sortOrder.ascending }, set: { tab.sortOrder.ascending = $0 })) {
+                        Text("Ascending").tag(true)
+                        Text("Descending").tag(false)
+                    }
+                    .pickerStyle(.inline)
+                }
+                Divider()
+                Button { window.activePane.newTab() } label: { Label("New Tab", systemImage: "plus.square.on.square") }
+                Button { FileActions.newFolder(in: tab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
+                    .disabled(tab.isVirtual)
+                ShareLink(items: tab.selectedURLs) { Label("Share", systemImage: "square.and.arrow.up") }
+                    .disabled(tab.selectedURLs.isEmpty)
+                Divider()
+                Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
+                Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: "eye") }
+                Divider()
+                Button(action: connect) { Label("Connect to Server…", systemImage: "network") }
+            } label: {
+                HeaderSymbol("line.3.horizontal", label: "Menu")
+            }
+            .menuIndicator(.hidden)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .fixedSize()
+        }
+        .help("View, sorting and actions for the active pane")
+    }
+
+    private var sortKeys: [SortKey] {
+        if case .recents = VirtualLocation(tab.url) { return SortKey.allCases }
+        return SortKey.folderKeys
     }
 }
 
