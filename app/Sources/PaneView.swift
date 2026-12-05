@@ -216,13 +216,13 @@ private struct NavigationBar: View {
                 .disabled(!tab.canGoUp).help("Up (⌘↑ or ⌫)")
             PathBar(tab: tab)
             SortMenu(tab: tab)
-            ViewModeControl(mode: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) }))
-                .fixedSize()
             if let newTab {
                 Button(action: newTab) { Image(systemName: "plus").font(.system(size: 12, weight: .medium)) }
                     .help("New tab (⌘T)")
-                    .padding(.leading, 2)
+                    .padding(.horizontal, 2)
             }
+            ViewModeControl(mode: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) }))
+                .fixedSize()
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 8)
