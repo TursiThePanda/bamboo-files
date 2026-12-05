@@ -69,7 +69,11 @@ struct ConnectSheet: View {
                     }
                     if (server.ftpSecurity ?? .plain) != .plain {
                         Toggle("Accept a self-signed certificate (your own device on the LAN)",
-                               isOn: Binding(get: { server.trustAnyCertificate ?? false }, set: { server.trustAnyCertificate = $0 }))
+                               isOn: Binding(get: { server.trustAnyCertificate ?? false }, set: {
+                                   server.trustAnyCertificate = $0
+                                   // Switching it off and on is how a changed certificate is accepted again.
+                                   server.certificateSHA256 = nil
+                               }))
                     }
                 }
                 TextField("Name in sidebar", text: $server.name, prompt: Text(defaultName))

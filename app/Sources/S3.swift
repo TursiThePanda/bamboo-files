@@ -153,7 +153,8 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     private func listBuckets() throws -> [RemoteEntry] {
         let xml = try XMLTree(try send("GET", bucket: nil, key: "").data)
         return xml.all("Bucket").compactMap { b in
-            guard let name = b.child("Name")?.text else { return nil }
+            // A hostile endpoint could list "..": names are filtered like object names.
+            guard let name = b.child("Name")?.text, RemoteName.isSafe(name) else { return nil }
             var e = Self.folder(name)
             e.attributes.modifyTime = b.child("CreationDate")?.text.flatMap(Self.parseDate).map { UInt32($0.timeIntervalSince1970) }
             return e

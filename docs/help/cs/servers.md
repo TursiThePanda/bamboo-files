@@ -28,6 +28,8 @@ Když ssh potřebuje heslo nebo heslo ke klíči, Bamboo zobrazí vlastní dialo
 
 Volba „Přijmout certifikát s vlastním podpisem“ je určená pro vaše vlastní zařízení v místní síti, třeba NAS nebo router s vlastním certifikátem. Bez ní se certifikát, kterému Mac nedůvěřuje, odmítne.
 
+Při prvním připojení Bamboo Files ukáže otisk certifikátu SHA-256. Porovnejte ho s otiskem, který ukazuje vaše zařízení, a klikněte na Připojit. Bamboo Files si certifikát zapamatuje a pokud server někdy předloží jiný, připojení odmítne. Když zařízení opravdu dostalo nový certifikát, upravte server a volbu vypněte a znovu zapněte.
+
 ## S3
 
 Amazon S3 a kompatibilní servery: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi a další. Jako server zadejte koncový bod (pro Amazon `s3.amazonaws.com`), dále přístupový klíč, tajný klíč a region, pokud ho váš poskytovatel vyžaduje. Když necháte bucket prázdný, uvidíte všechny buckety.

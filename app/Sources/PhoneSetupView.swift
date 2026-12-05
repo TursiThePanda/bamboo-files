@@ -91,6 +91,10 @@ struct PhoneSettings: View {
                 Toggle("Open Android phones plugged in over USB", isOn: $service.enabled)
                 Toggle("Also when Bamboo Files is closed", isOn: $service.inBackground)
                     .disabled(!service.enabled)
+                if service.enabled && service.inBackground && !PhoneService.isInstalledCopy {
+                    Text("Move Bamboo Files to the Applications folder first. Phones open at login only for the copy there.")
+                        .font(.callout).foregroundStyle(.orange)
+                }
                 LabeledContent("macFUSE") {
                     HStack(spacing: 8) {
                         Text(statusText).foregroundStyle(service.isReady ? .green : .orange)

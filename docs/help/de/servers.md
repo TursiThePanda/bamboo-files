@@ -28,6 +28,8 @@ Wählen Sie die Verschlüsselung im Verbindungsdialog: keine, explizites TLS (Po
 
 „Selbstsigniertes Zertifikat akzeptieren“ ist für Ihr eigenes Gerät im lokalen Netzwerk gedacht, etwa ein NAS oder einen Router mit eigenem Zertifikat. Ohne diese Option wird ein Zertifikat abgelehnt, dem der Mac nicht vertraut.
 
+Bei der ersten Verbindung zeigt Bamboo Files den SHA-256-Fingerabdruck des Zertifikats. Vergleichen Sie ihn mit dem, den Ihr Gerät anzeigt, und klicken Sie dann auf Verbinden. Bamboo Files merkt sich dieses Zertifikat und verweigert die Verbindung, falls der Server einmal ein anderes vorlegt. Hat das Gerät wirklich ein neues Zertifikat bekommen, bearbeiten Sie den Server und schalten Sie die Option aus und wieder ein.
+
 ## S3
 
 Amazon S3 und kompatible Server: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi und andere. Geben Sie als Server den Endpunkt ein (`s3.amazonaws.com` für Amazon), dazu den Zugriffsschlüssel und den geheimen Schlüssel sowie die Region, falls Ihr Anbieter eine verlangt. Lassen Sie den Bucket leer, um alle Buckets zu sehen.

@@ -8,6 +8,8 @@ Bamboo Files nie jest podpisany płatnym certyfikatem dewelopera Apple, więc ma
 
 macOS chroni Biurko, Dokumenty, Pobrane rzeczy, iCloud Drive i inne dyski w chmurze, dyski sieciowe oraz dyski zewnętrzne. Bez Pełnego dostępu do dysku pyta o każde z tych miejsc, gdy Bamboo Files otwiera je po raz pierwszy. Aby odpowiedzieć raz dla wszystkich, otwórz Ustawienia > Ogólne > Dostęp do plików i kliknij Włącz… albo przejdź do Ustawień systemowych > Prywatność i ochrona > Pełny dostęp do dysku i włącz Bamboo Files. macOS może poprosić o ponowne otwarcie Bamboo Files.
 
+Pełny dostęp do dysku oznacza zaufanie do wszystkiego, co działa na Twoim koncie. Bamboo Files nie jest podpisany płatnym certyfikatem Apple, więc macOS nie odróżni go od innego programu, który podaje się za Bamboo Files. Włącz pełny dostęp do dysku tylko wtedy, gdy ufasz także innym instalowanym programom.
+
 Uprawnienie pozostaje, gdy Bamboo Files się uaktualnia. Bamboo Files proponuje to raz, przy pierwszym uruchomieniu.
 
 ## Kosz wygląda na pusty lub informuje, że potrzebuje dostępu

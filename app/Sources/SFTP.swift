@@ -47,11 +47,15 @@ final class SFTPClient: @unchecked Sendable {
         // "--" ends ssh's options: whatever the host is, it is read as the host.
         args += ["-s", "--", target.host, "sftp"]
         process.arguments = args
-        process.environment = Askpass.environment(for: target, serverID: serverID)
+        let environment = Askpass.environment(for: target, serverID: serverID)
+        process.environment = environment
+        // The askpass helper's counter file is not needed once ssh has ended.
+        let askpassState = environment["BAMBOO_ASKPASS_STATE"]
         process.standardInput = stdin
         process.standardOutput = stdout
         process.standardError = stderr
         process.terminationHandler = { [weak self] proc in
+            if let askpassState { try? FileManager.default.removeItem(atPath: askpassState) }
             self?.fail(String(localized: "ssh ended (\(proc.terminationStatus))", comment: "ssh is the program; the number is its exit status"))
         }
 
@@ -64,7 +68,12 @@ final class SFTPClient: @unchecked Sendable {
             while true {
                 let data = errReader.availableData
                 if data.isEmpty { break }
-                self?.lock.withLock { self?.stderrText += String(decoding: data, as: UTF8.self) }
+                self?.lock.withLock {
+                    guard let self else { return }
+                    // Only the end matters for the error message; a chatty server must not make it grow.
+                    self.stderrText += String(decoding: data, as: UTF8.self)
+                    if self.stderrText.utf8.count > 65_536 { self.stderrText = String(self.stderrText.suffix(32_768)) }
+                }
             }
         }
 

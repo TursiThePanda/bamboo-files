@@ -58,6 +58,9 @@ struct Server: Identifiable, Codable, Hashable {
     var ftpSecurity: FTPSecurity?
     /// FTP with TLS: accept a certificate macOS does not trust (self-signed on a home device).
     var trustAnyCertificate: Bool?
+    /// With trustAnyCertificate: the SHA-256 of the certificate accepted at the first connection.
+    /// Only that certificate is accepted after it.
+    var certificateSHA256: String?
 
     var url: URL? {
         var c = URLComponents()
@@ -83,7 +86,8 @@ struct Server: Identifiable, Codable, Hashable {
     /// The address Bamboo browses itself (SFTP and S3); nil for mounted servers.
     var remoteTarget: RemoteTarget? { proto.isBrowsed ? url.flatMap(RemoteTarget.init) : nil }
     var ftpConfig: FTPConfig {
-        FTPConfig(security: ftpSecurity ?? .plain, trustAnyCertificate: trustAnyCertificate ?? false, serverID: id)
+        FTPConfig(security: ftpSecurity ?? .plain, trustAnyCertificate: trustAnyCertificate ?? false,
+                  pinnedCertificate: certificateSHA256, serverID: id)
     }
     var s3Config: S3Config {
         let r = (region ?? "").trimmingCharacters(in: .whitespaces)
@@ -287,6 +291,12 @@ final class ServerStore: ObservableObject {
             default: Task { await connect(server, quiet: true) }
             }
         }
+    }
+
+    /// The certificate the person accepted for an FTPS server at its first connection.
+    func pinCertificate(_ fingerprint: String, for id: UUID) {
+        guard let i = servers.firstIndex(where: { $0.id == id }) else { return }
+        servers[i].certificateSHA256 = fingerprint
     }
 
     private func save() {

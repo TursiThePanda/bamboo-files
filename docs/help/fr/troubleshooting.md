@@ -8,6 +8,8 @@ Bamboo Files n’est pas signé avec un certificat de développeur Apple payant,
 
 macOS protège le Bureau, Documents, Téléchargements, iCloud Drive et les autres disques cloud, les disques réseau et les disques externes. Sans l’accès complet au disque, il demande la première fois que Bamboo Files ouvre chacun d’eux. Pour répondre une fois pour toutes, ouvrez Réglages > Général > Accès aux fichiers et cliquez sur Activer…, ou allez dans Réglages Système > Confidentialité et sécurité > Accès complet au disque et activez Bamboo Files. macOS peut vous demander de rouvrir Bamboo Files.
 
+L’accès complet au disque revient à faire confiance à tout ce qui s’exécute sous votre compte. Bamboo Files n’est pas signé avec un certificat Apple payant, macOS ne peut donc pas le distinguer d’un autre programme qui se ferait passer pour Bamboo Files. N’activez l’accès complet au disque que si vous faites aussi confiance aux autres programmes que vous installez.
+
 L’autorisation est conservée quand Bamboo Files se met à jour. Bamboo Files le propose une fois, au premier lancement.
 
 ## La corbeille semble vide ou indique qu’elle a besoin d’un accès

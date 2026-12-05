@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import CryptoKit
 
 // FTP and FTPS through Bamboo's own small client: a control connection for commands, a passive
 // data connection (EPSV, else PASV) for each listing or transfer. TLS can be explicit (AUTH TLS on
@@ -25,6 +26,8 @@ struct FTPConfig: Sendable {
     var security: FTPSecurity = .plain
     /// Accept a certificate macOS does not trust (a self-signed one on a home device).
     var trustAnyCertificate = false
+    /// With trustAnyCertificate: the SHA-256 of the one certificate accepted (trust on first use).
+    var pinnedCertificate: String?
     var serverID: UUID?
 }
 
@@ -58,6 +61,11 @@ final class FTPSessions: @unchecked Sendable {
     private var connecting: [String: NSLock] = [:]
     /// Passwords already read from the Keychain (or typed once), so a dropped connection can come back.
     private var passwords: [String: String] = [:]
+
+    /// The certificate accepted at a first connection, for the next connections of this session.
+    func pin(_ target: RemoteTarget, certificate: String) {
+        lock.withLock { configs[target.key]?.pinnedCertificate = certificate }
+    }
 
     func register(_ target: RemoteTarget, config: FTPConfig) {
         lock.withLock {
@@ -116,6 +124,10 @@ private final class FTPSocket {
     private let output: OutputStream
     private let host: String
     var timeout: TimeInterval = 30
+    /// A data connection to a server with a pinned certificate: checked before the first byte
+    /// is read or written, so nothing goes to or comes from anyone else.
+    var expectedCertificate: String?
+    private var certificateChecked = false
 
     init(host: String, port: Int, tls: Bool, trustAny: Bool) throws {
         self.host = host
@@ -147,6 +159,26 @@ private final class FTPSocket {
         output.setProperty(settings, forKey: key)
     }
 
+    /// The SHA-256 of the certificate the server presented, as hex; nil before the handshake.
+    func peerCertificateSHA256() -> String? {
+        let key = Stream.PropertyKey(kCFStreamPropertySSLPeerTrust as String)
+        guard let value = input.property(forKey: key) ?? output.property(forKey: key),
+              CFGetTypeID(value as CFTypeRef) == SecTrustGetTypeID() else { return nil }
+        let trust = value as! SecTrust
+        guard let leaf = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first else { return nil }
+        let der = SecCertificateCopyData(leaf) as Data
+        return SHA256.hash(data: der).map { String(format: "%02X", $0) }.joined()
+    }
+
+    private func checkCertificate() throws {
+        guard let expected = expectedCertificate, !certificateChecked else { return }
+        certificateChecked = true
+        guard peerCertificateSHA256() == expected else {
+            close()
+            throw FTPError.connection(FTPClient.certificateChanged(host))
+        }
+    }
+
     /// Waits until TLS is set up. A transfer that sends nothing (an empty file) would otherwise
     /// close the connection before the handshake, and the server waits for it for good.
     func waitUntilWritable() throws {
@@ -169,6 +201,7 @@ private final class FTPSocket {
         let deadline = Date().addingTimeInterval(timeout)
         while true {
             if input.hasBytesAvailable {
+                try checkCertificate()
                 let n = input.read(buffer, maxLength: max)
                 if n < 0 { throw FTPError.connection(input.streamError.map(Self.describe) ?? String(localized: "The connection broke.")) }
                 return n
@@ -190,6 +223,7 @@ private final class FTPSocket {
             let deadline = Date().addingTimeInterval(timeout)
             while offset < data.count {
                 if output.hasSpaceAvailable {
+                    try checkCertificate()
                     let n = output.write(base + offset, maxLength: data.count - offset)
                     if n < 0 { throw FTPError.connection(output.streamError.map(Self.describe) ?? String(localized: "The connection broke.")) }
                     offset += n
@@ -224,6 +258,8 @@ private final class FTPSocket {
 final class FTPClient: @unchecked Sendable, RemoteClient {
     let target: RemoteTarget
     private let config: FTPConfig
+    /// The certificate this server must present, once known (trust on first use).
+    private var pinned: String?
     private let password: String?
     private var control: FTPSocket?
     private var pending = Data()
@@ -237,6 +273,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     init(target: RemoteTarget, config: FTPConfig, password: String?) throws {
         self.target = target
         self.config = config
+        self.pinned = config.pinnedCertificate
         self.password = password
         try connect()
     }
@@ -269,12 +306,15 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         pending = Data()
         let hello = try reply()
         guard hello.code == 220 else { throw FTPError.reply(hello.code, hello.text) }
+        if config.security == .implicit { try checkCertificate(socket) }
         if config.security == .explicit {
             let r = try send("AUTH TLS")
             guard r.code == 234 else { throw FTPError.connection(String(localized: "The server does not offer TLS (\(r.code) \(r.text)). Edit the server and choose plain FTP.")) }
             // Anything already read came before TLS, so anyone on the way could have written it.
             guard pending.isEmpty else { close(); throw FTPError.connection(String(localized: "The server sent data before TLS started.")) }
             socket.startTLS(trustAny: config.trustAnyCertificate)
+            try socket.waitUntilWritable()
+            try checkCertificate(socket)
         }
         let user = (target.user ?? "").isEmpty ? "anonymous" : target.user!
         var r = try send("USER \(user)")
@@ -393,7 +433,71 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             port = digits[digits.count - 2] * 256 + digits[digits.count - 1]
         }
         guard let port else { throw FTPError.connection(String(localized: "The server gave no data port.")) }
-        return try FTPSocket(host: target.host, port: port, tls: tls && protectedData, trustAny: config.trustAnyCertificate)
+        let socket = try FTPSocket(host: target.host, port: port, tls: tls && protectedData, trustAny: config.trustAnyCertificate)
+        if config.trustAnyCertificate && tls && protectedData { socket.expectedCertificate = pinned }
+        return socket
+    }
+
+    /// With "accept a self-signed certificate": the first connection shows the certificate's
+    /// fingerprint and remembers it once the person accepts it; after that only that
+    /// certificate is accepted, as ssh does with host keys. Runs before the user name and
+    /// password are sent.
+    private func checkCertificate(_ socket: FTPSocket) throws {
+        guard config.trustAnyCertificate else { return }
+        guard let fingerprint = socket.peerCertificateSHA256() else {
+            socket.close()
+            throw FTPError.connection(String(localized: "The server’s certificate could not be read."))
+        }
+        if let pinned {
+            guard fingerprint == pinned else {
+                socket.close()
+                throw FTPError.connection(Self.certificateChanged(target.host))
+            }
+            return
+        }
+        let host = target.host, display = target.display
+        let accepted = Self.onMain { Self.askToTrust(display, fingerprint: fingerprint) }
+        guard accepted else {
+            socket.close()
+            throw FTPError.connection(String(localized: "The certificate of \(host) was not accepted.", comment: "%@ is a server name"))
+        }
+        pinned = fingerprint
+        FTPSessions.shared.pin(target, certificate: fingerprint)
+        if let id = config.serverID {
+            Self.onMain { ServerStore.shared.pinCertificate(fingerprint, for: id) }
+        }
+    }
+
+    static func certificateChanged(_ host: String) -> String {
+        String(localized: "The certificate of \(host) is not the one you accepted at the first connection. Someone may be listening in on the connection. If the server really has a new certificate, edit the server and turn “Accept a self-signed certificate” off and on again.", comment: "%@ is a server name")
+    }
+
+    private static func onMain<T: Sendable>(_ work: @MainActor @Sendable () -> T) -> T {
+        if Thread.isMainThread { return MainActor.assumeIsolated(work) }
+        return DispatchQueue.main.sync { MainActor.assumeIsolated(work) }
+    }
+
+    @MainActor
+    private static func askToTrust(_ display: String, fingerprint: String) -> Bool {
+        // Pairs of hex digits, as servers and browsers show them.
+        let pairs = stride(from: 0, to: fingerprint.count, by: 2).map { i -> String in
+            let start = fingerprint.index(fingerprint.startIndex, offsetBy: i)
+            return String(fingerprint[start..<fingerprint.index(start, offsetBy: 2)])
+        }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "First connection to \(display)", comment: "%@ is user@host")
+        alert.informativeText = String(localized: """
+            The server’s certificate is not trusted by macOS, so its identity cannot be checked yet. \
+            If it is your own device, compare this fingerprint with the one it shows. \
+            Bamboo Files remembers the certificate and refuses to connect if it ever changes.
+
+            SHA-256: \(pairs.joined(separator: ":"))
+            """, comment: "%@ is the certificate's SHA-256 fingerprint")
+        alert.addButton(withTitle: String(localized: "Connect"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        // No default button: Return must not accept a certificate nobody compared.
+        alert.buttons[0].keyEquivalent = ""
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     /// Runs `command` with a data connection. When `body` throws or the transfer is stopped the

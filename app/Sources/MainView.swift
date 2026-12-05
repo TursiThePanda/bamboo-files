@@ -112,7 +112,10 @@ struct MainView: View {
             if WindowRestore.register(window) { openWindow(id: "browser") }
             takeExternalOpens()
             // `open "Bamboo Files.app" --args -open sftp://host/~` (or a path) opens it in the first window.
-            if let address = UserDefaults.standard.string(forKey: "open"), !MainView.openedLaunchAddress {
+            // Only from this launch's arguments: a value stored with `defaults write` would open
+            // the same address at every launch.
+            let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+            if let address = arguments["open"] as? String, !MainView.openedLaunchAddress {
                 MainView.openedLaunchAddress = true
                 if !address.contains("://") {
                     window.open(URL(fileURLWithPath: (address as NSString).expandingTildeInPath))

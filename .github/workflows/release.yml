@@ -10,7 +10,13 @@
 # libmtp, libusb).
 #
 # Trial run: Actions > Release > Run workflow on any branch, with that branch as "tag" and
-# publish off. The DMG and the sources are kept as a run artifact.
+# publish off. The DMG and the sources are kept as a run artifact; nothing is signed.
+#
+# Two jobs, so the Sparkle signing key never shares a runner session with the build: the build
+# runs third-party code (Homebrew, the configure scripts of libusb and libmtp) and gets no secret
+# and a read-only token. The publish job runs only for a real tag, checks the DMG against the
+# build's checksum, downloads Sparkle's tools again with their checksum, then signs and uploads.
+# Actions are pinned to commits (the tag they had is in the comment).
 name: Release
 
 on:
@@ -27,7 +33,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -35,14 +41,21 @@ jobs:
     runs-on: xcode-27
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    outputs:
+      version: ${{ steps.version.outputs.v }}
+      sha256: ${{ steps.checksum.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ env.TAG }}
           fetch-depth: 0 # the build number is the commit count
+          persist-credentials: false
 
       - name: Version
-        run: echo "V=$(cat VERSION)" >> "$GITHUB_ENV"
+        id: version
+        run: |
+          echo "V=$(cat VERSION)" >> "$GITHUB_ENV"
+          echo "v=$(cat VERSION)" >> "$GITHUB_OUTPUT"
 
       - name: Version matches the tag
         if: github.event_name == 'push' || inputs.publish
@@ -67,7 +80,10 @@ jobs:
         run: scripts/build.sh --dmg
 
       - name: Checksum
-        run: cat "build/Bamboo-Files-$V.dmg.sha256" >> "$GITHUB_STEP_SUMMARY"
+        id: checksum
+        run: |
+          cat "build/Bamboo-Files-$V.dmg.sha256" >> "$GITHUB_STEP_SUMMARY"
+          echo "sha256=$(shasum -a 256 "build/Bamboo-Files-$V.dmg" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       # GPL 2 and LGPL 2.1: the source of the programs in Contents/Helpers goes with every
       # release, exactly as built.
@@ -79,6 +95,54 @@ jobs:
             -o "$PWD/build/sources/Droidmount-source-${ref:0:12}.tar.gz" "$ref"
           cp "$DROIDMOUNT_SRC"/build/downloads/libmtp-*.tar.gz "$DROIDMOUNT_SRC"/build/downloads/libusb-*.tar.bz2 build/sources/
           ls -l build/sources
+
+      - name: Keep the DMG and the sources as a run artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Bamboo-Files-${{ env.TAG }}
+          path: |
+            build/Bamboo-Files-*.dmg*
+            build/sources/*
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' || inputs.publish
+    runs-on: xcode-27
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      V: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Only a tag is published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Bamboo-Files-${{ env.TAG }}
+          path: build
+
+      - name: The DMG is the one the build made
+        run: |
+          got=$(shasum -a 256 "build/Bamboo-Files-$V.dmg" | cut -d' ' -f1)
+          if [ "$got" != "${{ needs.build.outputs.sha256 }}" ]; then echo "::error::DMG checksum differs from the build's"; exit 1; fi
+
+      - name: Sparkle's tools, checked again
+        run: |
+          ver=$(sed -n 's/^SPARKLE_VER=//p' scripts/build.sh)
+          sum=$(sed -n 's/^SPARKLE_SHA256=//p' scripts/build.sh)
+          txz="$RUNNER_TEMP/Sparkle-$ver.tar.xz"
+          curl -fsSL -o "$txz" "https://github.com/sparkle-project/Sparkle/releases/download/$ver/Sparkle-$ver.tar.xz"
+          if [ "$(shasum -a 256 "$txz" | cut -d' ' -f1)" != "$sum" ]; then echo "::error::Sparkle checksum mismatch"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/sparkle"
+          tar -xJf "$txz" -C "$RUNNER_TEMP/sparkle"
 
       # Sparkle update feed: sign the DMG with our EdDSA key and describe it in appcast.xml
       # (with the release notes rendered to HTML for Sparkle's window).
@@ -94,25 +158,14 @@ jobs:
           mkdir -p build/feed
           cp "build/Bamboo-Files-$v.dmg" build/feed/
           gh api markdown -f mode=gfm -f text="$(cat "docs/release-notes/$v.md")" > "build/feed/Bamboo-Files-$v.html"
-          printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | build/sparkle/bin/generate_appcast \
+          printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | "$RUNNER_TEMP/sparkle/bin/generate_appcast" \
             --ed-key-file - --embed-release-notes \
             --download-url-prefix "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/" \
             --link "https://github.com/${GITHUB_REPOSITORY}" \
             -o build/appcast.xml build/feed
           grep -q 'sparkle:edSignature=' build/appcast.xml
 
-      - name: Keep the DMG as a run artifact (trial run)
-        if: github.event_name == 'workflow_dispatch' && !inputs.publish
-        uses: actions/upload-artifact@v7
-        with:
-          name: Bamboo-Files-${{ env.TAG }}
-          path: |
-            build/Bamboo-Files-*.dmg*
-            build/appcast.xml
-            build/sources/*
-
       - name: Attach to the release
-        if: github.event_name == 'push' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

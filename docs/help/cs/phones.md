@@ -20,7 +20,7 @@ macFUSE můžete kdykoli odstranit jeho vlastním odinstalátorem, který najdet
 V Nastavení > Obecné > Telefony s Androidem:
 
 - **Otevírat telefony s Androidem připojené přes USB** zapíná a vypíná celou funkci.
-- **I když Bamboo Files neběží** nechá na pozadí běžet malého pomocníka Bamboo Phones, takže se telefon otevře ve Finderu a dalších aplikacích, i když je Bamboo Files zavřený. Spouští se po přihlášení. macOS ho uvádí v Nastavení systému > Obecné > Položky po přihlášení a rozšíření v části Povolit na pozadí. Když je přepínač vypnutý, otevírají se telefony jen tehdy, když je Bamboo Files otevřený.
+- **I když Bamboo Files neběží** nechá na pozadí běžet malého pomocníka Bamboo Phones, takže se telefon otevře ve Finderu a dalších aplikacích, i když je Bamboo Files zavřený. Spouští se po přihlášení. macOS ho uvádí v Nastavení systému > Obecné > Položky po přihlášení a rozšíření v části Povolit na pozadí. Když je přepínač vypnutý, otevírají se telefony jen tehdy, když je Bamboo Files otevřený. Funguje to jen pro kopii Bamboo Files ve složce Aplikace, aby se při každém přihlášení nespouštěla kopie otevřená z obrazu disku nebo ze Stažených souborů.
 
 Pokud běží samotný Droidmount, Bamboo Files mu telefony přenechá.
 

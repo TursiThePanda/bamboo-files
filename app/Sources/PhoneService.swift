@@ -69,8 +69,25 @@ final class PhoneService: ObservableObject {
         let legacy = SMAppService.loginItem(identifier: Self.agentID)
         if legacy.status == .enabled || legacy.status == .requiresApproval { try? legacy.unregister() }
 
-        if enabled && inBackground { installLaunchAgent() } else { removeLaunchAgent() }
+        if enabled && inBackground {
+            // A copy started from a disk image, from Downloads or from a translocated path must
+            // not become what launchd starts at every login: that path may vanish, or later hold
+            // something else. The plist another copy wrote stays as it is.
+            if Self.isInstalledCopy { installLaunchAgent() }
+        } else {
+            removeLaunchAgent()
+        }
         if enabled { openAgent() } else { stopAgent() }
+    }
+
+    /// True when this copy of the app is in /Applications or ~/Applications and macOS has not
+    /// moved it to a random read-only path (App Translocation, for an app opened where it was
+    /// downloaded).
+    nonisolated static var isInstalledCopy: Bool {
+        let path = Bundle.main.bundleURL.resolvingSymlinksInPath().path
+        if path.contains("/AppTranslocation/") { return false }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return path.hasPrefix("/Applications/") || path.hasPrefix(home + "/Applications/")
     }
 
     private func openAgent() {
@@ -285,6 +302,7 @@ final class PhoneService: ObservableObject {
         let version = release.tag_name.replacingOccurrences(of: "macfuse-", with: "macFUSE ")
         status(String(localized: "Downloading \(version)…", comment: "Progress line; the placeholder is a release name such as macFUSE 5.1.0."))
         let (downloaded, _) = try await URLSession.shared.download(from: asset.browser_download_url)
+        removeOldDownloads()
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("BambooMacFUSE-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         // On any failure nothing stays behind; on success only the checked .pkg, for Installer.
@@ -306,16 +324,40 @@ final class PhoneService: ObservableObject {
         guard let name = inside.first(where: { $0.hasSuffix(".pkg") }) else {
             throw InstallError(String(localized: "The macFUSE disk image holds no installer."))
         }
-        let package = work.appendingPathComponent(name)
-        try FileManager.default.copyItem(at: mountPoint.appendingPathComponent(name), to: package)
+        // Only a plain file: a link would be checked and later opened through whatever it points
+        // at then.
+        let source = mountPoint.appendingPathComponent(name)
+        let kind = try source.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+        guard kind.isSymbolicLink != true, kind.isRegularFile == true else {
+            throw InstallError(String(localized: "The macFUSE disk image holds no installer."))
+        }
+        let package = work.appendingPathComponent("macFUSE.pkg")
+        try FileManager.default.copyItem(at: source, to: package)
         let check = Tool.run("/usr/sbin/pkgutil", ["--check-signature", package.path])
-        guard check.status == 0, check.output.contains(macFUSESigner),
-              check.output.contains("Notarization: trusted by the Apple notary service") else {
+        // The certificate the package is signed with is the first in the chain ("1. ...").
+        let lines = check.output.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard check.status == 0, lines.contains("1. " + macFUSESigner),
+              lines.contains("Status: signed by a developer certificate issued by Apple for distribution"),
+              lines.contains("Notarization: trusted by the Apple notary service") else {
             try? FileManager.default.removeItem(at: package)
             throw InstallError(String(localized: "The downloaded installer is not signed by the macFUSE developer, so it was not opened."))
         }
+        // Installer then runs its own Gatekeeper check as for any download.
+        Quarantine.mark(package)
         succeeded = true
         return package
+    }
+
+    /// Installer reads the package while it runs, so a download is removed at the next one,
+    /// when it is more than a day old.
+    nonisolated private static func removeOldDownloads() {
+        let temp = FileManager.default.temporaryDirectory
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: temp.path)) ?? []
+        for name in names where name.hasPrefix("BambooMacFUSE-") {
+            let url = temp.appendingPathComponent(name)
+            let made = (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast
+            if made < Date().addingTimeInterval(-86_400) { try? FileManager.default.removeItem(at: url) }
+        }
     }
 
     // MARK: The setup window

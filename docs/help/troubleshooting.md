@@ -8,6 +8,8 @@ Bamboo Files is not signed with a paid Apple developer certificate, so macOS sto
 
 macOS protects Desktop, Documents, Downloads, iCloud Drive and other cloud drives, network disks and external disks. Without Full Disk Access it asks the first time Bamboo Files opens each of them. To answer once for all of them, open Settings > General > Access to files and click Turn On…, or go to System Settings > Privacy & Security > Full Disk Access and turn on Bamboo Files. macOS may ask you to reopen Bamboo Files.
 
+Full Disk Access is trust in everything that runs under your account. Bamboo Files is signed without a paid Apple certificate, so macOS cannot tell it apart from another program that claims to be Bamboo Files. Turn Full Disk Access on only if you trust the other programs you install.
+
 The permission stays when Bamboo Files updates itself. Bamboo Files offers this once, at the first launch.
 
 ## The Trash looks empty or says it needs access

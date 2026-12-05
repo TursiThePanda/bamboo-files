@@ -117,6 +117,12 @@ done
 xcrun xcstringstool compile "$ROOT/app/InfoPlist.xcstrings" --output-directory "$APP/Contents/Resources"
 
 # 7-Zip (official, unmodified) for 7z, encrypted archives and RAR; see app/Tools/README.md.
+# It parses every archive Bamboo opens, so a changed binary must stop the build.
+SEVENZIP_SHA256=56cf8eb2fdc6f9c0ac5d7a3cd238505814ac8ed6b88a7c64a7e3256036252c60
+if [ "$(shasum -a 256 "$ROOT/app/Tools/7zz" | cut -d' ' -f1)" != "$SEVENZIP_SHA256" ]; then
+    echo "app/Tools/7zz does not match the checksum in build.sh (see app/Tools/README.md)" >&2
+    exit 1
+fi
 cp "$ROOT/app/Tools/7zz" "$APP/Contents/MacOS/7zz"
 cp "$ROOT/app/Tools/7-Zip-License.txt" "$APP/Contents/Resources/"
 cp "$ROOT/LICENSE" "$ROOT/NOTICE.md" "$APP/Contents/Resources/"

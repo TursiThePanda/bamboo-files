@@ -8,6 +8,8 @@ Bamboo Files není podepsaný placeným vývojářským certifikátem Apple, tak
 
 macOS chrání Plochu, Dokumenty, Stažené soubory, iCloud Drive a další cloudové disky, síťové disky a externí disky. Bez plného přístupu k disku se na každé z těchto míst zeptá, když ho Bamboo Files otevírá poprvé. Pokud chcete odpovědět jednou za všechna, otevřete Nastavení > Obecné > Přístup k souborům a klikněte na Zapnout…, nebo přejděte do Nastavení systému > Soukromí a zabezpečení > Plný přístup k disku a zapněte Bamboo Files. macOS vás možná požádá, abyste Bamboo Files otevřeli znovu.
 
+Plný přístup k disku znamená důvěru ve všechno, co běží pod vaším účtem. Bamboo Files není podepsaný placeným certifikátem od Applu, takže ho macOS nerozezná od jiného programu, který se za Bamboo Files vydává. Plný přístup zapněte jen tehdy, když věříte i ostatním programům, které instalujete.
+
 Oprávnění zůstane zachované i po aktualizaci Bamboo Files. Bamboo Files tuto možnost nabídne jednou, při prvním spuštění.
 
 ## Koš vypadá prázdný nebo hlásí, že potřebuje přístup

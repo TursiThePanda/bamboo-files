@@ -28,6 +28,8 @@ Choose the encryption in the connect dialog: none, explicit TLS (port 21) or imp
 
 "Accept a self-signed certificate" is for your own device on the local network, such as a NAS or a router with its own certificate. Without it, a certificate the Mac does not trust is refused.
 
+At the first connection Bamboo Files shows the certificate's SHA-256 fingerprint. Compare it with the one your device shows, then click Connect. Bamboo Files remembers that certificate and refuses to connect if the server ever presents another one. If the device really got a new certificate, edit the server and turn the option off and on again.
+
 ## S3
 
 Amazon S3 and compatible servers: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi and others. Enter the endpoint as the server (`s3.amazonaws.com` for Amazon), the access key and the secret key, and the region if your provider needs one. Leave the bucket empty to see all buckets.

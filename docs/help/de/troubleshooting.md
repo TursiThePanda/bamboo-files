@@ -8,6 +8,8 @@ Bamboo Files ist nicht mit einem kostenpflichtigen Apple-Entwicklerzertifikat si
 
 macOS schützt Schreibtisch, Dokumente, Downloads, iCloud Drive und andere Cloud-Laufwerke, Netzwerkvolumes und externe Volumes. Ohne Festplattenvollzugriff fragt es beim ersten Mal, wenn Bamboo Files einen dieser Orte öffnet. Um einmal für alle zu antworten, öffnen Sie „Einstellungen > Allgemein > Zugriff auf Dateien“ und klicken Sie auf „Aktivieren …“, oder gehen Sie zu „Systemeinstellungen > Datenschutz & Sicherheit > Festplattenvollzugriff“ und aktivieren Sie Bamboo Files. macOS bittet Sie eventuell, Bamboo Files erneut zu öffnen.
 
+Voller Festplattenzugriff bedeutet Vertrauen in alles, was unter Ihrem Benutzerkonto läuft. Bamboo Files ist nicht mit einem kostenpflichtigen Apple-Zertifikat signiert, daher kann macOS es nicht von einem anderen Programm unterscheiden, das sich als Bamboo Files ausgibt. Schalten Sie den vollen Festplattenzugriff nur ein, wenn Sie auch den anderen Programmen vertrauen, die Sie installieren.
+
 Die Berechtigung bleibt erhalten, wenn sich Bamboo Files aktualisiert. Bamboo Files bietet dies einmal an, beim ersten Start.
 
 ## Der Papierkorb sieht leer aus oder meldet, dass er Zugriff braucht

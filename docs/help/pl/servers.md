@@ -28,6 +28,8 @@ Szyfrowanie wybierasz w oknie łączenia: brak, jawne TLS (port 21) lub niejawne
 
 Opcja „Akceptuj certyfikat z podpisem własnym” jest przeznaczona dla Twoich własnych urządzeń w sieci lokalnej, takich jak NAS czy router z własnym certyfikatem. Bez niej certyfikat, któremu Mac nie ufa, zostaje odrzucony.
 
+Przy pierwszym połączeniu Bamboo Files pokazuje odcisk SHA-256 certyfikatu. Porównaj go z odciskiem, który pokazuje Twoje urządzenie, i kliknij Połącz. Bamboo Files zapamiętuje ten certyfikat i odmawia połączenia, jeśli serwer kiedyś przedstawi inny. Jeśli urządzenie naprawdę dostało nowy certyfikat, edytuj serwer i wyłącz, a potem ponownie włącz tę opcję.
+
 ## S3
 
 Amazon S3 i zgodne serwery: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi i inne. Jako serwer podaj punkt końcowy (`s3.amazonaws.com` dla Amazona), klucz dostępu i tajny klucz, a także region, jeśli Twój dostawca go wymaga. Zostaw zasobnik pusty, aby zobaczyć wszystkie zasobniki.

@@ -20,6 +20,28 @@ enum Askpass {
         return env
     }
 
+    /// True when the parent is /usr/bin/ssh and that ssh was started by this same program
+    /// (the running Bamboo Files).
+    private static func askedByBamboosSSH() -> Bool {
+        let ssh = getppid()
+        guard executablePath(of: ssh) == "/usr/bin/ssh", let parent = parentID(of: ssh),
+              let own = Bundle.main.executableURL?.resolvingSymlinksInPath().path else { return false }
+        return executablePath(of: parent).map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path } == own
+    }
+
+    private static func executablePath(of pid: pid_t) -> String? {
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        return String(cString: buffer)
+    }
+
+    private static func parentID(of pid: pid_t) -> pid_t? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        return pid_t(info.pbi_ppid)
+    }
+
     static var isAskpassRun: Bool { ProcessInfo.processInfo.environment["BAMBOO_ASKPASS"] == "1" }
 
     /// Runs in the helper process; never returns.
@@ -62,7 +84,11 @@ enum Askpass {
         if lower.contains("password") && !localKey {
             let attempt = statePath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.flatMap { Int($0) } ?? 0
             if let statePath { try? String(attempt + 1).write(toFile: statePath, atomically: true, encoding: .utf8) }
-            if attempt == 0, let serverID, let saved = Keychain.get(serverID) { answer(saved) }
+            // A saved password goes only to the ssh that Bamboo itself started for this server.
+            // Anyone can start this program with BAMBOO_ASKPASS set; without the check it would
+            // print any saved password. A ProxyJump host's ssh is a child of that ssh, not of
+            // Bamboo, so it does not get the target's password either.
+            if attempt == 0, let serverID, askedByBamboosSSH(), let saved = Keychain.get(serverID) { answer(saved) }
             let title = attempt == 0 ? String(localized: "Password for \(target)", comment: "%@ is user@host")
                 : String(localized: "Wrong password for \(target). Try again.", comment: "%@ is user@host")
             guard let (password, remember) = askSecret(title: title, detail: prompt, offerKeychain: serverID != nil) else { exit(1) }

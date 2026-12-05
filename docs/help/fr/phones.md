@@ -20,7 +20,7 @@ macFUSE peut être supprimé à tout moment avec son propre programme de désins
 Dans Réglages > Général > Téléphones Android :
 
 - **Ouvrir les téléphones Android branchés en USB** active ou désactive toute la fonction.
-- **Même quand Bamboo Files est fermé** garde un petit assistant, Bamboo Phones, en arrière-plan, pour qu’un téléphone s’ouvre dans le Finder et les autres apps même quand Bamboo Files est fermé. Il démarre à l’ouverture de votre session. macOS le liste dans Réglages Système > Général > Ouverture et extensions, sous Autoriser en arrière-plan. Interrupteur désactivé, les téléphones ne s’ouvrent que lorsque Bamboo Files est ouvert.
+- **Même quand Bamboo Files est fermé** garde un petit assistant, Bamboo Phones, en arrière-plan, pour qu’un téléphone s’ouvre dans le Finder et les autres apps même quand Bamboo Files est fermé. Il démarre à l’ouverture de votre session. macOS le liste dans Réglages Système > Général > Ouverture et extensions, sous Autoriser en arrière-plan. Interrupteur désactivé, les téléphones ne s’ouvrent que lorsque Bamboo Files est ouvert. Cela ne fonctionne que pour la copie de Bamboo Files dans le dossier Applications, afin qu’une copie ouverte depuis l’image disque ou depuis Téléchargements ne démarre pas à chaque ouverture de session.
 
 Si Droidmount lui-même est lancé, Bamboo Files lui laisse les téléphones.
 

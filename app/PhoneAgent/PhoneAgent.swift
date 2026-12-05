@@ -150,7 +150,11 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
 
     private static func log() -> FileHandle {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Bamboo Phones.log")
-        let fd = open(url.path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
+        // Kept small: started over when it passes 1 MB. O_NOFOLLOW: never write through a link.
+        if let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int, size > 1_048_576 {
+            try? FileManager.default.removeItem(at: url)
+        }
+        let fd = open(url.path, O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW, 0o644)
         return fd >= 0 ? FileHandle(fileDescriptor: fd, closeOnDealloc: true) : .nullDevice
     }
 
