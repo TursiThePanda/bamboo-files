@@ -81,19 +81,9 @@ enum SevenZip {
     /// Called off the main thread.
     static func isEncrypted(_ archive: URL) -> Bool {
         guard let path else { return false }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
         // No -p: 7-Zip reads a password from stdin when it needs one; an empty stdin makes it give up.
         // ("-p" with nothing after it means an empty password when reading, but "ask" when writing.)
-        process.arguments = ["l", "-slt", "--", archive.path]
-        process.standardInput = FileHandle.nullDevice
-        let out = Pipe()
-        process.standardOutput = out
-        process.standardError = out
-        guard (try? process.run()) != nil else { return false }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        let text = String(decoding: data, as: UTF8.self)
+        let text = Tool.run(path, ["l", "-slt", "--", archive.path]).output
         return ["Encrypted = +", "Cannot open encrypted archive", "Break signaled", "Wrong password"].contains { text.contains($0) }
     }
 }
@@ -105,14 +95,7 @@ enum ArchivePasswords {
     private static let account = "passwords"
 
     static func all() -> [String] {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-        ]
-        var out: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return [] }
+        guard let data = KeychainItem.read(service: service, account: account) else { return [] }
         return (try? JSONDecoder().decode([String].self, from: data)) ?? []
     }
 
@@ -125,13 +108,8 @@ enum ArchivePasswords {
     static func forgetAll() { save([]) }
 
     private static func save(_ list: [String]) {
-        let base: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
         guard !list.isEmpty, let data = try? JSONEncoder().encode(list) else {
-            SecItemDelete(base as CFDictionary)
+            KeychainItem.delete(service: service, account: account)
             return
         }
         // Updated in place: deleting first lost every saved password when the add then failed.

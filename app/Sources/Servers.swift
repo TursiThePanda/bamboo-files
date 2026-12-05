@@ -409,44 +409,10 @@ enum Keychain {
     }
 
     static func get(_ id: UUID) -> String? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: id.uuidString,
-            kSecReturnData as String: true,
-        ]
-        var out: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        KeychainItem.read(service: service, account: id.uuidString).flatMap { String(data: $0, encoding: .utf8) }
     }
 
     static func delete(_ id: UUID) {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: id.uuidString,
-        ]
-        SecItemDelete(query as CFDictionary)
-    }
-}
-
-/// One generic password item in the login Keychain. Writing updates the item in place, so a
-/// failed write never loses what was there.
-enum KeychainItem {
-    static func store(_ data: Data, service: String, account: String, label: String) -> OSStatus {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        var status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if status == errSecItemNotFound {
-            var add = query
-            add[kSecAttrLabel as String] = label
-            add[kSecValueData as String] = data
-            status = SecItemAdd(add as CFDictionary, nil)
-        }
-        if status != errSecSuccess { NSLog("Bamboo: Keychain write for \(service) failed: \(status)") }
-        return status
+        KeychainItem.delete(service: service, account: id.uuidString)
     }
 }

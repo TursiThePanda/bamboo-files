@@ -18,29 +18,37 @@ struct FileAction {
 
 @MainActor
 enum FileActions {
+    /// Show or Hide Hidden Files, whichever a click does now.
+    static var toggleHidden: FileAction {
+        FileAction(title: Settings.shared.showHidden ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files")) {
+            Settings.shared.showHidden.toggle()
+        }
+    }
+
+    /// The top of the menu on a folder's background, local or on a server.
+    static func folderBasics(_ tab: TabModel) -> [FileAction] {
+        [FileAction(title: String(localized: "New Folder")) { newFolder(in: tab) },
+         FileAction(title: String(localized: "New Text File")) { newTextFile(in: tab) },
+         .separator,
+         FileAction(title: String(localized: "Paste")) { Clipboard.paste(into: tab.url) },
+         .separator]
+    }
+
     /// Menu for the clicked items, or for the folder background when `items` is empty.
     static func menu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
         if tab.url.isRemote { return remoteMenu(for: items, tab: tab, window: window) }
         let urls = items.map(\.url)
         var list: [FileAction] = []
         if items.isEmpty && tab.isVirtual {
-            list.append(FileAction(title: Settings.shared.showHidden ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files")) {
-                Settings.shared.showHidden.toggle()
-            })
+            list.append(toggleHidden)
             return list
         }
         if items.isEmpty {
-            list.append(FileAction(title: String(localized: "New Folder")) { newFolder(in: tab) })
-            list.append(FileAction(title: String(localized: "New Text File")) { newTextFile(in: tab) })
-            list.append(.separator)
-            list.append(FileAction(title: String(localized: "Paste")) { Clipboard.paste(into: tab.url) })
-            list.append(.separator)
+            list += folderBasics(tab)
             list.append(FileAction(title: String(localized: "Copy Path")) { Clipboard.copyPaths([tab.url]) })
             list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show([FileItem(url: tab.url)]) })
             list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
-            list.append(FileAction(title: Settings.shared.showHidden ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files")) {
-                Settings.shared.showHidden.toggle()
-            })
+            list.append(toggleHidden)
             if !FavoritesStore.shared.contains(tab.url) {
                 list.append(FileAction(title: String(localized: "Add Folder to Favourites")) { FavoritesStore.shared.add(tab.url) })
             }
@@ -117,21 +125,14 @@ enum FileActions {
     static func remoteMenu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
         let urls = items.map(\.url)
         var list: [FileAction] = []
-        let hidden = FileAction(title: Settings.shared.showHidden ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files")) {
-            Settings.shared.showHidden.toggle()
-        }
         if items.isEmpty {
-            list.append(FileAction(title: String(localized: "New Folder")) { newFolder(in: tab) })
-            list.append(FileAction(title: String(localized: "New Text File")) { newTextFile(in: tab) })
-            list.append(.separator)
-            list.append(FileAction(title: String(localized: "Paste")) { Clipboard.paste(into: tab.url) })
-            list.append(.separator)
+            list += folderBasics(tab)
             list.append(FileAction(title: String(localized: "Copy Address")) { Clipboard.copyPaths([tab.url]) })
             list.append(FileAction(title: String(localized: "Reload")) { tab.reload() })
             if tab.url.isSFTP {
                 list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
             }
-            list.append(hidden)
+            list.append(toggleHidden)
             return list
         }
         list.append(FileAction(title: String(localized: "Open", comment: "Context menu: open the selected items")) { tab.selection = Set(urls); tab.openSelection() })

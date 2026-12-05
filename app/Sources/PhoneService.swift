@@ -163,14 +163,7 @@ final class PhoneService: ObservableObject {
 
     @discardableResult
     private nonisolated static func launchctl(_ arguments: [String]) -> Int32 {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
-        process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        guard (try? process.run()) != nil else { return -1 }
-        process.waitUntilExit()
-        return process.terminationStatus
+        Tool.run("/bin/launchctl", arguments).status
     }
 
     // MARK: Checks
@@ -305,17 +298,17 @@ final class PhoneService: ObservableObject {
         status(String(localized: "Checking the installer’s signature…"))
         let mountPoint = work.appendingPathComponent("image")
         try FileManager.default.createDirectory(at: mountPoint, withIntermediateDirectories: true)
-        guard run("/usr/bin/hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", mountPoint.path, dmg.path]).status == 0 else {
+        guard Tool.run("/usr/bin/hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", mountPoint.path, dmg.path]).status == 0 else {
             throw InstallError(String(localized: "The macFUSE disk image could not be opened."))
         }
-        defer { _ = run("/usr/bin/hdiutil", ["detach", "-quiet", mountPoint.path]) }
+        defer { Tool.run("/usr/bin/hdiutil", ["detach", "-quiet", mountPoint.path]) }
         let inside = (try? FileManager.default.contentsOfDirectory(atPath: mountPoint.path)) ?? []
         guard let name = inside.first(where: { $0.hasSuffix(".pkg") }) else {
             throw InstallError(String(localized: "The macFUSE disk image holds no installer."))
         }
         let package = work.appendingPathComponent(name)
         try FileManager.default.copyItem(at: mountPoint.appendingPathComponent(name), to: package)
-        let check = run("/usr/sbin/pkgutil", ["--check-signature", package.path])
+        let check = Tool.run("/usr/sbin/pkgutil", ["--check-signature", package.path])
         guard check.status == 0, check.output.contains(macFUSESigner),
               check.output.contains("Notarization: trusted by the Apple notary service") else {
             try? FileManager.default.removeItem(at: package)
@@ -323,19 +316,6 @@ final class PhoneService: ObservableObject {
         }
         succeeded = true
         return package
-    }
-
-    nonisolated private static func run(_ tool: String, _ arguments: [String]) -> (status: Int32, output: String) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: tool)
-        process.arguments = arguments
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        guard (try? process.run()) != nil else { return (-1, "") }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return (process.terminationStatus, String(decoding: data, as: UTF8.self))
     }
 
     // MARK: The setup window

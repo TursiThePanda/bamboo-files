@@ -113,16 +113,8 @@ enum VirtualLocation {
 /// Spotlight through the system's mdfind tool.
 enum Spotlight {
     static func find(_ query: String, in folder: String?) -> [String] {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/mdfind")
-        process.arguments = (folder.map { ["-onlyin", $0] } ?? []) + [query]
-        let out = Pipe()
-        process.standardOutput = out
-        process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch { return [] }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+        Tool.run("/usr/bin/mdfind", (folder.map { ["-onlyin", $0] } ?? []) + [query], errors: false)
+            .output.split(separator: "\n").map(String.init)
     }
 
     static func lastUsed(_ path: String) -> Date? {
