@@ -689,8 +689,8 @@ struct HeaderBar<Actions: View>: View {
                 .glassEffect(.regular, in: Capsule())
             HeaderViewControls(tab: tab, newTab: newTab)
                 .headerCapsule()
+            // The actions bring their own capsules (the chosen buttons, then the ≡ menu).
             actions()
-                .headerCapsule()
         }
         // Space from the sidebar edge, the same as between the capsules.
         .padding(.leading, Self.gap)

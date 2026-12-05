@@ -124,12 +124,19 @@ struct MainView: View {
 /// Keeps the window title on the active tab's folder.
 
 extension MainView {
-    /// The one-pane header's buttons: the ones chosen in Settings, then the ≡ menu with everything.
+    /// The one-pane header's buttons: the ones chosen in Settings in one capsule, then the ≡ menu
+    /// with everything in a capsule of its own (David 2026-12-05).
     @ViewBuilder
     func actionButtons() -> some View {
-        HStack(spacing: 0) {
-            ForEach(settings.headerButtons) { button in headerButton(button) }
+        HStack(spacing: HeaderBar<EmptyView>.gap) {
+            if !settings.headerButtons.isEmpty {
+                HStack(spacing: 0) {
+                    ForEach(settings.headerButtons) { button in headerButton(button) }
+                }
+                .headerCapsule()
+            }
             HeaderMenu(window: window, tab: window.activeTab, showPreview: $showPreview, connect: openConnect)
+                .headerCapsule()
         }
     }
 
