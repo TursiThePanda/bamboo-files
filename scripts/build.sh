@@ -177,7 +177,11 @@ fi
 # Sparkle checks that an update is signed "the same" as the running app. An ad-hoc signature's
 # default requirement is the cdhash, which changes with every build, so the requirement is
 # pinned to the bundle identifier.
-codesign --force --sign - -r='designated => identifier "cz.red-panda.bamboo"' "$APP" >/dev/null
+# The hardened runtime stops other programs from loading code into Bamboo with dyld variables
+# (DYLD_INSERT_LIBRARIES), which would otherwise run with its Full Disk Access. See
+# app/Bamboo.entitlements for the one exception.
+codesign --force --sign - --options runtime --entitlements "$ROOT/app/Bamboo.entitlements" \
+    -r='designated => identifier "cz.red-panda.bamboo"' "$APP" >/dev/null
 echo "Built $APP"
 
 [ $DMG = 1 ] || exit 0

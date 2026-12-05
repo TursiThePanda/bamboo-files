@@ -75,6 +75,10 @@
 	<string>@FEED_URL@</string>
 	<key>SUPublicEDKey</key>
 	<string>@ED_KEY@</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 	<key>SUScheduledCheckInterval</key>
 	<integer>86400</integer>
 	<key>CFBundleLocalizations</key>

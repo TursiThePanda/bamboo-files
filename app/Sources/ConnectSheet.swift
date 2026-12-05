@@ -62,6 +62,10 @@ struct ConnectSheet: View {
                               prompt: Text(verbatim: "us-east-1"))
                     Toggle("Plain HTTP, without TLS (test servers on the LAN only)",
                            isOn: Binding(get: { server.plainHTTP ?? false }, set: { server.plainHTTP = $0 }))
+                    if server.plainHTTP ?? false {
+                        Text("Files and requests travel unencrypted. Anyone on the network can read them and repeat a request for 15 minutes. The secret key itself is never sent.")
+                            .font(.callout).foregroundStyle(.orange)
+                    }
                 }
                 if server.proto == .ftp {
                     Picker("Encryption", selection: Binding(get: { server.ftpSecurity ?? .plain }, set: { server.ftpSecurity = $0 })) {

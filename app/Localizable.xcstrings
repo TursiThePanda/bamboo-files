@@ -10455,6 +10455,46 @@
         }
       }
     },
+    "Files and requests travel unencrypted. Anyone on the network can read them and repeat a request for 15 minutes. The secret key itself is never sent." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubory i požadavky jdou nešifrovaně. Kdokoli v síti je může číst a požadavek po dobu 15 minut zopakovat. Samotný tajný klíč se nikdy neposílá."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien und Anfragen werden unverschlüsselt übertragen. Jeder im Netzwerk kann sie lesen und eine Anfrage 15 Minuten lang wiederholen. Der geheime Schlüssel selbst wird nie gesendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers et les requêtes circulent sans chiffrement. Toute personne sur le réseau peut les lire et répéter une requête pendant 15 minutes. La clé secrète elle-même n’est jamais envoyée."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki i żądania są przesyłane bez szyfrowania. Każdy w sieci może je odczytać i powtórzyć żądanie przez 15 minut. Sam klucz tajny nigdy nie jest wysyłany."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos y las solicitudes viajan sin cifrar. Cualquiera en la red puede leerlos y repetir una solicitud durante 15 minutos. La clave secreta nunca se envía."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File e richieste viaggiano senza crittografia. Chiunque sulla rete può leggerli e ripetere una richiesta per 15 minuti. La chiave segreta non viene mai inviata."
+          }
+        }
+      }
+    },
     "Files go inside a bucket." : {
       "localizations" : {
         "cs" : {
@@ -12896,28 +12936,28 @@
             "value" : "Bewegen Sie Bamboo Files zuerst in den Ordner „Programme“. Telefone öffnen sich bei der Anmeldung nur für die Kopie dort."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacez d’abord Bamboo Files dans le dossier Applications. Les téléphones ne s’ouvrent à l’ouverture de session que pour la copie qui s’y trouve."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Najpierw przenieś Bamboo Files do folderu Aplikacje. Telefony otwierają się przy logowaniu tylko dla kopii, która tam jest."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Primero mueve Bamboo Files a la carpeta Aplicaciones. Los teléfonos se abren al iniciar sesión solo con la copia que está allí."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacez d’abord Bamboo Files dans le dossier Applications. Les téléphones ne s’ouvrent à l’ouverture de session que pour la copie qui s’y trouve."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prima sposta Bamboo Files nella cartella Applicazioni. I telefoni si aprono al login solo per la copia che si trova lì."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najpierw przenieś Bamboo Files do folderu Aplikacje. Telefony otwierają się przy logowaniu tylko dla kopii, która tam jest."
           }
         }
       }
@@ -20118,28 +20158,28 @@
             "value" : "Das Zertifikat von %@ ist nicht das, das Sie bei der ersten Verbindung akzeptiert haben. Möglicherweise hört jemand die Verbindung ab. Hat der Server wirklich ein neues Zertifikat, bearbeiten Sie den Server und schalten Sie „Selbstsigniertes Zertifikat akzeptieren“ aus und wieder ein."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le certificat de %@ n’est pas celui que vous avez accepté lors de la première connexion. Quelqu’un écoute peut-être la connexion. Si le serveur a vraiment un nouveau certificat, modifiez le serveur et désactivez puis réactivez « Accepter un certificat autosigné »."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certyfikat serwera %@ nie jest tym, który zaakceptowano przy pierwszym połączeniu. Ktoś może podsłuchiwać połączenie. Jeśli serwer naprawdę ma nowy certyfikat, edytuj serwer i wyłącz, a potem ponownie włącz opcję „Akceptuj certyfikat z podpisem własnym”."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "El certificado de %@ no es el que aceptaste en la primera conexión. Puede que alguien esté escuchando la conexión. Si el servidor de verdad tiene un certificado nuevo, edita el servidor y desactiva y vuelve a activar “Aceptar un certificado autofirmado”."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le certificat de %@ n’est pas celui que vous avez accepté lors de la première connexion. Quelqu’un écoute peut-être la connexion. Si le serveur a vraiment un nouveau certificat, modifiez le serveur et désactivez puis réactivez « Accepter un certificat autosigné »."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il certificato di %@ non è quello che hai accettato alla prima connessione. Qualcuno potrebbe intercettare la connessione. Se il server ha davvero un nuovo certificato, modifica il server e disattiva e riattiva “Accetta un certificato autofirmato”."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certyfikat serwera %@ nie jest tym, który zaakceptowano przy pierwszym połączeniu. Ktoś może podsłuchiwać połączenie. Jeśli serwer naprawdę ma nowy certyfikat, edytuj serwer i wyłącz, a potem ponownie włącz opcję „Akceptuj certyfikat z podpisem własnym”."
           }
         }
       }
@@ -20159,28 +20199,28 @@
             "value" : "Das Zertifikat von %@ wurde nicht akzeptiert."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le certificat de %@ n’a pas été accepté."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certyfikat serwera %@ nie został zaakceptowany."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se aceptó el certificado de %@."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le certificat de %@ n’a pas été accepté."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il certificato di %@ non è stato accettato."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certyfikat serwera %@ nie został zaakceptowany."
           }
         }
       }
@@ -21828,28 +21868,28 @@
             "value" : "Das Zertifikat des Servers konnte nicht gelesen werden."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le certificat du serveur n’a pas pu être lu."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie udało się odczytać certyfikatu serwera."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo leer el certificado del servidor."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le certificat du serveur n’a pas pu être lu."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile leggere il certificato del server."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się odczytać certyfikatu serwera."
           }
         }
       }
@@ -21869,28 +21909,28 @@
             "value" : "macOS vertraut dem Zertifikat des Servers nicht, daher lässt sich seine Identität noch nicht prüfen. Ist es Ihr eigenes Gerät, vergleichen Sie diesen Fingerabdruck mit dem, den es anzeigt. Bamboo Files merkt sich das Zertifikat und verweigert die Verbindung, falls es sich je ändert.\n\nSHA-256: %@"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS ne fait pas confiance au certificat du serveur, son identité ne peut donc pas encore être vérifiée. S’il s’agit de votre propre appareil, comparez cette empreinte avec celle qu’il affiche. Bamboo Files retient le certificat et refuse la connexion s’il change un jour.\n\nSHA-256 : %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS nie ufa certyfikatowi serwera, więc jego tożsamości nie da się jeszcze sprawdzić. Jeśli to Twoje urządzenie, porównaj ten odcisk z tym, który ono pokazuje. Bamboo Files zapamiętuje certyfikat i odmawia połączenia, jeśli kiedyś się zmieni.\n\nSHA-256: %@"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS no confía en el certificado del servidor, así que todavía no se puede comprobar su identidad. Si es tu propio dispositivo, compara esta huella con la que muestra. Bamboo Files recuerda el certificado y rechaza la conexión si alguna vez cambia.\n\nSHA-256: %@"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne fait pas confiance au certificat du serveur, son identité ne peut donc pas encore être vérifiée. S’il s’agit de votre propre appareil, comparez cette empreinte avec celle qu’il affiche. Bamboo Files retient le certificat et refuse la connexion s’il change un jour.\n\nSHA-256 : %@"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS non considera attendibile il certificato del server, quindi la sua identità non può ancora essere verificata. Se è un tuo dispositivo, confronta questa impronta con quella che mostra. Bamboo Files ricorda il certificato e rifiuta la connessione se cambia.\n\nSHA-256: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nie ufa certyfikatowi serwera, więc jego tożsamości nie da się jeszcze sprawdzić. Jeśli to Twoje urządzenie, porównaj ten odcisk z tym, który ono pokazuje. Bamboo Files zapamiętuje certyfikat i odmawia połączenia, jeśli kiedyś się zmieni.\n\nSHA-256: %@"
           }
         }
       }

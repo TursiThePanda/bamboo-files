@@ -1,4 +1,5 @@
 import AppKit
+import Security
 import ServiceManagement
 import SwiftUI
 
@@ -218,7 +219,21 @@ final class PhoneService: ObservableObject {
 
     /// Mounts an empty test volume through macFUSE's FSKit backend. It appears only when the
     /// extension is allowed; nothing else reports that.
+    /// The helpers load macFUSE's library from /usr/local/lib, a folder the user can write to.
+    /// A file put there by other software would run inside a Bamboo child process, which has
+    /// Bamboo's Full Disk Access, so the library must carry macFUSE's own signature.
+    nonisolated static var fuseLibraryIsGenuine: Bool {
+        let library = URL(fileURLWithPath: "/usr/local/lib/libfuse3.4.dylib").resolvingSymlinksInPath()
+        var code: SecStaticCode?
+        var requirement: SecRequirement?
+        let text = "anchor apple generic and certificate leaf[subject.OU] = \"3T5GSNBU6W\"" as CFString
+        guard SecStaticCodeCreateWithPath(library as CFURL, [], &code) == errSecSuccess, let code,
+              SecRequirementCreateWithString(text, [], &requirement) == errSecSuccess else { return false }
+        return SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSCheckAllArchitectures), requirement) == errSecSuccess
+    }
+
     nonisolated private static func probe(_ tool: URL) -> Bool {
+        guard fuseLibraryIsGenuine else { return false }
         let mountPoint = "/Volumes/BambooProbe"
         let process = Process()
         process.executableURL = tool
