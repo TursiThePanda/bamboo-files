@@ -5,7 +5,48 @@
       "comment" : "Asked by macOS before Bamboo Files looks for file servers on the local network.",
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Bamboo Files lists file servers on your local network so you can connect to them." } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files lists file servers on your local network so you can connect to them."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files vyhledává souborové servery v místní síti, abyste se k nim mohli připojit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files sucht Dateiserver in Ihrem lokalen Netzwerk, damit Sie sich mit ihnen verbinden können."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files recherche les serveurs de fichiers de votre réseau local pour que vous puissiez vous y connecter."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files wyszukuje serwery plików w sieci lokalnej, aby można było się z nimi połączyć."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files busca servidores de archivos en tu red local para que puedas conectarte a ellos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files cerca i file server nella rete locale per permetterti di connetterti."
+          }
+        }
       }
     }
   },

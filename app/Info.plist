@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
 	<string>Bamboo Files</string>
 	<key>CFBundleDocumentTypes</key>
@@ -61,5 +63,15 @@
 	<string>@ED_KEY@</string>
 	<key>SUScheduledCheckInterval</key>
 	<integer>86400</integer>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>cs</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>pl</string>
+		<string>es</string>
+		<string>it</string>
+	</array>
 </dict>
 </plist>

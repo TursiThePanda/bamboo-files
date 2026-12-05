@@ -57,7 +57,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Updates itself
 - Help in the app (Help > Bamboo Files Help) and in [docs/help](docs/help/README.md)
 
-Bamboo Files speaks English only for now.
+Bamboo Files is in English, Czech, German, French, Polish, Spanish and Italian. It follows the language order in System Settings, or the language chosen in Settings > General. The Help pages are in English only for now.
 
 ## Install
 

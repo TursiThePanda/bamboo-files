@@ -376,6 +376,14 @@ Stage 3 (release build), started 2026-12-05:
 - Trial runs work on any branch: the version check runs only for a tag push or a published run, and file names come from VERSION.
 - Checked locally 2026-12-05: actionlint (only the custom runner label xcode-27 is unknown to it), `build.sh --dmg` with the pinned checkout, the DMG holds the three helpers, Bamboo Phones and Droidmount-source.txt with the pinned commit, and passes codesign --verify --deep --strict.
 
+### Translations (David 2026-12-05)
+- Languages: English (source), Czech, German, French, Polish, Spanish, Italian. The app and Bamboo Phones first; the Help pages (docs/help) stay English for now and are a separate step.
+- No Xcode project, so build.sh does what Xcode would: swiftc writes .stringsdata for every localizable string it compiles (-emit-localized-strings), `xcstringstool sync` merges them into app/Localizable.xcstrings (new keys added, removed ones marked stale; the file is committed), and `xcstringstool compile` writes a <lang>.lproj into Bamboo Files and Bamboo Phones. app/InfoPlist.xcstrings holds the Info.plist texts. Both Info.plists list the languages in CFBundleLocalizations.
+- In code: SwiftUI literals are keys already; every other visible text goes through String(localized:). Whole sentences per case, never sentences glued from fragments; a count is one Int interpolation (%lld) so each language gets its plural forms (cs one/few/other, pl one/few/many/other). Not translated: wire text of the protocols, strings matched against 7zz and pkgutil output, Finder's tag names (shown through localized colour titles), product and protocol names.
+- Settings > General > Language: System or one language, stored as the app's AppleLanguages (also written for Bamboo Phones), applied at the next launch, with Restart Now.
+- The first translations were written by Claude. Czech is to be reviewed by David; the others have no native review yet.
+- Checked 2026-12-05 in Czech and German: menus, main window, sidebar, Settings > General; German fits the 460 pt Settings window.
+
 ### Address bar in the window header (David 2026-12-05)
 With one pane, back/forward/up, the path, sort, new tab, the view switch and the action buttons sit in the window header and the title is hidden, since the path already says where you are. With two panes the header holds two address bars, each above its own pane and as wide as it (it follows the divider); sort, view, new tab and the actions move into one menu button (≡) that acts on the active pane, with the Two Panes button kept beside it to switch back in one click. A narrow pane drops Forward and then the arrows before the path gets too short. Rejected: one shared bar that follows the active pane (the other pane's path would be hidden), and an address bar inside each pane below the header (tried first: the header kept the window title only, the controls looked like a second toolbar and the panes lost height).
 

@@ -35,6 +35,7 @@ private struct GeneralSettings: View {
 
     var body: some View {
         Form {
+            LanguageSettings()
             Picker("New folders open in", selection: $settings.defaultViewMode) {
                 ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
             }
@@ -315,5 +316,59 @@ private struct TagNameField: View {
     private func commit() {
         if draft.trimmingCharacters(in: .whitespaces).isEmpty { draft = tag.name; return }
         if draft != tag.name { TagStore.shared.rename(tag.name, to: draft) }
+    }
+}
+
+/// Settings > General > Language. "System" follows the order in System Settings > General >
+/// Language & Region; a choice here applies to Bamboo Files and Bamboo Phones only. macOS reads
+/// it at launch (the app's AppleLanguages default), so it needs a restart.
+struct LanguageSettings: View {
+    /// Language codes with the language's own name, as macOS lists them.
+    static let languages: [(code: String, name: String)] = [
+        ("en", "English"), ("cs", "Čeština"), ("de", "Deutsch"), ("fr", "Français"),
+        ("pl", "Polski"), ("es", "Español"), ("it", "Italiano"),
+    ]
+    private static let agentDomain = "cz.red-panda.bamboo.phones"
+
+    @State private var choice = LanguageSettings.current
+    private let atLaunch = LanguageSettings.current
+
+    static var current: String {
+        (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"]
+            as? [String])?.first ?? ""
+    }
+
+    var body: some View {
+        Picker("Language", selection: $choice) {
+            Text("System").tag("")
+            Divider()
+            ForEach(Self.languages, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
+        }
+        .onChange(of: choice) { _, code in Self.set(code) }
+        if choice != atLaunch {
+            HStack {
+                Text("Bamboo Files uses the new language after it restarts.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Spacer()
+                Button("Restart Now") { Self.restart() }
+            }
+        }
+    }
+
+    private static func set(_ code: String) {
+        for domain in [Bundle.main.bundleIdentifier ?? "", agentDomain] {
+            let value: CFPropertyList? = code.isEmpty ? nil : [code] as CFArray
+            CFPreferencesSetAppValue("AppleLanguages" as CFString, value, domain as CFString)
+            CFPreferencesAppSynchronize(domain as CFString)
+        }
+    }
+
+    private static func restart() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "while kill -0 \(getpid()) 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\"",
+                             Bundle.main.bundlePath]
+        try? process.run()
+        NSApp.terminate(nil)
     }
 }

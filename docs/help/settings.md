@@ -4,6 +4,7 @@ Bamboo Files > Settings… (⌘,) has six tabs. It opens on the tab you looked a
 
 ## General
 
+- **Language**: System follows the order in System Settings > General > Language & Region. Or pick English, Čeština, Deutsch, Français, Polski, Español or Italiano for Bamboo Files only. The new language shows after Bamboo Files restarts (Restart Now).
 - **New folders open in**: the view for folders you have not opened before.
 - **Show hidden files**: the same as ⇧⌘.
 - **Use Bamboo Files instead of Finder**: see [Bamboo Files instead of Finder](instead-of-finder.md).
