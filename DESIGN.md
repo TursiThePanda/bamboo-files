@@ -172,6 +172,9 @@ Decided 2026-12-05 (David): Droidmount stays a separate app AND is built into Ba
 ### Address bar in the window header (David 2026-12-05)
 With one pane, back/forward/up, the path, sort, new tab and the view switch sit in the window header and the title is hidden, since the path already says where you are. With two panes each pane keeps its own address bar (you need to see both paths when copying between them) and the header shows the title again. Rejected: one shared bar in the header that follows the active pane, because the other pane's path would be hidden.
 
+### Path bar look (David 2026-12-05)
+"Glass cut into arrow pieces" (variant C of five drawn): every folder in the path is a lightly tinted piece shaped like an arrow, the 2 pt gap between two pieces is the separator, the current folder is tinted blue. Rejected after trying them in the app: a separate rounded box per folder (looked like loose chips), full-height ">" lines and glass seams between untinted segments (looked artificial). Not chosen from the drawings: Finder-style text with small chevrons, arrows made only by shade, Linux slashes with a chip, folder icons on every step.
+
 ## What 0.1.0 has (2026-12-05)
 
 Built and tried on David's Mac: sidebar (favourites with defaults, rename, reorder, drop to add; disks with eject; servers incl. shares mounted by Finder), tabs, two panes, editable path bar (also takes smb://, nfs://, https:// addresses), details view (sortable columns, rename with F2, type to select), icons view with Quick Look thumbnails, preview pane, Quick Look on Space, swipe and mouse back/forward, copy/move queue with progress, pause, cancel and conflict dialog, Trash with a fallback for shares without one, clipboard copy/cut/paste, Compress to ZIP, Connect dialog for SMB/NFS/WebDAV with Keychain passwords and auto-reconnect (launch, wake, network change, every 60 s).

@@ -277,10 +277,9 @@ struct PathBar: View {
         return GeometryReader { geo in
             ScrollView(.horizontal, showsIndicators: false) {
                 // Arrow segments: each folder points into the next one, overlapping by the tip.
-                HStack(spacing: -ArrowSegment.tip + 1) {
+                HStack(spacing: -ArrowSegment.tip + 2) {
                     ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                        Crumb(part: part, isFirst: index == 0, isCurrent: index == parts.count - 1,
-                              divider: index < parts.count - 1) { tab.go(to: part.url) }
+                        Crumb(part: part, isFirst: index == 0, isCurrent: index == parts.count - 1) { tab.go(to: part.url) }
                             .zIndex(Double(parts.count - index))
                     }
                     Spacer(minLength: 24)
@@ -361,8 +360,6 @@ private struct Crumb: View {
     let part: CrumbPart
     let isFirst: Bool
     let isCurrent: Bool
-    /// Draws the ">" line on the right edge, towards the next folder.
-    let divider: Bool
     let action: () -> Void
     @State private var hover = false
 
@@ -377,9 +374,9 @@ private struct Crumb: View {
             .padding(.trailing, ArrowSegment.tip + 6)
             .frame(maxHeight: .infinity)
             .background {
-                // Only a light tint on hover; the segments themselves are not boxed.
-                ArrowSegment(notched: !isFirst).fill(hover ? Color.primary.opacity(0.12) : .clear)
-                if divider { GlassSeam() }
+                // Glass cut into arrow pieces: every folder is a tinted piece, the gap between
+                // two pieces is the separator (David's pick, variant C, 2026-12-05).
+                ArrowSegment(notched: !isFirst).fill(fill)
             }
             .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
             .fontWeight(isCurrent ? .semibold : .regular)
@@ -395,37 +392,13 @@ private struct Crumb: View {
         }
     }
 
-}
 
-/// The ">" between two path segments, drawn like a seam in the glass: a dark line with a
-/// faint light edge beside it, fading out towards the top and bottom of the bar.
-struct GlassSeam: View {
-    var body: some View {
-        ZStack {
-            ArrowDivider().stroke(Color.white.opacity(0.18), lineWidth: 1).offset(x: 1)
-            ArrowDivider().stroke(Color.black.opacity(0.6), lineWidth: 1.25)
-        }
-        .mask(
-            LinearGradient(stops: [.init(color: .clear, location: 0),
-                                   .init(color: .black, location: 0.15),
-                                   .init(color: .black, location: 0.85),
-                                   .init(color: .clear, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-        )
-        .allowsHitTesting(false)
+    private var fill: Color {
+        if isCurrent { return Color.accentColor.opacity(hover ? 0.36 : 0.28) }
+        return Color.primary.opacity(hover ? 0.13 : 0.06)
     }
 }
 
-/// The ">" line between two path segments, the full height of the bar.
-struct ArrowDivider: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: rect.maxX - ArrowSegment.tip, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        p.addLine(to: CGPoint(x: rect.maxX - ArrowSegment.tip, y: rect.maxY))
-        return p
-    }
-}
 
 /// One segment of the path: pointed on the right, notched on the left where the previous
 /// segment's tip fits in. The first segment has a rounded left end instead.
