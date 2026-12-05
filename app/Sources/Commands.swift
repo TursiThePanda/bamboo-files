@@ -302,6 +302,8 @@ private struct ViewCommands: View {
                     Text("Descending").tag(false)
                 }
                 .pickerStyle(.inline)
+                Divider()
+                Toggle("Keep Folders on Top", isOn: Binding(get: { tab.sortOrder.foldersFirst }, set: { tab.sortOrder.foldersFirst = $0 }))
             }
         }
         .disabled(tab == nil)

@@ -34,7 +34,7 @@ Pasek ścieżki pokazuje po jednym przycisku dla każdego folderu, zaczynając o
 
 Każdy folder pamięta swój widok. ⌘+ i ⌘− albo zsunięcie palców na gładziku powiększają lub zmniejszają ikony.
 
-Menu sortowania w nagłówku oraz Widok > Sortuj według sortują według nazwy, dat, wielkości lub rodzaju.
+Menu sortowania w nagłówku oraz Widok > Sortuj według sortują według nazwy, dat, wielkości lub rodzaju. Foldery są przed plikami niezależnie od sortowania; wyłącz Pozostaw foldery na górze w tym samym menu, aby je wymieszać.
 
 ## Poruszanie się
 

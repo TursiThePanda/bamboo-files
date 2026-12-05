@@ -34,7 +34,7 @@ La barra de ruta muestra un botón por carpeta, empezando por tu carpeta de inic
 
 Cada carpeta recuerda su vista. ⌘+ y ⌘−, o pellizcar en el trackpad, hacen los iconos más grandes o más pequeños.
 
-El menú de orden de la cabecera y Visualización > Ordenar por ordenan por nombre, fechas, tamaño o clase.
+El menú de orden de la cabecera y Visualización > Ordenar por ordenan por nombre, fechas, tamaño o clase. Las carpetas van antes que los archivos, ordenes por lo que ordenes; desactiva Mantener carpetas arriba en el mismo menú para mezclarlas.
 
 ## Desplazarse
 

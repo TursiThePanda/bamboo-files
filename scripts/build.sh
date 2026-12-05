@@ -64,7 +64,11 @@ ditto "$SPK/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 # one), plus Bamboo Phones, the background app that runs them. See DESIGN.md "Droidmount".
 DROIDMOUNT=${DROIDMOUNT_SRC:-$ROOT/../Droidmount}
 PHONES=0
-if [ -x "$DROIDMOUNT/scripts/build-helpers.sh" ]; then
+# Droidmount's programs link libfuse3, so they need macFUSE on the build machine (a release
+# always has it). Without it a local build still opens phones through mtp-session below.
+FUSE=0
+[ -d /usr/local/include/fuse3 ] && FUSE=1
+if [ -x "$DROIDMOUNT/scripts/build-helpers.sh" ] && [ $FUSE = 1 ]; then
     # A release ships exactly the Droidmount commit named in droidmount.ref.
     PINNED=$(cat "$ROOT/droidmount.ref")
     USED=$(git -C "$DROIDMOUNT" rev-parse HEAD 2>/dev/null || echo unknown)
@@ -96,10 +100,12 @@ if [ -x "$DROIDMOUNT/scripts/build-helpers.sh" ]; then
     sed -e "s/@VERSION@/$VERSION/g" "$ROOT/app/PhoneAgent/Info.plist" > "$AGENT/Contents/Info.plist"
     PHONES=1
 elif [ $DMG = 1 ]; then
-    echo "no Droidmount checkout at $DROIDMOUNT: a release must open Android phones" >&2
+    echo "no Droidmount checkout at $DROIDMOUNT or no macFUSE: a release must open phones as a disk" >&2
     exit 1
+elif [ $FUSE = 0 ]; then
+    echo "No macFUSE on this Mac: building without phones as a disk (Bamboo still browses them)"
 else
-    echo "No Droidmount checkout at $DROIDMOUNT: building without Android phone support"
+    echo "No Droidmount checkout at $DROIDMOUNT: building without phones as a disk"
 fi
 
 # Phones without macFUSE: mtp-session lets Bamboo browse a phone over MTP itself (MTP.swift,

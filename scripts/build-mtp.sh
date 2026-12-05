@@ -36,8 +36,10 @@ if [[ ! -f "$USB/lib/libusb-1.0.a" ]]; then
     sha_ok "$tbz" $LIBUSB_SHA256 || die "libusb checksum mismatch"
     rm -rf "$BUILD/libusb" && mkdir -p "$BUILD/libusb"
     tar -xjf "$tbz" -C "$BUILD/libusb" --strip-components 1
+    # pipe2() exists only from macOS 27: found in a macOS 27 SDK it is weak-linked, and libusb
+    # calls it without checking, which crashes on macOS 26. Tell configure it is not there.
     (cd "$BUILD/libusb" && ./configure --prefix="$USB" --enable-static --disable-shared \
-        CFLAGS="-O2 -mmacosx-version-min=$MINOS" >/dev/null && make -j8 >/dev/null && make install >/dev/null)
+        ac_cv_func_pipe2=no CFLAGS="-O2 -mmacosx-version-min=$MINOS" >/dev/null && make -j8 >/dev/null && make install >/dev/null)
 fi
 export PKG_CONFIG_PATH=$USB/lib/pkgconfig
 

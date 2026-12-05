@@ -34,7 +34,7 @@ La barre du chemin affiche un bouton par dossier, à partir de votre dossier de 
 
 Chaque dossier mémorise sa présentation. ⌘+ et ⌘−, ou un pincement sur le trackpad, agrandissent ou réduisent les icônes.
 
-Le menu de tri de l’en-tête et Présentation > Trier par trient par nom, dates, taille ou type.
+Le menu de tri de l’en-tête et Présentation > Trier par trient par nom, dates, taille ou type. Les dossiers passent avant les fichiers quel que soit le tri ; désactivez Garder les dossiers en haut dans le même menu pour les mélanger.
 
 ## Se déplacer
 

@@ -34,7 +34,7 @@ La barra del percorso mostra un pulsante per ogni cartella, a partire dalla tua 
 
 Ogni cartella ricorda la sua vista. ⌘+ e ⌘−, o un pizzico sul trackpad, ingrandiscono o rimpiccioliscono le icone.
 
-Il menu di ordinamento nell’intestazione e Vista > Ordina per ordinano per nome, date, dimensione o tipo.
+Il menu di ordinamento nell’intestazione e Vista > Ordina per ordinano per nome, date, dimensione o tipo. Le cartelle vengono prima dei file, qualunque sia l’ordinamento; disattiva Mantieni le cartelle in alto nello stesso menu per mescolarle.
 
 ## Spostarsi
 

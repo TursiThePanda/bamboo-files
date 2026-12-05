@@ -34,7 +34,7 @@ Každé podokno má panely. ⌘T otevře nový panel, ⌘W ho zavře, ⌃Tab a �
 
 Každá složka si pamatuje svoje zobrazení. ⌘+ a ⌘− nebo sevření prstů na trackpadu ikony zvětší nebo zmenší.
 
-Nabídka řazení v záhlaví a Zobrazení > Řadit podle řadí podle názvu, data, velikosti nebo druhu.
+Nabídka řazení v záhlaví a Zobrazení > Řadit podle řadí podle názvu, data, velikosti nebo druhu. Složky jsou před soubory, ať řadíte podle čehokoli; když ve stejné nabídce vypnete Ponechat složky nahoře, zařadí se mezi soubory.
 
 ## Pohyb mezi složkami
 

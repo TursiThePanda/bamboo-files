@@ -376,7 +376,7 @@ struct DetailsView: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
             guard !restoring, let d = tableView.sortDescriptors.first, let key = d.key.flatMap(SortKey.init(rawValue:)) else { return }
-            tab.sortOrder = SortOrder(key: key, ascending: d.ascending)
+            tab.sortOrder = SortOrder(key: key, ascending: d.ascending, foldersFirst: tab.sortOrder.foldersFirst)
         }
 
         func tableViewSelectionDidChange(_ notification: Notification) {

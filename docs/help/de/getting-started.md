@@ -34,7 +34,7 @@ Die Pfadleiste zeigt für jeden Ordner eine Taste, beginnend bei Ihrem Benutzero
 
 Jeder Ordner merkt sich seine Ansicht. ⌘+ und ⌘− oder ein Aufziehen und Zusammenziehen auf dem Trackpad machen die Symbole größer oder kleiner.
 
-Das Sortiermenü in der Kopfzeile und „Darstellung > Sortieren nach“ sortieren nach Name, Datum, Größe oder Art.
+Das Sortiermenü in der Kopfzeile und „Darstellung > Sortieren nach“ sortieren nach Name, Datum, Größe oder Art. Ordner stehen unabhängig von der Sortierung vor Dateien; schalten Sie im selben Menü „Ordner oben behalten“ aus, um sie zu mischen.
 
 ## Navigieren
 

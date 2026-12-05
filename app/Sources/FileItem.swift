@@ -118,11 +118,26 @@ enum SortKey: String, Codable, CaseIterable, Identifiable {
 struct SortOrder: Equatable, Codable {
     var key: SortKey = .name
     var ascending = true
+    /// Folders before files whatever the key, as Finder's "Keep Folders on Top". On by default.
+    var foldersFirst = true
 
-    /// Folders always come first, the way Windows Explorer sorts.
+    init(key: SortKey = .name, ascending: Bool = true, foldersFirst: Bool = true) {
+        self.key = key
+        self.ascending = ascending
+        self.foldersFirst = foldersFirst
+    }
+
+    /// A saved order from before foldersFirst existed keeps its key and direction.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try c.decodeIfPresent(SortKey.self, forKey: .key) ?? .name
+        ascending = try c.decodeIfPresent(Bool.self, forKey: .ascending) ?? true
+        foldersFirst = try c.decodeIfPresent(Bool.self, forKey: .foldersFirst) ?? true
+    }
+
     func sort(_ items: [FileItem]) -> [FileItem] {
         items.sorted { a, b in
-            if a.isBrowsable != b.isBrowsable { return a.isBrowsable }
+            if foldersFirst, a.isBrowsable != b.isBrowsable { return a.isBrowsable }
             let result: ComparisonResult
             switch key {
             case .name: result = a.name.localizedStandardCompare(b.name)

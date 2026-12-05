@@ -34,7 +34,7 @@ The path bar shows one button per folder, starting at your home folder or at the
 
 Each folder remembers its view. ⌘+ and ⌘−, or a pinch on the trackpad, make the icons bigger or smaller.
 
-The sort menu in the header and View > Sort By sort by name, dates, size or kind.
+The sort menu in the header and View > Sort By sort by name, dates, size or kind. Folders come before files whatever you sort by; turn off Keep Folders on Top in the same menu to mix them.
 
 ## Moving around
 

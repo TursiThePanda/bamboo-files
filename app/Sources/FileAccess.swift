@@ -10,14 +10,20 @@ import SwiftUI
 /// identifier, so a grant survives updates.
 @MainActor
 enum FileAccess {
-    /// The privacy database itself is readable only with Full Disk Access. Opening it (not just
-    /// asking access(2), which knows nothing of these rules) is the usual way to tell.
+    /// There is no API for this (Apple DTS: "we've never provided ANY method for officially
+    /// confirming an app has FDA"); the advice is to try data that only Full Disk Access opens.
+    /// The privacy database used to be that data, but since macOS 27 it cannot be opened even
+    /// with the grant, so these folders are tried too. Reading the folder's list (not just
+    /// access(2), which knows nothing of these rules) is what tells.
     static var hasFullDiskAccess: Bool {
-        let path = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/com.apple.TCC/TCC.db").path
-        guard let handle = FileHandle(forReadingAtPath: path) else { return false }
-        try? handle.close()
-        return true
+        let library = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library")
+        let protected = ["Safari", "Mail", "Messages", "Application Support/com.apple.TCC"]
+        return protected.contains { name in
+            let path = library.appendingPathComponent(name).path
+            guard let dir = opendir(path) else { return false }
+            closedir(dir)
+            return true
+        }
     }
 
     static func openSettings() {
