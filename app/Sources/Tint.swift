@@ -115,6 +115,40 @@ final class TintedRowView: NSTableRowView {
 
     // Text stays in its normal colour on the soft band, like in the path bar.
     override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
+
+    // MARK: Hover
+
+    /// The row under the pointer gets a faint band, like the sidebar rows, so it is clear which
+    /// one a click would hit.
+    private var hovering = false {
+        didSet { if hovering != oldValue { needsDisplay = true } }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas where area.owner === self { removeTrackingArea(area) }
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                       owner: self, userInfo: nil))
+        // After a scroll the pointer can be over a different row without entering it.
+        if let window {
+            hovering = bounds.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil))
+        }
+    }
+
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        hovering = false
+    }
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        super.drawBackground(in: dirtyRect)
+        guard hovering, !isSelected else { return }
+        NSColor.labelColor.withAlphaComponent(0.09).setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 0), xRadius: 5, yRadius: 5).fill()
+    }
 }
 
 private extension NSBezierPath {

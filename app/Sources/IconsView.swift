@@ -129,6 +129,7 @@ private struct IconCell: View {
     let selected: Bool
     let size: CGFloat
     @State private var thumbnail: NSImage?
+    @State private var hovering = false
 
     var body: some View {
         VStack(spacing: 4) {
@@ -154,7 +155,13 @@ private struct IconCell: View {
                 .background(selected ? Color.bambooTint.opacity(0.42) : .clear, in: RoundedRectangle(cornerRadius: 4))
         }
         .frame(width: max(104, size + 40), height: size + 56, alignment: .top)
+        // The cell under the pointer gets a faint wash, like the sidebar rows and the list.
+        .background {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color.primary.opacity(hovering && !selected ? 0.07 : 0))
+        }
         .contentShape(Rectangle())
+        .onHover { hovering = $0 }
         .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))") { thumbnail = await Thumbnails.image(for: item.url, size: size) }
     }
 }
