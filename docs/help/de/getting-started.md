@@ -29,8 +29,8 @@ Die Pfadleiste zeigt für jeden Ordner eine Taste, beginnend bei Ihrem Benutzero
 
 ## Ansichten
 
-- **Details** (⌘1): eine Liste mit Spalten. Klicken Sie auf einen Spaltentitel, um zu sortieren. „Darstellung > Spalten“ oder ein Rechtsklick auf die Spaltentitel wählt die Spalten: Daten, Größe, Art, Zugriffsrechte, Eigentümer und Gruppe.
-- **Symbole** (⌘2): ein Raster mit Miniaturen von Bildern, PDFs, Dokumenten und Videos.
+- **Details** (⌘2): eine Liste mit Spalten. Klicken Sie auf einen Spaltentitel, um zu sortieren. „Darstellung > Spalten“ oder ein Rechtsklick auf die Spaltentitel wählt die Spalten: Daten, Größe, Art, Zugriffsrechte, Eigentümer und Gruppe.
+- **Symbole** (⌘1): ein Raster mit Miniaturen von Bildern, PDFs, Dokumenten und Videos.
 
 Jeder Ordner merkt sich seine Ansicht. ⌘+ und ⌘− oder ein Aufziehen und Zusammenziehen auf dem Trackpad machen die Symbole größer oder kleiner.
 

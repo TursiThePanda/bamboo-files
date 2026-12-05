@@ -20,6 +20,7 @@ struct MainView: View {
         }
     }
     @StateObject private var window = WindowModel()
+    @Environment(\.openWindow) private var openWindow
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var iconTint = IconTint.shared
     @State private var connectAddress: String?
@@ -100,10 +101,15 @@ struct MainView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .togglePreview)) { _ in showPreview.toggle() }
         .onReceive(NotificationCenter.default.publisher(for: .externalOpen)) { _ in takeExternalOpens() }
-        .onDisappear { ExternalOpen.shared.openWindows -= 1 }
+        .onDisappear {
+            ExternalOpen.shared.openWindows -= 1
+            WindowRestore.unregister(window)
+        }
         .onAppear {
             ExternalOpen.shared.openWindows += 1
             window.dualPane = storedDualPane
+            // Windows open at launch come back with the folders and tabs they had at the last quit.
+            if WindowRestore.register(window) { openWindow(id: "browser") }
             takeExternalOpens()
             // `open "Bamboo Files.app" --args -open sftp://host/~` (or a path) opens it in the first window.
             if let address = UserDefaults.standard.string(forKey: "open"), !MainView.openedLaunchAddress {

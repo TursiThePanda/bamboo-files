@@ -29,8 +29,8 @@ La barra del percorso mostra un pulsante per ogni cartella, a partire dalla tua 
 
 ## Viste
 
-- **Dettagli** (⌘1): un elenco con colonne. Fai clic sull’intestazione di una colonna per ordinare. Vista > Colonne, o un clic destro sulle intestazioni, sceglie le colonne: date, dimensione, tipo, permessi, proprietario e gruppo.
-- **Icone** (⌘2): una griglia con le miniature di immagini, PDF, documenti e video.
+- **Dettagli** (⌘2): un elenco con colonne. Fai clic sull’intestazione di una colonna per ordinare. Vista > Colonne, o un clic destro sulle intestazioni, sceglie le colonne: date, dimensione, tipo, permessi, proprietario e gruppo.
+- **Icone** (⌘1): una griglia con le miniature di immagini, PDF, documenti e video.
 
 Ogni cartella ricorda la sua vista. ⌘+ e ⌘−, o un pizzico sul trackpad, ingrandiscono o rimpiccioliscono le icone.
 

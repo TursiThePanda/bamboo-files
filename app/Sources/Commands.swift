@@ -263,10 +263,11 @@ private struct ViewCommands: View {
     @ObservedObject private var settings = Settings.shared
 
     var body: some View {
-        Toggle("Details", isOn: Binding(get: { tab?.viewMode == .details }, set: { _ in tab?.setViewMode(.details) }))
+        // Icons ⌘1, list ⌘2, in the order Finder uses.
+        Toggle("Icons", isOn: Binding(get: { tab?.viewMode == .icons }, set: { _ in tab?.setViewMode(.icons) }))
             .keyboardShortcut("1")
             .disabled(tab == nil)
-        Toggle("Icons", isOn: Binding(get: { tab?.viewMode == .icons }, set: { _ in tab?.setViewMode(.icons) }))
+        Toggle("Details", isOn: Binding(get: { tab?.viewMode == .details }, set: { _ in tab?.setViewMode(.details) }))
             .keyboardShortcut("2")
             .disabled(tab == nil)
         Button("Bigger Icons") { if let tab { settings.stepIcons(tab.viewMode, bigger: true) } }

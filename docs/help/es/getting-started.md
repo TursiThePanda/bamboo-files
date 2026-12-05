@@ -29,8 +29,8 @@ La barra de ruta muestra un botón por carpeta, empezando por tu carpeta de inic
 
 ## Vistas
 
-- **Detalles** (⌘1): una lista con columnas. Haz clic en la cabecera de una columna para ordenar. Visualización > Columnas, o un clic derecho en las cabeceras, elige las columnas: fechas, tamaño, clase, permisos, propietario y grupo.
-- **Iconos** (⌘2): una cuadrícula con miniaturas de imágenes, PDF, documentos y vídeos.
+- **Detalles** (⌘2): una lista con columnas. Haz clic en la cabecera de una columna para ordenar. Visualización > Columnas, o un clic derecho en las cabeceras, elige las columnas: fechas, tamaño, clase, permisos, propietario y grupo.
+- **Iconos** (⌘1): una cuadrícula con miniaturas de imágenes, PDF, documentos y vídeos.
 
 Cada carpeta recuerda su vista. ⌘+ y ⌘−, o pellizcar en el trackpad, hacen los iconos más grandes o más pequeños.
 

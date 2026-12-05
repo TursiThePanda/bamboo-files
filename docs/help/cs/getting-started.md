@@ -29,8 +29,8 @@ Každé podokno má panely. ⌘T otevře nový panel, ⌘W ho zavře, ⌃Tab a �
 
 ## Zobrazení
 
-- **Podrobnosti** (⌘1): seznam se sloupci. Kliknutím na záhlaví sloupce podle něj seřadíte. Sloupce vyberete v nabídce Zobrazení > Sloupce nebo pravým kliknutím na záhlaví sloupců: data, velikost, druh, oprávnění, vlastník a skupina.
-- **Ikony** (⌘2): mřížka s miniaturami obrázků, PDF, dokumentů a videí.
+- **Podrobnosti** (⌘2): seznam se sloupci. Kliknutím na záhlaví sloupce podle něj seřadíte. Sloupce vyberete v nabídce Zobrazení > Sloupce nebo pravým kliknutím na záhlaví sloupců: data, velikost, druh, oprávnění, vlastník a skupina.
+- **Ikony** (⌘1): mřížka s miniaturami obrázků, PDF, dokumentů a videí.
 
 Každá složka si pamatuje svoje zobrazení. ⌘+ a ⌘− nebo sevření prstů na trackpadu ikony zvětší nebo zmenší.
 

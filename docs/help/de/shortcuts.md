@@ -21,7 +21,7 @@
 - ⌥⌘2: zwei Bereiche ein oder aus
 - ⌃\`: zum anderen Bereich wechseln
 - ⌥⌘P: Vorschaubereich
-- ⌘1 und ⌘2: Detail- und Symbolansicht
+- ⌘1 und ⌘2: Symbol- und Detailansicht
 - ⌘+ und ⌘−: größere und kleinere Symbole
 - ⇧⌘.: unsichtbare Dateien ein- oder ausblenden
 - ⌃⌘S: Seitenleiste ein- oder ausblenden

@@ -21,7 +21,7 @@
 - ⌥⌘2: attiva o disattiva due pannelli
 - ⌃\`: passa all’altro pannello
 - ⌥⌘P: pannello di anteprima
-- ⌘1 e ⌘2: vista Dettagli e Icone
+- ⌘1 e ⌘2: vista Icone e Dettagli
 - ⌘+ e ⌘−: icone più grandi e più piccole
 - ⇧⌘.: mostra o nascondi i file nascosti
 - ⌃⌘S: mostra o nascondi la barra laterale

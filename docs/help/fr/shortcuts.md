@@ -21,7 +21,7 @@
 - ⌥⌘2 : activer ou désactiver les deux sous-fenêtres
 - ⌃\` : passer à l’autre sous-fenêtre
 - ⌥⌘P : sous-fenêtre d’aperçu
-- ⌘1 et ⌘2 : présentation Détails et Icônes
+- ⌘1 et ⌘2 : présentation Icônes et Détails
 - ⌘+ et ⌘− : icônes plus grandes et plus petites
 - ⇧⌘. : afficher ou masquer les fichiers masqués
 - ⌃⌘S : afficher ou masquer la barre latérale

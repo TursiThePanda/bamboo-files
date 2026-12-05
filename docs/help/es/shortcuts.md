@@ -21,7 +21,7 @@
 - ⌥⌘2: activar o desactivar dos paneles
 - ⌃\`: cambiar al otro panel
 - ⌥⌘P: panel de vista previa
-- ⌘1 y ⌘2: vista Detalles e Iconos
+- ⌘1 y ⌘2: vista Iconos y Detalles
 - ⌘+ y ⌘−: iconos más grandes y más pequeños
 - ⇧⌘.: mostrar u ocultar los archivos ocultos
 - ⌃⌘S: mostrar u ocultar la barra lateral

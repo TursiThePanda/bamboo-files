@@ -363,6 +363,41 @@ final class WindowModel: ObservableObject {
         guard dualPane else { return }
         activePaneIndex = 1 - activePaneIndex
     }
+
+    /// The panes and tabs, to bring the window back after a quit (WindowRestore).
+    var state: WindowState {
+        WindowState(panes: panes.map { pane in
+            WindowState.Pane(tabs: pane.tabs.map { WindowState.address(of: $0.url) },
+                             active: pane.tabs.firstIndex { $0.id == pane.activeTabID } ?? 0)
+        }, activePane: activePaneIndex, dualPane: dualPane)
+    }
+
+    /// Replaces the panes with saved ones. Tabs whose folder is gone are left out; a pane
+    /// left with none keeps its default.
+    func restore(_ state: WindowState) {
+        var restored: [PaneModel] = []
+        for saved in state.panes.prefix(2) {
+            var tabs: [TabModel] = []
+            var active: TabModel?
+            for (index, address) in saved.tabs.enumerated() {
+                guard let url = WindowState.url(from: address) else { continue }
+                let tab = TabModel(url: url)
+                tabs.append(tab)
+                if index <= saved.active { active = tab }
+            }
+            guard let first = tabs.first else { continue }
+            let pane = PaneModel(url: first.url)
+            pane.tabs = tabs
+            pane.activeTabID = (active ?? first).id
+            restored.append(pane)
+        }
+        guard !restored.isEmpty else { return }
+        paneObservers.removeAll()
+        panes = restored
+        restored.forEach(forward)
+        dualPane = state.dualPane
+        activePaneIndex = dualPane ? min(max(state.activePane, 0), panes.count - 1) : 0
+    }
 }
 
 /// Watches a folder for changes and calls back (debounced) on the main thread.

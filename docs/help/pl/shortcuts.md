@@ -21,7 +21,7 @@
 - ⌥⌘2: włącz lub wyłącz dwa panele
 - ⌃\`: przejdź do drugiego panelu
 - ⌥⌘P: panel podglądu
-- ⌘1 i ⌘2: widok szczegółów i widok ikon
+- ⌘1 i ⌘2: widok ikon i widok szczegółów
 - ⌘+ i ⌘−: większe i mniejsze ikony
 - ⇧⌘.: pokaż lub ukryj ukryte pliki
 - ⌃⌘S: pokaż lub ukryj pasek boczny

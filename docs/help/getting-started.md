@@ -29,8 +29,8 @@ The path bar shows one button per folder, starting at your home folder or at the
 
 ## Views
 
-- **Details** (⌘1): a list with columns. Click a column header to sort. View > Columns, or a right-click on the headers, chooses the columns: dates, size, kind, permissions, owner and group.
-- **Icons** (⌘2): a grid with thumbnails of pictures, PDFs, documents and videos.
+- **Details** (⌘2): a list with columns. Click a column header to sort. View > Columns, or a right-click on the headers, chooses the columns: dates, size, kind, permissions, owner and group.
+- **Icons** (⌘1): a grid with thumbnails of pictures, PDFs, documents and videos.
 
 Each folder remembers its view. ⌘+ and ⌘−, or a pinch on the trackpad, make the icons bigger or smaller.
 

@@ -21,7 +21,7 @@
 - ⌥⌘2: zapnout nebo vypnout dvě podokna
 - ⌃\`: přepnout do druhého podokna
 - ⌥⌘P: podokno náhledu
-- ⌘1 a ⌘2: zobrazení podrobností a ikon
+- ⌘1 a ⌘2: zobrazení ikon a podrobností
 - ⌘+ a ⌘−: větší a menší ikony
 - ⇧⌘.: zobrazit nebo skrýt skryté soubory
 - ⌃⌘S: zobrazit nebo skrýt postranní panel

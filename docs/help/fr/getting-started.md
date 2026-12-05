@@ -29,8 +29,8 @@ La barre du chemin affiche un bouton par dossier, à partir de votre dossier de 
 
 ## Présentations
 
-- **Détails** (⌘1) : une liste en colonnes. Cliquez sur un en-tête de colonne pour trier. Présentation > Colonnes, ou un clic droit sur les en-têtes, choisit les colonnes : dates, taille, type, autorisations, propriétaire et groupe.
-- **Icônes** (⌘2) : une grille avec les vignettes des images, PDF, documents et vidéos.
+- **Détails** (⌘2) : une liste en colonnes. Cliquez sur un en-tête de colonne pour trier. Présentation > Colonnes, ou un clic droit sur les en-têtes, choisit les colonnes : dates, taille, type, autorisations, propriétaire et groupe.
+- **Icônes** (⌘1) : une grille avec les vignettes des images, PDF, documents et vidéos.
 
 Chaque dossier mémorise sa présentation. ⌘+ et ⌘−, ou un pincement sur le trackpad, agrandissent ou réduisent les icônes.
 

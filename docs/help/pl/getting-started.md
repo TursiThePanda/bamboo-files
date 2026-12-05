@@ -29,8 +29,8 @@ Pasek ścieżki pokazuje po jednym przycisku dla każdego folderu, zaczynając o
 
 ## Widoki
 
-- **Szczegóły** (⌘1): lista z kolumnami. Kliknij nagłówek kolumny, aby posortować. Widok > Kolumny lub kliknięcie nagłówków prawym przyciskiem pozwala wybrać kolumny: daty, wielkość, rodzaj, uprawnienia, właściciela i grupę.
-- **Ikony** (⌘2): siatka z miniaturami obrazków, plików PDF, dokumentów i filmów.
+- **Szczegóły** (⌘2): lista z kolumnami. Kliknij nagłówek kolumny, aby posortować. Widok > Kolumny lub kliknięcie nagłówków prawym przyciskiem pozwala wybrać kolumny: daty, wielkość, rodzaj, uprawnienia, właściciela i grupę.
+- **Ikony** (⌘1): siatka z miniaturami obrazków, plików PDF, dokumentów i filmów.
 
 Każdy folder pamięta swój widok. ⌘+ i ⌘− albo zsunięcie palców na gładziku powiększają lub zmniejszają ikony.
 

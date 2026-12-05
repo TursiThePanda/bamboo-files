@@ -22,6 +22,8 @@ struct BambooApp: App {
             MainView()
         }
         .defaultSize(width: 1100, height: 700)
+        // Bamboo brings its windows back itself (WindowRestore).
+        .restorationBehavior(.disabled)
         // Folders and reveals from other apps open as tabs in a window that is already there
         // (ExternalOpen); SwiftUI would otherwise open a new window for every one of them.
         .handlesExternalEvents(matching: [])
@@ -57,7 +59,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        MainActor.assumeIsolated { PhoneService.shared.appWillQuit() }
+        MainActor.assumeIsolated {
+            WindowRestore.appWillQuit()
+            PhoneService.shared.appWillQuit()
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
