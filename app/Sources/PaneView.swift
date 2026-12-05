@@ -677,12 +677,15 @@ struct HeaderViewControls: View {
                 Button(action: newTab) { Image(systemName: "plus.square.on.square").font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular)) }
                     .buttonStyle(HeaderIconButtonStyle())
                     .help(Tips.newTab)
+                    .accessibilityLabel("New Tab")
             }
             ForEach(ViewMode.allCases) { mode in
                 Button { tab.setViewMode(mode) } label: {
                     Image(systemName: mode.symbol).font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
                 }
                 .buttonStyle(HeaderIconButtonStyle(selected: tab.viewMode == mode))
+                .accessibilityLabel("\(mode.title) View")
+                .accessibilityAddTraits(tab.viewMode == mode ? .isSelected : [])
                 .help(tab.viewMode == mode ? "\(mode.title) view (\(mode == .details ? "⌘1" : "⌘2"))" : "Switch to \(mode.title.lowercased()) view (\(mode == .details ? "⌘1" : "⌘2"))")
             }
         }

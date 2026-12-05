@@ -235,7 +235,7 @@ Done later the same day:
 Left open (a decision or a bigger job):
 - Context menus have five or six separated groups; the guidelines suggest about three. Finder has as many; left as is.
 - ⌘D adds to Favourites (Finder: Duplicate, here ⇧⌘D). Not in Apple's list of standard shortcuts, so not a breach; David's call.
-- Accessibility not yet tried with VoiceOver and Full Keyboard Access. The header buttons have labels in code; an accessibility reader showed several one-pane header buttons as "Back", which may be the toolbar group's name rather than what VoiceOver reads. To check with VoiceOver.
+- Accessibility not yet tried with VoiceOver itself and Full Keyboard Access. Checked 2026-12-05 with an accessibility reader: every header button now has its own name (the New Tab and view buttons had none, so some readers took the group's "Back").
 
 ### Open in Terminal (built 2026-12-05)
 
