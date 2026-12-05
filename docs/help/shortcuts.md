@@ -39,6 +39,7 @@
 - F5: copy to the other pane
 - F6: move to the other pane
 - ⌘⌫: move to the Trash
+- ⌘Z and ⇧⌘Z: undo and redo
 - ⌘I: Get Info
 - ⌘D: add to Favourites
 

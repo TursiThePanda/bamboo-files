@@ -174,6 +174,10 @@ David asked for it as the WinSCP feature he misses ("Edit remote files"). A serv
 - The build number is the commit count, so the alpha (Forgejo) and the beta (GitHub) must share one history; GitHub only lags behind.
 - Tested 2026-12-05 with a throwaway key and a feed on 127.0.0.1: 0.0.9 downloaded 0.0.10 on its own and installed it on quit; a DMG changed by one byte was refused.
 
+### Help (built 2026-12-05)
+
+David asked for help both in the repository and in the app. The pages are Markdown in docs/help (README.md is the contents page), so GitHub shows them as they are; build.sh copies them into Contents/Resources/Help, and Help.swift shows them in a window of its own: a topic list in the order the contents page links them, a search field that filters the topics, and links between pages. The Help menu's own search field finds topics and headings too (NSUserInterfaceItemSearching). The renderer knows only what the pages use: headings, paragraphs, "- " lists and inline Markdown. Rejected: an Apple Help Book (a separate HTML bundle with its own index tool, and a second copy of the text for GitHub).
+
 ### Bamboo instead of Finder (built 2026-12-05)
 
 David asked whether Bamboo can be the default file browser. macOS keeps the desktop, the Trash in the Dock and some system dialogs for Finder; what other apps can take over is "Show in Finder" and the opening of folders. Settings > General > "Use Bamboo Files instead of Finder" sets both:
@@ -223,13 +227,15 @@ Fixed:
 
 Already in line: app menu order, Settings… ⌘,, standard shortcuts kept (⌘H ⌘M ⌘Q ⌘W ⌘I for Get Info, as the guidelines allow in an app without text styling), menus dim what cannot run and context menus hide it, Cancel is never the default and Escape cancels, alert buttons are verbs, settings window titled after its pane with no Apply button, system colours and SF Symbols, follows the system appearance, no launch screen, layout restored on launch, determinate progress with Cancel.
 
+Done later the same day:
+- Undo and Redo for local file operations (Undo.swift): Move to Trash, Rename, Move, Copy, Duplicate, New Folder, New Text File. Each is recorded as items moved from one place to another, or as items created; undoing a creation moves the items to the Trash, and Redo takes them out again. Undo steps go to the front window's undo manager, which Edit > Undo uses. Server operations are not undoable. Tested 2026-12-05: Move to Trash, Undo, Redo, Undo again; New Folder and Undo. Copy and move through the queue use the same steps but were not tried by hand. Undoing a move between two disks moves the files back on the main thread, so a big one blocks the window for that time.
+- Reduce Motion: the only animation, the help window's scroll to a heading, is off when it is on.
+- Help > Bamboo Files Help: docs/help, see "Help".
+
 Left open (a decision or a bigger job):
-- Undo for file operations (⌘Z after Move to Trash, move, rename), as in Finder. The Edit menu has Undo but it does nothing for files.
-- Help > Bamboo Files Help shows the system's "help not available" message. A help book, or a link to a README once the repo is public.
 - Context menus have five or six separated groups; the guidelines suggest about three. Finder has as many; left as is.
 - ⌘D adds to Favourites (Finder: Duplicate, here ⇧⌘D). Not in Apple's list of standard shortcuts, so not a breach; David's call.
 - Accessibility not yet tried with VoiceOver and Full Keyboard Access. The header buttons have labels in code; an accessibility reader showed several one-pane header buttons as "Back", which may be the toolbar group's name rather than what VoiceOver reads. To check with VoiceOver.
-- Reduce Motion: the few animations (pane switch, hover) are not turned off when it is on.
 
 ### Open in Terminal (built 2026-12-05)
 

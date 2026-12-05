@@ -30,6 +30,10 @@ final class FileJob: ObservableObject, Identifiable {
     /// Called once when the job ends; true when it finished without errors.
     var onFinish: (@MainActor (Bool) -> Void)?
 
+    /// Local items the job copied or moved, for Edit > Undo. Written by the worker thread
+    /// before the job finishes, read on the main thread after.
+    nonisolated(unsafe) var transfers: [FileUndo.Step] = []
+
     /// Read from the worker thread.
     nonisolated(unsafe) var cancelRequested = false
     nonisolated(unsafe) var pauseRequested = false
@@ -142,6 +146,11 @@ final class FileQueue: ObservableObject {
                     if job.kind == .move {
                         for src in job.sources where !src.isFileURL { RemoteFiles.changed(src.deletingLastPathComponent()) }
                     }
+                    if job.kind == .copy && !job.overwrite {
+                        FileUndo.created(job.transfers.map(\.to), action: "Copy")
+                    } else if job.kind == .move {
+                        FileUndo.moved(job.transfers, action: "Move")
+                    }
                     job.onFinish?(job.state == .done)
                     job.onFinish = nil
                     FileQueue.shared.running = false
@@ -167,13 +176,17 @@ final class FileQueue: ObservableObject {
             return
         }
         var noTrash: [URL] = []
+        var trashed: [FileUndo.Step] = []
         for url in urls {
             do {
-                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                var result: NSURL?
+                try FileManager.default.trashItem(at: url, resultingItemURL: &result)
+                if let result { trashed.append(FileUndo.Step(from: url, to: result as URL)) }
             } catch {
                 noTrash.append(url)
             }
         }
+        FileUndo.moved(trashed, action: "Move to Trash")
         guard !noTrash.isEmpty else { return }
         let alert = NSAlert()
         alert.alertStyle = .critical
@@ -194,6 +207,7 @@ final class FileQueue: ObservableObject {
         let url = uniqueURL(folder.appendingPathComponent("New Folder"))
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+            FileUndo.created([url], action: "New Folder")
             return url
         } catch {
             Alerts.error("Could not create a folder", error)
@@ -207,6 +221,7 @@ final class FileQueue: ObservableObject {
             Alerts.error("Could not create a file in \(folder.lastPathComponent)")
             return nil
         }
+        FileUndo.created([url], action: "New Text File")
         return url
     }
 
@@ -218,6 +233,7 @@ final class FileQueue: ObservableObject {
         let target = url.deletingLastPathComponent().appendingPathComponent(clean)
         do {
             try FileManager.default.moveItem(at: url, to: target)
+            FileUndo.moved([FileUndo.Step(from: url, to: target)], action: "Rename")
             return target
         } catch {
             Alerts.error("Could not rename “\(url.lastPathComponent)”", error)
@@ -226,13 +242,16 @@ final class FileQueue: ObservableObject {
     }
 
     static func duplicate(_ urls: [URL]) {
+        var made: [URL] = []
         for url in urls {
             let base = url.deletingPathExtension().lastPathComponent + " copy"
             var target = url.deletingLastPathComponent().appendingPathComponent(base)
             if !url.pathExtension.isEmpty { target.appendPathExtension(url.pathExtension) }
-            do { try FileManager.default.copyItem(at: url, to: uniqueURL(target)) }
+            target = uniqueURL(target)
+            do { try FileManager.default.copyItem(at: url, to: target); made.append(target) }
             catch { Alerts.error("Could not duplicate \(url.lastPathComponent)", error) }
         }
+        FileUndo.created(made, action: "Duplicate")
     }
 
     /// "name.txt" -> "name 2.txt" until the name is free.
@@ -315,6 +334,7 @@ final class JobWorker: @unchecked Sendable {
             do {
                 if kind == .move && src.volumeURL == destVolume {
                     try fm.moveItem(at: src, to: target)
+                    job.transfers.append(FileUndo.Step(from: src, to: target))
                 } else {
                     let size = Self.size(of: src)
                     try copy(src, to: target)
@@ -323,6 +343,7 @@ final class JobWorker: @unchecked Sendable {
                         return .cancelled
                     }
                     if kind == .move { try fm.removeItem(at: src) }
+                    job.transfers.append(FileUndo.Step(from: src, to: target))
                     finishedBytes += size
                     currentBytes = 0
                     report(force: true)

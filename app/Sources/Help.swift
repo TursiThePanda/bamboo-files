@@ -165,6 +165,7 @@ private struct HelpPageView: View {
     let page: HelpPage
     let query: String
     @ObservedObject private var book = HelpBook.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollViewReader { scroller in
@@ -190,7 +191,7 @@ private struct HelpPageView: View {
     private func jump(_ scroller: ScrollViewProxy) {
         DispatchQueue.main.async {
             if let anchor = book.anchor, page.headings.contains(anchor) {
-                withAnimation { scroller.scrollTo(anchor, anchor: .top) }
+                withAnimation(reduceMotion ? nil : .default) { scroller.scrollTo(anchor, anchor: .top) }
                 book.anchor = nil
             } else {
                 scroller.scrollTo("top", anchor: .top)

@@ -31,6 +31,10 @@ Bamboo uses Finder's tags, stored with the files. Tagged files show coloured dot
 
 ⌘I opens Get Info for the selection: size, dates, where it is, and the permissions and owner. On SFTP and FTP servers Get Info changes the permissions too, if the server allows it.
 
+## Undo
+
+Edit > Undo (⌘Z) takes back the last Move to Trash, rename, move, copy, duplicate, new folder or new text file, as in Finder. Edit > Redo (⇧⌘Z) does it again. Undoing a copy moves the copies to the Trash. Operations on SFTP, FTP and S3 servers cannot be undone, because a server has no Trash.
+
 ## Opening files
 
 Return or a double-click opens a file in its default app. Right-click > Open With picks another app. A file on a server is downloaded first; see [Servers and network folders](servers.md) for how edits go back to the server.
