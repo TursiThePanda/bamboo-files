@@ -13,11 +13,11 @@ struct PhoneSetupView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 Image(systemName: "smartphone").font(.system(size: 34)).foregroundStyle(.tint)
-                Text("Open Android phones in Bamboo Files").font(.title2.bold())
+                Text("Open Android phones as a disk").font(.title2.bold())
             }
-            Text("A Mac cannot open an Android phone’s files by itself. Android shares them over MTP, which macOS does not understand. Bamboo Files includes Droidmount, which turns the phone into a disk, so you browse and copy its files like on a USB stick.")
+            Text("A Mac cannot open an Android phone’s files by itself. Android shares them over MTP, which macOS does not understand. Bamboo Files browses a plugged-in phone by itself, but then only Bamboo Files sees it. It also includes Droidmount, which turns the phone into a disk, so Finder and other apps see it too, like a USB stick.")
             Text("For that, macOS needs **macFUSE**, a free and widely used add-on that lets apps show other kinds of disks. Many apps use it for cloud and network drives. Its developer signs it and Apple checks it before it can be installed. Bamboo Files uses it through FSKit, Apple’s own interface for such add-ons, so no kernel extension and no change to your Mac’s security settings is needed.")
-            Text("Installing it asks for your password once, as every installer does. It can be removed at any time with its own uninstaller. Without it, Bamboo Files works as before, just without phones.")
+            Text("Installing it asks for your password once, as every installer does. It can be removed at any time with its own uninstaller. Without it, Bamboo Files still opens phones, only not as a disk.")
                 .foregroundStyle(.secondary)
 
             VStack(alignment: .leading, spacing: 12) {
@@ -88,7 +88,7 @@ struct PhoneSettings: View {
     var body: some View {
         if service.isAvailable {
             Section("Android phones") {
-                Toggle("Open Android phones plugged in over USB", isOn: $service.enabled)
+                Toggle("Open Android phones as a disk", isOn: $service.enabled)
                 Toggle("Also when Bamboo Files is closed", isOn: $service.inBackground)
                     .disabled(!service.enabled)
                 if service.enabled && service.inBackground && !PhoneService.isInstalledCopy {
@@ -123,6 +123,6 @@ struct PhoneSettings: View {
         if Phones.droidmountIsRunning {
             return String(localized: "Droidmount is running, so it opens the phones and Bamboo Files shows them.")
         }
-        return String(localized: "A phone opens as a disk under This Mac. Copies to it carry the file contents only. With the second switch, phones open even while Bamboo Files is closed, through a small background item called Bamboo Phones.")
+        return String(localized: "A phone opens as a disk under This Mac, which Finder and other apps see too. Copies to it carry the file contents only. With the second switch, phones open even while Bamboo Files is closed, through a small background item called Bamboo Phones. Without macFUSE, or with the first switch off, Bamboo Files browses the phone by itself.")
     }
 }

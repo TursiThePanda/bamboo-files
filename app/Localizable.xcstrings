@@ -1,9 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
+    "" : {},
     "%@\n\nThis question comes from the server; your answer is sent to it." : {
       "comment" : "%@ is the server's question",
       "localizations" : {
@@ -545,7 +543,45 @@
       }
     },
     "%@ is not open as a disk yet" : {
-      "comment" : "The placeholder is a phone's name, e.g. Pixel 9 Pro."
+      "comment" : "The placeholder is a phone's name, e.g. Pixel 9 Pro.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ještě není otevřený jako disk"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist noch nicht als Volume geöffnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ aún no está abierto como disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas encore ouvert comme disque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è ancora aperto come disco"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie jest jeszcze otwarty jako dysk"
+          }
+        }
+      }
     },
     "%@ is not supported yet" : {
       "comment" : "%@ is a protocol name such as SMB",
@@ -589,7 +625,44 @@
       }
     },
     "%@ is opening as a disk. Click to see why it takes long, or to browse it here." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se otevírá jako disk. Klikněte a uvidíte, proč to trvá, nebo ho procházejte rovnou tady."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird als Volume geöffnet. Klicken Sie, um zu sehen, warum es dauert, oder um es gleich hier zu durchsuchen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se está abriendo como disco. Haz clic para ver por qué tarda o para explorarlo aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s’ouvre comme disque. Cliquez pour savoir pourquoi c’est long, ou pour le parcourir ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ si sta aprendo come disco. Fai clic per vedere perché ci vuole tanto, o per sfogliarlo qui."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ otwiera się jako dysk. Kliknij, aby zobaczyć, dlaczego to trwa, albo przeglądaj go tutaj."
+          }
+        }
+      }
     },
     "%@ is plugged in but not open. Click to see why." : {
       "extractionState" : "stale",
@@ -727,7 +800,45 @@
       }
     },
     "%@ opens the phone as a disk once it is unlocked. If you ejected it, unplug it and plug it in again. You can also browse it here right away; Finder and other apps then do not see it, and the disk cannot open while Bamboo Files uses the phone." : {
-      "comment" : "The placeholder is the app that mounts phones: Droidmount or Bamboo Files."
+      "comment" : "The placeholder is the app that mounts phones: Droidmount or Bamboo Files.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ otevře telefon jako disk, jakmile ho odemknete. Pokud jste ho vysunuli, odpojte ho a znovu připojte. Telefon můžete také hned procházet tady; Finder a ostatní aplikace ho pak neuvidí a disk se neotevře, dokud telefon používá Bamboo Files."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ öffnet das Telefon als Volume, sobald es entsperrt ist. Wenn Sie es ausgeworfen haben, trennen Sie es und schließen Sie es erneut an. Sie können es auch sofort hier durchsuchen; der Finder und andere Apps sehen es dann nicht, und das Volume kann nicht geöffnet werden, solange Bamboo Files das Telefon verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ abre el teléfono como disco cuando está desbloqueado. Si lo expulsaste, desconéctalo y vuelve a conectarlo. También puedes explorarlo aquí ahora mismo; el Finder y otras apps no lo verán, y el disco no podrá abrirse mientras Bamboo Files use el teléfono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ouvre le téléphone comme disque une fois qu’il est déverrouillé. Si vous l’avez éjecté, débranchez-le et rebranchez-le. Vous pouvez aussi le parcourir ici tout de suite ; le Finder et les autres apps ne le voient alors pas, et le disque ne peut pas s’ouvrir tant que Bamboo Files utilise le téléphone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ apre il telefono come disco appena è sbloccato. Se l’hai espulso, scollegalo e ricollegalo. Puoi anche sfogliarlo qui subito; il Finder e le altre app allora non lo vedono, e il disco non può aprirsi finché Bamboo Files usa il telefono."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ otworzy telefon jako dysk, gdy zostanie odblokowany. Jeśli go wysunięto, odłącz go i podłącz ponownie. Możesz też od razu przeglądać go tutaj; Finder i inne aplikacje go wtedy nie widzą, a dysk nie otworzy się, dopóki Bamboo Files używa telefonu."
+          }
+        }
+      }
     },
     "%@ plus folders" : {
       "comment" : "%@ is a size such as 12 MB: the files' size, folders not counted",
@@ -1889,7 +2000,48 @@
         }
       }
     },
+    "A Mac cannot open an Android phone’s files by itself. Android shares them over MTP, which macOS does not understand. Bamboo Files browses a plugged-in phone by itself, but then only Bamboo Files sees it. It also includes Droidmount, which turns the phone into a disk, so Finder and other apps see it too, like a USB stick." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac sám soubory v telefonu s Androidem neotevře. Android je sdílí přes MTP, kterému macOS nerozumí. Bamboo Files připojený telefon umí procházet samo, ale pak ho vidí jen Bamboo Files. Obsahuje také Droidmount, který z telefonu udělá disk, takže ho jako USB disk vidí i Finder a ostatní aplikace."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Mac kann die Dateien eines Android-Telefons nicht von sich aus öffnen. Android teilt sie über MTP, das macOS nicht versteht. Bamboo Files durchsucht ein angeschlossenes Telefon selbst, doch dann sieht es nur Bamboo Files. Es enthält außerdem Droidmount, das das Telefon zu einem Volume macht, sodass es wie ein USB-Stick auch der Finder und andere Apps sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un Mac no puede abrir por sí solo los archivos de un teléfono Android. Android los comparte mediante MTP, que macOS no entiende. Bamboo Files explora por sí mismo un teléfono conectado, pero entonces solo Bamboo Files lo ve. También incluye Droidmount, que convierte el teléfono en un disco para que el Finder y otras apps también lo vean, como una memoria USB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un Mac ne peut pas ouvrir seul les fichiers d’un téléphone Android. Android les partage via MTP, que macOS ne comprend pas. Bamboo Files parcourt lui-même un téléphone branché, mais seul Bamboo Files le voit alors. Il inclut aussi Droidmount, qui transforme le téléphone en disque : le Finder et les autres apps le voient aussi, comme une clé USB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un Mac non può aprire da solo i file di un telefono Android. Android li condivide tramite MTP, che macOS non comprende. Bamboo Files sfoglia da solo un telefono collegato, ma allora lo vede solo Bamboo Files. Include anche Droidmount, che trasforma il telefono in un disco, così lo vedono anche il Finder e le altre app, come una chiavetta USB."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac nie otworzy sam plików z telefonu z Androidem. Android udostępnia je przez MTP, którego macOS nie rozumie. Bamboo Files samo przegląda podłączony telefon, ale wtedy widzi go tylko Bamboo Files. Zawiera też Droidmount, który zamienia telefon w dysk, więc jak pendrive widzą go także Finder i inne aplikacje."
+          }
+        }
+      }
+    },
     "A Mac cannot open an Android phone’s files by itself. Android shares them over MTP, which macOS does not understand. Bamboo Files includes Droidmount, which turns the phone into a disk, so you browse and copy its files like on a USB stick." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -2050,7 +2202,44 @@
       }
     },
     "A folder with this name already exists on the phone." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka s tímto názvem už v telefonu existuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Telefon gibt es bereits einen Ordner mit diesem Namen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya existe una carpeta con este nombre en el teléfono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dossier portant ce nom existe déjà sur le téléphone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sul telefono esiste già una cartella con questo nome."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder o tej nazwie już istnieje w telefonie."
+          }
+        }
+      }
     },
     "A name cannot contain “/”" : {
       "localizations" : {
@@ -2212,7 +2401,48 @@
         }
       }
     },
+    "A phone opens as a disk under This Mac, which Finder and other apps see too. Copies to it carry the file contents only. With the second switch, phones open even while Bamboo Files is closed, through a small background item called Bamboo Phones. Without macFUSE, or with the first switch off, Bamboo Files browses the phone by itself." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon se otevře jako disk v sekci Tento Mac a vidí ho i Finder a ostatní aplikace. Při kopírování do něj se přenáší jen obsah souborů. S druhým přepínačem se telefony otevírají, i když Bamboo Files neběží, a to pomocí malé položky na pozadí s názvem Bamboo Phones. Bez macFUSE nebo s vypnutým prvním přepínačem Bamboo Files telefon prochází samo."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Telefon erscheint als Volume unter „Dieser Mac“, das auch der Finder und andere Apps sehen. Beim Kopieren darauf wird nur der Dateiinhalt übertragen. Mit dem zweiten Schalter werden Telefone auch geöffnet, wenn Bamboo Files geschlossen ist – über ein kleines Hintergrundobjekt namens Bamboo Phones. Ohne macFUSE oder mit ausgeschaltetem ersten Schalter durchsucht Bamboo Files das Telefon selbst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teléfono se abre como un disco en Este Mac, que también ven el Finder y otras apps. Las copias al teléfono solo llevan el contenido de los archivos. Con el segundo interruptor, los teléfonos se abren aunque Bamboo Files esté cerrado, mediante un pequeño ítem en segundo plano llamado Bamboo Phones. Sin macFUSE, o con el primer interruptor desactivado, Bamboo Files explora el teléfono por sí mismo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un téléphone s’ouvre comme un disque sous Ce Mac, que le Finder et les autres apps voient aussi. Les copies vers celui-ci ne transfèrent que le contenu des fichiers. Avec le second interrupteur, les téléphones s’ouvrent même quand Bamboo Files est fermé, grâce à un petit élément en arrière-plan appelé Bamboo Phones. Sans macFUSE, ou avec le premier interrupteur désactivé, Bamboo Files parcourt lui-même le téléphone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il telefono si apre come disco in Questo Mac, e lo vedono anche il Finder e le altre app. Le copie verso il telefono trasferiscono solo il contenuto dei file. Con il secondo interruttore, i telefoni si aprono anche quando Bamboo Files è chiuso, tramite un piccolo elemento in background chiamato Bamboo Phones. Senza macFUSE, o con il primo interruttore spento, Bamboo Files sfoglia il telefono da solo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon otwiera się jako dysk w sekcji Ten Mac i widzą go też Finder oraz inne aplikacje. Kopiowanie na niego przenosi tylko zawartość plików. Z drugim przełącznikiem telefony otwierają się nawet wtedy, gdy Bamboo Files nie działa, dzięki małemu elementowi działającemu w tle o nazwie Bamboo Phones. Bez macFUSE lub z wyłączonym pierwszym przełącznikiem Bamboo Files samo przegląda telefon."
+          }
+        }
+      }
+    },
     "A phone opens as a disk under This Mac. Copies to it carry the file contents only. With the second switch, phones open even while Bamboo Files is closed, through a small background item called Bamboo Phones." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -2935,7 +3165,44 @@
       }
     },
     "An item with this name already exists on the phone." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položka s tímto názvem už v telefonu existuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Telefon gibt es bereits ein Objekt mit diesem Namen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya existe un elemento con este nombre en el teléfono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un élément portant ce nom existe déjà sur le téléphone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sul telefono esiste già un elemento con questo nome."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Element o tej nazwie już istnieje w telefonie."
+          }
+        }
+      }
     },
     "Android Phones" : {
       "localizations" : {
@@ -4146,7 +4413,44 @@
       }
     },
     "Browse in Bamboo Files" : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procházet v Bamboo Files"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Bamboo Files durchsuchen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explorar en Bamboo Files"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parcourir dans Bamboo Files"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfoglia in Bamboo Files"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeglądaj w Bamboo Files"
+          }
+        }
+      }
     },
     "Bucket" : {
       "comment" : "S3 bucket",
@@ -12093,7 +12397,48 @@
         }
       }
     },
+    "Installing it asks for your password once, as every installer does. It can be removed at any time with its own uninstaller. Without it, Bamboo Files still opens phones, only not as a disk." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalace se jednou zeptá na heslo, jako každý instalátor. Kdykoli ho můžete odstranit jeho vlastním odinstalátorem. Bez něj Bamboo Files telefony otevírá dál, jen ne jako disk."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei der Installation werden Sie einmal nach Ihrem Passwort gefragt, wie bei jedem Installationsprogramm. Sie können macFUSE jederzeit mit seinem eigenen Deinstallationsprogramm entfernen. Ohne macFUSE öffnet Bamboo Files Telefone weiterhin, nur nicht als Volume."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al instalarlo se te pedirá la contraseña una vez, como en cualquier instalador. Se puede eliminar en cualquier momento con su propio desinstalador. Sin él, Bamboo Files sigue abriendo teléfonos, solo que no como disco."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’installation demande votre mot de passe une fois, comme tout programme d’installation. Vous pouvez le supprimer à tout moment avec son propre programme de désinstallation. Sans lui, Bamboo Files ouvre toujours les téléphones, simplement pas comme disque."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’installazione chiede la password una volta, come ogni programma di installazione. Puoi rimuoverlo in qualsiasi momento con il suo programma di disinstallazione. Senza di esso, Bamboo Files apre comunque i telefoni, solo non come disco."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalacja raz zapyta o hasło, jak każdy instalator. W każdej chwili możesz go usunąć jego własnym deinstalatorem. Bez niego Bamboo Files nadal otwiera telefony, tylko nie jako dysk."
+          }
+        }
+      }
+    },
     "Installing it asks for your password once, as every installer does. It can be removed at any time with its own uninstaller. Without it, Bamboo Files works as before, just without phones." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -14016,7 +14361,44 @@
       }
     },
     "No phone in File transfer mode was found. Unlock the phone and choose File transfer in its USB notification." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenašel se žádný telefon v režimu Přenos souborů. Odemkněte telefon a v jeho oznámení o USB zvolte Přenos souborů."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde kein Telefon im Modus „Dateiübertragung“ gefunden. Entsperren Sie das Telefon und wählen Sie in seiner USB-Mitteilung „Dateiübertragung“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró ningún teléfono en modo “Transferencia de archivos”. Desbloquea el teléfono y elige “Transferencia de archivos” en su notificación USB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun téléphone en mode Transfert de fichiers n’a été trouvé. Déverrouillez le téléphone et choisissez Transfert de fichiers dans sa notification USB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun telefono in modalità “Trasferimento file” trovato. Sblocca il telefono e scegli “Trasferimento file” nella sua notifica USB."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie znaleziono telefonu w trybie Przesyłanie plików. Odblokuj telefon i wybierz Przesyłanie plików w jego powiadomieniu USB."
+          }
+        }
+      }
     },
     "No such file or folder." : {
       "localizations" : {
@@ -14262,7 +14644,44 @@
       }
     },
     "Not a phone address" : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto není adresa telefonu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Telefonadresse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es una dirección de teléfono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n’est pas une adresse de téléphone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è un indirizzo di telefono"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To nie jest adres telefonu"
+          }
+        }
+      }
     },
     "Not a server address" : {
       "localizations" : {
@@ -14946,7 +15365,48 @@
         }
       }
     },
+    "Open Android phones as a disk" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevírat telefony s Androidem jako disk"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Android-Telefone als Volume öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir teléfonos Android como disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les téléphones Android comme disque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri i telefoni Android come disco"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwieraj telefony z Androidem jako dysk"
+          }
+        }
+      }
+    },
     "Open Android phones in Bamboo Files" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -14987,6 +15447,7 @@
       }
     },
     "Open Android phones plugged in over USB" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -20419,7 +20880,44 @@
       }
     },
     "The connection to the phone was closed." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spojení s telefonem bylo ukončeno."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Verbindung zum Telefon wurde getrennt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cerró la conexión con el teléfono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion au téléphone a été fermée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connessione con il telefono è stata chiusa."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połączenie z telefonem zostało zamknięte."
+          }
+        }
+      }
     },
     "The connection to the server ended." : {
       "localizations" : {
@@ -20784,19 +21282,204 @@
       }
     },
     "The phone is in use by another app (Droidmount, Android File Transfer or OpenMTP). Quit it, or open the phone's disk if it shows one." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon používá jiná aplikace (Droidmount, Android File Transfer nebo OpenMTP). Ukončete ji, nebo otevřete disk telefonu, pokud ho zobrazuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Telefon wird von einer anderen App verwendet (Droidmount, Android File Transfer oder OpenMTP). Beenden Sie sie oder öffnen Sie das Volume des Telefons, falls sie eines anzeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra app está usando el teléfono (Droidmount, Android File Transfer u OpenMTP). Ciérrala o abre el disco del teléfono si muestra uno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléphone est utilisé par une autre app (Droidmount, Android File Transfer ou OpenMTP). Quittez-la, ou ouvrez le disque du téléphone si elle en affiche un."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il telefono è in uso da un’altra app (Droidmount, Android File Transfer o OpenMTP). Chiudila, oppure apri il disco del telefono se ne mostra uno."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon jest używany przez inną aplikację (Droidmount, Android File Transfer lub OpenMTP). Zamknij ją albo otwórz dysk telefonu, jeśli go pokazuje."
+          }
+        }
+      }
     },
     "The phone is no longer connected." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon už není připojený."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Telefon ist nicht mehr verbunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teléfono ya no está conectado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléphone n’est plus connecté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il telefono non è più collegato."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon nie jest już podłączony."
+          }
+        }
+      }
     },
     "The phone is not plugged in." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon není připojený."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Telefon ist nicht angeschlossen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teléfono no está conectado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléphone n’est pas branché."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il telefono non è collegato."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon nie jest podłączony."
+          }
+        }
+      }
     },
     "The phone refused the request." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon požadavek odmítl."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Telefon hat die Anfrage abgelehnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teléfono rechazó la solicitud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléphone a refusé la demande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il telefono ha rifiutato la richiesta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon odrzucił żądanie."
+          }
+        }
+      }
     },
     "The phone shares no storage. Unlock it, choose File transfer in its USB notification, then reload (⌘R)." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon nesdílí žádné úložiště. Odemkněte ho, v jeho oznámení o USB zvolte Přenos souborů a pak obnovte (⌘R)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Telefon gibt keinen Speicher frei. Entsperren Sie es, wählen Sie in seiner USB-Mitteilung „Dateiübertragung“ und laden Sie dann neu (⌘R)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teléfono no comparte ningún almacenamiento. Desbloquéalo, elige “Transferencia de archivos” en su notificación USB y vuelve a cargar (⌘R)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléphone ne partage aucun stockage. Déverrouillez-le, choisissez Transfert de fichiers dans sa notification USB, puis actualisez (⌘R)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il telefono non condivide alcuna memoria. Sbloccalo, scegli “Trasferimento file” nella sua notifica USB, poi ricarica (⌘R)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon nie udostępnia żadnej pamięci. Odblokuj go, wybierz Przesyłanie plików w jego powiadomieniu USB, a potem odśwież (⌘R)."
+          }
+        }
+      }
     },
     "The secret key is wrong (the signature does not match)." : {
       "localizations" : {
@@ -22498,7 +23181,44 @@
       }
     },
     "This copy of Bamboo Files was built without Android phone support." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tato kopie Bamboo Files byla sestavena bez podpory telefonů s Androidem."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Kopie von Bamboo Files wurde ohne Unterstützung für Android-Telefone erstellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta copia de Bamboo Files se compiló sin compatibilidad con teléfonos Android."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette copie de Bamboo Files a été compilée sans la prise en charge des téléphones Android."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa copia di Bamboo Files è stata compilata senza il supporto per i telefoni Android."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta kopia Bamboo Files została zbudowana bez obsługi telefonów z Androidem."
+          }
+        }
+      }
     },
     "This location has no Trash. The items cannot be restored." : {
       "localizations" : {

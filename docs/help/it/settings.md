@@ -12,7 +12,7 @@ Bamboo Files > Impostazioni… (⌘,) ha sei schede. Si apre sull’ultima sched
 - **Colore evidenziazione**: il colore delle righe selezionate e delle altre evidenziazioni nella finestra. Per impostazione predefinita segue il colore delle cartelle di Impostazioni di Sistema.
 - **Dimensione icone in Dettagli** e **Dimensione icone in Icone**: come un pizzico o ⌘+ e ⌘−.
 - **Mostra le date recenti come Oggi e Ieri**: se disattivato, tutte le date sono scritte allo stesso modo, così restano allineate.
-- **Telefoni Android**: apertura dei telefoni collegati via USB, anche quando Bamboo Files è chiuso, e configurazione di macFUSE. Vedi [Telefoni Android](phones.md).
+- **Telefoni Android**: apertura come disco dei telefoni collegati via USB, anche quando Bamboo Files è chiuso, e configurazione facoltativa di macFUSE. Senza di esso, i telefoni si aprono in Bamboo Files. Vedi [Telefoni Android](phones.md).
 - **Accesso ai file**: se Bamboo Files ha l’Accesso completo al disco, con un pulsante che apre la pagina giusta di Impostazioni di Sistema. Vedi [Problemi e risposte](troubleshooting.md).
 - **Aggiornamenti**: vedi [Aggiornamenti](updates.md).
 

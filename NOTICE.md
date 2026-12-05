@@ -35,6 +35,14 @@ downloaded by Droidmount's `scripts/build-helpers.sh`, which pins the versions a
 Bamboo Files only starts these programs and reads what they print; none of their code is
 compiled into Bamboo Files itself.
 
+## mtp-session
+Android phones without macFUSE. `mtp-session` in `Bamboo Files.app/Contents/Helpers` is part
+of Bamboo Files (source in `app/MTPHelper`, built by `scripts/build-mtp.sh`) and runs as a
+separate program. Statically linked into it: libmtp 1.1.23 and libusb 1.0.30, both GNU LGPL
+version 2.1 or later, the same versions and checksums as above, so their source archives on
+every release cover it too. To use other versions of libmtp or libusb, change the versions
+in `scripts/build-mtp.sh` and build the app again.
+
 macFUSE (https://macfuse.github.io) is not included. Bamboo Files offers to download its
 official installer from the macFUSE releases on GitHub, checks the installer's signature,
 and leaves the installation to macOS Installer.

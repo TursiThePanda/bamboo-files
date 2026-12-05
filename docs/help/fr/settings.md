@@ -12,7 +12,7 @@ Bamboo Files > Réglages… (⌘,) comporte six onglets. La fenêtre s’ouvre s
 - **Couleur de surlignage** : la couleur des lignes sélectionnées et des autres surlignages de la fenêtre. Par défaut, elle suit la couleur des dossiers définie dans Réglages Système.
 - **Taille des icônes en Détails** et **Taille des icônes en Icônes** : identique à un pincement ou à ⌘+ et ⌘−.
 - **Afficher les dates récentes sous la forme Aujourd’hui et Hier** : désactivé, toutes les dates s’écrivent de la même façon et restent alignées.
-- **Téléphones Android** : ouvrir les téléphones branchés en USB, aussi quand Bamboo Files est fermé, et la configuration de macFUSE. Voir [Téléphones Android](phones.md).
+- **Téléphones Android** : ouvrir comme disque les téléphones branchés en USB, aussi quand Bamboo Files est fermé, et la configuration facultative de macFUSE. Sans lui, les téléphones s’ouvrent dans Bamboo Files. Voir [Téléphones Android](phones.md).
 - **Accès aux fichiers** : indique si Bamboo Files dispose de l’accès complet au disque, avec un bouton qui ouvre la bonne page de Réglages Système. Voir [Problèmes et réponses](troubleshooting.md).
 - **Mises à jour** : voir [Mises à jour](updates.md).
 

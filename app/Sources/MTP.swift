@@ -316,6 +316,12 @@ enum MTPHousekeeping {
 
     /// The phone row's eject: end the session and send the phone's tabs home.
     static func eject(_ key: String) {
+        if busyKeys.contains(key) {
+            let name = MTPPhones.name(key)
+            Alerts.error(String(localized: "“\(name)” is in use", comment: "The placeholder is a phone's name."),
+                         detail: String(localized: "Bamboo Files is still copying to or from the phone. Eject it when the copy has finished."))
+            return
+        }
         MTPSessions.shared.close(key)
         browsedByChoice.remove(key)
         for tab in WindowRestore.openWindows.flatMap({ $0.panes.flatMap(\.tabs) }) where tab.url.isMTP && tab.url.host == key {
@@ -336,6 +342,16 @@ enum MTPHousekeeping {
         return volume
     }
 
+    /// Phones a copy in the queue still needs.
+    private static var busyKeys: Set<String> {
+        Set(FileQueue.shared.jobs.compactMap { job -> [String]? in
+            switch job.state {
+            case .waiting, .running, .paused: return ([job.destination] + job.sources).filter(\.isMTP).compactMap(\.host)
+            default: return nil
+            }
+        }.flatMap { $0 })
+    }
+
     static func tick() {
         let plugged = Set(PhoneDetector.shared.phones.map(\.key))
         browsedByChoice.formIntersection(plugged)
@@ -351,12 +367,7 @@ enum MTPHousekeeping {
             }
         }
 
-        let busy = Set(FileQueue.shared.jobs.compactMap { job -> [String]? in
-            switch job.state {
-            case .waiting, .running, .paused: return ([job.destination] + job.sources).filter(\.isMTP).compactMap(\.host)
-            default: return nil
-            }
-        }.flatMap { $0 })
+        let busy = busyKeys
         let shown = Set(tabs.filter { $0.url.isMTP }.compactMap { $0.url.host })
         let sessions = MTPSessions.shared
         for key in sessions.openKeys where !busy.contains(key) {

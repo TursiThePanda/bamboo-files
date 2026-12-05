@@ -12,7 +12,7 @@
 - **Hervorhebungsfarbe**: die Farbe ausgewählter Zeilen und anderer Hervorhebungen im Fenster. Standardmäßig folgt sie der Ordnerfarbe aus den Systemeinstellungen.
 - **Symbolgröße in Details** und **Symbolgröße in Symbolen**: dasselbe wie Zusammenziehen und Aufziehen oder ⌘+ und ⌘−.
 - **Aktuelle Daten als „Heute“ und „Gestern“ zeigen**: Ausgeschaltet wird jedes Datum gleich geschrieben, sodass die Daten untereinander stehen.
-- **Android-Telefone**: per USB angeschlossene Telefone öffnen, auch wenn Bamboo Files geschlossen ist, und die Einrichtung von macFUSE. Siehe [Android-Telefone](phones.md).
+- **Android-Telefone**: per USB angeschlossene Telefone als Volume öffnen, auch wenn Bamboo Files geschlossen ist, und die optionale Einrichtung von macFUSE. Ohne macFUSE öffnen sich Telefone in Bamboo Files. Siehe [Android-Telefone](phones.md).
 - **Zugriff auf Dateien**: ob Bamboo Files Festplattenvollzugriff hat, mit einer Taste, die die richtige Seite der Systemeinstellungen öffnet. Siehe [Probleme und Antworten](troubleshooting.md).
 - **Updates**: siehe [Updates](updates.md).
 

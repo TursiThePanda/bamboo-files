@@ -12,7 +12,7 @@ Okno Bamboo Files > Nastavení… (⌘,) má šest karet. Otevře se na té, kte
 - **Barva zvýraznění**: barva vybraných řádků a dalšího zvýraznění v okně. Ve výchozím stavu se řídí barvou složek z Nastavení systému.
 - **Velikost ikon v zobrazení podrobností** a **Velikost ikon v zobrazení ikon**: totéž co sevření prstů nebo ⌘+ a ⌘−.
 - **Zobrazovat nedávná data jako Dnes a Včera**: když je volba vypnutá, mají všechna data stejný tvar a jsou pod sebou zarovnaná.
-- **Telefony s Androidem**: otevírání telefonů připojených přes USB, i když Bamboo Files neběží, a příprava macFUSE. Viz [Telefony s Androidem](phones.md).
+- **Telefony s Androidem**: otevírání telefonů připojených přes USB jako disk, i když Bamboo Files neběží, a volitelná příprava macFUSE. Bez něj se telefony otevírají v Bamboo Files. Viz [Telefony s Androidem](phones.md).
 - **Přístup k souborům**: jestli má Bamboo Files plný přístup k disku, s tlačítkem, které otevře správnou stránku Nastavení systému. Viz [Problémy a řešení](troubleshooting.md).
 - **Aktualizace**: viz [Aktualizace](updates.md).
 

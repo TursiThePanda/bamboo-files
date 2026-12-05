@@ -12,7 +12,7 @@ Bamboo Files > Settings… (⌘,) has six tabs. It opens on the tab you looked a
 - **Highlight colour**: the colour of selected rows and other highlights in the window. By default it follows the folder colour from System Settings.
 - **Icon size in Details** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.
 - **Show recent dates as Today and Yesterday**: off writes every date the same way, so dates line up.
-- **Android phones**: open phones plugged in over USB, also while Bamboo Files is closed, and the macFUSE setup. See [Android phones](phones.md).
+- **Android phones**: open phones plugged in over USB as a disk, also while Bamboo Files is closed, and the optional macFUSE setup. Without it, phones open in Bamboo Files. See [Android phones](phones.md).
 - **Access to files**: whether Bamboo Files has Full Disk Access, with a button that opens the right page of System Settings. See [Problems and answers](troubleshooting.md).
 - **Updates**: see [Updates](updates.md).
 

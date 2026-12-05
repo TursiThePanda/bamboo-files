@@ -1,17 +1,32 @@
 # Telefony z Androidem
 
-Bamboo Files otwiera telefon z Androidem podłączony przez USB jak dysk. Zawiera część aplikacji [Droidmount](<https://github.com/TursiThePanda/droidmount>) odpowiedzialną za telefony, więc poza macFUSE nie trzeba niczego instalować.
+Bamboo Files otwiera telefon z Androidem podłączony przez USB. Mac nie odczyta sam plików z telefonu z Androidem: Android udostępnia je przez MTP, którego macOS nie rozumie. Bamboo Files otwiera telefon na jeden z dwóch sposobów:
 
-## Konfiguracja
+- **W Bamboo Files.** Bamboo sam komunikuje się z telefonem. Nie trzeba niczego instalować, ale telefon widzi tylko Bamboo Files, a Finder i inne aplikacje nie.
+- **Jako dysk.** Telefon staje się dyskiem, tak jak pendrive, i widzą go też Finder oraz inne aplikacje. Potrzebny jest do tego macFUSE, darmowy dodatek, który pozwala aplikacjom pokazywać inne rodzaje dysków. Bamboo Files zawiera w tym celu część aplikacji [Droidmount](<https://github.com/TursiThePanda/droidmount>) odpowiedzialną za telefony. Jeśli działa sam Droidmount, Bamboo Files zostawia dysk jemu.
 
-Mac nie odczyta sam plików z telefonu z Androidem: Android udostępnia je przez MTP, którego macOS nie rozumie. Bamboo Files zamienia telefon w dysk przy pomocy macFUSE, darmowego dodatku, który pozwala aplikacjom pokazywać inne rodzaje dysków. Korzysta z niego wiele aplikacji do dysków w chmurze i dysków sieciowych.
+Z telefonu może naraz korzystać tylko jedna aplikacja. Gdy telefon może się otworzyć jako dysk, pierwszeństwo ma dysk: Bamboo Files zwalnia telefon, gdy tylko dysk jest gotowy, a karta, która pokazywała telefon, przechodzi do tego samego folderu na dysku.
 
-Gdy po raz pierwszy podłączysz telefon, Bamboo Files zaproponuje konfigurację. Możesz ją też otworzyć w Ustawieniach > Ogólne > Telefony z Androidem > Skonfiguruj…
+## Podłączanie
+
+1. Podłącz telefon i odblokuj go. Android udostępnia pliki tylko wtedy, gdy telefon jest odblokowany.
+2. W powiadomieniu USB na telefonie wybierz Przesyłanie plików.
+3. Telefon pojawi się na pasku bocznym w sekcji Ten Mac, z ikoną telefonu i swoją nazwą. Kliknij go, aby go otworzyć.
+
+Gdy Bamboo Files korzysta z telefonu, ma on przycisk wysuwania.
+
+Jeśli telefon ma się otwierać jako dysk, jest na liście wyszarzony, dopóki dysk nie będzie gotowy, co może potrwać do minuty. Kliknij go, aby zobaczyć, dlaczego czeka, albo wybierz Przeglądaj w Bamboo Files, aby od razu go otworzyć. Bamboo Files zatrzymuje wtedy telefon, dopóki go nie wysuniesz lub nie odłączysz, a dysk w tym czasie się nie otwiera.
+
+Jeśli telefon się nie otwiera, sprawdź, czy jest odblokowany i ustawiony na Przesyłanie plików oraz czy nie korzysta z niego inna aplikacja (Android File Transfer, OpenMTP lub Droidmount, który już otworzył telefon jako dysk).
+
+## Konfiguracja dysku (opcjonalnie)
+
+Aby otwierać telefony jako dysk, otwórz Ustawienia > Ogólne > Telefony z Androidem > Skonfiguruj…
 
 1. Kliknij Zainstaluj macFUSE. Bamboo Files pobiera oficjalny instalator, sprawdza, czy podpisał go twórca i czy sprawdził go Apple, a potem go otwiera. Instalator raz zapyta o hasło.
 2. Kliknij Otwórz Ustawienia systemowe. Przełącz listę na Według kategorii, kliknij ⓘ obok pozycji Rozszerzenia systemu plików i włącz macFUSE oraz macFUSE (local).
 
-Gdy przy obu krokach pojawi się znacznik, podłącz telefon. Jeśli klikniesz Nie teraz, Bamboo Files sam nie zaproponuje już konfiguracji i działa jak dotąd, tylko bez telefonów.
+Gdy przy obu krokach pojawi się znacznik, podłącz telefon. Bez macFUSE telefony nadal otwierają się w Bamboo Files.
 
 macFUSE można w każdej chwili usunąć jego własnym deinstalatorem, który znajduje się w /Library/Filesystems/macfuse.fs/Contents/Resources.
 
@@ -19,31 +34,27 @@ macFUSE można w każdej chwili usunąć jego własnym deinstalatorem, który zn
 
 W Ustawieniach > Ogólne > Telefony z Androidem:
 
-- **Otwieraj telefony z Androidem podłączone przez USB** włącza lub wyłącza całą funkcję.
-- **Także gdy Bamboo Files nie działa** utrzymuje w tle małego pomocnika, Bamboo Phones, dzięki czemu telefon otwiera się w Finderze i innych aplikacjach nawet przy zamkniętym Bamboo Files. Pomocnik uruchamia się po zalogowaniu. macOS pokazuje go w Ustawieniach systemowych > Ogólne > Rzeczy otwierane podczas logowania i rozszerzenia, w sekcji Zezwalaj na działanie w tle. Gdy przełącznik jest wyłączony, telefony otwierają się tylko wtedy, gdy Bamboo Files jest otwarty. Działa to tylko dla kopii Bamboo Files w folderze Aplikacje, aby kopia otwarta z obrazu dysku lub z Pobranych rzeczy nie uruchamiała się przy każdym logowaniu.
-
-Jeśli działa sam Droidmount, Bamboo Files zostawia telefony jemu.
-
-## Podłączanie
-
-1. Podłącz telefon i odblokuj go. Android udostępnia pliki tylko wtedy, gdy telefon jest odblokowany.
-2. W powiadomieniu USB na telefonie wybierz Przesyłanie plików.
-3. Telefon pojawi się na pasku bocznym w sekcji Ten Mac, z ikoną telefonu i przyciskiem wysuwania.
-
-Telefon podłączony w trybie Przesyłanie plików, który nie jest otwarty, jest na liście wyszarzony. Kliknij go, aby zobaczyć dlaczego: macFUSE nie jest skonfigurowany, telefon jest zablokowany albo został wysunięty. Po wysunięciu odłącz telefon i podłącz go ponownie, aby znowu go otworzyć.
+- **Otwieraj telefony z Androidem jako dysk** włącza lub wyłącza dysk. Gdy ta opcja jest wyłączona, telefony otwierają się w Bamboo Files.
+- **Także gdy Bamboo Files nie działa** utrzymuje w tle małego pomocnika, Bamboo Phones, dzięki czemu telefon otwiera się jako dysk w Finderze i innych aplikacjach nawet przy zamkniętym Bamboo Files. Pomocnik uruchamia się po zalogowaniu. macOS pokazuje go w Ustawieniach systemowych > Ogólne > Rzeczy otwierane podczas logowania i rozszerzenia, w sekcji Zezwalaj na działanie w tle. Gdy przełącznik jest wyłączony, telefony otwierają się jako dysk tylko wtedy, gdy Bamboo Files jest otwarty. Działa to tylko dla kopii Bamboo Files w folderze Aplikacje, aby kopia otwarta z obrazu dysku lub z Pobranych rzeczy nie uruchamiała się przy każdym logowaniu.
 
 ## Kopiowanie
 
-Kopiuj i przenoś pliki na telefon i z telefonu jak w każdym folderze: przeciągając je, używając F5 i F6 między dwoma panelami lub upuszczając je na telefon na pasku bocznym. Telefon przechowuje tylko zawartość pliku, więc tagi, komentarze Findera i uprawnienia nie są na niego kopiowane. Kopie z telefonu zachowują datę pliku.
+Kopiuj i przenoś pliki na telefon i z telefonu jak w każdym folderze: przeciągając je, używając F5 i F6 między dwoma panelami lub upuszczając je na telefon na pasku bocznym. Telefon przechowuje tylko zawartość pliku, więc tagi, komentarze Findera i uprawnienia nie są na niego kopiowane. Telefon nie ma Kosza: usunięte pliki znikają na zawsze, a Bamboo Files uprzedza o tym przed usunięciem.
 
 Szybkość zależy od telefonu i kabla. Kabel USB 2 daje mniej więcej od 5 do 20 MB/s.
 
-Jeśli pliku nie da się wysłać (telefon się zablokował, jego pamięć jest pełna, kabel wypadł), nic nie ginie: kopia zostaje zachowana i informuje o tym powiadomienie. Kliknij telefon na pasku bocznym prawym przyciskiem i wybierz Pokaż niewysłane pliki.
+Gdy telefon jest otwarty jako dysk i pliku nie da się wysłać (telefon się zablokował, jego pamięć jest pełna, kabel wypadł), nic nie ginie: kopia zostaje zachowana i informuje o tym powiadomienie. Kliknij telefon na pasku bocznym prawym przyciskiem i wybierz Pokaż niewysłane pliki.
 
 ## Zmiany wprowadzone na telefonie
 
-Telefon nie informuje Maca o zmianach w swoich plikach. Bamboo co kilka sekund sprawdza otwarty folder telefonu, co wychwytuje zmiany wprowadzone z tego Maca. System plików telefonu zapamiętuje listę folderu po jej odczytaniu, więc zdjęcie zrobione telefonem, gdy jest podłączony, może się pojawić dopiero po ponownym podłączeniu.
+Telefon nie informuje Maca o zmianach w swoich plikach. W Bamboo Files wczytaj folder ponownie (⌘R), aby zobaczyć zdjęcie zrobione telefonem, gdy jest podłączony.
+
+Na dysku Bamboo co kilka sekund sprawdza otwarty folder telefonu, co wychwytuje zmiany wprowadzone z tego Maca. System plików telefonu zapamiętuje listę folderu po jej odczytaniu, więc zdjęcie zrobione telefonem, gdy jest podłączony, może się pojawić dopiero po ponownym podłączeniu.
 
 ## Wysuwanie
 
-Kliknij przycisk wysuwania obok telefonu albo kliknij telefon prawym przyciskiem i wybierz Wysuń. Bamboo nie wysunie telefonu, dopóki kopiuje na niego lub z niego. Telefon pozostaje wysunięty, dopóki go nie odłączysz i nie podłączysz ponownie.
+Kliknij przycisk wysuwania obok telefonu albo kliknij telefon prawym przyciskiem i wybierz Wysuń. Bamboo nie wysunie telefonu, dopóki kopiuje na niego lub z niego.
+
+Jeśli telefon był otwarty w Bamboo Files, jego karty przechodzą do folderu domowego, a kliknięcie telefonu otwiera go ponownie. Dysk pozostaje wysunięty, dopóki nie odłączysz telefonu i nie podłączysz go ponownie.
+
+Gdy przez 30 sekund żadna karta nie pokazuje telefonu, Bamboo Files sam go zwalnia, aby mogła z niego korzystać inna aplikacja.
