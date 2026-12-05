@@ -22,7 +22,7 @@ final class PhoneService: ObservableObject {
     @Published var enabled: Bool {
         didSet { defaults.set(enabled, forKey: "phonesEnabled"); apply() }
     }
-    /// Also while Bamboo Files is closed: Bamboo Phones becomes a login item.
+    /// Also while Bamboo Files is closed: a LaunchAgent starts Bamboo Phones at login.
     @Published var inBackground: Bool {
         didSet { defaults.set(inBackground, forKey: "phonesInBackground"); apply() }
     }
@@ -58,30 +58,31 @@ final class PhoneService: ObservableObject {
     // MARK: Bamboo Phones
 
     /// At launch and whenever a switch changes.
+    ///
+    /// With "Also when Bamboo Files is closed" on, a LaunchAgent in ~/Library/LaunchAgents starts
+    /// Bamboo Phones at login. Not an SMAppService login item: launchd pins an ad-hoc signed login
+    /// item to its code hash and refuses to start it after every update (exit 78, EX_CONFIG) until
+    /// the Mac restarts. A plist the user's own app writes carries no such pin.
     func apply() {
         guard isAvailable else { return }
-        let service = SMAppService.loginItem(identifier: Self.agentID)
-        if enabled && inBackground {
-            // Registering also starts it through launchd, which sometimes refuses to (seen with
-            // a rebuilt app: spawn failed, EX_CONFIG). Then open it directly; a second copy quits.
-            if service.status != .enabled { try? service.register() }
-            if service.status == .enabled {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.openAgent() }
-                return
-            }
-        } else if service.status == .enabled {
-            // Unregistering ends the instance launchd started; open a plain one after it has gone.
-            try? service.unregister()
-            if enabled {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.openAgent() }
-                return
-            }
-        }
+        // Builds before 0.2 registered a login item: it can only fail now, so remove it.
+        let legacy = SMAppService.loginItem(identifier: Self.agentID)
+        if legacy.status == .enabled || legacy.status == .requiresApproval { try? legacy.unregister() }
+
+        if enabled && inBackground { installLaunchAgent() } else { removeLaunchAgent() }
         if enabled { openAgent() } else { stopAgent() }
     }
 
     private func openAgent() {
-        guard enabled, !agentIsRunning else { return }
+        guard enabled else { return }
+        // An agent started before an update still runs the old program: start the new one.
+        if let running = NSRunningApplication.runningApplications(withBundleIdentifier: Self.agentID).first {
+            let built = (try? agentProgram.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            guard let launched = running.launchDate, let built, built > launched else { return }
+            running.terminate()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.openAgent() }
+            return
+        }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
         configuration.addsToRecentItems = false
@@ -101,8 +102,64 @@ final class PhoneService: ObservableObject {
         NSRunningApplication.runningApplications(withBundleIdentifier: Self.agentID).forEach { $0.terminate() }
     }
 
-    var loginItemNeedsApproval: Bool {
-        SMAppService.loginItem(identifier: Self.agentID).status == .requiresApproval
+    // MARK: Starting at login
+
+    private static let launchAgentLabel = "cz.red-panda.bamboo.phones.agent"
+    private var launchAgentURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/LaunchAgents/\(Self.launchAgentLabel).plist")
+    }
+    private var agentProgram: URL { agentURL.appendingPathComponent("Contents/MacOS/Bamboo Phones") }
+
+    /// The user turned Bamboo Phones off in System Settings > General > Login Items & Extensions.
+    var backgroundNeedsApproval: Bool {
+        guard enabled, inBackground, FileManager.default.fileExists(atPath: launchAgentURL.path) else { return false }
+        return SMAppService.statusForLegacyPlist(at: launchAgentURL) == .requiresApproval
+    }
+
+    /// Writes the plist when it is missing or names another copy of the app (moved or renamed),
+    /// and loads it, which also starts the agent (RunAtLoad).
+    private func installLaunchAgent() {
+        let plist: [String: Any] = [
+            "Label": Self.launchAgentLabel,
+            "ProgramArguments": [agentProgram.path],
+            "RunAtLoad": true,
+            // Restart after a crash; not after a normal quit (switched off, or a second copy).
+            "KeepAlive": ["SuccessfulExit": false],
+            "LimitLoadToSessionType": "Aqua",
+            "ProcessType": "Interactive",
+        ]
+        let current = NSDictionary(contentsOf: launchAgentURL)
+        if current == nil || current != plist as NSDictionary {
+            if current != nil { launchctl(["bootout", domain + "/" + Self.launchAgentLabel]) }
+            try? FileManager.default.createDirectory(at: launchAgentURL.deletingLastPathComponent(),
+                                                     withIntermediateDirectories: true)
+            (plist as NSDictionary).write(to: launchAgentURL, atomically: true)
+        }
+        if launchctl(["print", domain + "/" + Self.launchAgentLabel]) != 0 {
+            // Loading starts it (RunAtLoad). If Bamboo already opened an agent, the new one quits.
+            launchctl(["bootstrap", domain, launchAgentURL.path])
+        }
+    }
+
+    private func removeLaunchAgent() {
+        guard FileManager.default.fileExists(atPath: launchAgentURL.path) else { return }
+        launchctl(["bootout", domain + "/" + Self.launchAgentLabel])
+        try? FileManager.default.removeItem(at: launchAgentURL)
+    }
+
+    private var domain: String { "gui/\(getuid())" }
+
+    @discardableResult
+    private func launchctl(_ arguments: [String]) -> Int32 {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        process.arguments = arguments
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return -1 }
+        process.waitUntilExit()
+        return process.terminationStatus
     }
 
     // MARK: Checks
@@ -416,7 +473,7 @@ struct PhoneSettings: View {
     }
 
     private var footnote: String {
-        if service.loginItemNeedsApproval {
+        if service.backgroundNeedsApproval {
             return "macOS needs your approval for Bamboo Phones to run in the background: System Settings > General > Login Items & Extensions."
         }
         if Phones.droidmountIsRunning {

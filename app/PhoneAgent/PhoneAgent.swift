@@ -6,7 +6,7 @@ import UserNotifications
 /// It runs Droidmount's USB watcher (`android-automount`, shipped unchanged in
 /// Bamboo Files.app/Contents/Helpers), which mounts a phone plugged in for File transfer at
 /// /Volumes/<phone> with Droidmount's `simple-mtpfs`, and turns the watcher's event lines into
-/// notifications. Bamboo Files starts it while it is open, or registers it as a login item
+/// notifications. Bamboo Files starts it while it is open, or installs a LaunchAgent that starts it at login
 /// when phones should open with Bamboo Files closed too.
 ///
 /// It steps aside while Droidmount.app runs, so the two never fight over a phone, and waits
@@ -38,7 +38,7 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
     private var termSource: DispatchSourceSignal?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Bamboo Files opens this app, and macOS opens it again when it becomes a login item:
+        // Bamboo Files opens this app, and launchd starts it too when the LaunchAgent is loaded:
         // the later of two copies leaves, so only one watcher ever runs.
         let me = NSRunningApplication.current
         let older = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")

@@ -20,7 +20,7 @@ macFUSE can be removed at any time with its own uninstaller, in /Library/Filesys
 In Settings > General > Android phones:
 
 - **Open Android phones plugged in over USB** turns the whole feature on or off.
-- **Also when Bamboo Files is closed** keeps a small helper, Bamboo Phones, running in the background, so a phone opens in Finder and other apps even with Bamboo Files closed. macOS lists it under Login Items in System Settings. With the switch off, phones open only while Bamboo Files is open.
+- **Also when Bamboo Files is closed** keeps a small helper, Bamboo Phones, running in the background, so a phone opens in Finder and other apps even with Bamboo Files closed. It starts when you log in. macOS lists it in System Settings > General > Login Items & Extensions, under Allow in the Background. With the switch off, phones open only while Bamboo Files is open.
 
 If Droidmount itself is running, Bamboo Files leaves the phones to it.
 
