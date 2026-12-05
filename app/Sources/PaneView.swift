@@ -257,7 +257,8 @@ struct PathBar: View {
                 crumbs
             }
         }
-        .padding(.horizontal, editing || !inToolbar ? 8 : 4)
+        // In the header the first segment runs to the capsule's edge, so its hover tint fills it.
+        .padding(.horizontal, editing || !inToolbar ? 8 : 0)
         .frame(height: inToolbar ? 36 : 26)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(inToolbar && !editing ? Color.clear : Color(nsColor: .textBackgroundColor).opacity(editing ? 1 : 0.6),
@@ -372,12 +373,12 @@ private struct Crumb: View {
                 // A house alone is enough for home; other folders show their name.
                 if part.symbol != "house.fill" || isCurrent { Text(part.name).lineLimit(1) }
             }
-            .padding(.leading, isFirst ? 10 : ArrowSegment.tip + 7)
+            .padding(.leading, isFirst ? 14 : ArrowSegment.tip + 7)
             .padding(.trailing, ArrowSegment.tip + 6)
             .frame(maxHeight: .infinity)
             .background {
                 // Only a light tint on hover; the segments themselves are not boxed.
-                ArrowSegment(notched: !isFirst).fill(hover ? Color.primary.opacity(0.08) : .clear)
+                ArrowSegment(notched: !isFirst).fill(hover ? Color.primary.opacity(0.12) : .clear)
                 if divider { GlassSeam() }
             }
             .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
@@ -401,13 +402,13 @@ private struct Crumb: View {
 struct GlassSeam: View {
     var body: some View {
         ZStack {
-            ArrowDivider().stroke(Color.white.opacity(0.10), lineWidth: 1).offset(x: 1)
-            ArrowDivider().stroke(Color.black.opacity(0.35), lineWidth: 1)
+            ArrowDivider().stroke(Color.white.opacity(0.18), lineWidth: 1).offset(x: 1)
+            ArrowDivider().stroke(Color.black.opacity(0.6), lineWidth: 1.25)
         }
         .mask(
             LinearGradient(stops: [.init(color: .clear, location: 0),
-                                   .init(color: .black, location: 0.3),
-                                   .init(color: .black, location: 0.7),
+                                   .init(color: .black, location: 0.15),
+                                   .init(color: .black, location: 0.85),
                                    .init(color: .clear, location: 1)],
                            startPoint: .top, endPoint: .bottom)
         )
