@@ -45,13 +45,15 @@ struct MainView: View {
     @AppStorage("previewWidth") private var previewWidth: Double = 320
     /// Width of the area right of the sidebar; the header's address bar is sized from it.
     @State private var detailWidth: CGFloat = 900
+    /// With the sidebar hidden, the window buttons and the sidebar button share the header row.
+    @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
     /// Where the divider between two panes is, in window coordinates; the header lines up with it.
     @State private var dividerX: CGFloat = 0
     // Kept between launches (SceneStorage is only restored with macOS window restoration).
     @AppStorage("dualPane") private var storedDualPane = false
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $sidebarVisibility) {
             Sidebar(window: window)
                 .navigationSplitViewColumnWidth(min: 170, ideal: 210, max: 320)
         } detail: {
@@ -107,7 +109,9 @@ struct MainView: View {
                         }
                     }
                 }
-                .frame(width: max(560, detailWidth - BambooHeader.reserved), alignment: .leading)
+                .frame(width: max(560, detailWidth - BambooHeader.reserved
+                                   - (sidebarVisibility == .detailOnly ? BambooHeader.sidebarHiddenInset : 0)),
+                       alignment: .leading)
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -513,6 +517,9 @@ struct ShareButton: View {
 enum BambooHeader {
     /// The header's margins inside the area right of the sidebar (left and right together).
     static let reserved: CGFloat = 24
+    /// Room taken in the header row by the window buttons and the sidebar button when the
+    /// sidebar is hidden; without it the header does not fit and moves into the » menu.
+    static let sidebarHiddenInset: CGFloat = 150
 }
 
 /// Which details-view columns the active pane shows; the same choice as a right-click on the column headers.
