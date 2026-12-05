@@ -72,6 +72,8 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 - Network shares: Spotlight usually has no index there, so the app walks the folders itself and shows results as they arrive.
 - Filters: name, kind, size, date. Searches can be saved to the sidebar.
 
+Built 2026-12-05 (name search): ⌘F, the magnifier in the header or the ≡ menu turns the path bar into a search field. Results follow the typing after a short pause and replace each other in the history, so Back goes to the folder, not through every letter. The search looks in the folder and every folder below it, by name, ignoring case and accents: Spotlight through the mdfind tool (the same helper Recents and tags use), and for a folder under /Volumes that Spotlight returns nothing for, a walk of the folder. At most 2000 results. Esc or ✕ goes back to the folder. Not on SFTP servers yet. Filters and saved searches are still to come.
+
 ### Stage 4: archives
 
 - Open an archive like a folder and browse it.
@@ -197,10 +199,19 @@ Checked by Claude on 2026-12-05: browsing the NAS share, typing a path, icons wi
 
 Added the same day after 0.1.0: Trash, Recents, Tags, Network section, sorting menu and extra date columns, Linux-style path bar, bigger sidebar icons. Checked: Trash message without Full Disk Access, Recents (36 files, sorted by last opened), Network shows the NAS.
 
-Not in 0.1.0: the list and columns views, search, archives beyond Compress to ZIP, SFTP and S3, Get Info, Sparkle updates, the final icon (0.1.0 uses draft 1).
+Not in 0.1.0: the list and columns views, search (name search built since), archives beyond Compress to ZIP, SFTP and S3, Get Info, Sparkle updates, the final icon (0.1.0 uses draft 1).
 
 ### Columns in the details view (David 2026-12-05)
 View → Columns (also in the two-pane menu and on a right-click on the headers) picks the columns, one setting for all panes and windows. Besides the dates, size and kind there are Permissions (as `ls -l` prints them, e.g. drwxr-xr-x), Owner and Group. Name gives up width when a column is turned on. Two panes always start at equal widths; the divider can be dragged and a double-click centres it.
+
+### Icon size: pinch, ⌘+ and ⌘− (David 2026-12-05)
+One icon size for the details list (16 to 64 pt) and one for the icons grid (32 to 256 pt), shared by all windows. A pinch on the trackpad changes the view under the active tab smoothly; ⌘+ and ⌘− step through fixed sizes; Settings has sliders. From 32 pt the list shows Quick Look thumbnails like Finder. Thumbnails are made in four sizes (32, 64, 128, 256) so zooming does not ask Quick Look at every step.
+
+### Renaming in the sidebar (David 2026-12-05)
+Right-click > Rename turns a Favourites or Remote row into a text field (Return saves, Esc cancels). It changes only the name in the sidebar, never the folder or the server. Servers found on the network and shares mounted by another app keep their sidebar names in a separate list (SidebarNames); an empty name brings the original back.
+
+### Settings window (David 2026-12-05)
+Bamboo > Settings… (⌘,) with three tabs. General: the view new folders open in, hidden files, the two icon sizes. Sidebar: show or hide Favourites, Recents, This Mac, Remote and Tags. Header: which buttons sit in the one-pane header and in what order (drag the ticked ones by their handle); whatever is not ticked is still in the ≡ menu, which now ends the one-pane header too. With two panes the header has only the ≡ menu and the Two Panes button, as before. Rejected: a full NSToolbar customisation sheet, because Bamboo draws its own header (see the address bar decision) and the system sheet would not know its buttons.
 
 ## Open questions
 
