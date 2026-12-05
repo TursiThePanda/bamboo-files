@@ -21,6 +21,13 @@ final class Settings: ObservableObject {
     @Published var listIconSize: CGFloat { didSet { defaults.set(Double(listIconSize), forKey: "listIconSize") } }
     /// Icon size in the icons grid.
     @Published var gridIconSize: CGFloat { didSet { defaults.set(Double(gridIconSize), forKey: "gridIconSize") } }
+    /// Sidebar sections switched off in Settings.
+    @Published var hiddenSections: Set<String> { didSet { defaults.set(Array(hiddenSections), forKey: "hiddenSections") } }
+    /// Buttons in the one-pane header, in order; the rest are in its ≡ menu.
+    @Published var headerButtons: [HeaderButton] { didSet { defaults.set(headerButtons.map(\.rawValue), forKey: "headerButtons") } }
+
+    func shows(_ section: SidebarSection) -> Bool { !hiddenSections.contains(section.rawValue) }
+
     static let listIconRange: ClosedRange<CGFloat> = 16...64
     static let gridIconRange: ClosedRange<CGFloat> = 32...256
 
@@ -49,6 +56,8 @@ final class Settings: ObservableObject {
         folderViews = defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:]
         listIconSize = CGFloat(defaults.object(forKey: "listIconSize") as? Double ?? 16).clamped(to: Self.listIconRange)
         gridIconSize = CGFloat(defaults.object(forKey: "gridIconSize") as? Double ?? 64).clamped(to: Self.gridIconRange)
+        hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
+        headerButtons = defaults.stringArray(forKey: "headerButtons")?.compactMap(HeaderButton.init(rawValue:)) ?? HeaderButton.standard
         columns = Set(defaults.stringArray(forKey: "columns") ?? ["modified", "size", "kind"])
         sortOrder = defaults.data(forKey: "sortOrder").flatMap { try? JSONDecoder().decode(SortOrder.self, from: $0) } ?? SortOrder()
     }
@@ -269,5 +278,52 @@ final class SidebarNames: ObservableObject {
         let clean = name.trimmingCharacters(in: .whitespaces)
         names[key] = clean.isEmpty ? nil : clean
         UserDefaults.standard.set(names, forKey: "sidebarNames")
+    }
+}
+
+enum SidebarSection: String, CaseIterable, Identifiable {
+    case favourites, recents, thisMac, remote, tags
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .favourites: return "Favourites"
+        case .recents: return "Recents (in Favourites)"
+        case .thisMac: return "This Mac"
+        case .remote: return "Remote"
+        case .tags: return "Tags"
+        }
+    }
+}
+
+/// A button that can sit in the one-pane header. Whatever is not chosen stays in the ≡ menu.
+enum HeaderButton: String, CaseIterable, Identifiable {
+    case search, newFolder, newTextFile, share, twoPanes, preview, hiddenFiles, reload, connect
+    var id: String { rawValue }
+    static let standard: [HeaderButton] = [.search, .newFolder, .share, .twoPanes, .preview, .hiddenFiles, .connect]
+    var title: String {
+        switch self {
+        case .search: return "Search"
+        case .newFolder: return "New Folder"
+        case .newTextFile: return "New Text File"
+        case .share: return "Share"
+        case .twoPanes: return "Two Panes"
+        case .preview: return "Preview"
+        case .hiddenFiles: return "Hidden Files"
+        case .reload: return "Reload"
+        case .connect: return "Connect to Server"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .search: return "magnifyingglass"
+        case .newFolder: return "folder.badge.plus"
+        case .newTextFile: return "doc.badge.plus"
+        case .share: return "square.and.arrow.up"
+        case .twoPanes: return "rectangle.split.2x1"
+        case .preview: return "sidebar.right"
+        case .hiddenFiles: return "eye"
+        case .reload: return "arrow.clockwise"
+        case .connect: return "network"
+        }
     }
 }

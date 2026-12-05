@@ -274,7 +274,9 @@ struct PathBar: View {
 
     var body: some View {
         Group {
-            if editing {
+            if tab.searchText != nil {
+                SearchField(tab: tab)
+            } else if editing {
                 TextField("Path or smb:// address", text: $text, selection: $selection)
                     .textFieldStyle(.plain)
                     .focused($fieldFocused)
@@ -287,7 +289,7 @@ struct PathBar: View {
             }
         }
         // In the header the first segment runs to the capsule's edge, so its hover tint fills it.
-        .padding(.horizontal, editing || !inToolbar ? 8 : 0)
+        .padding(.horizontal, editing || tab.searchText != nil || !inToolbar ? 8 : 0)
         .frame(height: inToolbar ? HeaderBar<EmptyView>.height : 26)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(inToolbar && !editing ? Color.clear : Color(nsColor: .textBackgroundColor).opacity(editing ? 1 : 0.6),
@@ -718,5 +720,47 @@ extension View {
         self.padding(.horizontal, 4)
             .frame(height: HeaderBar<EmptyView>.height)
             .glassEffect(.regular, in: Capsule())
+    }
+}
+
+/// The path bar while searching: a field, results as you type, Esc or ✕ goes back to the folder.
+struct SearchField: View {
+    @ObservedObject var tab: TabModel
+    @State private var text: String
+    @FocusState private var focused: Bool
+
+    init(tab: TabModel) {
+        self.tab = tab
+        _text = State(initialValue: tab.searchText ?? "")
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .focused($focused)
+                .onSubmit { tab.runSearch(text) }
+                .onExitCommand { tab.endSearch() }
+            if tab.isLoading && tab.isSearch { ProgressView().controlSize(.mini) }
+            Button { tab.endSearch() } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                .buttonStyle(.plain)
+                .help("End the search (Esc)")
+        }
+        .onAppear { DispatchQueue.main.async { focused = true } }
+        .onReceive(NotificationCenter.default.publisher(for: .focusSearch)) { note in
+            if (note.object as? TabModel) === tab { focused = true }
+        }
+        // Results follow the typing after a short pause.
+        .task(id: text) {
+            guard tab.searchText != text else { return }
+            tab.searchText = text
+            try? await Task.sleep(for: .milliseconds(350))
+            if !Task.isCancelled, tab.searchText != nil { tab.runSearch(text) }
+        }
+    }
+
+    private var prompt: String {
+        "Search in \(tab.searchScope?.displayName ?? tab.url.displayName)"
     }
 }

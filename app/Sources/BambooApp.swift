@@ -19,6 +19,8 @@ struct BambooApp: App {
         }
         .defaultSize(width: 1100, height: 700)
         .commands { BambooCommands() }
+
+        SwiftUI.Settings { SettingsView() }
     }
 }
 
@@ -122,24 +124,52 @@ struct MainView: View {
 /// Keeps the window title on the active tab's folder.
 
 extension MainView {
-    /// New folder, share, two panes, preview, hidden files, connect: the one-pane header's buttons.
+    /// The one-pane header's buttons: the ones chosen in Settings, then the ≡ menu with everything.
     @ViewBuilder
     func actionButtons() -> some View {
-        let tab = window.activeTab
         HStack(spacing: 0) {
-            Button { FileActions.newFolder(in: tab) } label: { HeaderSymbol("folder.badge.plus", label: "New Folder") }
+            ForEach(settings.headerButtons) { button in headerButton(button) }
+            HeaderMenu(window: window, tab: window.activeTab, showPreview: $showPreview, connect: openConnect)
+        }
+    }
+
+    @ViewBuilder
+    func headerButton(_ button: HeaderButton) -> some View {
+        let tab = window.activeTab
+        switch button {
+        case .search:
+            Button { tab.searchText == nil ? tab.startSearch() : tab.endSearch() } label: { HeaderSymbol(button.symbol, label: button.title) }
+                .buttonStyle(HeaderIconButtonStyle(selected: tab.searchText != nil))
+                .disabled(!tab.canSearch)
+                .help(tab.canSearch ? Tips.search : Tips.searchNotHere)
+        case .newFolder:
+            Button { FileActions.newFolder(in: tab) } label: { HeaderSymbol(button.symbol, label: button.title) }
                 .buttonStyle(HeaderIconButtonStyle())
                 .disabled(tab.isVirtual)
                 .help(Tips.newFolder)
+        case .newTextFile:
+            Button { FileActions.newTextFile(in: tab) } label: { HeaderSymbol(button.symbol, label: button.title) }
+                .buttonStyle(HeaderIconButtonStyle())
+                .disabled(tab.isVirtual)
+                .help(Tips.newTextFile)
+        case .share:
             ShareButton(tab: tab)
+        case .twoPanes:
             twoPanesButton
-            Button { showPreview.toggle() } label: { HeaderSymbol("sidebar.right", label: "Preview") }
+        case .preview:
+            Button { showPreview.toggle() } label: { HeaderSymbol(button.symbol, label: button.title) }
                 .buttonStyle(HeaderIconButtonStyle(selected: showPreview))
                 .help(showPreview ? Tips.previewOff : Tips.previewOn)
-            Button { settings.showHidden.toggle() } label: { HeaderSymbol("eye", label: "Hidden Files") }
+        case .hiddenFiles:
+            Button { settings.showHidden.toggle() } label: { HeaderSymbol(button.symbol, label: button.title) }
                 .buttonStyle(HeaderIconButtonStyle(selected: settings.showHidden))
                 .help(settings.showHidden ? Tips.hiddenOff : Tips.hiddenOn)
-            Button(action: openConnect) { HeaderSymbol("network", label: "Connect") }
+        case .reload:
+            Button { tab.reload() } label: { HeaderSymbol(button.symbol, label: button.title) }
+                .buttonStyle(HeaderIconButtonStyle())
+                .help(Tips.reload)
+        case .connect:
+            Button(action: openConnect) { HeaderSymbol(button.symbol, label: "Connect") }
                 .buttonStyle(HeaderIconButtonStyle())
                 .help(Tips.connect)
         }
@@ -187,16 +217,23 @@ struct HeaderMenu: View {
                 }
                 ColumnsMenu()
                 Divider()
+                Button { tab.startSearch() } label: { Label("Search", systemImage: "magnifyingglass") }
+                    .disabled(!tab.canSearch)
                 Button { window.activePane.newTab() } label: { Label("New Tab", systemImage: "plus.square.on.square") }
                 Button { FileActions.newFolder(in: tab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
                     .disabled(tab.isVirtual)
+                Button { FileActions.newTextFile(in: tab) } label: { Label("New Text File", systemImage: "doc.badge.plus") }
+                    .disabled(tab.isVirtual)
+                Button { tab.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
                 ShareLink(items: tab.selectedURLs) { Label("Share", systemImage: "square.and.arrow.up") }
                     .disabled(tab.selectedURLs.isEmpty)
                 Divider()
                 Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
                 Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: "eye") }
+                Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: "rectangle.split.2x1") }
                 Divider()
                 Button(action: connect) { Label("Connect to Server…", systemImage: "network") }
+                SettingsLink { Label("Settings…", systemImage: "gearshape") }
             } label: {
                 // The whole slot opens the menu, not only the small glyph in its middle.
                 HeaderSymbol("line.3.horizontal", label: "Menu").headerSlot()
@@ -398,6 +435,7 @@ struct BambooCommands: Commands {
             Button(Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") { Settings.shared.showHidden.toggle() }
                 .keyboardShortcut(".", modifiers: [.command, .shift])
             Button("Reload") { window?.activeTab.reload() }.keyboardShortcut("r")
+            Button("Search") { window?.activeTab.startSearch() }.keyboardShortcut("f")
             ColumnsMenu()
             Menu("Sort By") {
                 ForEach(SortKey.folderKeys) { key in
@@ -418,6 +456,10 @@ struct BambooCommands: Commands {
 /// Hover texts for the header buttons. A toggle says what a click will do now.
 enum Tips {
     static let newFolder = "New folder in this folder (⇧⌘N)"
+    static let newTextFile = "New empty text file in this folder"
+    static let search = "Search this folder and its subfolders by name (⌘F)"
+    static let searchNotHere = "Search works in folders on this Mac and on mounted shares"
+    static let reload = "Reload this folder (⌘R)"
     static let share = "Share the selected files: AirDrop, Messages, Mail…"
     static let shareNothing = "Share: select files first"
     static let twoPanes = "Two panes side by side, for copying between folders (⌥⌘2)"

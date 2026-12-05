@@ -1,0 +1,103 @@
+import SwiftUI
+
+/// Bamboo > Settings… (⌘,).
+struct SettingsView: View {
+    var body: some View {
+        TabView {
+            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
+            SidebarSettings().tabItem { Label("Sidebar", systemImage: "sidebar.left") }
+            HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }
+        }
+        .frame(width: 460)
+    }
+}
+
+private struct GeneralSettings: View {
+    @ObservedObject private var settings = Settings.shared
+
+    var body: some View {
+        Form {
+            Picker("New folders open in", selection: $settings.defaultViewMode) {
+                ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
+            }
+            Toggle("Show hidden files", isOn: $settings.showHidden)
+            LabeledContent("Icon size in Details") {
+                Slider(value: $settings.listIconSize, in: Settings.listIconRange, step: 4)
+            }
+            LabeledContent("Icon size in Icons") {
+                Slider(value: $settings.gridIconSize, in: Settings.gridIconRange, step: 16)
+            }
+            Text("Pinch on the trackpad or press ⌘+ and ⌘− to change the icon size of the view you are in.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct SidebarSettings: View {
+    @ObservedObject private var settings = Settings.shared
+
+    var body: some View {
+        Form {
+            Section("Show in the sidebar") {
+                ForEach(SidebarSection.allCases) { section in
+                    Toggle(section.title, isOn: Binding(
+                        get: { settings.shows(section) },
+                        set: { on in
+                            if on { settings.hiddenSections.remove(section.rawValue) } else { settings.hiddenSections.insert(section.rawValue) }
+                        }))
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// Which buttons sit in the one-pane header and in what order; the ≡ menu always has all of them.
+private struct HeaderSettings: View {
+    @ObservedObject private var settings = Settings.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Buttons in the header").font(.headline)
+            List {
+                ForEach(settings.headerButtons) { button in
+                    row(button, on: true)
+                }
+                .onMove { settings.headerButtons.move(fromOffsets: $0, toOffset: $1) }
+                ForEach(HeaderButton.allCases.filter { !settings.headerButtons.contains($0) }) { button in
+                    row(button, on: false)
+                }
+            }
+            .listStyle(.bordered)
+            .alternatingRowBackgrounds()
+            .frame(height: 250)
+            Text("Drag the ticked buttons to change their order. Everything is also in the ≡ menu at the end of the header. With two panes only the ≡ menu is shown.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Restore Defaults") { settings.headerButtons = HeaderButton.standard }
+            }
+        }
+        .padding(20)
+    }
+
+    private func row(_ button: HeaderButton, on: Bool) -> some View {
+        Toggle(isOn: Binding(
+            get: { on },
+            set: { now in
+                if now { settings.headerButtons.append(button) } else { settings.headerButtons.removeAll { $0 == button } }
+            })) {
+            HStack {
+                Label(button.title, systemImage: button.symbol)
+                Spacer()
+                // Ticked buttons can be dragged into another order.
+                if on {
+                    Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
+                        .help("Drag to move this button")
+                }
+            }
+        }
+    }
+}

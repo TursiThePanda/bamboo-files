@@ -12,6 +12,7 @@ struct Sidebar: View {
     @ObservedObject private var tags = TagStore.shared
     @ObservedObject private var network = NetworkBrowser.shared
     @ObservedObject private var names = SidebarNames.shared
+    @ObservedObject private var settings = Settings.shared
     /// The row being renamed in place ("favorite:<id>", "server:<id>", "host:<name>", "volume:<address>").
     @State private var renaming: String?
     @State private var draft = ""
@@ -19,10 +20,13 @@ struct Sidebar: View {
 
     var body: some View {
         List {
+            if settings.shows(.favourites) {
             Section("Favourites") {
-                symbolRow("Recents", symbol: "clock")
-                    .onTapGesture { window.open(VirtualLocation.recents.url) }
-                    .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
+                if settings.shows(.recents) {
+                    symbolRow("Recents", symbol: "clock")
+                        .onTapGesture { window.open(VirtualLocation.recents.url) }
+                        .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
+                }
                 ForEach(favorites.items) { fav in
                     row(fav.name, icon: NSWorkspace.shared.icon(forFile: fav.path),
                         rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
@@ -42,7 +46,9 @@ struct Sidebar: View {
                 .onMove { favorites.items.move(fromOffsets: $0, toOffset: $1) }
                 .onInsert(of: [.fileURL]) { index, providers in addFavorites(providers, at: index) }
             }
+            }
 
+            if settings.shows(.thisMac) {
             Section("This Mac") {
                 ForEach(volumes.local) { vol in
                     HStack {
@@ -67,7 +73,9 @@ struct Sidebar: View {
                         return true
                     }
             }
+            }
 
+            if settings.shows(.remote) {
             Section {
                 ForEach(servers.servers) { server in
                     ServerRow(server: server, state: servers.state(server)) {
@@ -109,21 +117,6 @@ struct Sidebar: View {
                         Button("Disconnect") { volumes.eject(vol.url) }
                     }
                 }
-            } header: {
-                HStack {
-                    Text("Remote")
-                    Spacer()
-                    Button { window.editingServer = nil; window.showConnectSheet = true } label: {
-                        Image(systemName: "plus").font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(.borderless)
-                    // Same column as the eject buttons in the rows below.
-                    .frame(width: 16)
-                    .padding(.trailing, 12)
-                    .help("Add a server: SMB, NFS, WebDAV, SFTP (⌘K)")
-                }
-            }
-
                 // Servers announced on the local network that are not saved yet.
                 ForEach(network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }) { host in
                         HStack(spacing: 4) {
@@ -141,7 +134,23 @@ struct Sidebar: View {
                                 Button("Rename") { startRename("host:\(host.name)", names.name("host:\(host.name)", default: host.name)) }
                             }
                 }
+            } header: {
+                HStack {
+                    Text("Remote")
+                    Spacer()
+                    Button { window.editingServer = nil; window.showConnectSheet = true } label: {
+                        Image(systemName: "plus").font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(.borderless)
+                    // Same column as the eject buttons in the rows below.
+                    .frame(width: 16)
+                    .padding(.trailing, 12)
+                    .help("Add a server: SMB, NFS, WebDAV, SFTP (⌘K)")
+                }
+            }
+            }
 
+            if settings.shows(.tags) {
             Section("Tags") {
                 ForEach(tags.tags) { tag in
                     Label {
@@ -161,6 +170,7 @@ struct Sidebar: View {
                         return true
                     }
                 }
+            }
             }
         }
         .onAppear { NetworkBrowser.shared.start() }

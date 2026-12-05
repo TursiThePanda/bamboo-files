@@ -21,6 +21,45 @@ final class TabModel: ObservableObject, Identifiable {
     @Published var viewMode: ViewMode
     /// Set by the app when an item should go straight into rename mode.
     @Published var renameRequest: URL?
+    /// The text in the search field while searching; nil when the path bar shows the path.
+    @Published var searchText: String?
+    /// The folder a search looks in.
+    private(set) var searchScope: URL?
+
+    /// Search works in local folders and mounted shares (not on SFTP servers, not inside lists).
+    var canSearch: Bool { url.isFileURL || isSearch }
+    var isSearch: Bool { if case .search = VirtualLocation(url) { return true }; return false }
+
+    func startSearch() {
+        guard canSearch else { return }
+        if searchText == nil {
+            if case .search(let text, let folder) = VirtualLocation(url) {
+                searchScope = folder
+                searchText = text
+            } else {
+                searchScope = url
+                searchText = ""
+            }
+        }
+        NotificationCenter.default.post(name: .focusSearch, object: self)
+    }
+
+    /// Shows the results for the text; typing more replaces the results instead of adding history.
+    func runSearch(_ text: String) {
+        guard let scope = searchScope else { return }
+        let clean = text.trimmingCharacters(in: .whitespaces)
+        if clean.isEmpty {
+            if isSearch { go(to: scope, recordHistory: false, keepSearch: true) }
+            return
+        }
+        go(to: VirtualLocation.search(clean, in: scope).url, recordHistory: !isSearch, keepSearch: true)
+    }
+
+    func endSearch() {
+        searchText = nil
+        if isSearch, let scope = searchScope { go(to: scope) }
+        searchScope = nil
+    }
 
     private var back: [URL] = []
     private var forward: [URL] = []
@@ -56,8 +95,13 @@ final class TabModel: ObservableObject, Identifiable {
 
     // MARK: Navigation
 
-    func go(to newURL: URL, recordHistory: Bool = true) {
+    func go(to newURL: URL, recordHistory: Bool = true, keepSearch: Bool = false) {
         let target = newURL.normalized
+        // Going anywhere else from the search field ends the search.
+        if !keepSearch, searchText != nil, VirtualLocation(target).map({ if case .search = $0 { return false }; return true }) ?? true {
+            searchText = nil
+            searchScope = nil
+        }
         guard target != url else { reload(); return }
         if recordHistory {
             back.append(url)
@@ -65,7 +109,7 @@ final class TabModel: ObservableObject, Identifiable {
         }
         let previous = url
         url = target
-        viewMode = Settings.shared.viewMode(for: target)
+        if case .search = VirtualLocation(target) {} else { viewMode = Settings.shared.viewMode(for: target) }
         if case .recents = VirtualLocation(target) {
             sortOrder = SortOrder(key: .lastOpened, ascending: false)
         } else if VirtualLocation(previous) != nil {
@@ -313,4 +357,9 @@ final class DirectoryWatcher {
     }
 
     deinit { source?.cancel() }
+}
+
+extension Notification.Name {
+    /// Puts the keyboard in the search field of a tab (object: the TabModel).
+    static let focusSearch = Notification.Name("BambooFocusSearch")
 }
