@@ -173,6 +173,7 @@ David asked for it as the WinSCP feature he misses ("Edit remote files"). A serv
 - Release: bump VERSION, write docs/release-notes/<version>.md, commit, tag v<version>, push the tag to GitHub. .github/workflows/release.yml builds the DMG on GitHub's macOS runner, signs it, writes appcast.xml and attaches all three to the release.
 - The build number is the commit count, so the alpha (Forgejo) and the beta (GitHub) must share one history; GitHub only lags behind.
 - Tested 2026-12-05 with a throwaway key and a feed on 127.0.0.1: 0.0.9 downloaded 0.0.10 on its own and installed it on quit; a DMG changed by one byte was refused.
+- 0.1.0, the first public release, 2026-12-05: tag v0.1.0, built by the workflow (build 0.1.0.80). The DMG from the release matched its .sha256, its signature in appcast.xml checked out against the key, and a changed copy was refused. Installed on David's Mac from that DMG.
 
 ### Help (built 2026-12-05)
 
