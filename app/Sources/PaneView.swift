@@ -257,8 +257,8 @@ struct PathBar: View {
                 crumbs
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 26)
+        .padding(.horizontal, editing || !inToolbar ? 8 : 4)
+        .frame(height: inToolbar ? 36 : 26)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(inToolbar && !editing ? Color.clear : Color(nsColor: .textBackgroundColor).opacity(editing ? 1 : 0.6),
                     in: RoundedRectangle(cornerRadius: inToolbar ? 13 : 6))
@@ -275,16 +275,16 @@ struct PathBar: View {
         let parts = components(of: tab.url)
         return GeometryReader { geo in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
+                // Arrow segments: each folder points into the next one, overlapping by the tip.
+                HStack(spacing: -ArrowSegment.tip + 1) {
                     ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                        if index > 0 {
-                            Image(systemName: "chevron.compact.right").font(.caption).foregroundStyle(.tertiary)
-                        }
-                        Crumb(part: part, isCurrent: index == parts.count - 1) { tab.go(to: part.url) }
+                        Crumb(part: part, isFirst: index == 0, isCurrent: index == parts.count - 1,
+                              divider: index < parts.count - 1) { tab.go(to: part.url) }
+                            .zIndex(Double(parts.count - index))
                     }
                     Spacer(minLength: 24)
                 }
-                .padding(.horizontal, 2)
+
                 .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: startEditing)
@@ -358,7 +358,10 @@ struct CrumbPart {
 
 private struct Crumb: View {
     let part: CrumbPart
+    let isFirst: Bool
     let isCurrent: Bool
+    /// Draws the ">" line on the right edge, towards the next folder.
+    let divider: Bool
     let action: () -> Void
     @State private var hover = false
 
@@ -369,14 +372,17 @@ private struct Crumb: View {
                 // A house alone is enough for home; other folders show their name.
                 if part.symbol != "house.fill" || isCurrent { Text(part.name).lineLimit(1) }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(isCurrent ? Color.accentColor.opacity(0.25) : (hover ? Color.secondary.opacity(0.18) : .clear))
-            )
+            .padding(.leading, isFirst ? 10 : ArrowSegment.tip + 7)
+            .padding(.trailing, ArrowSegment.tip + 6)
+            .frame(maxHeight: .infinity)
+            .background {
+                // Only a light tint on hover; the segments themselves are not boxed.
+                ArrowSegment(notched: !isFirst).fill(hover ? Color.primary.opacity(0.08) : .clear)
+                if divider { ArrowDivider().stroke(Color.secondary.opacity(0.5), lineWidth: 1) }
+            }
             .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
             .fontWeight(isCurrent ? .semibold : .regular)
+            .contentShape(ArrowSegment(notched: !isFirst))
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
@@ -386,6 +392,49 @@ private struct Crumb: View {
             FileQueue.shared.copyOrMove(urls, to: part.url)
             return true
         }
+    }
+
+}
+
+/// The ">" line between two path segments, the full height of the bar.
+struct ArrowDivider: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.maxX - ArrowSegment.tip, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX - ArrowSegment.tip, y: rect.maxY))
+        return p
+    }
+}
+
+/// One segment of the path: pointed on the right, notched on the left where the previous
+/// segment's tip fits in. The first segment has a rounded left end instead.
+struct ArrowSegment: Shape {
+    static let tip: CGFloat = 9
+    var notched = true
+
+    func path(in rect: CGRect) -> Path {
+        let t = Self.tip, r: CGFloat = 5
+        var p = Path()
+        if notched {
+            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        } else {
+            p.move(to: CGPoint(x: rect.minX + r, y: rect.minY))
+        }
+        p.addLine(to: CGPoint(x: rect.maxX - t, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX - t, y: rect.maxY))
+        if notched {
+            p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            p.addLine(to: CGPoint(x: rect.minX + t, y: rect.midY))
+        } else {
+            p.addLine(to: CGPoint(x: rect.minX + r, y: rect.maxY))
+            p.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - r), control: CGPoint(x: rect.minX, y: rect.maxY))
+            p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
+            p.addQuadCurve(to: CGPoint(x: rect.minX + r, y: rect.minY), control: CGPoint(x: rect.minX, y: rect.minY))
+        }
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -577,8 +626,7 @@ struct HeaderBar: View {
                 .frame(height: 36)
                 .glassEffect(.regular, in: Capsule())
             PathBar(tab: tab, inToolbar: true)
-                .padding(.horizontal, 6)
-                .frame(height: 36)
+                .clipShape(Capsule())
                 .glassEffect(.regular, in: Capsule())
             HeaderViewControls(tab: tab, newTab: newTab)
                 .padding(.horizontal, 8)
