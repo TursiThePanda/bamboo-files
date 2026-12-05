@@ -358,7 +358,10 @@ struct HeaderBar<Actions: View>: View {
 
     var body: some View {
         let (buttons, viewControls) = fit(in: width)
-        row(buttons: buttons, viewControls: viewControls)
+        // In the narrowest window Forward goes too (it is in Go > Forward and ⌘]), so the path
+        // keeps a readable width.
+        let forward = viewControls || width - Self.gap * 4 - HeaderIconButtonStyle.slot * 4 - 16 >= 200
+        row(buttons: buttons, viewControls: viewControls, forward: forward)
     }
 
     /// How many buttons, and whether the sort / view capsule, fit beside a path of at least
@@ -380,9 +383,9 @@ struct HeaderBar<Actions: View>: View {
         return (0, false)
     }
 
-    private func row(buttons: Int, viewControls: Bool) -> some View {
+    private func row(buttons: Int, viewControls: Bool, forward: Bool) -> some View {
         HStack(spacing: Self.gap) {
-            HeaderNavButtons(tab: tab)
+            HeaderNavButtons(tab: tab, showForward: forward)
                 .headerCapsule()
             PathBar(tab: tab, inToolbar: true)
                 .frame(maxWidth: .infinity)

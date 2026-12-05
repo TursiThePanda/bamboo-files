@@ -141,9 +141,12 @@ extension MainView {
     /// The one-pane header's buttons: the ones chosen in Settings in one capsule, then the ≡ menu
     /// with everything in a capsule of its own (David 2026-12-05). Only the first `shown` buttons
     /// are drawn: the header drops the rest when the window is narrow.
-    /// The header row's width: the area right of the sidebar, less the header's margins.
+    /// The header row's width: the area right of the sidebar, less the header's margins. No
+    /// larger floor than the narrowest window needs: a header wider than the toolbar's room is
+    /// moved whole into the toolbar's » menu (it was 560, wider than a minimum-size window).
+    /// The header drops buttons instead, down to arrows, path and ≡.
     var headerWidth: CGFloat {
-        max(560, detailWidth - BambooHeader.reserved
+        max(300, detailWidth - BambooHeader.reserved
             - (sidebarVisibility == .detailOnly ? BambooHeader.sidebarHiddenInset : 0))
     }
 
