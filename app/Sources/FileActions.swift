@@ -112,11 +112,10 @@ enum FileActions {
             if !action.children.isEmpty {
                 item.submenu = nsMenu(action.children)
             }
-            if !action.shortcut.isEmpty {
-                // Shortcuts are shown as a hint only; the keys themselves are handled by the views.
-                let attributed = NSMutableAttributedString(string: action.title)
-                attributed.append(NSAttributedString(string: "\t" + action.shortcut, attributes: [.foregroundColor: NSColor.secondaryLabelColor]))
-                item.attributedTitle = attributed
+            if let key = KeyHint(action.shortcut) {
+                // A real key equivalent: macOS draws it right-aligned like in every other menu.
+                item.keyEquivalent = key.character
+                item.keyEquivalentModifierMask = key.modifiers
             }
             menu.addItem(item)
         }
@@ -146,7 +145,12 @@ struct ActionMenuContent: View {
             } else if !action.children.isEmpty {
                 Menu(action.title) { ActionMenuContent(actions: action.children) }
             } else {
-                Button(action.shortcut.isEmpty ? action.title : "\(action.title)    \(action.shortcut)") { action.handler?() }
+                if let key = KeyHint(action.shortcut) {
+                    Button(action.title) { action.handler?() }
+                        .keyboardShortcut(KeyEquivalent(Character(key.character)), modifiers: key.swiftUIModifiers)
+                } else {
+                    Button(action.title) { action.handler?() }
+                }
             }
         }
     }
@@ -240,5 +244,45 @@ final class QuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegat
             target.keyDown(with: event)
             return true
         }
+    }
+}
+
+/// Turns a hint such as "⇧⌘N", "F2" or "Space" into a key equivalent for menus.
+struct KeyHint {
+    let character: String
+    let modifiers: NSEvent.ModifierFlags
+
+    init?(_ hint: String) {
+        guard !hint.isEmpty else { return nil }
+        var mods: NSEvent.ModifierFlags = []
+        var rest = hint
+        for (symbol, flag) in [("⌘", NSEvent.ModifierFlags.command), ("⌥", .option), ("⇧", .shift), ("⌃", .control)] {
+            if rest.contains(symbol) {
+                mods.insert(flag)
+                rest = rest.replacingOccurrences(of: symbol, with: "")
+            }
+        }
+        switch rest {
+        case "↩": character = "\r"
+        case "Space": character = " "
+        case "⌫": character = "\u{8}"
+        case let f where f.hasPrefix("F") && Int(f.dropFirst()) != nil:
+            let n = Int(f.dropFirst())!
+            guard let scalar = UnicodeScalar(NSF1FunctionKey + n - 1) else { return nil }
+            character = String(Character(scalar))
+        default:
+            guard rest.count == 1 else { return nil }
+            character = rest.lowercased()
+        }
+        modifiers = mods
+    }
+
+    var swiftUIModifiers: EventModifiers {
+        var m: EventModifiers = []
+        if modifiers.contains(.command) { m.insert(.command) }
+        if modifiers.contains(.option) { m.insert(.option) }
+        if modifiers.contains(.shift) { m.insert(.shift) }
+        if modifiers.contains(.control) { m.insert(.control) }
+        return m
     }
 }
