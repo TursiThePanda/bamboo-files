@@ -187,7 +187,7 @@ Code is not copied from them without checking the licence first.
 - **A Homebrew 7-Zip (sevenzip, p7zip) instead of bundling.** Every Mac would need it installed, and p7zip is unmaintained. The bundled binary is 3 MB.
 - **Linking libarchive or 7-Zip code into Bamboo.** More work, and the licences would then reach into Bamboo's code. Running the official program costs nothing.
 - **Encrypting tar formats.** Tar has no encryption of its own. A password makes it a 7z or ZIP.
-- **Splitting into archives of N files each.** David's "by the number of files" was read as "into N parts". To be changed if he meant N files per archive.
+- **Splitting into archives of N files each.** David confirmed (2026-12-05) that "by the number" means into N parts.
 - **Mounting S3 as a disk in the first versions.** macOS has no S3 file system. A mount would need macFUSE plus rclone or similar. Bamboo's own S3 client comes first.
 
 ## Ideas waiting for a decision
