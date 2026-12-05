@@ -101,7 +101,7 @@ final class TintedRowView: NSTableRowView {
     /// the selection and the hover band keep to the same edges.
     static let inset: CGFloat = 10
     /// The corner radius of those stripes.
-    static let radius: CGFloat = 6
+    static let radius: CGFloat = 7
 
     override func drawSelection(in dirtyRect: NSRect) {
         guard selectionHighlightStyle != .none else { return }
