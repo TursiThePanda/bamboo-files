@@ -85,6 +85,7 @@ struct Sidebar: View {
                 ForEach(volumes.network.filter { vol in !servers.servers.contains { $0.matches(vol.remoteURL) } }) { vol in
                     HStack {
                         row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
+                        if let kind = vol.protocolName { ProtocolBadge(text: kind) }
                         ejectButton(vol.url)
                     }
                     .onTapGesture { window.open(vol.url) }
@@ -111,7 +112,12 @@ struct Sidebar: View {
             if !network.hosts.isEmpty {
                 Section("Network") {
                     ForEach(network.hosts) { host in
-                        symbolRow(host.name, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack")
+                        HStack(spacing: 4) {
+                            symbolRow(host.name, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack")
+                            ForEach(host.protocols.map(\.title).sorted(), id: \.self) { ProtocolBadge(text: $0) }
+                        }
+                        .padding(.trailing, 6)
+                        .contentShape(Rectangle())
                             .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
                             .onTapGesture { connectHost(host) }
                             .contextMenu { Button("Connect…") { connectHost(host) } }
@@ -236,6 +242,7 @@ private struct ServerRow: View {
                 .foregroundStyle(.secondary)
             Text(server.name).lineLimit(1)
             Spacer()
+            ProtocolBadge(text: server.proto.title)
             switch state {
             case .connecting: ProgressView().controlSize(.mini)
             case .mounted: Circle().fill(.green).frame(width: 7, height: 7).help("Connected")
@@ -245,6 +252,21 @@ private struct ServerRow: View {
         }
         .contentShape(Rectangle())
         .help(server.displayAddress)
+    }
+}
+
+/// A small label with the protocol of a server or network volume (SMB, NFS, WebDAV...).
+struct ProtocolBadge: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.secondary.opacity(0.5), lineWidth: 0.5))
+            .fixedSize()
     }
 }
 

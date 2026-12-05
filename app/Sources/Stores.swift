@@ -108,6 +108,34 @@ final class VolumesStore: ObservableObject {
         /// For network volumes: the address they were mounted from (smb://host/share).
         let remoteURL: URL?
         var id: URL { url }
+
+        /// The protocol a network volume was mounted with: from its address, else from its file system type.
+        var protocolName: String? {
+            switch remoteURL?.scheme?.lowercased() {
+            case "smb", "cifs": return "SMB"
+            case "nfs": return "NFS"
+            case "http", "https": return "WebDAV"
+            case "afp": return "AFP"
+            case "ftp": return "FTP"
+            case "sftp", "ssh": return "SFTP"
+            default: break
+            }
+            var info = statfs()
+            guard statfs(url.path, &info) == 0 else { return nil }
+            let type = withUnsafeBytes(of: &info.f_fstypename) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+            let from = withUnsafeBytes(of: &info.f_mntfromname) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+            switch type {
+            case "smbfs": return "SMB"
+            case "nfs": return "NFS"
+            case "webdav": return "WebDAV"
+            case "afpfs": return "AFP"
+            case "ftp": return "FTP"
+            default:
+                // sshfs on macFUSE shows "user@host:/path" as its source.
+                if from.contains("@") && from.contains(":") { return "SFTP" }
+                return type.isEmpty ? nil : type.uppercased()
+            }
+        }
     }
 
     @Published private(set) var local: [Volume] = []

@@ -155,7 +155,19 @@ Code is not copied from them without checking the licence first.
 Bamboo would run a small MCP server so an AI can use it: read the folder and what David has selected, open folders and tabs, select files, show previews, copy/move/rename/trash through Bamboo's queue, connect saved servers without ever seeing a password. Local only (127.0.0.1) with a token, off by default. Every change to files asks David in a dialog first (can be turned off later); no permanent delete over MCP. Built on the official Swift MCP SDK if it is mature enough, otherwise a small own implementation as in Ailurus Tone Editor. Open: which AI clients (only this Mac, or Mothership over the LAN), the confirmation default, and when.
 
 ### LocalSend (David 2026-12-05)
-Bamboo would speak the LocalSend protocol itself (open spec at github.com/localsend/protocol: multicast discovery on 224.0.0.167, HTTPS on port 53317), so phones and computers running LocalSend appear in Bamboo and files can be sent with "Send to device" or by dropping them on the device. Receiving would save into a chosen folder after a prompt. Open: send only, or receive too.
+Bamboo would speak the LocalSend protocol itself (open spec at github.com/localsend/protocol: multicast discovery on 224.0.0.167, HTTPS on port 53317), so phones and computers running LocalSend appear in Bamboo and files can be sent with "Send to device" or by dropping them on the device. Decided 2026-12-05: send AND receive. Receiving saves into a chosen folder (Downloads by default) after a prompt that shows the sender and the files; Bamboo announces itself only while it runs. Not built yet.
+
+### Droidmount (David 2026-12-05)
+Droidmount (David's own app, github.com/TursiThePanda/droidmount) mounts an Android phone at /Volumes/<phone name> through simple-mtpfs on macFUSE FSKit (`backend=fskit,local`), so Bamboo already sees a plugged-in phone as a local volume. The plan is to cooperate with Droidmount rather than bundle it:
+- a "Phones" section in the sidebar (or a phone icon under This Mac) for volumes whose file system is macFUSE/simple-mtpfs, with eject;
+- copying to and from a phone without the metadata copyfile cannot write over MTP (data only, no clone, no extended attributes), and no folder watcher there, which MTP does not support;
+- when no Droidmount is installed and an Android phone is plugged in, a hint with a link to install it.
+Decided 2026-12-05 (David): Droidmount stays a separate app AND is built into Bamboo. How:
+- Bamboo.app ships Droidmount's two programs unchanged, `simple-mtpfs` (the file system) and `android-automount` (the USB watcher), in Contents/Helpers, built from the one Droidmount checkout by Bamboo's build script, so the code lives in one place.
+- Bamboo starts the watcher as a separate process and reads its `@mounting` / `@mounted` lines, the way Droidmount.app does. No Droidmount source is compiled into Bamboo: separate programs talking over exec and stdout count as aggregation under the GPL FAQ, so Bamboo's licence stays open. Bamboo must still carry the GPL text and a link to the source (NOTICE).
+- When Droidmount.app is running, Bamboo does not start its own watcher; the watcher also refuses to mount where something is already mounted.
+- macFUSE with its FSKit module is still needed: a one-time setup that David does himself; Bamboo checks it and shows the steps, like Droidmount's Setup.
+- With Bamboo installed, Droidmount.app is not needed (David): Bamboo registers the watcher as its own background agent (SMAppService, a launchd agent in Bamboo.app/Contents/Library/LaunchAgents), so a phone mounts on plug-in even when Bamboo is closed, with an on/off switch in Bamboo's settings. The same background agent can later keep network servers mounted while Bamboo is closed (see Open questions).
 
 ## What 0.1.0 has (2026-12-05)
 
