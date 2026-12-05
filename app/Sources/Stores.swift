@@ -200,6 +200,8 @@ final class VolumesStore: ObservableObject {
         let isLocal: Bool
         let isEjectable: Bool
         let isInternal: Bool
+        /// An Android phone mounted by Droidmount (see Phones).
+        var isPhone = false
         /// For network volumes: the address they were mounted from (smb://host/share).
         let remoteURL: URL?
         var id: URL { url }
@@ -255,16 +257,19 @@ final class VolumesStore: ObservableObject {
         let urls = FileManager.default.mountedVolumeURLs(
             includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
         var loc: [Volume] = [], net: [Volume] = []
+        let phones = Phones.phoneVolumes(among: urls)
+        Phones.setMountPoints(phones)
         for url in urls {
             let v = try? url.resourceValues(forKeys: Set(keys))
             if v?.volumeIsBrowsable == false { continue }
-            let volume = Volume(
+            var volume = Volume(
                 url: url,
                 name: v?.volumeLocalizedName ?? url.lastPathComponent,
                 isLocal: v?.volumeIsLocal ?? true,
                 isEjectable: (v?.volumeIsEjectable ?? false) || (v?.volumeIsRemovable ?? false),
                 isInternal: v?.volumeIsInternal ?? false,
                 remoteURL: v?.volumeURLForRemounting)
+            volume.isPhone = phones.contains(url.path)
             if volume.isLocal { loc.append(volume) } else { net.append(volume) }
         }
         local = loc
@@ -273,6 +278,7 @@ final class VolumesStore: ObservableObject {
     }
 
     func eject(_ url: URL) {
+        if Phones.contains(url) { Phones.eject(url); return }
         Task.detached {
             do {
                 try NSWorkspace.shared.unmountAndEjectDevice(at: url)

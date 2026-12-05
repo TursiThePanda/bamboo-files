@@ -52,6 +52,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 
 **Other**
 - Can stand in for Finder: folders and "Show in Finder" from other apps open in Bamboo Files
+- Android phones over USB, through [Droidmount](https://github.com/TursiThePanda/droidmount)
 - iCloud Drive, Google Drive, Dropbox, OneDrive and other cloud drives in the sidebar
 - Updates itself
 - Help in the app (Help > Bamboo Files Help) and in [docs/help](docs/help/README.md)

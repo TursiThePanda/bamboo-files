@@ -12,6 +12,7 @@ struct Sidebar: View {
     @ObservedObject private var clouds = CloudDrives.shared
     @ObservedObject private var tags = TagStore.shared
     @ObservedObject private var network = NetworkBrowser.shared
+    @ObservedObject private var phones = PhoneDetector.shared
     @ObservedObject private var names = SidebarNames.shared
     @ObservedObject private var settings = Settings.shared
     /// The row being renamed in place ("favorite:<id>", "server:<id>", "host:<name>", "volume:<address>").
@@ -55,15 +56,36 @@ struct Sidebar: View {
             Section("This Mac") {
                 ForEach(volumes.local) { vol in
                     HStack {
-                        row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
-                        if vol.isEjectable { ejectButton(vol.url) }
+                        if vol.isPhone {
+                            symbolRow(vol.name, symbol: "smartphone")
+                        } else {
+                            row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
+                        }
+                        if vol.isEjectable || vol.isPhone { ejectButton(vol.url) }
                     }
                     .sidebarHover()
                     .onTapGesture { window.open(vol.url) }
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
-                        if vol.isEjectable { Button("Eject") { volumes.eject(vol.url) } }
+                        if vol.isEjectable || vol.isPhone { Button("Eject") { volumes.eject(vol.url) } }
+                        if vol.isPhone {
+                            Divider()
+                            Button("Show Unsent Files") { window.open(Phones.unsentFolder) }
+                                .disabled(Phones.unsentCount == 0)
+                        }
                     }
+                    .dropDestination(for: URL.self) { urls, _ in
+                        FileQueue.shared.copyOrMove(urls, to: vol.url)
+                        return true
+                    }
+                }
+                // Phones plugged in for File transfer that no volume shows yet.
+                ForEach(unmountedPhones, id: \.self) { name in
+                    symbolRow(name, symbol: "smartphone")
+                        .foregroundStyle(.secondary)
+                        .sidebarHover()
+                        .onTapGesture { PhoneDetector.explain(name) }
+                        .help("\(name) is plugged in but not open. Click to see why.")
                 }
                 row("Trash", icon: trash.icon)
                     .sidebarHover()
@@ -250,6 +272,18 @@ struct Sidebar: View {
 
     private func connectHost(_ host: NetworkBrowser.Host) {
         Task { if let url = await network.connect(host) { window.open(url) } }
+    }
+
+    /// Plugged-in phones without a volume: matched by name (Droidmount names the volume after
+    /// the phone), and never more than are plugged in minus the phone volumes.
+    private var unmountedPhones: [String] {
+        let mounted = volumes.local.filter(\.isPhone)
+        var names = mounted.map(\.name)
+        var missing: [String] = []
+        for name in phones.plugged {
+            if let i = names.firstIndex(of: name) { names.remove(at: i) } else { missing.append(name) }
+        }
+        return Array(missing.prefix(max(0, phones.plugged.count - mounted.count)))
     }
 
     private func ejectButton(_ url: URL) -> some View {

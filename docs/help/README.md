@@ -7,6 +7,7 @@ The same pages are in the app under Help > Bamboo Files Help.
 - [Getting started](getting-started.md): the window, panes, tabs, the path bar and the views
 - [Working with files](files.md): copying, moving, the Trash, tags, Get Info
 - [Servers and network folders](servers.md): SMB, NFS, WebDAV, SFTP, FTP and S3
+- [Android phones](phones.md): a phone over USB, with Droidmount
 - [Cloud drives](cloud.md): iCloud Drive, Google Drive, Dropbox and others
 - [Archives](archives.md): ZIP, 7z, RAR, tar, passwords and split archives
 - [Search](search.md)

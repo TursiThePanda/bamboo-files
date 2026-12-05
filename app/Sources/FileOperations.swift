@@ -141,10 +141,12 @@ final class FileQueue: ObservableObject {
                     case .cancelled: job.state = .cancelled
                     case .failed(let message): job.state = .failed(message); Alerts.error(job.title, detail: message)
                     }
-                    // Server folders do not report changes: reload the ones this job touched.
-                    if !job.destination.isFileURL { RemoteFiles.changed(job.destination) }
+                    // Server folders and phones do not report changes: reload the ones this job touched.
+                    if !job.destination.isFileURL || Phones.contains(job.destination) { RemoteFiles.changed(job.destination) }
                     if job.kind == .move {
-                        for src in job.sources where !src.isFileURL { RemoteFiles.changed(src.deletingLastPathComponent()) }
+                        for src in job.sources where !src.isFileURL || Phones.contains(src) {
+                            RemoteFiles.changed(src.deletingLastPathComponent())
+                        }
                     }
                     if job.kind == .copy && !job.overwrite {
                         FileUndo.created(job.transfers.map(\.to), action: "Copy")
@@ -368,7 +370,17 @@ final class JobWorker: @unchecked Sendable {
             return worker.progress(what: what, stage: stage, state: state)
         }
         copyfile_state_set(state, UInt32(COPYFILE_STATE_STATUS_CB), unsafeBitCast(callback, to: UnsafeRawPointer.self))
-        let flags = copyfile_flags_t(COPYFILE_ALL | COPYFILE_RECURSIVE | COPYFILE_CLONE)
+        // A phone (MTP) keeps file contents only. Droidmount's file system accepts permissions
+        // and extended attributes and drops them, so copies to a phone send the data alone, and
+        // copies from it take the data and dates (there is nothing else to read).
+        let flags: copyfile_flags_t
+        if Phones.contains(dst) {
+            flags = copyfile_flags_t(COPYFILE_DATA | COPYFILE_RECURSIVE)
+        } else if Phones.contains(src) {
+            flags = copyfile_flags_t(COPYFILE_DATA | COPYFILE_STAT | COPYFILE_RECURSIVE)
+        } else {
+            flags = copyfile_flags_t(COPYFILE_ALL | COPYFILE_RECURSIVE | COPYFILE_CLONE)
+        }
         let rc = copyfile(src.path, dst.path, state, flags)
         if rc != 0 && !job.cancelRequested {
             throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))

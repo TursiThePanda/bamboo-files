@@ -89,7 +89,13 @@ final class TabModel: ObservableObject, Identifiable {
         // Server folders have no change notifications: Bamboo reloads them after its own changes.
         remoteObserver = NotificationCenter.default.publisher(for: .remoteFolderChanged).sink { [weak self] note in
             guard let folder = note.object as? URL else { return }
-            MainActor.assumeIsolated { if self?.url == folder.normalized { self?.reload() } }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                // A folder URL may or may not end in a slash; compare paths for local folders.
+                let same = folder.isFileURL ? self.url.isFileURL && self.url.standardizedFileURL.path == folder.standardizedFileURL.path
+                                            : self.url == folder.normalized
+                if same { self.reload() }
+            }
         }
         // A tag change does not touch the folder, so its watcher stays quiet.
         tagObserver = NotificationCenter.default.publisher(for: .tagsChanged).sink { [weak self] note in
@@ -345,13 +351,35 @@ final class WindowModel: ObservableObject {
 }
 
 /// Watches a folder for changes and calls back (debounced) on the main thread.
+///
+/// A folder on a phone gets no change events, so it is listed again every few seconds and
+/// reported when its names differ. Droidmount's file system answers that from its cache, so
+/// the phone is not asked each time.
 final class DirectoryWatcher {
     let url: URL
     private var source: DispatchSourceFileSystemObject?
     private var pending: DispatchWorkItem?
+    private var timer: DispatchSourceTimer?
 
     init(url: URL, onChange: @escaping @MainActor () -> Void) {
         self.url = url
+        if Phones.contains(url) {
+            let path = url.path
+            let names = { Set((try? FileManager.default.contentsOfDirectory(atPath: path)) ?? []) }
+            let queue = DispatchQueue(label: "Bamboo.PhoneFolder")
+            let timer = DispatchSource.makeTimerSource(queue: queue)
+            nonisolated(unsafe) var last: Set<String>?
+            timer.schedule(deadline: .now() + 3, repeating: 3, leeway: .seconds(1))
+            timer.setEventHandler {
+                let now = names()
+                defer { last = now }
+                guard let before = last, before != now else { return }
+                DispatchQueue.main.async { MainActor.assumeIsolated { onChange() } }
+            }
+            timer.resume()
+            self.timer = timer
+            return
+        }
         let fd = open(url.path, O_EVTONLY)
         guard fd >= 0 else { return }
         let src = DispatchSource.makeFileSystemObjectSource(
@@ -367,10 +395,14 @@ final class DirectoryWatcher {
         source = src
     }
 
-    deinit { source?.cancel() }
+    deinit {
+        source?.cancel()
+        timer?.cancel()
+    }
 }
 
 extension Notification.Name {
     /// Puts the keyboard in the search field of a tab (object: the TabModel).
     static let focusSearch = Notification.Name("BambooFocusSearch")
 }
+

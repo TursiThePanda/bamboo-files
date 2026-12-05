@@ -339,6 +339,15 @@ Droidmount (David's own app, github.com/TursiThePanda/droidmount) mounts an Andr
 - a "Phones" section in the sidebar (or a phone icon under This Mac) for volumes whose file system is macFUSE/simple-mtpfs, with eject;
 - copying to and from a phone without the metadata copyfile cannot write over MTP (data only, no clone, no extended attributes), and no folder watcher there, which MTP does not support;
 - when no Droidmount is installed and an Android phone is plugged in, a hint with a link to install it.
+
+Stage 1 built 2026-12-05 (works with Droidmount.app, nothing of Droidmount bundled yet), in Phones.swift:
+- A phone volume is one whose file system is "macfuse" and whose mount point a running `simple-mtpfs` process has among its arguments (read with KERN_PROCARGS2). statfs alone cannot tell: an FSKit mount shows a fake /dev/diskN as its source.
+- It sits under This Mac with an SF "smartphone" icon, an eject button, a drop target and Show Unsent Files (~/Library/Application Support/Droidmount/unsent, the folder Droidmount's file system writes to).
+- Eject calls unmount(2) with MNT_FORCE, as Droidmount does: NSWorkspace's eject first asks the volume for its path and waits 10 to 17 s behind Finder and Quick Look. Refused while a queued copy touches the phone. Droidmount's watcher then treats the phone as ejected until it is replugged.
+- Copies to a phone use COPYFILE_DATA only, copies from it DATA and STAT. Correction of the note above: copyfile with all metadata does work, because simple-mtpfs answers chmod, chown and setxattr with success and drops them. Data only just skips those pointless calls.
+- A phone folder has no kqueue watcher; it is listed every 3 s off the main thread and reloaded when the names differ. simple-mtpfs answers from its cache, so this catches changes made from the Mac, not photos taken on the phone meanwhile.
+- PhoneDetector watches IOUSBHostInterface services whose kUSBString contains "MTP" (Android's File transfer, any vendor). A phone plugged in without a volume shows greyed; a click explains: Droidmount missing (link), installed but not running (Open Droidmount), or running (unlock, or replug after an eject).
+- Tested with a small FUSE file system named simple-mtpfs on FSKit (detection, listing, polling, eject) and with a Samsung (detection while not mounted, the explanation, starting Droidmount from it).
 Decided 2026-12-05 (David): Droidmount stays a separate app AND is built into Bamboo. How:
 - Bamboo.app ships Droidmount's two programs unchanged, `simple-mtpfs` (the file system) and `android-automount` (the USB watcher), in Contents/Helpers, built from the one Droidmount checkout by Bamboo's build script, so the code lives in one place.
 - Bamboo starts the watcher as a separate process and reads its `@mounting` / `@mounted` lines, the way Droidmount.app does. No Droidmount source is compiled into Bamboo: separate programs talking over exec and stdout count as aggregation under the GPL FAQ, so Bamboo's licence stays open. Bamboo must still carry the GPL text and a link to the source (NOTICE).
