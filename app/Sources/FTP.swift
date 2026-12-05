@@ -259,6 +259,8 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         if config.security == .explicit {
             let r = try send("AUTH TLS")
             guard r.code == 234 else { throw FTPError.connection("The server does not offer TLS (\(r.code) \(r.text)). Edit the server and choose plain FTP.") }
+            // Anything already read came before TLS, so anyone on the way could have written it.
+            guard pending.isEmpty else { close(); throw FTPError.connection("The server sent data before TLS started.") }
             socket.startTLS(trustAny: config.trustAnyCertificate)
         }
         let user = (target.user ?? "").isEmpty ? "anonymous" : target.user!
@@ -274,6 +276,11 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         if tls {
             _ = try send("PBSZ 0")
             protectedData = (try send("PROT P")).code == 200
+            // TLS was asked for: files must not then travel in clear without a word.
+            guard protectedData else {
+                close()
+                throw FTPError.connection("The server encrypts the login but not file transfers (it refused PROT P).")
+            }
         }
         let feat = try send("FEAT")
         if feat.code == 211 {
@@ -309,6 +316,8 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
                 pending = Data(pending[(nl + 1)...])
                 return String(decoding: line, as: UTF8.self)
             }
+            // A reply line is short; one without an end in 64 KB is a broken or hostile server.
+            if pending.count > 65_536 { close(); throw FTPError.connection("The server sent a line that never ends.") }
             let n = try buffer.withUnsafeMutableBufferPointer { try control.read($0.baseAddress!, max: $0.count) }
             if n == 0 { self.control = nil; throw FTPError.connection("The server closed the connection.") }
             pending.append(buffer, count: n)
@@ -326,6 +335,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
                 let line = try readLine()
                 lines.append(line)
                 if line.hasPrefix(end) { break }
+                if lines.count > 10_000 { close(); throw FTPError.connection("The server's answer does not end.") }
             }
         }
         return Reply(code: code, lines: lines)
@@ -334,6 +344,10 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     @discardableResult
     private func send(_ command: String) throws -> Reply {
         guard let control else { throw FTPError.connection("Not connected.") }
+        // A line break in a file name would end this command and start another one.
+        guard !command.contains("\r"), !command.contains("\n") else {
+            throw FTPError.connection("FTP cannot handle a name with a line break in it.")
+        }
         lastUse = Date()
         try control.write(Data((command + "\r\n").utf8))
         return try reply()

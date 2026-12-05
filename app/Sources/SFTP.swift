@@ -223,6 +223,12 @@ final class SFTPClient: @unchecked Sendable {
             buffer.append(chunk)
             while buffer.count >= 4 {
                 let length = Int(buffer.readUInt32(at: buffer.startIndex))
+                // OpenSSH's own limit is 256 KB; a server announcing gigabytes would fill memory.
+                if length > 1 << 20 {
+                    fail("the server sent a packet of \(length) bytes")
+                    close()
+                    return
+                }
                 guard buffer.count >= 4 + length else { break }
                 let start = buffer.startIndex + 4
                 let packet = buffer.subdata(in: start..<(start + length))

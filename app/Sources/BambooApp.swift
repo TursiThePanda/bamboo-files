@@ -130,7 +130,11 @@ struct MainView: View {
             // `open "Bamboo Files.app" --args -open sftp://host/~` (or a path) opens it in the first window.
             if let address = UserDefaults.standard.string(forKey: "open"), !MainView.openedLaunchAddress {
                 MainView.openedLaunchAddress = true
-                window.open(address.contains("://") ? URL(string: address)! : URL(fileURLWithPath: (address as NSString).expandingTildeInPath))
+                if !address.contains("://") {
+                    window.open(URL(fileURLWithPath: (address as NSString).expandingTildeInPath))
+                } else if let url = URL(string: address) {
+                    window.open(url)
+                }
             }
         }
         .onChange(of: window.dualPane) { _, now in storedDualPane = now }

@@ -739,7 +739,17 @@ extension JobWorker {
         return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
     }
 
+    /// Folders nested deeper than this are a link pointing at its own parent, not real data.
+    private static let maxDepth = 100
+
+    private static func checkDepth(_ path: String) throws {
+        if path.split(separator: "/").count > maxDepth {
+            throw SFTPError.unexpected("folders nested more than \(maxDepth) deep (a link to itself?): \(path)")
+        }
+    }
+
     private func remoteSize(_ client: RemoteClient, _ path: String) throws -> Int64 {
+        try Self.checkDepth(path)
         let attrs = try client.stat(path)
         guard attrs.isDirectory else { return Int64(attrs.size ?? 0) }
         var total: Int64 = 0
@@ -796,6 +806,7 @@ extension JobWorker {
     }
 
     private func download(_ client: RemoteClient, _ remote: String, _ local: URL, counting: Bool = true) throws {
+        try Self.checkDepth(remote)
         let fm = FileManager.default
         let attrs = try client.stat(remote)
         if attrs.isDirectory {

@@ -179,6 +179,13 @@ Fixed (commit "Security fixes from the audit"):
 
 Tested 2026-12-05: 22 unit checks (names, option-like hosts, FTP listings with "../", cache paths, quarantine), a cache download and a folder download from the pyftpdlib test server (quarantined, mode 644), and extracting a quarantined tar.gz with an app inside (quarantine on the app and its contents). The audit's own MLST answer case caught one regression during testing: MLST names are full paths, so stat parses them with isPath.
 
+Low findings, fixed in a second commit:
+- FTPS: data read before TLS started is refused (a man in the middle could have written it); a server that encrypts the login but refuses PROT P is refused instead of sending files in clear.
+- FTP commands with a line break in them are refused (a local file name with CR/LF would have added a command).
+- Limits: SFTP packets over 1 MB end the connection (OpenSSH's own limit is 256 KB), FTP lines over 64 KB and replies over 10,000 lines end it, and server folders nested more than 100 deep stop a download (a link to its own parent).
+- A malformed -open launch argument no longer crashes the app.
+Tested against pyftpdlib: plain and explicit TLS listing and stat still work, a name with a line break is refused.
+
 Not fixed yet, by decision:
 - The askpass helper gives a saved password to any local process that starts Bamboo's binary with the right environment. Fixing it properly needs a one-time channel between the app and the helper, and only holds with a stable signature and the hardened runtime. To be decided together with signing.
 - Signing: ad-hoc, identifier-only requirement, no hardened runtime. A Developer ID (99 USD a year) or at least a self-signed code-signing certificate, plus --options runtime.
