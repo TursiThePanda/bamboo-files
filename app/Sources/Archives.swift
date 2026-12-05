@@ -214,6 +214,13 @@ enum CompressDialog {
             }
         }
         defer { watch.cancel() }
+        // SwiftUI's text fields keep Escape for themselves, so the Cancel button never saw it.
+        let escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 53, event.window === alert.window else { return event }
+            alert.buttons[1].performClick(nil)
+            return nil
+        }
+        defer { if let escape { NSEvent.removeMonitor(escape) } }
         while true {
             guard alert.runModal() == .alertFirstButtonReturn else { return nil }
             let canEncrypt = model.format.canEncrypt
