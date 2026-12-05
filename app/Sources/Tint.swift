@@ -97,6 +97,10 @@ enum AppColor: String, CaseIterable, Identifiable {
 
 /// A details-view row whose selection is drawn in Bamboo's colour instead of the system blue.
 final class TintedRowView: NSTableRowView {
+    /// The inset table style draws its alternating stripes this far in from the row's edges;
+    /// the selection and the hover band keep to the same edges.
+    static let inset: CGFloat = 10
+
     override func drawSelection(in dirtyRect: NSRect) {
         guard selectionHighlightStyle != .none else { return }
         let tint = MainActor.assumeIsolated { IconTint.shared.color }
@@ -104,7 +108,7 @@ final class TintedRowView: NSTableRowView {
         // band looked louder than the rest of the window. Paler still when the list is not active.
         let color = tint.withAlphaComponent(isEmphasized ? 0.42 : 0.22)
         color.setFill()
-        let rect = bounds.insetBy(dx: 5, dy: 0)
+        let rect = bounds.insetBy(dx: TintedRowView.inset, dy: 0)
         // Neighbouring selected rows join into one band, as with the system style.
         let radius: CGFloat = 5
         let path = NSBezierPath()
@@ -147,7 +151,7 @@ final class TintedRowView: NSTableRowView {
         super.drawBackground(in: dirtyRect)
         guard hovering, !isSelected else { return }
         NSColor.labelColor.withAlphaComponent(0.09).setFill()
-        NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 0), xRadius: 5, yRadius: 5).fill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: TintedRowView.inset, dy: 0), xRadius: 5, yRadius: 5).fill()
     }
 }
 
