@@ -61,6 +61,20 @@ ditto "$SPK/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 DROIDMOUNT=${DROIDMOUNT_SRC:-$ROOT/../Droidmount}
 PHONES=0
 if [ -x "$DROIDMOUNT/scripts/build-helpers.sh" ]; then
+    # A release ships exactly the Droidmount commit named in droidmount.ref.
+    PINNED=$(cat "$ROOT/droidmount.ref")
+    USED=$(git -C "$DROIDMOUNT" rev-parse HEAD 2>/dev/null || echo unknown)
+    if [ "$USED" != "$PINNED" ]; then
+        if [ $DMG = 1 ]; then
+            echo "Droidmount checkout is at $USED, droidmount.ref says $PINNED" >&2
+            exit 1
+        fi
+        echo "Note: Droidmount checkout is at $USED, not the pinned $PINNED"
+    fi
+    if [ $DMG = 1 ] && [ -n "$(git -C "$DROIDMOUNT" status --porcelain --untracked-files=no)" ]; then
+        echo "Droidmount checkout has uncommitted changes: a release must ship the pinned source" >&2
+        exit 1
+    fi
     "$DROIDMOUNT/scripts/build-helpers.sh"
     mkdir -p "$APP/Contents/Helpers"
     for tool in simple-mtpfs android-automount fskit-probe; do

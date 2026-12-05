@@ -24,7 +24,9 @@ programs in `Bamboo Files.app/Contents/Helpers`, together with `fskit-probe`. si
 Peter Hatina, with macOS changes by Su Z and Droidmount's own changes. GNU GPL version 2 or
 later; the full text is in `Bamboo Files.app/Contents/Resources/Droidmount-LICENSE.txt`, and
 `Droidmount-source.txt` beside it names the exact source commit. Source:
-https://github.com/TursiThePanda/droidmount
+https://github.com/TursiThePanda/droidmount, and every Bamboo Files release on GitHub carries
+the source it was built from (Droidmount-source-<commit>.tar.gz, with the libmtp and libusb
+archives).
 
 Statically linked into those programs: libmtp 1.1.23 (https://github.com/libmtp/libmtp) and
 libusb 1.0.30 (https://libusb.info), both GNU LGPL version 2.1 or later. Their source is

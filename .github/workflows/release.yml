@@ -5,7 +5,12 @@
 # The workflow creates the release if it does not exist yet and uploads
 # Bamboo-Files-<version>.dmg, its .sha256 and appcast.xml: the Sparkle update feed the app
 # reads from the latest release, signed with the EdDSA key in the repository secret
-# SPARKLE_ED_PRIVATE_KEY (its public half is app/sparkle-public-key.txt).
+# SPARKLE_ED_PRIVATE_KEY (its public half is app/sparkle-public-key.txt), and the source of
+# the GPL and LGPL programs inside the app (Droidmount at the commit in droidmount.ref,
+# libmtp, libusb).
+#
+# Trial run: Actions > Release > Run workflow on any branch, with that branch as "tag" and
+# publish off. The DMG and the sources are kept as a run artifact.
 name: Release
 
 on:
@@ -14,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build (e.g. v0.2.0)"
+        description: "Existing tag to build (e.g. v0.2.0), or a branch for a trial run"
         required: true
       publish:
         description: "Attach the DMG to the release (off = trial run, DMG kept as a run artifact)"
@@ -36,17 +41,44 @@ jobs:
           ref: ${{ env.TAG }}
           fetch-depth: 0 # the build number is the commit count
 
+      - name: Version
+        run: echo "V=$(cat VERSION)" >> "$GITHUB_ENV"
+
       - name: Version matches the tag
+        if: github.event_name == 'push' || inputs.publish
         run: |
-          v="v$(cat VERSION)"
-          if [ "$v" != "$TAG" ]; then echo "VERSION says $v but the tag is $TAG"; exit 1; fi
-          test -f "docs/release-notes/${TAG#v}.md" || { echo "missing docs/release-notes/${TAG#v}.md"; exit 1; }
+          if [ "v$V" != "$TAG" ]; then echo "VERSION says v$V but the tag is $TAG"; exit 1; fi
+          test -f "docs/release-notes/$V.md" || { echo "missing docs/release-notes/$V.md"; exit 1; }
+
+      # Android phones: Droidmount's programs are built from its source at the pinned commit.
+      - name: Droidmount at the commit in droidmount.ref
+        run: |
+          ref=$(cat droidmount.ref)
+          git clone --quiet https://github.com/TursiThePanda/droidmount.git "$RUNNER_TEMP/droidmount"
+          git -C "$RUNNER_TEMP/droidmount" checkout --quiet --detach "$ref"
+          echo "DROIDMOUNT_SRC=$RUNNER_TEMP/droidmount" >> "$GITHUB_ENV"
+
+      - name: Build tools and macFUSE (headers and libfuse3 for linking; not shipped)
+        run: |
+          brew install cmake pkg-config
+          brew install --cask macfuse
 
       - name: Build
         run: scripts/build.sh --dmg
 
       - name: Checksum
-        run: cat "build/Bamboo-Files-${TAG#v}.dmg.sha256" >> "$GITHUB_STEP_SUMMARY"
+        run: cat "build/Bamboo-Files-$V.dmg.sha256" >> "$GITHUB_STEP_SUMMARY"
+
+      # GPL 2 and LGPL 2.1: the source of the programs in Contents/Helpers goes with every
+      # release, exactly as built.
+      - name: Sources of Droidmount, libmtp and libusb
+        run: |
+          ref=$(cat droidmount.ref)
+          mkdir -p build/sources
+          git -C "$DROIDMOUNT_SRC" archive --format=tar.gz --prefix="droidmount-${ref:0:12}/" \
+            -o "$PWD/build/sources/Droidmount-source-${ref:0:12}.tar.gz" "$ref"
+          cp "$DROIDMOUNT_SRC"/build/downloads/libmtp-*.tar.gz "$DROIDMOUNT_SRC"/build/downloads/libusb-*.tar.bz2 build/sources/
+          ls -l build/sources
 
       # Sparkle update feed: sign the DMG with our EdDSA key and describe it in appcast.xml
       # (with the release notes rendered to HTML for Sparkle's window).
@@ -58,7 +90,7 @@ jobs:
           if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then
             echo "::error::secret SPARKLE_ED_PRIVATE_KEY is not set"; exit 1
           fi
-          v="${TAG#v}"
+          v="$V"
           mkdir -p build/feed
           cp "build/Bamboo-Files-$v.dmg" build/feed/
           gh api markdown -f mode=gfm -f text="$(cat "docs/release-notes/$v.md")" > "build/feed/Bamboo-Files-$v.html"
@@ -77,6 +109,7 @@ jobs:
           path: |
             build/Bamboo-Files-*.dmg*
             build/appcast.xml
+            build/sources/*
 
       - name: Attach to the release
         if: github.event_name == 'push' || inputs.publish
@@ -87,5 +120,5 @@ jobs:
             gh release create "$TAG" --title "Bamboo Files ${TAG#v}" \
               --notes-file "docs/release-notes/${TAG#v}.md" --verify-tag
           fi
-          gh release upload "$TAG" "build/Bamboo-Files-${TAG#v}.dmg" "build/Bamboo-Files-${TAG#v}.dmg.sha256" \
-            build/appcast.xml --clobber
+          gh release upload "$TAG" "build/Bamboo-Files-$V.dmg" "build/Bamboo-Files-$V.dmg.sha256" \
+            build/appcast.xml build/sources/* --clobber
