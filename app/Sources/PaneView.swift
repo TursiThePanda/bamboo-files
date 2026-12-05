@@ -378,7 +378,7 @@ private struct Crumb: View {
             .background {
                 // Only a light tint on hover; the segments themselves are not boxed.
                 ArrowSegment(notched: !isFirst).fill(hover ? Color.primary.opacity(0.08) : .clear)
-                if divider { ArrowDivider().stroke(Color.secondary.opacity(0.5), lineWidth: 1) }
+                if divider { GlassSeam() }
             }
             .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
             .fontWeight(isCurrent ? .semibold : .regular)
@@ -394,6 +394,25 @@ private struct Crumb: View {
         }
     }
 
+}
+
+/// The ">" between two path segments, drawn like a seam in the glass: a dark line with a
+/// faint light edge beside it, fading out towards the top and bottom of the bar.
+struct GlassSeam: View {
+    var body: some View {
+        ZStack {
+            ArrowDivider().stroke(Color.white.opacity(0.10), lineWidth: 1).offset(x: 1)
+            ArrowDivider().stroke(Color.black.opacity(0.35), lineWidth: 1)
+        }
+        .mask(
+            LinearGradient(stops: [.init(color: .clear, location: 0),
+                                   .init(color: .black, location: 0.3),
+                                   .init(color: .black, location: 0.7),
+                                   .init(color: .clear, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        )
+        .allowsHitTesting(false)
+    }
 }
 
 /// The ">" line between two path segments, the full height of the bar.
