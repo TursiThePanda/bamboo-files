@@ -46,6 +46,9 @@
 
 static LIBMTP_mtpdevice_t *g_dev;
 static volatile sig_atomic_t g_cancel;
+/* Bamboo's channel. stdout itself goes to stderr, because libmtp prints its own messages
+ * ("Device 0 (VID=...) is a ...") there. */
+static FILE *g_out;
 
 /* ---------- output ------------------------------------------------------------------ */
 
@@ -53,11 +56,11 @@ static void put_field(const char *s)
 {
     for (; *s; s++) {
         switch (*s) {
-        case '%': fputs("%25", stdout); break;
-        case '\t': fputs("%09", stdout); break;
-        case '\n': fputs("%0A", stdout); break;
-        case '\r': fputs("%0D", stdout); break;
-        default: fputc(*s, stdout);
+        case '%': fputs("%25", g_out); break;
+        case '\t': fputs("%09", g_out); break;
+        case '\n': fputs("%0A", g_out); break;
+        case '\r': fputs("%0D", g_out); break;
+        default: fputc(*s, g_out);
         }
     }
 }
@@ -65,15 +68,15 @@ static void put_field(const char *s)
 static void reply(const char *tag, int n, ...)
 {
     va_list ap;
-    fputs(tag, stdout);
+    fputs(tag, g_out);
     va_start(ap, n);
     for (int i = 0; i < n; i++) {
-        fputc('\t', stdout);
+        fputc('\t', g_out);
         put_field(va_arg(ap, const char *));
     }
     va_end(ap);
-    fputc('\n', stdout);
-    fflush(stdout);
+    fputc('\n', g_out);
+    fflush(g_out);
 }
 
 static void ok(void) { reply("ok", 0); }
@@ -593,7 +596,10 @@ int main(int argc, char **argv)
     struct sigaction sa = { 0 };
     sa.sa_handler = on_usr1;
     sigaction(SIGUSR1, &sa, NULL);
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    int channel = dup(STDOUT_FILENO);
+    dup2(STDERR_FILENO, STDOUT_FILENO);
+    g_out = fdopen(channel, "w");
+    setvbuf(g_out, NULL, _IOLBF, 0);
 
     LIBMTP_Init();
     LIBMTP_raw_device_t *raw = NULL;
@@ -602,7 +608,7 @@ int main(int argc, char **argv)
     if (list) {
         if (e == LIBMTP_ERROR_NONE)
             for (int i = 0; i < nraw; i++)
-                printf("d\t%u\t%u\t%04x\t%04x\n", raw[i].bus_location, raw[i].devnum,
+                fprintf(g_out, "d\t%u\t%u\t%04x\t%04x\n", raw[i].bus_location, raw[i].devnum,
                        raw[i].device_entry.vendor_id, raw[i].device_entry.product_id);
         free(raw);
         return 0;
