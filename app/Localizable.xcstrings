@@ -1,0 +1,808 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "%@ View" : {
+
+    },
+    "%@ is plugged in but not open. Click to see why." : {
+
+    },
+    "%@ view (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ view (%2$@)"
+          }
+        }
+      }
+    },
+    "%lld MB" : {
+
+    },
+    "%lld parts" : {
+
+    },
+    "A Mac cannot open an Android phone’s files by itself. Android shares them over MTP, which macOS does not understand. Bamboo Files includes Droidmount, which turns the phone into a disk, so you browse and copy its files like on a USB stick." : {
+
+    },
+    "A file opened from SFTP, FTP or S3 is edited in a local copy. When the app you edit it in saves it, Bamboo sends it back to the server. If the file changed on the server since you opened it, Bamboo asks first." : {
+
+    },
+    "A password and splitting need ZIP or 7z." : {
+
+    },
+    "AES-256. The file names are hidden too." : {
+
+    },
+    "AES-256. The file names stay readable." : {
+
+    },
+    "Accept a self-signed certificate (your own device on the LAN)" : {
+
+    },
+    "Access key" : {
+
+    },
+    "Access to files" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add a server: SMB, NFS, WebDAV, SFTP (⌘K)" : {
+
+    },
+    "Add to Favourites" : {
+
+    },
+    "Added" : {
+
+    },
+    "Also when Bamboo Files is closed" : {
+
+    },
+    "Amazon S3 or a compatible server (MinIO, RustFS, Garage, Ceph, Backblaze, Wasabi). Leave the bucket empty to see all buckets." : {
+
+    },
+    "Android phones" : {
+
+    },
+    "App" : {
+
+    },
+    "Applications" : {
+
+    },
+    "Archives" : {
+
+    },
+    "As text" : {
+
+    },
+    "Ascending" : {
+
+    },
+    "Back" : {
+
+    },
+    "Back (⌘[)" : {
+
+    },
+    "Bamboo Files" : {
+
+    },
+    "Bamboo Files Help" : {
+
+    },
+    "Bamboo Files can open every folder and the Trash without macOS asking." : {
+
+    },
+    "Bamboo Files on GitHub" : {
+
+    },
+    "Bamboo Files will not ask again. Settings > General > Android phones has Set Up… whenever you want it." : {
+
+    },
+    "Bamboo cannot read the Trash" : {
+
+    },
+    "Bamboo extracts ZIP, tar (gz, bz2, xz), 7z, RAR, xar and cpio, encrypted ones and split ones (open the .001 part). 7z, RAR and passwords go through the bundled 7-Zip. An archive with one item inside gives that item; several items go into a folder named after the archive." : {
+
+    },
+    "Bigger Icons" : {
+
+    },
+    "Buttons in the header" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Cancelled" : {
+
+    },
+    "Cannot open this folder" : {
+
+    },
+    "Check Now" : {
+
+    },
+    "Check for Updates…" : {
+
+    },
+    "Check for updates once a day" : {
+
+    },
+    "Choose a topic." : {
+
+    },
+    "Click to type a path or copy the full path (⌘L)" : {
+
+    },
+    "Close" : {
+
+    },
+    "Close Tab" : {
+
+    },
+    "Close tab (⌘W)" : {
+
+    },
+    "Cloud" : {
+
+    },
+    "Colour" : {
+
+    },
+    "Columns" : {
+
+    },
+    "Compress" : {
+
+    },
+    "Compress makes" : {
+
+    },
+    "Compress…" : {
+
+    },
+    "Connect" : {
+
+    },
+    "Connect and Open" : {
+
+    },
+    "Connect to Network Folder…" : {
+
+    },
+    "Connect to Server" : {
+
+    },
+    "Connect to Server…" : {
+
+    },
+    "Connect when Bamboo starts and reconnect after sleep or a network change" : {
+
+    },
+    "Connected" : {
+
+    },
+    "Connect…" : {
+
+    },
+    "Copy Path" : {
+
+    },
+    "Copy to Other Pane" : {
+
+    },
+    "Created" : {
+
+    },
+    "Delete Tag “%@”…" : {
+
+    },
+    "Delete the tag (also from the files that have it)" : {
+
+    },
+    "Descending" : {
+
+    },
+    "Details" : {
+
+    },
+    "Disconnect" : {
+
+    },
+    "Don't split" : {
+
+    },
+    "Done" : {
+
+    },
+    "Double-click on an archive extracts it" : {
+
+    },
+    "Download and install updates without asking" : {
+
+    },
+    "Downloads" : {
+
+    },
+    "Drag the ticked buttons to change their order. Everything is also in the ≡ menu at the end of the header. With two panes only the ≡ menu is shown." : {
+
+    },
+    "Drag to move this button" : {
+
+    },
+    "Drag to reorder. Renaming, a new colour or deleting also changes every file that has the tag, so Finder shows the same." : {
+
+    },
+    "Drag to resize the panes; double-click for equal widths" : {
+
+    },
+    "Drag to resize the preview" : {
+
+    },
+    "Duplicate" : {
+
+    },
+    "Edit Path" : {
+
+    },
+    "Edit Path…" : {
+
+    },
+    "Edit Server" : {
+
+    },
+    "Edit…" : {
+
+    },
+    "Eject" : {
+
+    },
+    "Eject “%@”" : {
+
+    },
+    "Empty Trash…" : {
+
+    },
+    "Empty folder" : {
+
+    },
+    "Enclosing Folder" : {
+
+    },
+    "Enclosing folder (⌘↑ or ⌫)" : {
+
+    },
+    "Encrypt file names in 7z archives" : {
+
+    },
+    "Encryption" : {
+
+    },
+    "End the search (Esc)" : {
+
+    },
+    "Endpoint" : {
+
+    },
+    "Execute" : {
+
+    },
+    "Extract Here" : {
+
+    },
+    "FTP sends the password and files unencrypted unless the server offers TLS. Leave the user name empty for anonymous FTP." : {
+
+    },
+    "Favourites" : {
+
+    },
+    "Files larger than one part go up in parts, so a failed part is sent again on its own. Storage classes other than Standard are mainly for Amazon S3; MinIO, RustFS and Garage store every class the same way." : {
+
+    },
+    "Find" : {
+
+    },
+    "For that, macOS needs **macFUSE**, a free and widely used add-on that lets apps show other kinds of disks. Many apps use it for cloud and network drives. Its developer signs it and Apple checks it before it can be installed. Bamboo Files uses it through FSKit, Apple’s own interface for such add-ons, so no kernel extension and no change to your Mac’s security settings is needed." : {
+
+    },
+    "Forget Saved Passwords" : {
+
+    },
+    "Format" : {
+
+    },
+    "Forward" : {
+
+    },
+    "Forward (⌘])" : {
+
+    },
+    "Full Disk Access" : {
+
+    },
+    "General" : {
+
+    },
+    "Get Info" : {
+
+    },
+    "Glacier instant retrieval" : {
+
+    },
+    "Go" : {
+
+    },
+    "Group" : {
+
+    },
+    "Header" : {
+
+    },
+    "Hidden Files" : {
+
+    },
+    "Hide Hidden Files" : {
+
+    },
+    "Highlight colour" : {
+
+    },
+    "Home" : {
+
+    },
+    "Icon size in Details" : {
+
+    },
+    "Icon size in Icons" : {
+
+    },
+    "Icons" : {
+
+    },
+    "In System Settings, switch the list to By Category, click ⓘ beside File System Extensions and turn on macFUSE and macFUSE (local)." : {
+
+    },
+    "Install macFUSE…" : {
+
+    },
+    "Installing it asks for your password once, as every installer does. It can be removed at any time with its own uninstaller. Without it, Bamboo Files works as before, just without phones." : {
+
+    },
+    "Intelligent tiering" : {
+
+    },
+    "Into a number of parts" : {
+
+    },
+    "Into parts of a size" : {
+
+    },
+    "Items" : {
+
+    },
+    "Keyboard Shortcuts" : {
+
+    },
+    "Kind" : {
+
+    },
+    "Last opened" : {
+
+    },
+    "Modified" : {
+
+    },
+    "Modified %@" : {
+
+    },
+    "Move Here" : {
+
+    },
+    "Move the archive to the Trash after extracting" : {
+
+    },
+    "Move to Other Pane" : {
+
+    },
+    "Move to Trash" : {
+
+    },
+    "Name" : {
+
+    },
+    "Name in sidebar" : {
+
+    },
+    "Network" : {
+
+    },
+    "New Folder" : {
+
+    },
+    "New Tab" : {
+
+    },
+    "New Tag…" : {
+
+    },
+    "New Text File" : {
+
+    },
+    "New folders open in" : {
+
+    },
+    "New tag" : {
+
+    },
+    "Next Tab" : {
+
+    },
+    "None" : {
+
+    },
+    "Not Now" : {
+
+    },
+    "Not connected" : {
+
+    },
+    "Off" : {
+
+    },
+    "Off: every date in the list is written the same way, so the dates line up." : {
+
+    },
+    "On" : {
+
+    },
+    "One zone, infrequent access" : {
+
+    },
+    "Open" : {
+
+    },
+    "Open Android phones in Bamboo Files" : {
+
+    },
+    "Open Android phones plugged in over USB" : {
+
+    },
+    "Open Full Disk Access Settings" : {
+
+    },
+    "Open Settings" : {
+
+    },
+    "Open System Settings" : {
+
+    },
+    "Open With" : {
+
+    },
+    "Open in New Tab" : {
+
+    },
+    "Open in Terminal" : {
+
+    },
+    "Open in Terminal uses" : {
+
+    },
+    "Open with %@" : {
+
+    },
+    "Order" : {
+
+    },
+    "Owner" : {
+
+    },
+    "Part size (MB)" : {
+
+    },
+    "Password" : {
+
+    },
+    "Passwords" : {
+
+    },
+    "Path or smb:// address" : {
+
+    },
+    "Pause" : {
+
+    },
+    "Permissions" : {
+
+    },
+    "Pinch on the trackpad or press ⌘+ and ⌘− to change the icon size of the view you are in." : {
+
+    },
+    "Plain HTTP, without TLS (test servers on the LAN only)" : {
+
+    },
+    "Preview" : {
+
+    },
+    "Preview Pane" : {
+
+    },
+    "Previous Tab" : {
+
+    },
+    "Protocol" : {
+
+    },
+    "Quick Look" : {
+
+    },
+    "Read" : {
+
+    },
+    "Ready. Plug in the phone, unlock it and choose File transfer in its USB notification." : {
+
+    },
+    "Recents" : {
+
+    },
+    "Reduced redundancy" : {
+
+    },
+    "Region" : {
+
+    },
+    "Reload" : {
+
+    },
+    "Remember archive passwords in the Keychain" : {
+
+    },
+    "Remember the password in the Keychain" : {
+
+    },
+    "Remember the secret key in the Keychain" : {
+
+    },
+    "Remote" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove from Favourites" : {
+
+    },
+    "Remove from the list" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Rename “%@”…" : {
+
+    },
+    "Repeat" : {
+
+    },
+    "Report a Problem…" : {
+
+    },
+    "Restore Defaults" : {
+
+    },
+    "Resume" : {
+
+    },
+    "S3" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save and Connect" : {
+
+    },
+    "Save as Server…" : {
+
+    },
+    "Save to Servers in the sidebar" : {
+
+    },
+    "Saved passwords are tried first when an encrypted archive is extracted." : {
+
+    },
+    "Search" : {
+
+    },
+    "Search Help" : {
+
+    },
+    "Secret key" : {
+
+    },
+    "Select a file to see a preview" : {
+
+    },
+    "Server" : {
+
+    },
+    "Server files" : {
+
+    },
+    "Set Up…" : {
+
+    },
+    "Settings…" : {
+
+    },
+    "Share" : {
+
+    },
+    "Show Hidden Files" : {
+
+    },
+    "Show Unsent Files" : {
+
+    },
+    "Show hidden files" : {
+
+    },
+    "Show in Finder" : {
+
+    },
+    "Show in the sidebar" : {
+
+    },
+    "Show recent dates as Today and Yesterday" : {
+
+    },
+    "Sidebar" : {
+
+    },
+    "Size" : {
+
+    },
+    "Smaller Icons" : {
+
+    },
+    "Sort By" : {
+
+    },
+    "Sorting: %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sorting: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Split" : {
+
+    },
+    "Standard" : {
+
+    },
+    "Standard, infrequent access" : {
+
+    },
+    "Storage class" : {
+
+    },
+    "Switch Pane" : {
+
+    },
+    "Switch to %@ view (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Switch to %1$@ view (%2$@)"
+          }
+        }
+      }
+    },
+    "Tags" : {
+
+    },
+    "This Mac" : {
+
+    },
+    "Turn On…" : {
+
+    },
+    "Two Panes" : {
+
+    },
+    "Up" : {
+
+    },
+    "Updates" : {
+
+    },
+    "Upload a server file again each time it is saved" : {
+
+    },
+    "Upload in parts of" : {
+
+    },
+    "Use %@ for All %@ Files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use %1$@ for All %2$@ Files"
+          }
+        }
+      }
+    },
+    "Use Bamboo Files instead of Finder" : {
+
+    },
+    "User name" : {
+
+    },
+    "Uses the Mac's ssh: your keys, ~/.ssh/config aliases and known hosts work as in Terminal. Leave the folder empty for the home folder." : {
+
+    },
+    "Version %@" : {
+
+    },
+    "View" : {
+
+    },
+    "Waiting" : {
+
+    },
+    "What's New" : {
+
+    },
+    "Where" : {
+
+    },
+    "Write" : {
+
+    },
+    "ZIP keeps macOS details (tags, extended attributes) and opens everywhere. 7z and tar.xz are the smallest. The other formats are always in the Compress As menu, and Compress… adds a password and splitting into parts." : {
+
+    },
+    "leave empty to keep the saved one" : {
+
+    },
+    "macFUSE" : {
+
+    },
+    "macOS asks once for Desktop, Documents, Downloads, cloud drives and each kind of disk, and keeps the Trash closed. Turn on Bamboo Files in Privacy & Security > Full Disk Access to stop the questions. macOS may ask you to reopen Bamboo Files." : {
+
+    },
+    "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo, then reopen the Trash." : {
+
+    },
+    "not used by NFS" : {
+
+    },
+    "optional" : {
+
+    },
+    "us-east-1" : {
+
+    },
+    "•" : {
+
+    },
+    "⇧⌘T opens the folder in a new terminal window. On an SFTP server it opens ssh to the server, already in that folder." : {
+
+    }
+  },
+  "version" : "1.0"
+}

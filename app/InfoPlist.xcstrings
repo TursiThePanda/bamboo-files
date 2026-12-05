@@ -1,0 +1,13 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Asked by macOS before Bamboo Files looks for file servers on the local network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Bamboo Files lists file servers on your local network so you can connect to them." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

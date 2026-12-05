@@ -48,8 +48,12 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 
 echo "Compiling Bamboo $VERSION ($BUILDNUM)"
+# The compiler also lists every localizable string it meets (.stringsdata); see "Translations" below.
+STRINGS="$BUILD/strings"
+rm -rf "$STRINGS" && mkdir -p "$STRINGS/app" "$STRINGS/agent"
 # shellcheck disable=SC2086
 swiftc $OPT -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 \
+    -emit-localized-strings -emit-localized-strings-path "$STRINGS/app" \
     -framework NetFS -framework Quartz -framework QuickLookThumbnailing \
     -F "$SPK" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
     "$ROOT"/app/Sources/*.swift -o "$APP/Contents/MacOS/Bamboo Files"
@@ -87,6 +91,7 @@ if [ -x "$DROIDMOUNT/scripts/build-helpers.sh" ]; then
     mkdir -p "$AGENT/Contents/MacOS" "$AGENT/Contents/Resources"
     # shellcheck disable=SC2086
     swiftc $OPT -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 \
+        -emit-localized-strings -emit-localized-strings-path "$STRINGS/agent" \
         "$ROOT"/app/PhoneAgent/*.swift -o "$AGENT/Contents/MacOS/Bamboo Phones"
     sed -e "s/@VERSION@/$VERSION/g" "$ROOT/app/PhoneAgent/Info.plist" > "$AGENT/Contents/Info.plist"
     PHONES=1
@@ -96,6 +101,20 @@ elif [ $DMG = 1 ]; then
 else
     echo "No Droidmount checkout at $DROIDMOUNT: building without Android phone support"
 fi
+
+# Translations. app/Localizable.xcstrings holds every language for the app and Bamboo Phones;
+# app/InfoPlist.xcstrings the texts macOS shows from Info.plist. The build adds strings new in
+# the source to the catalog (marking removed ones stale, as Xcode does), then compiles one
+# <language>.lproj per language into each bundle.
+if [ $PHONES = 1 ]; then
+    xcrun xcstringstool sync "$ROOT/app/Localizable.xcstrings" --stringsdata "$STRINGS"/app/*.stringsdata "$STRINGS"/agent/*.stringsdata
+else
+    xcrun xcstringstool sync "$ROOT/app/Localizable.xcstrings" --stringsdata "$STRINGS"/app/*.stringsdata --skip-marking-strings-stale
+fi
+for bundle in "$APP" ${AGENT:+"$AGENT"}; do
+    xcrun xcstringstool compile "$ROOT/app/Localizable.xcstrings" --output-directory "$bundle/Contents/Resources"
+done
+xcrun xcstringstool compile "$ROOT/app/InfoPlist.xcstrings" --output-directory "$APP/Contents/Resources"
 
 # 7-Zip (official, unmodified) for 7z, encrypted archives and RAR; see app/Tools/README.md.
 cp "$ROOT/app/Tools/7zz" "$APP/Contents/MacOS/7zz"
