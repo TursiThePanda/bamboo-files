@@ -472,6 +472,9 @@ final class JobWorker: @unchecked Sendable {
             result = runTool("/usr/bin/tar", ["-x", "-f", archive.path, "-C", work.path], cleanup: cleanup)
         }
         guard case .ok = result else { cleanup(); return result }
+        // An archive from the internet passes its quarantine on, so an app inside it still gets
+        // Gatekeeper's check. (7-Zip does not do this on its own.)
+        Quarantine.copy(from: archive, to: work)
         let items = ((try? fm.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.lastPathComponent != "__MACOSX" && $0.lastPathComponent != ".DS_Store" }
         do {
@@ -570,7 +573,8 @@ final class JobWorker: @unchecked Sendable {
             let out = FileQueue.uniqueURL(destination.appendingPathComponent(name + "." + format.fileExtension))
             publish { $0.currentName = out.lastPathComponent }
             var args = ["-c"] + format.tarOptions + ["-f", out.path]
-            for src in sources { args += ["-C", src.deletingLastPathComponent().path, src.lastPathComponent] }
+            // "./name": a file called "--use-compress-program=..." must stay a file name for tar.
+            for src in sources { args += ["-C", src.deletingLastPathComponent().path, "./" + src.lastPathComponent] }
             // COPYFILE_DISABLE: no ._ AppleDouble files, so the archive is clean on Linux and Windows.
             return runTool("/usr/bin/tar", args, environment: ["COPYFILE_DISABLE": "1"]) { try? FileManager.default.removeItem(at: out) }
         }
@@ -679,6 +683,10 @@ extension JobWorker {
 
         for src in sources {
             if job.cancelRequested { return .cancelled }
+            if !src.isFileURL, !RemoteName.isSafe(src.lastPathComponent) {
+                errors.append("“\(src.lastPathComponent)”: not a name Bamboo will copy")
+                continue
+            }
             var target = destination.appendingPathComponent(src.lastPathComponent).normalized
             if target == src.normalized {
                 if kind == .move { continue }
@@ -763,18 +771,22 @@ extension JobWorker {
         report(force: true)
     }
 
-    private func upload(_ local: URL, _ client: RemoteClient, _ remote: String) throws {
+    private func upload(_ local: URL, _ client: RemoteClient, _ remote: String, inFolder: Bool = false) throws {
         let fm = FileManager.default
+        let attrs = try? fm.attributesOfItem(atPath: local.path)
+        // Links inside a folder are skipped: following one would upload whatever it points at,
+        // even ~/.ssh, from a folder that only looks harmless (one extracted from an archive, say).
+        // A link picked on its own is meant, and uploads what it points to.
+        if inFolder, attrs?[.type] as? FileAttributeType == .typeSymbolicLink { return }
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: local.path, isDirectory: &isDir) else { return }
-        let attrs = try? fm.attributesOfItem(atPath: local.path)
         let mode = (attrs?[.posixPermissions] as? NSNumber)?.uint32Value ?? (isDir.boolValue ? 0o755 : 0o644)
         if isDir.boolValue {
             if !client.exists(remote) { try client.makeDirectory(remote) }
             if client.hasPermissions { try? client.setPermissions(remote, mode) }
             for child in try fm.contentsOfDirectory(at: local, includingPropertiesForKeys: nil) {
                 if job.cancelRequested { return }
-                try upload(child, client, remote + "/" + child.lastPathComponent)
+                try upload(child, client, remote + "/" + child.lastPathComponent, inFolder: true)
             }
         } else {
             let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
@@ -790,17 +802,25 @@ extension JobWorker {
             try fm.createDirectory(at: local, withIntermediateDirectories: true)
             for entry in try client.list(remote) {
                 if job.cancelRequested { return }
-                try download(client, remote + "/" + entry.name, local.appendingPathComponent(entry.name), counting: counting)
+                // The clients already drop unsafe names; checked again here, where it matters.
+                guard RemoteName.isSafe(entry.name) else { continue }
+                let child = local.appendingPathComponent(entry.name)
+                guard child.isInside(local) else { continue }
+                try download(client, remote + "/" + entry.name, child, counting: counting)
             }
         } else {
             try client.download(remote, to: local) { counting ? fileProgress($0) : !job.cancelRequested }
             if job.cancelRequested { return }
             if counting { fileDone(Int64(attrs.size ?? 0)) }
         }
-        // Keep the server's date and permissions on the copy.
+        // Downloaded from a server: Gatekeeper asks before it runs, as for Safari's downloads.
+        // Folders too, since an app is a folder. (Their contents were marked one by one above.)
+        Quarantine.mark(local, recursive: false)
+        // Keep the server's date and permissions on the copy, but never set-id bits or write
+        // access for others: those are the server's to want, not ours to give.
         var keep: [FileAttributeKey: Any] = [:]
         if let date = attrs.modified { keep[.modificationDate] = date }
-        if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o7777) }
+        if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o0755) }
         try? fm.setAttributes(keep, ofItemAtPath: local.path)
     }
 }

@@ -1,3 +1,4 @@
+import CryptoKit
 import AppKit
 import UniformTypeIdentifiers
 
@@ -142,12 +143,24 @@ enum RemoteFiles {
 
     // MARK: Opening through the cache
 
-    /// Where a server file is kept while it is open: ~/Library/Caches/cz.red-panda.bamboo/sftp/<server>/<path>.
+    /// Where a server file is kept while it is open:
+    /// ~/Library/Caches/cz.red-panda.bamboo/<scheme>/<server>/<hash of the address>/<name>.
+    ///
+    /// One folder per server file, named after a hash of its full address. The server's path is
+    /// not rebuilt locally: a name like "../../.zshrc" must not land outside the cache, and
+    /// Report.txt and report.txt (two files on Linux, one on a Mac disk) must not share a copy,
+    /// or saving one would upload it over the other.
     static func cacheURL(for url: URL) -> URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let server = SFTPTarget(url)?.display ?? "server"
-        return caches.appendingPathComponent("cz.red-panda.bamboo/\(url.scheme ?? "sftp")/\(server)")
-            .appendingPathComponent(url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+        let root = caches.appendingPathComponent("cz.red-panda.bamboo")
+        let server = (SFTPTarget(url)?.display ?? "server").replacingOccurrences(of: "/", with: "_")
+        let scheme = (url.scheme ?? "sftp").filter(\.isLetter)
+        let digest = SHA256.hash(data: Data(url.normalized.absoluteString.utf8))
+        let hash = digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+        let name = RemoteName.isSafe(url.lastPathComponent) ? url.lastPathComponent : "file"
+        let local = root.appendingPathComponent(scheme).appendingPathComponent(RemoteName.isSafe(server) ? server : "server")
+            .appendingPathComponent(hash).appendingPathComponent(name)
+        return local.isInside(root) ? local : root.appendingPathComponent("invalid/\(hash)/file")
     }
 
     /// A cached copy is still good when its size and date match the server's.
@@ -166,23 +179,22 @@ enum RemoteFiles {
         let stale = files.filter { !isFresh($0) }
         let locals = files.map { cacheURL(for: $0.url) }
         if stale.isEmpty { use(locals); return }
-        // One job per folder, since a job copies into one destination.
-        var byFolder: [URL: [FileItem]] = [:]
-        for item in stale { byFolder[item.url.deletingLastPathComponent().normalized, default: []].append(item) }
-        var left = byFolder.count
-        for (_, group) in byFolder {
-            let folder = cacheURL(for: group[0].url).deletingLastPathComponent()
+        // One job per file: each file has a cache folder of its own.
+        var left = stale.count
+        var allOK = true
+        for item in stale {
+            let local = cacheURL(for: item.url)
+            let folder = local.deletingLastPathComponent()
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            for item in group { try? FileManager.default.removeItem(at: cacheURL(for: item.url)) }
-            FileQueue.shared.copy(group.map(\.url), to: folder) { ok in
+            try? FileManager.default.removeItem(at: local)
+            FileQueue.shared.copy([item.url], to: folder) { ok in
                 // Keep the server's date on the copy, so the next open can see it is still fresh.
-                for item in group {
-                    if let date = item.modified {
-                        try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: cacheURL(for: item.url).path)
-                    }
+                if let date = item.modified {
+                    try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: local.path)
                 }
+                allOK = allOK && ok
                 left -= 1
-                if left == 0 && ok { use(locals) }
+                if left == 0 && allOK { use(locals) }
             }
         }
     }

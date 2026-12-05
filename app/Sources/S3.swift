@@ -158,14 +158,16 @@ final class S3Client: @unchecked Sendable, RemoteClient {
             if let token { query.append(("continuation-token", token)) }
             let xml = try XMLTree(try send("GET", bucket: bucket, key: "", query: query).data)
             for p in xml.all("CommonPrefixes") {
-                guard let full = p.child("Prefix")?.text, full.count > prefix.count else { continue }
+                // Keys are anyone's text: "photos/../../.zshrc" is a valid key. Only names that stay
+                // in this folder are listed.
+                guard let full = p.child("Prefix")?.text, full.hasPrefix(prefix), full.count > prefix.count else { continue }
                 let name = String(full.dropFirst(prefix.count).dropLast(full.hasSuffix("/") ? 1 : 0))
-                if !name.isEmpty { entries.append(Self.folder(name)) }
+                if RemoteName.isSafe(name) { entries.append(Self.folder(name)) }
             }
             for c in xml.all("Contents") {
-                guard let full = c.child("Key")?.text, full != prefix, full.count > prefix.count else { continue }
+                guard let full = c.child("Key")?.text, full.hasPrefix(prefix), full != prefix, full.count > prefix.count else { continue }
                 let name = String(full.dropFirst(prefix.count))
-                guard !name.contains("/") else { continue }
+                guard RemoteName.isSafe(name) else { continue }
                 let size = UInt64(c.child("Size")?.text ?? "") ?? 0
                 let date = c.child("LastModified")?.text.flatMap(Self.parseDate)
                 entries.append(Self.file(name, size: size, modified: date))

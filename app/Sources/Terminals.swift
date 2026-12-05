@@ -103,7 +103,7 @@ enum Terminals {
         var ssh = ["/usr/bin/ssh", "-t"]
         if let port = target.port { ssh += ["-p", String(port)] }
         if let user = target.user, !user.isEmpty { ssh += ["-l", quote(user)] }
-        ssh += [quote(target.host), quote(remote)]
+        ssh += ["--", quote(target.host), quote(remote)]
         let text = """
         #!/bin/sh
         # Opened by Bamboo Files: ssh to \(oneLine(target.display)) in \(oneLine(path))

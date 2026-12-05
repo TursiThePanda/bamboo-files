@@ -35,7 +35,12 @@ enum Askpass {
         app.activate(ignoringOtherApps: true)
 
         let lower = prompt.lowercased()
-        if lower.contains("yes/no") {
+        // Prompts written by the server (keyboard-interactive) start with "(user@host)" in OpenSSH;
+        // ssh's own questions do not. A server could otherwise word its question like ssh's
+        // "Enter passphrase for key" and be handed the passphrase of a local key.
+        let fromServer = prompt.hasPrefix("(")
+        let localKey = !fromServer && prompt.hasPrefix("Enter passphrase for key ")
+        if !fromServer && prompt.hasPrefix("The authenticity of host") && lower.contains("yes/no") {
             // "The authenticity of host ... can't be established. ED25519 key fingerprint is SHA256:..."
             let alert = NSAlert()
             alert.messageText = "First connection to \(target)"
@@ -51,7 +56,7 @@ enum Askpass {
             answer(alert.runModal() == .alertFirstButtonReturn ? "yes" : "no")
         }
 
-        if lower.contains("password") && !lower.contains("passphrase") {
+        if lower.contains("password") && !localKey {
             let attempt = statePath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.flatMap { Int($0) } ?? 0
             if let statePath { try? String(attempt + 1).write(toFile: statePath, atomically: true, encoding: .utf8) }
             if attempt == 0, let serverID, let saved = Keychain.get(serverID) { answer(saved) }
@@ -62,8 +67,9 @@ enum Askpass {
         }
 
         // A key passphrase, a one-time code, anything else the server asks.
-        let title = lower.contains("passphrase") ? "Passphrase for your SSH key" : "\(target) asks:"
-        guard let (secret, _) = askSecret(title: title, detail: prompt, offerKeychain: false) else { exit(1) }
+        let title = localKey ? "Passphrase for your SSH key" : "\(target) asks:"
+        let detail = localKey ? prompt : "\(prompt)\n\nThis question comes from the server; your answer is sent to it."
+        guard let (secret, _) = askSecret(title: title, detail: detail, offerKeychain: false) else { exit(1) }
         answer(secret)
     }
 

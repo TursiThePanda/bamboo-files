@@ -426,7 +426,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
                 if control == nil { try connect() }
                 return try send("MLST \(clean)")
             }
-            if r.code == 250, r.lines.count >= 2, let entry = FTPListing.machine(r.lines[1].trimmingCharacters(in: .whitespaces)) {
+            if r.code == 250, r.lines.count >= 2, let entry = FTPListing.machine(r.lines[1].trimmingCharacters(in: .whitespaces), isPath: true) {
                 return entry.attributes
             }
             throw FTPError.reply(r.code == 250 ? 550 : r.code, r.text)
@@ -520,7 +520,8 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
 enum FTPListing {
     /// One MLSD/MLST line: "type=file;size=12;modify=20261205101500;UNIX.mode=0644; name".
-    static func machine(_ line: String) -> SFTPEntry? {
+    /// `isPath`: an MLST answer, whose name is the full path asked about; only its facts are used.
+    static func machine(_ line: String, isPath: Bool = false) -> SFTPEntry? {
         guard let split = line.range(of: "; ") ?? line.range(of: " ") else { return nil }
         let name = String(line[split.upperBound...])
         guard !name.isEmpty else { return nil }
@@ -530,7 +531,7 @@ enum FTPListing {
             if kv.count == 2 { facts[kv[0].lowercased()] = String(kv[1]) }
         }
         let type = facts["type"]?.lowercased() ?? "file"
-        if type == "cdir" || type == "pdir" || name == "." || name == ".." { return nil }
+        if type == "pdir" || (!isPath && (type == "cdir" || !RemoteName.isSafe(name))) { return nil }
         let isDir = type == "dir"
         let isLink = type.hasPrefix("os.unix=slink") || type.hasPrefix("os.unix=symlink")
         var mode: UInt32 = isDir ? 0o040000 : (isLink ? 0o120000 : 0o100000)
@@ -571,7 +572,7 @@ enum FTPListing {
         }
         var name = String(rest.dropFirst())
         if kind == "l", let arrow = name.range(of: " -> ") { name = String(name[..<arrow.lowerBound]) }
-        guard !name.isEmpty, name != ".", name != ".." else { return nil }
+        guard RemoteName.isSafe(name) else { return nil }
         var mode: UInt32 = kind == "d" ? 0o040000 : (kind == "l" ? 0o120000 : 0o100000)
         let symbolic = Array(fields[0].dropFirst())
         for (i, c) in symbolic.prefix(9).enumerated() where c != "-" && c != "S" && c != "T" {
@@ -611,7 +612,7 @@ enum FTPListing {
             rest = rest.drop(while: { $0 != " " })
         }
         let name = String(rest.drop(while: { $0 == " " }))
-        guard !name.isEmpty else { return nil }
+        guard RemoteName.isSafe(name) else { return nil }
         let isDir = fields[2] == "<DIR>"
         var attrs = SFTPAttributes(permissions: isDir ? 0o040000 : 0o100000)
         if !isDir { attrs.size = UInt64(fields[2]) }

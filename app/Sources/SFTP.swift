@@ -17,11 +17,19 @@ struct SFTPTarget: Hashable, Sendable {
 
     init?(_ url: URL) {
         guard let scheme = url.scheme?.lowercased(), ["sftp", "s3", "ftp"].contains(scheme),
-              let host = url.host, !host.isEmpty else { return nil }
+              let host = url.host, Self.isPlainName(host) else { return nil }
+        if let user = url.user?.removingPercentEncoding ?? url.user, !user.isEmpty, !Self.isPlainName(user) { return nil }
         self.scheme = scheme
         self.host = host
         self.port = url.port
         self.user = url.user?.removingPercentEncoding ?? url.user
+    }
+
+    /// A host or user name that ssh cannot take for one of its options: "-oProxyCommand=..." as a
+    /// host would run a command. No leading dash, no spaces or control characters.
+    static func isPlainName(_ s: String) -> Bool {
+        !s.isEmpty && !s.hasPrefix("-")
+            && s.unicodeScalars.allSatisfy { !CharacterSet.whitespacesAndNewlines.contains($0) && !CharacterSet.controlCharacters.contains($0) }
     }
 
     /// user@host:port, as people write it (shown in password dialogs).
@@ -120,7 +128,8 @@ final class SFTPClient: @unchecked Sendable {
         ]
         if let port = target.port { args += ["-p", String(port)] }
         if let user = target.user, !user.isEmpty { args += ["-l", user] }
-        args += [target.host, "-s", "sftp"]
+        // "--" ends ssh's options: whatever the host is, it is read as the host.
+        args += ["-s", "--", target.host, "sftp"]
         process.arguments = args
         process.environment = Askpass.environment(for: target, serverID: serverID)
         process.standardInput = stdin
@@ -339,7 +348,8 @@ final class SFTPClient: @unchecked Sendable {
                 let name = try r.string()
                 let long = try r.string()
                 let attrs = try r.attributes()
-                if name == "." || name == ".." { continue }
+                // A server's names are not trusted: "../x" or "a/b" would leave the folder on download.
+                guard RemoteName.isSafe(name) else { continue }
                 entries.append(SFTPEntry(name: name, longName: long, attributes: attrs))
             }
         }

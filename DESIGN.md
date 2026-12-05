@@ -163,6 +163,26 @@ David asked for it as the WinSCP feature he misses ("Edit remote files"). A serv
 - Settings > Network > Server files turns it off.
 - Tested 2026-12-05 against pyftpdlib: open from the FTP pane, an atomic save of the cache copy reached the server; a change made on the server first brought the question; Upload Mine sent the local version; the next save went up without a question.
 
+### Security (audit 2026-12-05)
+
+A read-only audit of the code (full report: side-session notes, bamboo-security-audit.md) found 16 issues. David reviewed them and approved the fixes below; the shared checks are in Security.swift.
+
+Fixed (commit "Security fixes from the audit"):
+- A server's file names are not trusted. Names with "/", ".", ".." or NUL are dropped in the SFTP, FTP and S3 listings (S3 keys must also start with the folder's prefix), and every download path is checked to stay inside its target folder. Before this, a server (or anyone who could add a key to an S3 bucket) could list "../../.zshrc" or "../../Library/LaunchAgents/x.plist" and Bamboo would write it there.
+- The open-file cache keeps each server file in a folder named after a hash of its full address: ~/Library/Caches/cz.red-panda.bamboo/<scheme>/<server>/<hash>/<name>. The server's path is no longer rebuilt locally, and Report.txt and report.txt (two files on Linux, one on a Mac disk) no longer share a copy, which made a save upload one over the other.
+- ssh option injection: a host or user starting with "-" or containing spaces or control characters is refused (SFTPTarget.isPlainName), and ssh gets "--" before the host. "sftp://-oProxyCommand=..." ran a command before.
+- Quarantine: everything downloaded from a server (files and folders) gets com.apple.quarantine as Safari's downloads do, so Gatekeeper checks a script or app before it runs. Extracting an archive passes the archive's quarantine to everything that comes out (7-Zip does not).
+- Server permission bits are masked to 0755: no setuid, setgid or write access for others from a server.
+- Uploading a folder skips symlinks inside it, so a link in an extracted archive cannot send ~/.ssh to a server. A link picked on its own still uploads what it points to.
+- ssh prompts: only ssh's own "Enter passphrase for key" gets the "Passphrase for your SSH key" dialog. A question from the server (OpenSSH starts those with "(user@host)") is titled "<server> asks:" and says the answer goes to the server.
+- tar gets "./name" operands, so a file named "--use-compress-program=..." stays a file name.
+
+Tested 2026-12-05: 22 unit checks (names, option-like hosts, FTP listings with "../", cache paths, quarantine), a cache download and a folder download from the pyftpdlib test server (quarantined, mode 644), and extracting a quarantined tar.gz with an app inside (quarantine on the app and its contents). The audit's own MLST answer case caught one regression during testing: MLST names are full paths, so stat parses them with isPath.
+
+Not fixed yet, by decision:
+- The askpass helper gives a saved password to any local process that starts Bamboo's binary with the right environment. Fixing it properly needs a one-time channel between the app and the helper, and only holds with a stable signature and the hardened runtime. To be decided together with signing.
+- Signing: ad-hoc, identifier-only requirement, no hardened runtime. A Developer ID (99 USD a year) or at least a self-signed code-signing certificate, plus --options runtime.
+
 ### Apple's Human Interface Guidelines (checked 2026-12-05)
 
 David asked to compare Bamboo with Apple's guidelines (developer.apple.com/design/human-interface-guidelines: menu bar, menus, context menus, keyboards, alerts, sheets, settings, windows, toolbars, sidebars, progress, file management, drag and drop, undo, accessibility, dark mode, colour, typography, SF Symbols, materials, app icons, launching).
