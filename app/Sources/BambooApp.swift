@@ -49,22 +49,25 @@ struct MainView: View {
             }
         }
         .background(WindowTitle(tab: window.activeTab))
-        .background(WindowAccessor { NavigationGestures.register($0, model: window) })
+        .background(WindowAccessor { w in
+            NavigationGestures.register(w, model: window)
+            ToolbarTips.apply(to: w)
+        })
         .toolbar {
             ToolbarItemGroup {
                 Button { FileActions.newFolder(in: window.activeTab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
-                    .help("New folder (⇧⌘N)")
+                    .help(ToolbarTips.text["New Folder"]!)
                     .disabled(window.activeTab.isVirtual)
                 Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: "rectangle.split.2x1") }
-                    .help("Show two panes (⌘⌥2)")
+                    .help(ToolbarTips.text["Two Panes"]!)
                 Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
-                    .help("Preview pane (⌥⌘P)")
+                    .help(ToolbarTips.text["Preview"]!)
                 Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: "eye") }
-                    .help("Show hidden files (⇧⌘.)")
+                    .help(ToolbarTips.text["Hidden Files"]!)
                 Button { window.editingServer = nil; connectAddress = nil; window.showConnectSheet = true } label: {
                     Label("Connect", systemImage: "network")
                 }
-                .help("Connect to a network folder (⌘K)")
+                .help(ToolbarTips.text["Connect"]!)
             }
         }
         .sheet(isPresented: $window.showConnectSheet) {
@@ -270,6 +273,29 @@ struct BambooCommands: Commands {
                 Divider()
                 Button("Ascending") { window?.activeTab.sortOrder.ascending = true }
                 Button("Descending") { window?.activeTab.sortOrder.ascending = false }
+            }
+        }
+    }
+}
+
+/// Hover texts for the toolbar buttons. SwiftUI's .help does not reach the toolbar's
+/// glass container on macOS 26 and later, so the same texts are also set on the
+/// NSToolbarItems themselves, which AppKit shows reliably.
+@MainActor
+enum ToolbarTips {
+    static let text: [String: String] = [
+        "New Folder": "New folder in the current folder (⇧⌘N)",
+        "Two Panes": "Two panes side by side, for copying between folders (⌥⌘2)",
+        "Preview": "Preview pane: shows the selected file on the right (⌥⌘P)",
+        "Hidden Files": "Show hidden files (⇧⌘.)",
+        "Connect": "Connect to a server: SMB, NFS, WebDAV… (⌘K)",
+    ]
+
+    static func apply(to window: NSWindow) {
+        guard let items = window.toolbar?.items else { return }
+        for item in items {
+            if let tip = text[item.label] ?? text[item.paletteLabel], item.toolTip != tip {
+                item.toolTip = tip
             }
         }
     }

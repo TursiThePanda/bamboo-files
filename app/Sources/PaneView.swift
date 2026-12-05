@@ -133,14 +133,8 @@ private struct NavigationBar: View {
                 .disabled(!tab.canGoUp).help("Up (⌘↑ or ⌫)")
             PathBar(tab: tab)
             SortMenu(tab: tab)
-            Picker("View", selection: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) })) {
-                ForEach(ViewMode.allCases) { mode in
-                    Image(systemName: mode.symbol).help(mode.title).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            ViewModeControl(mode: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) }))
+                .fixedSize()
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 8)
@@ -381,5 +375,41 @@ extension FileQueue {
         guard !sources.isEmpty else { return }
         let op = DropRules.operation(sources: sources, folder: folder, mask: [.copy, .move])
         if op == .move { move(sources, to: folder) } else { copy(sources, to: folder) }
+    }
+}
+
+/// Details / Icons switch. An AppKit segmented control, because only it can give
+/// each segment its own hover text.
+private struct ViewModeControl: NSViewRepresentable {
+    @Binding var mode: ViewMode
+
+    func makeNSView(context: Context) -> NSSegmentedControl {
+        let modes = ViewMode.allCases
+        let control = NSSegmentedControl(
+            images: modes.map { NSImage(systemSymbolName: $0.symbol, accessibilityDescription: $0.title)! },
+            trackingMode: .selectOne, target: context.coordinator, action: #selector(Coordinator.changed(_:)))
+        for (i, m) in modes.enumerated() {
+            let key = m == .details ? "⌘1" : "⌘2"
+            control.setToolTip("\(m.title) view (\(key))", forSegment: i)
+        }
+        control.segmentStyle = .automatic
+        return control
+    }
+
+    func updateNSView(_ control: NSSegmentedControl, context: Context) {
+        context.coordinator.parent = self
+        if let i = ViewMode.allCases.firstIndex(of: mode), control.selectedSegment != i {
+            control.selectedSegment = i
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject {
+        var parent: ViewModeControl
+        init(_ parent: ViewModeControl) { self.parent = parent }
+        @MainActor @objc func changed(_ sender: NSSegmentedControl) {
+            parent.mode = ViewMode.allCases[sender.selectedSegment]
+        }
     }
 }
