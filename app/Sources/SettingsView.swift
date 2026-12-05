@@ -34,6 +34,12 @@ private struct GeneralSettings: View {
                 ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
             }
             Toggle("Show hidden files", isOn: $settings.showHidden)
+            Picker("Open in Terminal uses", selection: $settings.terminalApp) {
+                ForEach(Terminals.installed) { app in
+                    Label { Text(app.name) } icon: { Image(nsImage: app.icon) }.tag(app.id)
+                }
+            }
+            .help("⌥⌘T opens the folder in a new terminal window. On an SFTP server it opens ssh to the server, already in that folder.")
             Picker("Highlight colour", selection: $settings.appColor) {
                 ForEach(AppColor.allCases) { choice in
                     Label {

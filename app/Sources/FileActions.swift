@@ -38,7 +38,7 @@ enum FileActions {
             list.append(.separator)
             list.append(FileAction(title: "Copy Path") { Clipboard.copyPaths([tab.url]) })
             list.append(FileAction(title: "Get Info", shortcut: "⌘I") { InfoWindows.show([FileItem(url: tab.url)]) })
-            list.append(FileAction(title: "Open in Terminal") { openInTerminal(tab.url) })
+            list.append(FileAction(title: "Open in Terminal", shortcut: "⌥⌘T") { openInTerminal(tab.url) })
             list.append(FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files", shortcut: "⇧⌘.") {
                 Settings.shared.showHidden.toggle()
             })
@@ -69,6 +69,9 @@ enum FileActions {
             })
         }
         list.append(FileAction(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(urls) })
+        if items.count == 1, items[0].isBrowsable {
+            list.append(FileAction(title: "Open in Terminal", shortcut: "⌥⌘T") { openInTerminal(urls[0]) })
+        }
         list.append(.separator)
         if items.count == 1 {
             list.append(FileAction(title: "Rename", shortcut: "F2") { tab.renameRequest = urls[0] })
@@ -126,6 +129,9 @@ enum FileActions {
             list.append(.separator)
             list.append(FileAction(title: "Copy Address") { Clipboard.copyPaths([tab.url]) })
             list.append(FileAction(title: "Reload", shortcut: "⌘R") { tab.reload() })
+            if tab.url.isSFTP {
+                list.append(FileAction(title: "Open in Terminal", shortcut: "⌥⌘T") { openInTerminal(tab.url) })
+            }
             list.append(hidden)
             return list
         }
@@ -134,6 +140,9 @@ enum FileActions {
             list.append(FileAction(title: "Open in New Tab") {
                 for item in items where item.isBrowsable { window.activePane.newTab(item.url) }
             })
+        }
+        if items.count == 1, items[0].isBrowsable, items[0].url.isSFTP {
+            list.append(FileAction(title: "Open in Terminal", shortcut: "⌥⌘T") { openInTerminal(urls[0]) })
         }
         list.append(FileAction(title: "Quick Look", shortcut: "Space") { RemoteFiles.quickLook(items) })
         list.append(FileAction(title: "Download to Downloads") { RemoteFiles.downloadToDownloads(items) })
@@ -202,10 +211,7 @@ enum FileActions {
         }
     }
 
-    static func openInTerminal(_ url: URL) {
-        let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
-        NSWorkspace.shared.open([url], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration())
-    }
+    static func openInTerminal(_ url: URL) { Terminals.open(url) }
 
     // MARK: Rendering
 

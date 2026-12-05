@@ -397,6 +397,15 @@ struct BambooCommands: Commands {
             }
             .keyboardShortcut("i")
             .disabled(window == nil)
+            Button("Open in Terminal") {
+                guard let tab = window?.activeTab else { return }
+                // The selected folder if there is exactly one, else the folder shown.
+                let selected = tab.selectedItems
+                let url = selected.count == 1 && selected[0].isBrowsable ? selected[0].url : tab.url
+                if Terminals.canOpen(url) { Terminals.open(url) } else { NSSound.beep() }
+            }
+            .keyboardShortcut("t", modifiers: [.command, .option])
+            .disabled(window == nil)
         }
 
         CommandGroup(after: .pasteboard) {

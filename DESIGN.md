@@ -163,6 +163,16 @@ David asked for it as the WinSCP feature he misses ("Edit remote files"). A serv
 - Settings > Network > Server files turns it off.
 - Tested 2026-12-05 against pyftpdlib: open from the FTP pane, an atomic save of the cache copy reached the server; a change made on the server first brought the question; Upload Mine sent the local version; the next save went up without a question.
 
+### Open in Terminal (built 2026-12-05)
+
+⌥⌘T (File menu, and the context menu of a folder or of the folder background) opens the selected folder, or the folder shown, in a new terminal window. In a folder on an SFTP server it opens ssh to that server, already in that folder, the way WinSCP opens PuTTY.
+
+- Which app: Settings > General > "Open in Terminal uses". The Mac's Terminal is the default (David); the menu lists the terminals that are installed and can open a folder (Terminal, Ghostty, iTerm, Warp, WezTerm, kitty, Alacritty, Hyper, Rio, read from each app's declared document types).
+- Every app is driven the same way, through Launch Services: the folder is opened with the app, and for ssh a small .command script in ~/Library/Caches/cz.red-panda.bamboo/terminal (deleted after a minute). No AppleScript, so no Automation permission prompt. An app that cannot open scripts falls back to Terminal for ssh.
+- The script runs the Mac's /usr/bin/ssh -t with the server's user and port, then `cd <folder>; exec "$SHELL" -l` on the server. Keys, the agent and ~/.ssh/config work as when typed by hand; a password is asked in the terminal. Paths are single-quoted for both shells; a missing folder leaves you in the home folder.
+- Not for FTP or S3: they have no shell.
+- Tested 2026-12-05: local folders in Terminal and Ghostty 1.4; the ssh script's quoting checked with a fake ssh (user with a space, port, ~ paths, a folder named "it's dir/a b"). Not tested against a real SSH server: none on this Mac accepts a key login.
+
 ### Cloud drives (built 2026-12-05)
 
 A Cloud section in the sidebar, between This Mac and Remote. It lists iCloud Drive (~/Library/Mobile Documents/com~apple~CloudDocs, when it exists) and every folder in ~/Library/CloudStorage, which is where macOS puts File Provider drives: Google Drive, Dropbox, OneDrive, Box, pCloud, Nextcloud, Proton Drive. Their own apps sync; Bamboo only browses the folders, so no protocol code is needed for any of them.
