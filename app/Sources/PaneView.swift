@@ -204,32 +204,36 @@ struct BrowserTabShape: Shape {
     }
 }
 
-/// Back, forward, up, the path, and the view switch.
+/// The per-pane bar with two panes: the same glass capsules as the window header.
+/// A narrow pane drops Forward and then the arrows, so the path keeps room to be read.
 struct NavigationBar: View {
     @ObservedObject var tab: TabModel
     var newTab: (() -> Void)?
 
+    private var gap: CGFloat { HeaderBar<EmptyView>.gap }
+
     var body: some View {
-        HStack(spacing: 6) {
-            Button { tab.goBack() } label: { Image(systemName: "chevron.left") }
-                .disabled(!tab.canGoBack).help("Back (⌘[)")
-            Button { tab.goForward() } label: { Image(systemName: "chevron.right") }
-                .disabled(!tab.canGoForward).help("Forward (⌘])")
-            Button { tab.goUp() } label: { Image(systemName: "arrow.up") }
-                .disabled(!tab.canGoUp).help("Up (⌘↑ or ⌫)")
-            PathBar(tab: tab)
-            SortMenu(tab: tab)
-            if let newTab {
-                Button(action: newTab) { Image(systemName: "plus").font(.system(size: 12, weight: .medium)) }
-                    .help("New tab (⌘T)")
-                    .padding(.horizontal, 2)
-            }
-            ViewModeControl(mode: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) }))
-                .fixedSize()
+        ViewThatFits(in: .horizontal) {
+            row(nav: true, compact: false)
+            row(nav: true, compact: true)
+            row(nav: false, compact: true)
         }
-        .buttonStyle(.borderless)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(gap)
+    }
+
+    private func row(nav: Bool, compact: Bool) -> some View {
+        HStack(spacing: gap) {
+            if nav {
+                HeaderNavButtons(tab: tab, showForward: !compact)
+                    .headerCapsule()
+            }
+            PathBar(tab: tab, inToolbar: true)
+                .frame(minWidth: 160)
+                .clipShape(Capsule())
+                .glassEffect(.regular, in: Capsule())
+            HeaderViewControls(tab: tab, newTab: compact ? nil : newTab)
+                .headerCapsule()
+        }
     }
 }
 
@@ -515,52 +519,19 @@ extension FileQueue {
     }
 }
 
-/// Details / Icons switch. An AppKit segmented control, because only it can give
-/// each segment its own hover text.
-struct ViewModeControl: NSViewRepresentable {
-    @Binding var mode: ViewMode
-
-    func makeNSView(context: Context) -> NSSegmentedControl {
-        let modes = ViewMode.allCases
-        let control = NSSegmentedControl(
-            images: modes.map { NSImage(systemSymbolName: $0.symbol, accessibilityDescription: $0.title)! },
-            trackingMode: .selectOne, target: context.coordinator, action: #selector(Coordinator.changed(_:)))
-        for (i, m) in modes.enumerated() {
-            let key = m == .details ? "⌘1" : "⌘2"
-            control.setToolTip("\(m.title) view (\(key))", forSegment: i)
-        }
-        control.segmentStyle = .automatic
-        return control
-    }
-
-    func updateNSView(_ control: NSSegmentedControl, context: Context) {
-        context.coordinator.parent = self
-        if let i = ViewMode.allCases.firstIndex(of: mode), control.selectedSegment != i {
-            control.selectedSegment = i
-        }
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    final class Coordinator: NSObject {
-        var parent: ViewModeControl
-        init(_ parent: ViewModeControl) { self.parent = parent }
-        @MainActor @objc func changed(_ sender: NSSegmentedControl) {
-            parent.mode = ViewMode.allCases[sender.selectedSegment]
-        }
-    }
-}
-
 /// Back, forward and up for the window header (one pane).
 struct HeaderNavButtons: View {
     @ObservedObject var tab: TabModel
+    var showForward = true
 
     var body: some View {
         HStack(spacing: 2) {
             Button { tab.goBack() } label: { Label("Back", systemImage: "chevron.left") }
                 .disabled(!tab.canGoBack).help("Back (⌘[)")
-            Button { tab.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
-                .disabled(!tab.canGoForward).help("Forward (⌘])")
+            if showForward {
+                Button { tab.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
+                    .disabled(!tab.canGoForward).help("Forward (⌘])")
+            }
             Button { tab.goUp() } label: { Label("Up", systemImage: "arrow.up") }
                 .disabled(!tab.canGoUp).help("Up (⌘↑ or ⌫)")
         }
@@ -615,7 +586,8 @@ struct HeaderViewControls: View {
     // Every control gets the same slot, so the spacing matches the file actions next to it.
     var body: some View {
         HStack(spacing: 0) {
-            HeaderIcon { SortMenu(tab: tab) }
+            // Plain menu: outside the toolbar a Menu draws its own bezel.
+            HeaderIcon { SortMenu(tab: tab).menuStyle(.button).buttonStyle(.plain) }
             if let newTab {
                 Button(action: newTab) { Image(systemName: "plus").font(.system(size: 15, weight: .regular)) }
                     .buttonStyle(HeaderIconButtonStyle())
