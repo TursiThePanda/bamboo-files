@@ -16,6 +16,11 @@ final class Settings: ObservableObject {
     }
     /// Details view columns that are switched on, shared by every pane and window.
     @Published var columns: Set<String> { didSet { defaults.set(Array(columns), forKey: "columns") } }
+    /// The same for the right pane of two panes; it starts as a copy of the left pane's choice.
+    @Published var columnsRight: Set<String> { didSet { defaults.set(Array(columnsRight), forKey: "columnsRight") } }
+
+    /// Columns of a pane: 0 is the left (or only) pane, 1 the right one.
+    func columns(pane: Int) -> Set<String> { pane == 1 ? columnsRight : columns }
     private var folderViews: [String: String]
     /// Icon size in the details list (points); pinch or ⌘+ / ⌘- changes it.
     @Published var listIconSize: CGFloat { didSet { defaults.set(Double(listIconSize), forKey: "listIconSize") } }
@@ -88,12 +93,20 @@ final class Settings: ObservableObject {
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
         headerButtons = defaults.stringArray(forKey: "headerButtons")?.compactMap(HeaderButton.init(rawValue:)) ?? HeaderButton.standard
-        columns = Set(defaults.stringArray(forKey: "columns") ?? ["modified", "size", "kind"])
+        let left = defaults.stringArray(forKey: "columns") ?? ["modified", "size", "kind"]
+        columns = Set(left)
+        columnsRight = Set(defaults.stringArray(forKey: "columnsRight") ?? left)
+        // Saved at once, so later changes to the left pane do not carry over to the right one.
+        if defaults.stringArray(forKey: "columnsRight") == nil { defaults.set(left, forKey: "columnsRight") }
         sortOrder = defaults.data(forKey: "sortOrder").flatMap { try? JSONDecoder().decode(SortOrder.self, from: $0) } ?? SortOrder()
     }
 
-    func toggleColumn(_ key: SortKey) {
-        if columns.contains(key.rawValue) { columns.remove(key.rawValue) } else { columns.insert(key.rawValue) }
+    func toggleColumn(_ key: SortKey, pane: Int = 0) {
+        if pane == 1 {
+            if columnsRight.contains(key.rawValue) { columnsRight.remove(key.rawValue) } else { columnsRight.insert(key.rawValue) }
+        } else {
+            if columns.contains(key.rawValue) { columns.remove(key.rawValue) } else { columns.insert(key.rawValue) }
+        }
     }
 
     func viewMode(for url: URL) -> ViewMode {

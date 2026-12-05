@@ -22,7 +22,9 @@ struct DetailsView: NSViewRepresentable {
         table.allowsColumnReordering = true
         table.allowsTypeSelect = true
         table.rowHeight = DetailsView.rowHeight(Settings.shared.listIconSize)
-        table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
+        // Bamboo sizes the columns itself (fitName): they always fit the pane. No sideways
+        // scrolling, since a two-finger swipe sideways is Back and Forward.
+        table.columnAutoresizingStyle = .noColumnAutoresizing
         table.target = context.coordinator
         table.doubleAction = #selector(Coordinator.doubleClicked)
         table.registerForDraggedTypes([.fileURL, .URL, RemoteDragItem.addressType])
@@ -42,26 +44,24 @@ struct DetailsView: NSViewRepresentable {
             column.title = title
             column.width = width
             // rwxr-xr-x must fit whole: a cut "drw…---" says nothing.
-            column.minWidth = id == "permissions" ? 96 : 60
+            column.minWidth = id == "permissions" ? 96 : id == "name" ? 110 : 44
             if id == "permissions" { column.width = max(column.width, 96) }
             column.sortDescriptorPrototype = NSSortDescriptor(key: key.rawValue, ascending: true)
             if id == "size" { column.headerCell.alignment = .right }
-            // Name takes whatever width is left, so turning a column on squeezes Name
-            // instead of pushing the new column past the right edge (Finder does the same).
-            column.resizingMask = id == "name" ? [.autoresizingMask, .userResizingMask] : .userResizingMask
+            column.resizingMask = .userResizingMask
             table.addTableColumn(column)
         }
         let headerMenu = NSMenu()
         headerMenu.delegate = context.coordinator
         table.headerView?.menu = headerMenu
-        // Widths and order are saved by the table; which columns show is Settings.columns.
-        table.autosaveName = "BambooDetails"
-        table.autosaveTableColumns = true
+        // Widths and order are saved by the table, one record per pane side (set in attach);
+        // which columns show is Settings.columns / columnsRight.
 
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
+        scroll.contentView.postsFrameChangedNotifications = true
         scroll.drawsBackground = false
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
@@ -84,12 +84,24 @@ struct DetailsView: NSViewRepresentable {
         private var syncingSelection = false
         private var renaming: URL?
 
+        /// 0: the left (or only) pane, 1: the right pane.
+        private var side: Int { window.panes.firstIndex { $0 === pane } == 1 ? 1 : 0 }
+
         func attach(table: BambooTableView, tab: TabModel, window: WindowModel, pane: PaneModel) {
             self.window = window
             self.pane = pane
             guard self.tab !== tab else { return }
             self.table = table
             self.tab = tab
+            // Setting the name reads the saved widths and sort, which calls back into this
+            // coordinator: only once `tab` is set.
+            let autosave = side == 1 ? "BambooDetailsRight" : "BambooDetails"
+            if table.autosaveName != autosave {
+                restoring = true
+                table.autosaveTableColumns = true
+                table.autosaveName = autosave
+                restoring = false
+            }
             bag = []
             tab.$items.receive(on: RunLoop.main).sink { [weak self] list in self?.reload(list) }.store(in: &bag)
             tab.$selection.receive(on: RunLoop.main).sink { [weak self] sel in self?.applySelection(sel) }.store(in: &bag)
@@ -97,11 +109,69 @@ struct DetailsView: NSViewRepresentable {
                 if url != nil { self?.startRenameWhenReady() }
             }.store(in: &bag)
             tab.$sortOrder.receive(on: RunLoop.main).sink { [weak self] order in self?.showSort(order) }.store(in: &bag)
-            Settings.shared.$columns.receive(on: RunLoop.main).sink { [weak self] _ in self?.showColumns() }.store(in: &bag)
+            Settings.shared.$columns.merge(with: Settings.shared.$columnsRight)
+                .receive(on: RunLoop.main).sink { [weak self] _ in self?.showColumns() }.store(in: &bag)
             IconTint.shared.$color.receive(on: RunLoop.main).sink { [weak self] _ in
                 self?.table?.enumerateAvailableRowViews { row, _ in row.needsDisplay = true }
             }.store(in: &bag)
             Settings.shared.$listIconSize.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] size in self?.resizeIcons(size) }.store(in: &bag)
+            if let clip = table.enclosingScrollView?.contentView {
+                NotificationCenter.default.publisher(for: NSView.frameDidChangeNotification, object: clip)
+                    .sink { [weak self] _ in self?.fitName() }.store(in: &bag)
+            }
+            DispatchQueue.main.async { [weak self] in self?.fitName() }
+        }
+
+        private var fitting = false
+
+        /// Keeps the columns exactly as wide as the pane. Name takes or gives the difference
+        /// (Finder does the same); when Name is at its minimum, the columns to the right of
+        /// `keeping` (the one being dragged) give way, last first.
+        func fitName(keeping: NSTableColumn? = nil) {
+            guard !fitting, let table, let clip = table.enclosingScrollView?.contentView,
+                  let name = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("name")) else { return }
+            let visible = table.tableColumns.indices.filter { !table.tableColumns[$0].isHidden }
+            guard let first = visible.first, let last = visible.last else { return }
+            fitting = true
+            defer { fitting = false }
+            table.tile()
+            // The inset style leaves the same margin on both sides of the columns.
+            let used = table.rect(ofColumn: last).maxX + table.rect(ofColumn: first).minX
+            var free = (clip.bounds.width - used).rounded(.down)
+            if name !== keeping {
+                let target = max(name.minWidth, name.width + free)
+                free -= target - name.width
+                name.width = target
+            }
+            guard free < 0 else { return }
+            let keepIndex = keeping.map { table.column(withIdentifier: $0.identifier) } ?? -1
+            for index in visible.reversed() where index > keepIndex && free < 0 {
+                let column = table.tableColumns[index]
+                guard column !== name else { continue }
+                let target = max(column.minWidth, column.width + free)
+                free -= target - column.width
+                column.width = target
+            }
+        }
+
+        /// Dragging a divider: the other columns make room, so everything still fits.
+        func tableViewColumnDidResize(_ notification: Notification) {
+            guard !fitting, let column = notification.userInfo?["NSTableColumn"] as? NSTableColumn else { return }
+            fitName(keeping: column)
+        }
+
+        /// Double-click on a divider: the column gets as wide as its widest text (Finder does the same).
+        func tableView(_ tableView: NSTableView, sizeToFitWidthOfColumn column: Int) -> CGFloat {
+            let col = tableView.tableColumns[column]
+            var width = col.headerCell.cellSize.width + 12
+            for row in 0..<min(items.count, 3000) {
+                guard let cell = self.tableView(tableView, viewFor: col, row: row) as? NSTableCellView,
+                      let text = cell.textField else { continue }
+                var needed = text.intrinsicContentSize.width + 6
+                if let image = cell.imageView { needed += (image.constraints.first { $0.firstAttribute == .width }?.constant ?? 16) + 8 }
+                width = max(width, needed)
+            }
+            return max(col.minWidth, ceil(width))
         }
 
         /// Shows the columns chosen in Settings; Date Last Opened only in Recents.
@@ -109,7 +179,7 @@ struct DetailsView: NSViewRepresentable {
             guard let table else { return }
             var isRecents = false
             if case .recents = VirtualLocation(tab.url) { isRecents = true }
-            let shown = Settings.shared.columns
+            let shown = Settings.shared.columns(pane: side)
             for column in table.tableColumns {
                 let id = column.identifier.rawValue
                 let visible = id == "name" || (id == "lastOpened" ? isRecents : shown.contains(id))
@@ -118,7 +188,7 @@ struct DetailsView: NSViewRepresentable {
             // Name first, so it is the column that gives up or takes the width.
             let nameIndex = table.column(withIdentifier: NSUserInterfaceItemIdentifier("name"))
             if nameIndex > 0 { table.moveColumn(nameIndex, toColumn: 0) }
-            table.sizeToFit()
+            fitName()
         }
 
         private func showSort(_ order: SortOrder) {
@@ -134,8 +204,9 @@ struct DetailsView: NSViewRepresentable {
             menu.removeAllItems()
             guard table != nil else { return }
             for key in Settings.optionalColumns {
-                let item = ClosureMenuItem(title: key.title) { Settings.shared.toggleColumn(key) }
-                item.state = Settings.shared.columns.contains(key.rawValue) ? .on : .off
+                let side = self.side
+                let item = ClosureMenuItem(title: key.title) { Settings.shared.toggleColumn(key, pane: side) }
+                item.state = Settings.shared.columns(pane: side).contains(key.rawValue) ? .on : .off
                 menu.addItem(item)
             }
         }
@@ -288,8 +359,11 @@ struct DetailsView: NSViewRepresentable {
             tableColumn?.identifier.rawValue == "name" ? items[row].name : nil
         }
 
+        /// True while the table reads its saved columns; the sort it saved is not the folder's.
+        private var restoring = false
+
         func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
-            guard let d = tableView.sortDescriptors.first, let key = d.key.flatMap(SortKey.init(rawValue:)) else { return }
+            guard !restoring, let d = tableView.sortDescriptors.first, let key = d.key.flatMap(SortKey.init(rawValue:)) else { return }
             tab.sortOrder = SortOrder(key: key, ascending: d.ascending)
         }
 
@@ -445,6 +519,12 @@ enum DropRules {
 /// The table with Bamboo's keys, menus, clipboard and Quick Look.
 final class BambooTableView: NSTableView {
     weak var coordinator: DetailsView.Coordinator?
+
+    /// Every layout pass re-fits the columns: the first one comes after the saved widths are read.
+    override func layout() {
+        super.layout()
+        MainActor.assumeIsolated { coordinator?.fitName() }
+    }
 
     override func becomeFirstResponder() -> Bool {
         let ok = super.becomeFirstResponder()

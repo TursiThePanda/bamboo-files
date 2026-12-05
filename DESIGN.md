@@ -140,6 +140,12 @@ Bamboo's own client (app/Sources/S3.swift): plain URLSession requests signed wit
 - URLSession's cache is off. With it on, a HEAD or DELETE of a file that had been downloaded was answered from the cached GET and the delete never reached the server (seen with RustFS 2026-12-05).
 - Tested 2026-12-05 against RustFS on a home server: buckets, folders, small and multipart upload, download (identical hashes), stopped upload, rename of files and folders, delete of folders and buckets, names with spaces, diacritics and `+&=`.
 
+### Layout that is remembered (David 2026-12-05)
+
+- Details columns: each side of two panes has its own set of columns (Settings `columns` for the left or only pane, `columnsRight` for the right one) and its own saved widths and order (table autosave `BambooDetails` / `BambooDetailsRight`). View > Columns and the header menu change the active pane.
+- The columns always fill the pane exactly. Name takes or gives the difference; when Name is at its minimum, the columns to the right of the one being dragged give way. There is no sideways scrolling, because a two-finger sideways swipe is Back and Forward. A double-click on a divider sizes the column to its widest text.
+- Kept between launches: two panes on or off, the divider between the panes (`paneRatio`; a double-click on it gives half and half), the preview pane on or off and its width (`previewWidth`, put back each time the pane appears, since AppKit gives a new split pane a width of its own). SwiftUI saves the sidebar width itself.
+
 ### Archives
 
 Built 2026-12-05. Three tools, each for what it does best:

@@ -39,12 +39,16 @@ struct MainView: View {
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var iconTint = IconTint.shared
     @State private var connectAddress: String?
-    @State private var showPreview = false
+    @AppStorage("showPreview") private var showPreview = false
+    @State private var previewWindow: NSWindow?
+    /// The preview pane's width, kept between launches.
+    @AppStorage("previewWidth") private var previewWidth: Double = 320
     /// Width of the area right of the sidebar; the header's address bar is sized from it.
     @State private var detailWidth: CGFloat = 900
     /// Where the divider between two panes is, in window coordinates; the header lines up with it.
     @State private var dividerX: CGFloat = 0
-    @SceneStorage("dualPane") private var storedDualPane = false
+    // Kept between launches (SceneStorage is only restored with macOS window restoration).
+    @AppStorage("dualPane") private var storedDualPane = false
 
     var body: some View {
         NavigationSplitView {
@@ -57,6 +61,9 @@ struct MainView: View {
                         .frame(minWidth: window.dualPane ? 641 : 320)
                     if showPreview {
                         PreviewPane(tab: window.activeTab)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                                if width >= 150 { previewWidth = Double(width) }
+                            }
                     }
                 }
                 OperationsBar()
@@ -66,7 +73,12 @@ struct MainView: View {
         .background(WindowTitle(tab: window.activeTab))
         .background(WindowAccessor { w in
             NavigationGestures.register(w, model: window)
+            previewWindow = w
         })
+        .onChange(of: showPreview, initial: true) { _, shown in
+            // AppKit gives a pane that appears a width of its own: put back the one last used.
+            if shown { SplitAutosave.restorePreview(in: previewWindow, width: previewWidth) }
+        }
         // The address bars are in the header, so the title would only repeat them.
         .toolbar(removing: .title)
         .toolbar {
@@ -225,7 +237,7 @@ struct HeaderMenu: View {
                     }
                     .pickerStyle(.inline)
                 }
-                ColumnsMenu()
+                ColumnsMenu(pane: window.activePaneIndex)
                 Divider()
                 Button { tab.startSearch() } label: { Label("Search", systemImage: "magnifyingglass") }
                     .disabled(!tab.canSearch)
@@ -449,7 +461,7 @@ struct BambooCommands: Commands {
                 .keyboardShortcut(".", modifiers: [.command, .shift])
             Button("Reload") { window?.activeTab.reload() }.keyboardShortcut("r")
             Button("Search") { window?.activeTab.startSearch() }.keyboardShortcut("f")
-            ColumnsMenu()
+            ColumnsMenu(pane: window?.activePaneIndex ?? 0)
             Menu("Sort By") {
                 ForEach(SortKey.folderKeys) { key in
                     Button(key.title) { window?.activeTab.sortOrder.key = key }
@@ -503,15 +515,17 @@ enum BambooHeader {
     static let reserved: CGFloat = 24
 }
 
-/// Which details-view columns are shown; the same choice as a right-click on the column headers.
+/// Which details-view columns the active pane shows; the same choice as a right-click on the column headers.
 struct ColumnsMenu: View {
+    /// 0: the left (or only) pane, 1: the right pane.
+    var pane = 0
     @ObservedObject private var settings = Settings.shared
 
     var body: some View {
         Menu("Columns") {
             ForEach(Settings.optionalColumns) { key in
-                Toggle(key.title, isOn: Binding(get: { settings.columns.contains(key.rawValue) },
-                                                set: { _ in settings.toggleColumn(key) }))
+                Toggle(key.title, isOn: Binding(get: { settings.columns(pane: pane).contains(key.rawValue) },
+                                                set: { _ in settings.toggleColumn(key, pane: pane) }))
             }
         }
     }

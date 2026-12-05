@@ -2,14 +2,14 @@ import AppKit
 import SwiftUI
 
 /// One pane, or two side by side with a divider that can be dragged.
-/// Turning on two panes always starts at half and half; a double-click on the divider
-/// puts it back there. (HSplitView picked its own widths, so the panes came out uneven.)
+/// Where the divider is is remembered between launches; a double-click on it gives half and
+/// half. (HSplitView picked its own widths, so the panes came out uneven.)
 struct PaneSplit: View {
     @ObservedObject var window: WindowModel
     /// Reports where the divider is, in window coordinates, so the header can put its own
     /// line exactly above it.
     let dividerX: (CGFloat) -> Void
-    @State private var ratio: CGFloat = 0.5
+    @AppStorage("paneRatio") private var ratio: Double = 0.5
     @State private var dragStart: CGFloat?
 
     private let minWidth: CGFloat = 320
@@ -19,7 +19,7 @@ struct PaneSplit: View {
         GeometryReader { geo in
             let total = geo.size.width
             if window.dualPane, window.panes.count == 2 {
-                let left = clampedLeft(ratio * (total - divider), total: total)
+                let left = clampedLeft(CGFloat(ratio) * (total - divider), total: total)
                 HStack(spacing: 0) {
                     pane(0).frame(width: left)
                     // Above both panes, or the right one would cover half of the grip.
@@ -31,7 +31,6 @@ struct PaneSplit: View {
                 pane(0)
             }
         }
-        .onChange(of: window.dualPane) { _, now in if now { ratio = 0.5 } }
     }
 
     private func pane(_ index: Int) -> some View {
@@ -61,13 +60,41 @@ struct PaneSplit: View {
                     .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
                         .onChanged { value in
                             let usable = total - divider
-                            let start = dragStart ?? ratio * usable
+                            let start = dragStart ?? CGFloat(ratio) * usable
                             if dragStart == nil { dragStart = start }
-                            ratio = clampedLeft(start + value.translation.width, total: total) / usable
+                            ratio = Double(clampedLeft(start + value.translation.width, total: total) / usable)
                         }
                         .onEnded { _ in dragStart = nil })
                     .onTapGesture(count: 2) { ratio = 0.5 }
             }
             .help("Drag to resize the panes; double-click for equal widths")
+    }
+}
+
+/// The preview pane's width between launches. SwiftUI saves the sidebar's width itself, but
+/// the HSplitView around the preview pane gives a pane that appears a width of its own.
+@MainActor
+enum SplitAutosave {
+    static func restorePreview(in window: NSWindow?, width: Double, attempt: Int = 0) {
+        // The pane is added on the next layout pass; try a few times until it is there.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            guard let root = window?.contentView ?? NSApp.keyWindow?.contentView else { return }
+            var found: [NSSplitView] = []
+            collect(root, into: &found)
+            // The preview split is the innermost one, with the panes and the preview side by side.
+            guard let split = found.last(where: { $0.arrangedSubviews.count == 2 || $0.subviews.count == 2 }),
+                  split !== found.first || found.count == 1 else {
+                if attempt < 10 { restorePreview(in: window, width: width, attempt: attempt + 1) }
+                return
+            }
+            let total = split.bounds.width
+            let position = total - CGFloat(width) - split.dividerThickness
+            if position > 320 { split.setPosition(position, ofDividerAt: 0) }
+        }
+    }
+
+    private static func collect(_ view: NSView, into found: inout [NSSplitView]) {
+        if let split = view as? NSSplitView { found.append(split) }
+        for sub in view.subviews { collect(sub, into: &found) }
     }
 }
