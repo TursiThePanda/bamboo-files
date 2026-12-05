@@ -145,7 +145,7 @@ struct Sidebar: View {
                     .buttonStyle(.borderless)
                     // Same column as the eject buttons in the rows below.
                     .frame(width: ProtocolBadge.statusWidth)
-                    .padding(.trailing, 12)
+                    .padding(.trailing, 14)
                     .help("Add a server: SMB, NFS, WebDAV, SFTP (⌘K)")
                 }
             }
