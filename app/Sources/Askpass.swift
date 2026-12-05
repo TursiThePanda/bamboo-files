@@ -1,0 +1,92 @@
+import AppKit
+
+/// ssh asks for passwords and host key confirmations through SSH_ASKPASS. Bamboo points that at
+/// its own executable: started with BAMBOO_ASKPASS=1, it shows one dialog (or answers from the
+/// Keychain), prints the answer for ssh and exits. ssh passes the question as the first argument.
+enum Askpass {
+    /// The environment for an ssh process started by Bamboo.
+    static func environment(for target: SFTPTarget, serverID: UUID?) -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        env["SSH_ASKPASS"] = Bundle.main.executablePath ?? CommandLine.arguments[0]
+        env["SSH_ASKPASS_REQUIRE"] = "force"
+        env["DISPLAY"] = env["DISPLAY"] ?? ":0"
+        env["BAMBOO_ASKPASS"] = "1"
+        env["BAMBOO_ASKPASS_TARGET"] = target.key
+        if let serverID { env["BAMBOO_SERVER_ID"] = serverID.uuidString }
+        // Counts the password questions of this one connection: the first may come from the
+        // Keychain, a second means it was wrong and the person is asked.
+        let state = FileManager.default.temporaryDirectory.appendingPathComponent("bamboo-askpass-\(UUID().uuidString)")
+        env["BAMBOO_ASKPASS_STATE"] = state.path
+        return env
+    }
+
+    static var isAskpassRun: Bool { ProcessInfo.processInfo.environment["BAMBOO_ASKPASS"] == "1" }
+
+    /// Runs in the helper process; never returns.
+    static func run() -> Never {
+        let env = ProcessInfo.processInfo.environment
+        let prompt = CommandLine.arguments.dropFirst().joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        let target = env["BAMBOO_ASKPASS_TARGET"] ?? "the server"
+        let serverID = env["BAMBOO_SERVER_ID"].flatMap(UUID.init(uuidString:))
+        let statePath = env["BAMBOO_ASKPASS_STATE"]
+
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        app.activate(ignoringOtherApps: true)
+
+        let lower = prompt.lowercased()
+        if lower.contains("yes/no") {
+            // "The authenticity of host ... can't be established. ED25519 key fingerprint is SHA256:..."
+            let alert = NSAlert()
+            alert.messageText = "First connection to \(target)"
+            alert.informativeText = """
+                Bamboo has not connected to this server before, so its identity cannot be checked yet. \
+                If you know the server, compare the fingerprint below with the one it shows; \
+                after this the Mac remembers the key and warns if it ever changes.
+
+                \(prompt)
+                """
+            alert.addButton(withTitle: "Connect")
+            alert.addButton(withTitle: "Cancel")
+            answer(alert.runModal() == .alertFirstButtonReturn ? "yes" : "no")
+        }
+
+        if lower.contains("password") && !lower.contains("passphrase") {
+            let attempt = statePath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.flatMap { Int($0) } ?? 0
+            if let statePath { try? String(attempt + 1).write(toFile: statePath, atomically: true, encoding: .utf8) }
+            if attempt == 0, let serverID, let saved = Keychain.get(serverID) { answer(saved) }
+            let title = attempt == 0 ? "Password for \(target)" : "Wrong password for \(target). Try again."
+            guard let (password, remember) = askSecret(title: title, detail: prompt, offerKeychain: serverID != nil) else { exit(1) }
+            if remember, let serverID { Keychain.set(password, for: serverID) }
+            answer(password)
+        }
+
+        // A key passphrase, a one-time code, anything else the server asks.
+        let title = lower.contains("passphrase") ? "Passphrase for your SSH key" : "\(target) asks:"
+        guard let (secret, _) = askSecret(title: title, detail: prompt, offerKeychain: false) else { exit(1) }
+        answer(secret)
+    }
+
+    private static func answer(_ text: String) -> Never {
+        FileHandle.standardOutput.write(Data((text + "\n").utf8))
+        exit(0)
+    }
+
+    private static func askSecret(title: String, detail: String, offerKeychain: Bool) -> (String, Bool)? {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = detail
+        alert.addButton(withTitle: "Connect")
+        alert.addButton(withTitle: "Cancel")
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        if offerKeychain {
+            alert.showsSuppressionButton = true
+            alert.suppressionButton?.title = "Remember in the Keychain"
+            alert.suppressionButton?.state = .on
+        }
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        return (field.stringValue, alert.suppressionButton?.state == .on)
+    }
+}

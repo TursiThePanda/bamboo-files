@@ -16,8 +16,10 @@ enum NetProtocol: String, Codable, CaseIterable, Identifiable {
     }
     /// URL scheme NetFS expects. WebDAV always goes over HTTPS.
     var scheme: String { self == .webdav ? "https" : rawValue }
-    /// SFTP and S3 need Bamboo's own client (a later build); they show in the dialog but cannot connect yet.
-    var isSupported: Bool { self == .smb || self == .nfs || self == .webdav }
+    /// S3 needs Bamboo's own client (a later build); it shows in the dialog but cannot connect yet.
+    var isSupported: Bool { self != .s3 }
+    /// Mounted as a disk by macOS (SMB, NFS, WebDAV); SFTP and S3 are browsed by Bamboo itself.
+    var isMounted: Bool { self == .smb || self == .nfs || self == .webdav }
     var symbol: String {
         switch self {
         case .webdav: return "globe"
@@ -51,14 +53,25 @@ struct Server: Identifiable, Codable, Hashable {
     var url: URL? {
         var c = URLComponents()
         c.scheme = proto.scheme
+        if proto == .sftp, !user.isEmpty { c.user = user }
         // "host:port" is allowed in the server field.
         let parts = host.split(separator: ":", maxSplits: 1)
         c.host = parts.first.map(String.init) ?? host
         if parts.count == 2, let port = Int(parts[1]) { c.port = port }
         let path = share.hasPrefix("/") ? share : "/" + share
-        c.path = path
+        // SFTP without a folder opens the account's home folder.
+        c.path = proto == .sftp && share.isEmpty ? "/~" : path
         return c.url
     }
+
+    /// A Bonjour-announced name ("NAS" or "NAS.local") refers to this server.
+    func isHost(_ announced: String) -> Bool {
+        let bare = host.split(separator: ":").first.map(String.init)?.lowercased() ?? ""
+        let name = announced.lowercased()
+        return bare == name || bare == name + ".local" || bare == name.replacingOccurrences(of: " ", with: "-") + ".local"
+    }
+
+    var sftpTarget: SFTPTarget? { proto == .sftp ? url.flatMap(SFTPTarget.init) : nil }
 
     var displayAddress: String { url?.absoluteString ?? "\(proto.rawValue)://\(host)/\(share)" }
 
@@ -101,6 +114,12 @@ final class ServerStore: ObservableObject {
         } else {
             servers = []
         }
+        for server in servers { registerSFTP(server) }
+    }
+
+    /// The password dialog finds a saved server's Keychain entry through this.
+    private func registerSFTP(_ server: Server) {
+        if let target = server.sftpTarget { SFTPSessions.shared.register(target, serverID: server.id) }
     }
 
     func state(_ server: Server) -> ServerState { states[server.id] ?? .disconnected }
@@ -112,6 +131,7 @@ final class ServerStore: ObservableObject {
             servers.append(server)
         }
         if let password, !password.isEmpty { Keychain.set(password, for: server.id) }
+        registerSFTP(server)
     }
 
     func remove(_ server: Server) {
@@ -122,7 +142,7 @@ final class ServerStore: ObservableObject {
 
     /// Called whenever the set of mounted network volumes changes.
     func volumesChanged(_ volumes: [VolumesStore.Volume]) {
-        for server in servers {
+        for server in servers where server.proto.isMounted {
             if let vol = volumes.first(where: { server.matches($0.remoteURL) }) {
                 states[server.id] = .mounted(vol.url)
             } else if case .mounted = state(server) {
@@ -135,6 +155,7 @@ final class ServerStore: ObservableObject {
     @discardableResult
     func connect(_ server: Server, password: String? = nil, quiet: Bool = false) async -> URL? {
         if !quiet { paused.remove(server.id) }
+        if server.proto == .sftp { return await connectSFTP(server, password: password, quiet: quiet) }
         if let url = state(server).mountURL, FileManager.default.fileExists(atPath: url.path) { return url }
         if case .connecting = state(server) { return nil }
         guard server.proto.isSupported, let url = server.url else {
@@ -157,14 +178,53 @@ final class ServerStore: ObservableObject {
         }
     }
 
+    /// SFTP is not mounted: connecting starts the ssh session and finds the folder to open.
+    private func connectSFTP(_ server: Server, password: String?, quiet: Bool) async -> URL? {
+        guard let target = server.sftpTarget, let url = server.url else { return nil }
+        if case .mounted(let open) = state(server), SFTPSessions.shared.isConnected(target) { return open }
+        if case .connecting = state(server) { return nil }
+        // A password typed in the dialog but not remembered still has to reach ssh's question once.
+        if let password, !password.isEmpty, Keychain.get(server.id) == nil { Keychain.set(password, for: server.id); oneTimePassword.insert(server.id) }
+        registerSFTP(server)
+        states[server.id] = .connecting
+        let result: Result<URL, Error> = await Task.detached {
+            do {
+                let client = try SFTPSessions.shared.client(for: target)
+                var path = url.path
+                if path == "/~" || path.hasPrefix("/~/") { path = try client.realPath(".") + path.dropFirst(2) }
+                _ = try client.stat(path)
+                return .success(target.url(path: path))
+            } catch {
+                return .failure(error)
+            }
+        }.value
+        if oneTimePassword.remove(server.id) != nil { Keychain.delete(server.id) }
+        switch result {
+        case .success(let open):
+            states[server.id] = .mounted(open)
+            return open
+        case .failure(let error):
+            states[server.id] = .failed(error.localizedDescription)
+            if !quiet { Alerts.error("Could not connect to \(server.name)", error) }
+            return nil
+        }
+    }
+
+    private var oneTimePassword: Set<UUID> = []
+
     func disconnect(_ server: Server) {
+        if let target = server.sftpTarget {
+            SFTPSessions.shared.disconnect(target)
+            states[server.id] = .disconnected
+            return
+        }
         paused.insert(server.id)
         if let url = state(server).mountURL { VolumesStore.shared.eject(url) }
     }
 
     /// Mounts every auto-mount server that is not mounted. Used at launch, after wake and network changes.
     func mountMissing() {
-        for server in servers where server.autoMount && !paused.contains(server.id) && server.proto.isSupported {
+        for server in servers where server.autoMount && !paused.contains(server.id) && server.proto.isMounted {
             switch state(server) {
             case .mounted, .connecting: continue
             default: Task { await connect(server, quiet: true) }

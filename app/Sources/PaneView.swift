@@ -343,6 +343,13 @@ struct PathBar: View {
 
     private func submit() {
         let raw = text.trimmingCharacters(in: .whitespaces)
+        if let url = URL(string: raw), url.isSFTP, url.host != nil {
+            // sftp:// opens right here; ssh asks for anything it needs.
+            editing = false
+            // No path means the account's home folder, written ~ like in a shell.
+            tab.go(to: url.path.isEmpty || url.path == "/" && !raw.hasSuffix("/") ? SFTPTarget(url)!.url(path: "/~") : url)
+            return
+        }
         if let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
            ["smb", "nfs", "https", "http", "webdav", "davs"].contains(scheme) {
             editing = false
@@ -370,6 +377,17 @@ struct PathBar: View {
     private func components(of url: URL) -> [CrumbPart] {
         if let virtual = VirtualLocation(url) {
             return [CrumbPart(name: virtual.title, url: url, symbol: virtual.symbol)]
+        }
+        if let target = SFTPTarget(url) {
+            // A server: its name first (as saved in the sidebar), then the folders on it.
+            let saved = ServerStore.shared.servers.first { $0.proto == .sftp && $0.sftpTarget?.key == target.key }
+            var list = [CrumbPart(name: saved?.name ?? target.host, url: target.url(path: "/"), symbol: "server.rack")]
+            var path = ""
+            for part in url.path.split(separator: "/") {
+                path += "/" + part
+                list.append(CrumbPart(name: String(part), url: target.url(path: path)))
+            }
+            return list
         }
         let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
         var list: [CrumbPart] = []

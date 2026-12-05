@@ -23,7 +23,7 @@ struct DetailsView: NSViewRepresentable {
         table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         table.target = context.coordinator
         table.doubleAction = #selector(Coordinator.doubleClicked)
-        table.registerForDraggedTypes([.fileURL])
+        table.registerForDraggedTypes([.fileURL, .URL, RemoteDragItem.addressType])
         table.setDraggingSourceOperationMask([.copy, .move, .link], forLocal: false)
         table.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
 
@@ -126,7 +126,6 @@ struct DetailsView: NSViewRepresentable {
         /// Header right-click: choose which columns are shown.
         func menuNeedsUpdate(_ menu: NSMenu) {
             menu.removeAllItems()
-            guard let table else { return }
             guard table != nil else { return }
             for key in Settings.optionalColumns {
                 let item = ClosureMenuItem(title: key.title) { Settings.shared.toggleColumn(key) }
@@ -341,7 +340,8 @@ struct DetailsView: NSViewRepresentable {
         // MARK: Drag and drop
 
         func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
-            items[row].url as NSURL
+            // A server file goes out as a promise: Finder downloads it where it is dropped.
+            items[row].url.isFileURL ? items[row].url as NSURL : RemoteDragItem(items[row])
         }
 
         func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
@@ -368,14 +368,18 @@ struct DetailsView: NSViewRepresentable {
 @MainActor
 enum DropRules {
     static func urls(_ info: NSDraggingInfo) -> [URL] {
-        info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        let pb = info.draggingPasteboard
+        // Server files dragged inside Bamboo carry their address in Bamboo's own type.
+        let remote = (pb.pasteboardItems ?? []).compactMap { $0.string(forType: RemoteDragItem.addressType) }.compactMap(URL.init(string:))
+        if !remote.isEmpty { return remote }
+        return Clipboard.fileURLs(on: pb)
     }
 
     static func operation(_ info: NSDraggingInfo, into folder: URL) -> NSDragOperation {
         let sources = urls(info)
         guard !sources.isEmpty else { return [] }
-        if sources.allSatisfy({ $0.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL }) { return [] }
-        if sources.contains(where: { $0.standardizedFileURL == folder.standardizedFileURL }) { return [] }
+        if sources.allSatisfy({ $0.deletingLastPathComponent().normalized == folder.normalized }) { return [] }
+        if sources.contains(where: { $0.normalized == folder.normalized }) { return [] }
         return operation(sources: sources, folder: folder, mask: info.draggingSourceOperationMask)
     }
 
@@ -383,7 +387,11 @@ enum DropRules {
         let flags = NSEvent.modifierFlags
         if flags.contains(.option) { return .copy }
         if flags.contains(.command) { return .move }
-        let sameVolume = sources.allSatisfy { $0.volumeURL == folder.volumeURL }
+        // Same disk (or same server) moves; anything else copies.
+        let sameVolume = sources.allSatisfy { src in
+            if src.isFileURL && folder.isFileURL { return src.volumeURL == folder.volumeURL }
+            return !src.isFileURL && !folder.isFileURL && SFTPTarget(src)?.key == SFTPTarget(folder)?.key
+        }
         if sameVolume && mask.contains(.move) { return .move }
         return .copy
     }
@@ -423,7 +431,10 @@ final class BambooTableView: NSTableView {
             case 51 where cmd, 117: FileQueue.trash(c.selectedURLs); return true // ⌘⌫, forward delete
             case 51: tab.goUp(); return true                                    // ⌫ goes up, like Explorer
             case 120: if let u = c.selectedURLs.first { tab.renameRequest = u }; return true // F2
-            case 49: QuickLook.shared.keyTarget = self; QuickLook.shared.toggle(c.selectedURLs); return true // Space
+            case 49: // Space
+                QuickLook.shared.keyTarget = self
+                if tab.url.isSFTP { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(c.selectedURLs) }
+                return true
             case 96: if let o = c.window.otherTab { FileQueue.shared.copy(c.selectedURLs, to: o.url) }; return true // F5
             case 97: if let o = c.window.otherTab { FileQueue.shared.move(c.selectedURLs, to: o.url) }; return true // F6
             case 48 where c.window.dualPane: c.window.switchPane(); return true // Tab

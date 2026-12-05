@@ -21,6 +21,7 @@ struct FileAction {
 enum FileActions {
     /// Menu for the clicked items, or for the folder background when `items` is empty.
     static func menu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
+        if tab.url.isSFTP { return remoteMenu(for: items, tab: tab, window: window) }
         let urls = items.map(\.url)
         var list: [FileAction] = []
         if items.isEmpty && tab.isVirtual {
@@ -96,6 +97,50 @@ enum FileActions {
         return list
     }
 
+    /// The menu in a server folder: only what works over SFTP.
+    static func remoteMenu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
+        let urls = items.map(\.url)
+        var list: [FileAction] = []
+        let hidden = FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files", shortcut: "⇧⌘.") {
+            Settings.shared.showHidden.toggle()
+        }
+        if items.isEmpty {
+            list.append(FileAction(title: "New Folder", shortcut: "⇧⌘N") { newFolder(in: tab) })
+            list.append(FileAction(title: "New Text File") { newTextFile(in: tab) })
+            list.append(.separator)
+            list.append(FileAction(title: "Paste", shortcut: "⌘V") { Clipboard.paste(into: tab.url) })
+            list.append(.separator)
+            list.append(FileAction(title: "Copy Address") { Clipboard.copyPaths([tab.url]) })
+            list.append(FileAction(title: "Reload", shortcut: "⌘R") { tab.reload() })
+            list.append(hidden)
+            return list
+        }
+        list.append(FileAction(title: "Open", shortcut: "↩") { tab.selection = Set(urls); tab.openSelection() })
+        if items.contains(where: \.isBrowsable) {
+            list.append(FileAction(title: "Open in New Tab") {
+                for item in items where item.isBrowsable { window.activePane.newTab(item.url) }
+            })
+        }
+        list.append(FileAction(title: "Quick Look", shortcut: "Space") { RemoteFiles.quickLook(items) })
+        list.append(FileAction(title: "Download to Downloads") { RemoteFiles.downloadToDownloads(items) })
+        list.append(.separator)
+        if items.count == 1 {
+            list.append(FileAction(title: "Rename", shortcut: "F2") { tab.renameRequest = urls[0] })
+        }
+        list.append(FileAction(title: "Change Permissions…") { RemoteFiles.changePermissions(items) })
+        list.append(.separator)
+        list.append(FileAction(title: "Copy", shortcut: "⌘C") { Clipboard.copy(urls) })
+        list.append(FileAction(title: "Cut", shortcut: "⌘X") { Clipboard.cut(urls) })
+        list.append(FileAction(title: "Copy Address", shortcut: "⌥⌘C") { Clipboard.copyPaths(urls) })
+        if let other = window.otherTab {
+            list.append(FileAction(title: "Copy to Other Pane", shortcut: "F5") { FileQueue.shared.copy(urls, to: other.url) })
+            list.append(FileAction(title: "Move to Other Pane", shortcut: "F6") { FileQueue.shared.move(urls, to: other.url) })
+        }
+        list.append(.separator)
+        list.append(FileAction(title: "Delete Permanently…", shortcut: "⌘⌫") { RemoteFiles.delete(urls) })
+        return list
+    }
+
     static func tagActions(_ urls: [URL]) -> [FileAction] {
         var list = TagStore.shared.tags.map { tag in
             FileAction(title: tag.name, isChecked: urls.allSatisfy { TagStore.tags(of: $0).contains(tag.name) }) {
@@ -127,6 +172,7 @@ enum FileActions {
     }
 
     static func newFolder(in tab: TabModel) {
+        if tab.url.isSFTP { RemoteFiles.newFolder(in: tab); return }
         if let url = FileQueue.newFolder(in: tab.url) {
             tab.selection = [url]
             tab.renameRequest = url
@@ -134,6 +180,7 @@ enum FileActions {
     }
 
     static func newTextFile(in tab: TabModel) {
+        if tab.url.isSFTP { RemoteFiles.newTextFile(in: tab); return }
         if let url = FileQueue.newTextFile(in: tab.url) {
             tab.selection = [url]
             tab.renameRequest = url
@@ -248,14 +295,20 @@ enum Clipboard {
     static func copyPaths(_ urls: [URL]) {
         let pb = NSPasteboard.general
         pb.clearContents()
-        pb.setString(urls.map(\.path).joined(separator: "\n"), forType: .string)
+        pb.setString(urls.map { $0.isFileURL ? $0.path : $0.displayPath }.joined(separator: "\n"), forType: .string)
+    }
+
+    /// Files and sftp:// items on the pasteboard (other web links are left alone).
+    static func fileURLs(on pb: NSPasteboard) -> [URL] {
+        let urls = pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL] ?? []
+        return urls.filter { $0.isFileURL || $0.isSFTP }
     }
 
     static func paste(into folder: URL, forceMove: Bool = false) {
-        guard folder.isFileURL else { return }
+        guard folder.isFileURL || folder.isSFTP else { return }
         let pb = NSPasteboard.general
-        guard let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
-              !urls.isEmpty else { return }
+        let urls = fileURLs(on: pb)
+        guard !urls.isEmpty else { return }
         let isCut = forceMove || (pb.changeCount == cutChangeCount && Set(urls) == Set(cutURLs))
         if isCut {
             FileQueue.shared.move(urls, to: folder)
@@ -265,9 +318,7 @@ enum Clipboard {
         }
     }
 
-    static var canPaste: Bool {
-        NSPasteboard.general.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
-    }
+    static var canPaste: Bool { !fileURLs(on: NSPasteboard.general).isEmpty }
 }
 
 /// The space bar preview panel.
@@ -280,6 +331,14 @@ final class QuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegat
 
     func toggle(_ urls: [URL]) {
         guard let panel = QLPreviewPanel.shared() else { return }
+        if urls.contains(where: { !$0.isFileURL }) {
+            // Server files: show local copies (downloaded first when needed).
+            if panel.isVisible { panel.orderOut(nil); return }
+            RemoteFiles.quickLook(urls.map { url in
+                FileItem(remote: url, entry: SFTPEntry(name: url.lastPathComponent, longName: "", attributes: SFTPAttributes()))
+            })
+            return
+        }
         if panel.isVisible {
             panel.orderOut(nil)
             return

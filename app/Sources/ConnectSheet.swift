@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Connect to Network Folder": SMB, NFS, WebDAV now; SFTP and S3 later.
+/// "Connect to Network Folder": SMB, NFS, WebDAV, SFTP; S3 later.
 struct ConnectSheet: View {
     @ObservedObject var window: WindowModel
     var address: String?
@@ -15,7 +15,7 @@ struct ConnectSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(isEdit ? "Edit Server" : "Connect to Network Folder").font(.title2.bold())
+            Text(isEdit ? "Edit Server" : "Connect to Server").font(.title2.bold())
 
             Picker("Protocol", selection: $server.proto) {
                 ForEach(NetProtocol.allCases) { Text($0.title).tag($0) }
@@ -25,6 +25,12 @@ struct ConnectSheet: View {
             if !server.proto.isSupported {
                 Label("\(server.proto.title) comes in a later build of Bamboo. You can already save it.",
                       systemImage: "info.circle")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+
+            if server.proto == .sftp {
+                Label("Uses the Mac's ssh: your keys, ~/.ssh/config aliases and known hosts work as in Terminal. Leave the folder empty for the home folder.",
+                      systemImage: "terminal")
                     .font(.callout).foregroundStyle(.secondary)
             }
 
@@ -43,8 +49,10 @@ struct ConnectSheet: View {
                 Toggle("Save to Servers in the sidebar", isOn: $save).disabled(isEdit)
                 Toggle("Remember the password in the Keychain", isOn: $rememberPassword)
                     .disabled(!save || server.proto == .nfs)
-                Toggle("Connect when Bamboo starts and reconnect after sleep or a network change", isOn: $server.autoMount)
-                    .disabled(!save)
+                if server.proto != .sftp {
+                    Toggle("Connect when Bamboo starts and reconnect after sleep or a network change", isOn: $server.autoMount)
+                        .disabled(!save)
+                }
             }
 
             Text(server.displayAddress).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
@@ -70,6 +78,7 @@ struct ConnectSheet: View {
         switch server.proto {
         case .s3: return "s3.amazonaws.com or your endpoint"
         case .webdav: return "dav.example.com[:port]"
+        case .sftp: return "host[:port] or an alias from ~/.ssh/config"
         default: return "nas.local"
         }
     }
@@ -79,7 +88,7 @@ struct ConnectSheet: View {
         case .smb: return "home"
         case .nfs: return "/volume1/share"
         case .webdav: return "remote.php/dav/files/user"
-        case .sftp: return "/home/user"
+        case .sftp: return "empty = home folder"
         case .s3: return "bucket-name"
         }
     }

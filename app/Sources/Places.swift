@@ -211,10 +211,12 @@ final class NetworkBrowser: ObservableObject {
 
     /// Connects the way Finder does: macOS asks for the login and lets the user pick a share.
     func connect(_ host: Host) async -> URL? {
-        let proto: NetProtocol = host.protocols.contains(.smb) ? .smb : (host.protocols.contains(.nfs) ? .nfs : .webdav)
-        guard proto != .sftp else {
-            Alerts.error("SFTP is not supported yet", detail: "It comes in a later build of Bamboo.")
-            return nil
+        let proto: NetProtocol = host.protocols.contains(.smb) ? .smb : (host.protocols.contains(.nfs) ? .nfs
+            : (host.protocols.contains(.webdav) ? .webdav : .sftp))
+        if proto == .sftp {
+            // ssh needs a host name, not the Bonjour service name; the announced name usually is one.
+            let hostName = host.name.replacingOccurrences(of: " ", with: "-") + ".local"
+            return SFTPTarget(URL(string: "sftp://\(hostName)/")!)?.url(path: "/~")
         }
         // A Bonjour service URL: smb://Name._smb._tcp.local
         let service = proto == .webdav ? "_webdav._tcp" : "_\(proto.rawValue)._tcp"

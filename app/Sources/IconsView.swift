@@ -50,7 +50,10 @@ struct IconsView: View {
             .focused($focused)
             .onChange(of: focused) { _, now in if now { window.focus(pane) } }
             .onKeyPress(.return) { tab.openSelection(); return .handled }
-            .onKeyPress(.space) { QuickLook.shared.toggle(tab.selectedURLs); return .handled }
+            .onKeyPress(.space) {
+                if tab.url.isSFTP { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(tab.selectedURLs) }
+                return .handled
+            }
             .onKeyPress(.delete) { tab.goUp(); return .handled }
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
                 moveSelection(press.key, proxy: proxy)
@@ -159,6 +162,8 @@ enum Thumbnails {
     private static let cache = NSCache<NSURL, NSImage>()
 
     static func image(for url: URL) async -> NSImage? {
+        // No thumbnails over the network yet: server files show their type's icon.
+        guard url.isFileURL else { return nil }
         if let hit = cache.object(forKey: url as NSURL) { return hit }
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 64, height: 64),

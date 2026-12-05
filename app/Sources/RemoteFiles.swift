@@ -1,0 +1,243 @@
+import AppKit
+import UniformTypeIdentifiers
+
+extension Notification.Name {
+    /// Bamboo changed something in this server folder (object: the folder URL); tabs showing it reload.
+    static let remoteFolderChanged = Notification.Name("BambooRemoteFolderChanged")
+}
+
+/// File work on SFTP servers that is not a transfer in the queue: new folder, rename, delete,
+/// permissions, and opening files through a local cache.
+@MainActor
+enum RemoteFiles {
+    static func changed(_ folder: URL) {
+        NotificationCenter.default.post(name: .remoteFolderChanged, object: folder.normalized)
+    }
+
+    /// Runs `work` on the server off the main thread, then reloads `folder` and reports errors.
+    static func perform(_ title: String, in folder: URL, then: (@MainActor () -> Void)? = nil,
+                        _ work: @escaping @Sendable (SFTPClient) throws -> Void) {
+        Task.detached {
+            let failure: Error?
+            do { try work(try SFTPSessions.shared.client(for: folder)); failure = nil } catch { failure = error }
+            await MainActor.run {
+                changed(folder)
+                if let failure { Alerts.error(title, failure) } else { then?() }
+            }
+        }
+    }
+
+    // MARK: Changes
+
+    static func newFolder(in tab: TabModel) {
+        let folder = tab.url
+        Task.detached {
+            do {
+                let client = try SFTPSessions.shared.client(for: folder)
+                let path = uniquePath(client, folder.path, "New Folder")
+                try client.makeDirectory(path)
+                let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
+                await MainActor.run {
+                    changed(folder)
+                    tab.selection = [url]
+                    tab.renameRequest = url
+                }
+            } catch {
+                await MainActor.run { Alerts.error("Could not create a folder", error) }
+            }
+        }
+    }
+
+    static func newTextFile(in tab: TabModel) {
+        let folder = tab.url
+        Task.detached {
+            do {
+                let client = try SFTPSessions.shared.client(for: folder)
+                let path = uniquePath(client, folder.path, "New Text File.txt")
+                try client.createEmptyFile(path)
+                let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
+                await MainActor.run {
+                    changed(folder)
+                    tab.selection = [url]
+                    tab.renameRequest = url
+                }
+            } catch {
+                await MainActor.run { Alerts.error("Could not create a file", error) }
+            }
+        }
+    }
+
+    /// Renames on the server and returns the new address at once; the folder reloads when done.
+    static func rename(_ url: URL, to name: String) -> URL? {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, clean != url.lastPathComponent else { return nil }
+        guard !clean.contains("/") else { Alerts.error("A name cannot contain “/”"); return nil }
+        let folder = url.deletingLastPathComponent().normalized
+        let target = folder.appendingPathComponent(clean).normalized
+        perform("Could not rename “\(url.lastPathComponent)”", in: folder) { client in
+            if client.exists(target.path) { throw SFTPError.status(4, "“\(clean)” already exists.") }
+            try client.rename(url.path, to: target.path)
+        }
+        return target
+    }
+
+    /// A server has no Trash: ask, then delete for good.
+    static func delete(_ urls: [URL]) {
+        guard let first = urls.first else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        let what = urls.count == 1 ? "“\(first.lastPathComponent)”" : "\(urls.count) items"
+        alert.messageText = "Delete \(what) permanently?"
+        alert.informativeText = "\(first.host ?? "The server") has no Trash. Deleted items cannot be restored."
+        alert.addButton(withTitle: "Delete")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let folder = first.deletingLastPathComponent().normalized
+        perform("Could not delete \(what)", in: folder) { client in
+            for url in urls { try client.removeRecursively(url.path) }
+        }
+    }
+
+    static func changePermissions(_ items: [FileItem]) {
+        guard let first = items.first else { return }
+        let current = first.permissions.isEmpty ? "644" : octal(first.permissions)
+        guard let text = Alerts.ask("Permissions for \(items.count == 1 ? "“\(first.name)”" : "\(items.count) items") (octal, e.g. 644 or 755)",
+                                    value: current, button: "Change"),
+              let mode = UInt32(text, radix: 8), mode <= 0o7777 else { return }
+        let folder = first.url.deletingLastPathComponent().normalized
+        perform("Could not change the permissions", in: folder) { client in
+            for item in items { try client.setPermissions(item.url.path, mode) }
+        }
+    }
+
+    /// "drwxr-xr-x" -> "755"
+    private static func octal(_ symbolic: String) -> String {
+        let bits = Array(symbolic.dropFirst())
+        guard bits.count == 9 else { return "644" }
+        var digits = ""
+        for group in 0..<3 {
+            var value = 0
+            if bits[group * 3] != "-" { value += 4 }
+            if bits[group * 3 + 1] != "-" { value += 2 }
+            if bits[group * 3 + 2] != "-" { value += 1 }
+            digits += String(value)
+        }
+        return digits
+    }
+
+    nonisolated static func uniquePath(_ client: SFTPClient, _ folder: String, _ name: String) -> String {
+        let base = folder.hasSuffix("/") ? folder : folder + "/"
+        if !client.exists(base + name) { return base + name }
+        let ext = (name as NSString).pathExtension
+        let stem = (name as NSString).deletingPathExtension
+        for n in 2... {
+            let candidate = base + stem + " \(n)" + (ext.isEmpty ? "" : "." + ext)
+            if !client.exists(candidate) { return candidate }
+        }
+        return base + name
+    }
+
+    // MARK: Opening through the cache
+
+    /// Where a server file is kept while it is open: ~/Library/Caches/cz.red-panda.bamboo/sftp/<server>/<path>.
+    static func cacheURL(for url: URL) -> URL {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let server = SFTPTarget(url)?.key ?? "server"
+        return caches.appendingPathComponent("cz.red-panda.bamboo/sftp/\(server)")
+            .appendingPathComponent(url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+    }
+
+    /// A cached copy is still good when its size and date match the server's.
+    private static func isFresh(_ item: FileItem) -> Bool {
+        let local = cacheURL(for: item.url)
+        guard let v = try? local.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]) else { return false }
+        let sameSize = item.size == nil || Int64(v.fileSize ?? -1) == item.size
+        let sameDate = item.modified == nil || abs((v.contentModificationDate ?? .distantPast).timeIntervalSince(item.modified!)) < 2
+        return sameSize && sameDate
+    }
+
+    /// Makes local copies of the items (downloading what is missing or old) and hands them over.
+    static func withLocalCopies(_ items: [FileItem], _ use: @escaping @MainActor ([URL]) -> Void) {
+        let files = items.filter { !$0.isDirectory }
+        guard !files.isEmpty else { return }
+        let stale = files.filter { !isFresh($0) }
+        let locals = files.map { cacheURL(for: $0.url) }
+        if stale.isEmpty { use(locals); return }
+        // One job per folder, since a job copies into one destination.
+        var byFolder: [URL: [FileItem]] = [:]
+        for item in stale { byFolder[item.url.deletingLastPathComponent().normalized, default: []].append(item) }
+        var left = byFolder.count
+        for (_, group) in byFolder {
+            let folder = cacheURL(for: group[0].url).deletingLastPathComponent()
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            for item in group { try? FileManager.default.removeItem(at: cacheURL(for: item.url)) }
+            FileQueue.shared.copy(group.map(\.url), to: folder) { ok in
+                // Keep the server's date on the copy, so the next open can see it is still fresh.
+                for item in group {
+                    if let date = item.modified {
+                        try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: cacheURL(for: item.url).path)
+                    }
+                }
+                left -= 1
+                if left == 0 && ok { use(locals) }
+            }
+        }
+    }
+
+    static func open(_ items: [FileItem]) {
+        withLocalCopies(items) { urls in for url in urls { NSWorkspace.shared.open(url) } }
+    }
+
+    static func quickLook(_ items: [FileItem]) {
+        withLocalCopies(items) { urls in QuickLook.shared.toggle(urls) }
+    }
+
+    static func downloadToDownloads(_ items: [FileItem]) {
+        let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+        FileQueue.shared.copy(items.map(\.url), to: downloads)
+    }
+}
+
+/// Dragging a server file out of Bamboo: Finder gets a file promise (it is downloaded where it is
+/// dropped), Bamboo itself reads the server address from its own pasteboard type.
+final class RemoteDragItem: NSFilePromiseProvider {
+    static let addressType = NSPasteboard.PasteboardType("cz.red-panda.bamboo.sftp-url")
+
+    convenience init(_ item: FileItem) {
+        let type = item.isDirectory ? UTType.folder : (UTType(filenameExtension: item.url.pathExtension) ?? .data)
+        self.init(fileType: type.identifier, delegate: RemoteDragDelegate.shared)
+        userInfo = item.url
+    }
+
+    override func writableTypes(for pasteboard: NSPasteboard) -> [NSPasteboard.PasteboardType] {
+        [Self.addressType] + super.writableTypes(for: pasteboard)
+    }
+
+    override func writingOptions(forType type: NSPasteboard.PasteboardType, pasteboard: NSPasteboard) -> NSPasteboard.WritingOptions {
+        type == Self.addressType ? [] : super.writingOptions(forType: type, pasteboard: pasteboard)
+    }
+
+    override func pasteboardPropertyList(forType type: NSPasteboard.PasteboardType) -> Any? {
+        if type == Self.addressType { return (userInfo as? URL)?.absoluteString }
+        return super.pasteboardPropertyList(forType: type)
+    }
+}
+
+final class RemoteDragDelegate: NSObject, NSFilePromiseProviderDelegate {
+    static let shared = RemoteDragDelegate()
+
+    func filePromiseProvider(_ provider: NSFilePromiseProvider, fileNameForType fileType: String) -> String {
+        (provider.userInfo as? URL)?.lastPathComponent ?? "Download"
+    }
+
+    func filePromiseProvider(_ provider: NSFilePromiseProvider, writePromiseTo url: URL,
+                             completionHandler: @escaping (Error?) -> Void) {
+        guard let remote = provider.userInfo as? URL else { completionHandler(nil); return }
+        let folder = url.deletingLastPathComponent()
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                FileQueue.shared.copy([remote], to: folder) { _ in completionHandler(nil) }
+            }
+        }
+    }
+}

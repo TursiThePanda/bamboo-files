@@ -58,7 +58,33 @@ struct FileItem: Identifiable, Hashable {
         }
     }
 
-    var icon: NSImage { NSWorkspace.shared.icon(forFile: url.path) }
+    /// An entry on an SFTP server, from its directory listing.
+    init(remote url: URL, entry: SFTPEntry) {
+        self.url = url
+        self.name = entry.name
+        let attrs = entry.attributes
+        self.isDirectory = attrs.isDirectory
+        self.isPackage = false
+        self.isHidden = entry.name.hasPrefix(".")
+        self.size = attrs.isDirectory ? nil : attrs.size.map { Int64($0) }
+        self.modified = attrs.modified
+        self.created = nil
+        self.added = nil
+        let type = UTType(filenameExtension: url.pathExtension)
+        self.kind = attrs.isDirectory ? "Folder" : (type?.localizedDescription ?? "Document")
+        self.tags = []
+        self.permissions = attrs.permissions.map { Permissions.string(mode_t($0 & 0xffff)) } ?? ""
+        // "drwxr-xr-x  2 david  david  4096 Dec 5 13:12 name": owner and group are fields 3 and 4.
+        let fields = entry.longName.split(separator: " ", omittingEmptySubsequences: true)
+        self.owner = fields.count > 3 ? String(fields[2]) : attrs.uid.map(String.init) ?? ""
+        self.group = fields.count > 3 ? String(fields[3]) : attrs.gid.map(String.init) ?? ""
+    }
+
+    var icon: NSImage {
+        if url.isFileURL { return NSWorkspace.shared.icon(forFile: url.path) }
+        if isDirectory { return NSWorkspace.shared.icon(for: .folder) }
+        return NSWorkspace.shared.icon(for: UTType(filenameExtension: url.pathExtension) ?? .data)
+    }
 }
 
 enum ViewMode: String, CaseIterable, Identifiable, Codable {
@@ -139,13 +165,26 @@ enum Format {
 extension URL {
     /// Path with the home folder shortened to ~, for display.
     var displayPath: String {
+        if isSFTP { return absoluteString.removingPercentEncoding ?? absoluteString }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         return path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
     }
 
-    /// Name shown in tabs and the sidebar ("/" becomes the disk name).
+    /// Name shown in tabs and the sidebar ("/" becomes the disk name, a server root its name).
     var displayName: String {
-        FileManager.default.displayName(atPath: path)
+        if isSFTP { return path == "/" || path.isEmpty ? (host ?? "Server") : lastPathComponent }
+        return FileManager.default.displayName(atPath: path)
+    }
+
+    var isSFTP: Bool { scheme?.lowercased() == "sftp" }
+
+    /// The same place written one way: file paths standardized, no trailing "/" on server paths.
+    var normalized: URL {
+        if isFileURL { return standardizedFileURL }
+        guard isSFTP, let target = SFTPTarget(self) else { return self }
+        var p = path
+        while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
+        return target.url(path: p)
     }
 
     var volumeURL: URL? { try? resourceValues(forKeys: [.volumeURLKey]).volume }

@@ -96,7 +96,7 @@ struct Sidebar: View {
                 }
             } header: {
                 HStack {
-                    Text("Servers")
+                    Text("Remote")
                     Spacer()
                     Button { window.editingServer = nil; window.showConnectSheet = true } label: {
                         Image(systemName: "plus").font(.caption.weight(.semibold))
@@ -105,13 +105,12 @@ struct Sidebar: View {
                     // Same column as the eject buttons in the rows below.
                     .frame(width: 16)
                     .padding(.trailing, 12)
-                    .help("Add a server: SMB, NFS, WebDAV (⌘K)")
+                    .help("Add a server: SMB, NFS, WebDAV, SFTP (⌘K)")
                 }
             }
 
-            if !network.hosts.isEmpty {
-                Section("Network") {
-                    ForEach(network.hosts) { host in
+                // Servers announced on the local network that are not saved yet.
+                ForEach(network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }) { host in
                         HStack(spacing: 4) {
                             symbolRow(host.name, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack")
                             ForEach(host.protocols.map(\.title).sorted(), id: \.self) { ProtocolBadge(text: $0) }
@@ -121,9 +120,7 @@ struct Sidebar: View {
                             .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
                             .onTapGesture { connectHost(host) }
                             .contextMenu { Button("Connect…") { connectHost(host) } }
-                    }
                 }
-            }
 
             Section("Tags") {
                 ForEach(tags.tags) { tag in
@@ -277,8 +274,15 @@ struct PreviewPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let item = tab.selectedItems.first {
-                QLPreview(url: item.url)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if item.url.isFileURL {
+                    QLPreview(url: item.url)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    // A server file: its icon; Space shows the full preview after a download.
+                    Image(nsImage: item.icon).resizable().aspectRatio(contentMode: .fit)
+                        .frame(width: 128, height: 128)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name).font(.headline).lineLimit(2)
                     Text(item.kind).foregroundStyle(.secondary)

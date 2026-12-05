@@ -27,6 +27,7 @@ final class TabModel: ObservableObject, Identifiable {
     private var watcher: DirectoryWatcher?
     private var loadTask: Task<Void, Never>?
     private var settingsObserver: AnyCancellable?
+    private var remoteObserver: AnyCancellable?
 
     var canGoBack: Bool { !back.isEmpty }
     var canGoForward: Bool { !forward.isEmpty }
@@ -45,13 +46,18 @@ final class TabModel: ObservableObject, Identifiable {
         settingsObserver = Settings.shared.$showHidden.dropFirst().sink { [weak self] _ in
             Task { @MainActor in self?.reload() }
         }
+        // Server folders have no change notifications: Bamboo reloads them after its own changes.
+        remoteObserver = NotificationCenter.default.publisher(for: .remoteFolderChanged).sink { [weak self] note in
+            guard let folder = note.object as? URL else { return }
+            MainActor.assumeIsolated { if self?.url == folder.normalized { self?.reload() } }
+        }
         load()
     }
 
     // MARK: Navigation
 
     func go(to newURL: URL, recordHistory: Bool = true) {
-        let target = newURL.standardizedFileURL
+        let target = newURL.normalized
         guard target != url else { reload(); return }
         if recordHistory {
             back.append(url)
@@ -66,7 +72,7 @@ final class TabModel: ObservableObject, Identifiable {
             sortOrder = Settings.shared.sortOrder
         }
         // Going up selects the folder we came from, like Finder and Explorer.
-        selection = previous.deletingLastPathComponent().standardizedFileURL == target ? [previous] : []
+        selection = previous.deletingLastPathComponent().normalized == target ? [previous] : []
         load()
     }
 
@@ -92,10 +98,13 @@ final class TabModel: ObservableObject, Identifiable {
         Settings.shared.setViewMode(mode, for: url)
     }
 
-    /// Opens an item: folders in this tab, everything else in its default app.
+    /// Opens an item: folders in this tab, everything else in its default app
+    /// (a file on a server is downloaded to Bamboo's cache first).
     func open(_ item: FileItem) {
         if item.isBrowsable {
             go(to: item.url)
+        } else if !item.url.isFileURL {
+            RemoteFiles.open([item])
         } else {
             NSWorkspace.shared.open(item.url)
         }
@@ -104,7 +113,9 @@ final class TabModel: ObservableObject, Identifiable {
     func openSelection() {
         let chosen = selectedItems
         if chosen.count == 1 { open(chosen[0]); return }
-        for item in chosen where !item.isBrowsable { NSWorkspace.shared.open(item.url) }
+        let files = chosen.filter { !$0.isBrowsable }
+        if files.contains(where: { !$0.url.isFileURL }) { RemoteFiles.open(files); return }
+        for item in files { NSWorkspace.shared.open(item.url) }
     }
 
     // MARK: Loading
@@ -125,6 +136,23 @@ final class TabModel: ObservableObject, Identifiable {
                 if let virtual = VirtualLocation(target) {
                     return .success(order.sort(virtual.items(showHidden: showHidden)))
                 }
+                if target.isSFTP {
+                    do {
+                        let client = try SFTPSessions.shared.client(for: target)
+                        // sftp://host/~ and sftp://host/~/folder: the account's home folder.
+                        if target.path == "/~" || target.path.hasPrefix("/~/") {
+                            let home = try client.realPath(".")
+                            let rest = String(target.path.dropFirst(2))
+                            return .failure(HomeResolved(url: SFTPTarget(target)!.url(path: home + rest)))
+                        }
+                        let entries = try client.list(target.path)
+                        let items = entries.filter { showHidden || !$0.name.hasPrefix(".") }
+                            .map { FileItem(remote: target.appendingPathComponent($0.name), entry: $0) }
+                        return .success(order.sort(items))
+                    } catch {
+                        return .failure(error)
+                    }
+                }
                 do {
                     var options: FileManager.DirectoryEnumerationOptions = []
                     if !showHidden { options.insert(.skipsHiddenFiles) }
@@ -139,8 +167,16 @@ final class TabModel: ObservableObject, Identifiable {
         }
     }
 
+    /// Not an error: the address had ~ in it, and this is where it really is.
+    private struct HomeResolved: Error { let url: URL }
+
     private func finishLoad(_ target: URL, _ result: Result<[FileItem], Error>) {
         guard url == target, !Task.isCancelled else { return }
+        if case .failure(let home as HomeResolved) = result {
+            url = home.url.normalized
+            load()
+            return
+        }
         isLoading = false
         switch result {
         case .success(let list):
@@ -155,7 +191,7 @@ final class TabModel: ObservableObject, Identifiable {
     }
 
     private func watch() {
-        if isVirtual { watcher = nil; return }
+        if isVirtual || !url.isFileURL { watcher = nil; return }
         if watcher?.url == url { return }
         watcher = DirectoryWatcher(url: url) { [weak self] in self?.reload() }
     }

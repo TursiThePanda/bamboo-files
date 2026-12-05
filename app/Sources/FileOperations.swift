@@ -17,6 +17,9 @@ final class FileJob: ObservableObject, Identifiable {
     @Published var currentName = ""
     @Published var bytesPerSecond: Double = 0
 
+    /// Called once when the job ends; true when it finished without errors.
+    var onFinish: (@MainActor (Bool) -> Void)?
+
     /// Read from the worker thread.
     nonisolated(unsafe) var cancelRequested = false
     nonisolated(unsafe) var pauseRequested = false
@@ -57,17 +60,20 @@ final class FileQueue: ObservableObject {
 
     var visibleJobs: [FileJob] { jobs.filter { !$0.isFinished } }
 
-    func copy(_ urls: [URL], to folder: URL) { enqueue(.copy, urls, folder) }
-    func move(_ urls: [URL], to folder: URL) { enqueue(.move, urls, folder) }
-    func compress(_ urls: [URL], in folder: URL) { enqueue(.compress, urls, folder) }
+    func copy(_ urls: [URL], to folder: URL, then: (@MainActor (Bool) -> Void)? = nil) { enqueue(.copy, urls, folder, then) }
+    func move(_ urls: [URL], to folder: URL) { enqueue(.move, urls, folder, nil) }
+    func compress(_ urls: [URL], in folder: URL) { enqueue(.compress, urls, folder, nil) }
 
-    private func enqueue(_ kind: FileJob.Kind, _ urls: [URL], _ folder: URL) {
+    private func enqueue(_ kind: FileJob.Kind, _ urls: [URL], _ folder: URL, _ then: (@MainActor (Bool) -> Void)?) {
+        let dest = folder.normalized
         let sources = urls.filter { src in
-            // Never copy a folder into itself.
-            !(folder.standardizedFileURL.path + "/").hasPrefix(src.standardizedFileURL.path + "/")
+            // Never copy a folder into itself (also on a server: same address prefix).
+            !(dest.absoluteString + "/").hasPrefix(src.normalized.absoluteString + "/")
         }
-        guard !sources.isEmpty else { return }
-        jobs.append(FileJob(kind: kind, sources: sources, destination: folder))
+        guard !sources.isEmpty else { then?(false); return }
+        let job = FileJob(kind: kind, sources: sources, destination: dest)
+        job.onFinish = then
+        jobs.append(job)
         runNext()
     }
 
@@ -87,6 +93,13 @@ final class FileQueue: ObservableObject {
                     case .cancelled: job.state = .cancelled
                     case .failed(let message): job.state = .failed(message); Alerts.error(job.title, detail: message)
                     }
+                    // Server folders do not report changes: reload the ones this job touched.
+                    if !job.destination.isFileURL { RemoteFiles.changed(job.destination) }
+                    if job.kind == .move {
+                        for src in job.sources where !src.isFileURL { RemoteFiles.changed(src.deletingLastPathComponent()) }
+                    }
+                    job.onFinish?(job.state == .done)
+                    job.onFinish = nil
                     FileQueue.shared.running = false
                     FileQueue.shared.runNext()
                     // Finished jobs leave the list after a moment.
@@ -104,6 +117,7 @@ final class FileQueue: ObservableObject {
 
     /// Moves items to the Trash. Volumes without a Trash (most network shares) ask before deleting for good.
     static func trash(_ urls: [URL]) {
+        if let first = urls.first, !first.isFileURL { RemoteFiles.delete(urls); return }
         if let first = urls.first, TrashStore.shared.contains(first.deletingLastPathComponent()) {
             TrashStore.deletePermanently(urls)
             return
@@ -151,6 +165,7 @@ final class FileQueue: ObservableObject {
     }
 
     static func rename(_ url: URL, to name: String) -> URL? {
+        if !url.isFileURL { return RemoteFiles.rename(url, to: name) }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, clean != url.lastPathComponent else { return nil }
         guard !clean.contains("/") else { Alerts.error("A name cannot contain “/”"); return nil }
@@ -213,6 +228,7 @@ final class JobWorker: @unchecked Sendable {
 
     func run() -> Result {
         if kind == .compress { return compress() }
+        if !destination.isFileURL || sources.contains(where: { !$0.isFileURL }) { return runRemote() }
         let fm = FileManager.default
         let destVolume = destination.volumeURL
         // Moves within one disk are a rename: instant, no bytes to count.
@@ -398,5 +414,164 @@ final class JobWorker: @unchecked Sendable {
             }
         }
         return total
+    }
+}
+
+// MARK: Transfers with SFTP servers
+
+extension JobWorker {
+    /// Upload, download, or server to server (a rename on the same server, else through a
+    /// temporary local copy). Same conflict dialog, progress, pause and cancel as local copies.
+    fileprivate func runRemote() -> Result {
+        let fm = FileManager.default
+        var clients: [String: SFTPClient] = [:]
+        func client(_ url: URL) throws -> SFTPClient {
+            guard let target = SFTPTarget(url) else { throw SFTPError.connection("Not a server address") }
+            if let c = clients[target.key] { return c }
+            let c = try SFTPSessions.shared.client(for: target)
+            clients[target.key] = c
+            return c
+        }
+        func exists(_ url: URL) -> Bool {
+            url.isFileURL ? fm.fileExists(atPath: url.path) : ((try? client(url))?.exists(url.path) ?? false)
+        }
+        func sameServer(_ a: URL, _ b: URL) -> Bool {
+            !a.isFileURL && !b.isFileURL && SFTPTarget(a)?.key == SFTPTarget(b)?.key
+        }
+
+        // Count the bytes first, for the progress bar.
+        var total: Int64 = 0
+        for src in sources where !(kind == .move && sameServer(src, destination)) {
+            total += src.isFileURL ? Self.size(of: src) : ((try? remoteSize(try client(src), src.path)) ?? 0)
+        }
+        publish { $0.totalBytes = total }
+        startTime = Date()
+        var errors: [String] = []
+
+        for src in sources {
+            if job.cancelRequested { return .cancelled }
+            var target = destination.appendingPathComponent(src.lastPathComponent).normalized
+            if target == src.normalized {
+                if kind == .move { continue }
+                target = uniqueTarget(target, client: try? client(target))
+            } else if exists(target) {
+                switch resolveConflict(target) {
+                case .skip: continue
+                case .cancel: return .cancelled
+                case .keepBoth: target = uniqueTarget(target, client: try? client(target))
+                case .replace:
+                    do {
+                        if target.isFileURL { try removeForReplace(target) } else { try client(target).removeRecursively(target.path) }
+                    } catch { errors.append("\(target.lastPathComponent): \(error.localizedDescription)"); continue }
+                }
+            }
+            publish { $0.currentName = src.lastPathComponent }
+            do {
+                if kind == .move && sameServer(src, target) {
+                    try client(src).rename(src.path, to: target.path)
+                    continue
+                }
+                switch (src.isFileURL, target.isFileURL) {
+                case (true, false):
+                    try upload(src, client(target), target.path)
+                case (false, true):
+                    try download(client(src), src.path, target)
+                case (false, false):
+                    // Server to server: through a temporary local copy.
+                    let tmp = fm.temporaryDirectory.appendingPathComponent("bamboo-\(UUID().uuidString)")
+                    try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+                    defer { try? fm.removeItem(at: tmp) }
+                    let local = tmp.appendingPathComponent(src.lastPathComponent)
+                    try download(client(src), src.path, local, counting: false)
+                    try upload(local, client(target), target.path)
+                default:
+                    try copy(src, to: target)
+                }
+                if job.cancelRequested {
+                    if target.isFileURL { try? fm.removeItem(at: target) } else { try? client(target).removeRecursively(target.path) }
+                    return .cancelled
+                }
+                if kind == .move {
+                    if src.isFileURL { try fm.removeItem(at: src) } else { try client(src).removeRecursively(src.path) }
+                }
+            } catch {
+                if job.cancelRequested { return .cancelled }
+                errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
+            }
+        }
+        return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
+    }
+
+    private func remoteSize(_ client: SFTPClient, _ path: String) throws -> Int64 {
+        let attrs = try client.stat(path)
+        guard attrs.isDirectory else { return Int64(attrs.size ?? 0) }
+        var total: Int64 = 0
+        for entry in try client.list(path) {
+            total += entry.attributes.isDirectory ? try remoteSize(client, path + "/" + entry.name) : Int64(entry.attributes.size ?? 0)
+        }
+        return total
+    }
+
+    private func uniqueTarget(_ url: URL, client: SFTPClient?) -> URL {
+        if url.isFileURL { return FileQueue.uniqueURL(url) }
+        guard let client else { return url }
+        let folder = url.deletingLastPathComponent().normalized
+        let path = RemoteFiles.uniquePath(client, folder.path, url.lastPathComponent)
+        return folder.appendingPathComponent((path as NSString).lastPathComponent)
+    }
+
+    /// Progress inside one file; returns false when the job was cancelled.
+    private func fileProgress(_ done: Int64) -> Bool {
+        while job.pauseRequested && !job.cancelRequested { Thread.sleep(forTimeInterval: 0.2) }
+        currentBytes = done
+        report(force: false)
+        return !job.cancelRequested
+    }
+
+    private func fileDone(_ size: Int64) {
+        finishedBytes += size
+        currentBytes = 0
+        report(force: true)
+    }
+
+    private func upload(_ local: URL, _ client: SFTPClient, _ remote: String) throws {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: local.path, isDirectory: &isDir) else { return }
+        let attrs = try? fm.attributesOfItem(atPath: local.path)
+        let mode = (attrs?[.posixPermissions] as? NSNumber)?.uint32Value ?? (isDir.boolValue ? 0o755 : 0o644)
+        if isDir.boolValue {
+            if !client.exists(remote) { try client.makeDirectory(remote) }
+            try? client.setPermissions(remote, mode)
+            for child in try fm.contentsOfDirectory(at: local, includingPropertiesForKeys: nil) {
+                if job.cancelRequested { return }
+                try upload(child, client, remote + "/" + child.lastPathComponent)
+            }
+        } else {
+            let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+            try client.upload(local, to: remote, mode: mode & 0o7777) { fileProgress($0) }
+            if !job.cancelRequested { fileDone(size) }
+        }
+    }
+
+    private func download(_ client: SFTPClient, _ remote: String, _ local: URL, counting: Bool = true) throws {
+        let fm = FileManager.default
+        let attrs = try client.stat(remote)
+        if attrs.isDirectory {
+            try fm.createDirectory(at: local, withIntermediateDirectories: true)
+            for entry in try client.list(remote) {
+                if job.cancelRequested { return }
+                try download(client, remote + "/" + entry.name, local.appendingPathComponent(entry.name), counting: counting)
+            }
+        } else {
+            try client.download(remote, to: local) { counting ? fileProgress($0) : !job.cancelRequested }
+            if job.cancelRequested { return }
+            if counting { fileDone(Int64(attrs.size ?? 0)) }
+        }
+        // Keep the server's date and permissions on the copy.
+        var keep: [FileAttributeKey: Any] = [:]
+        if let date = attrs.modified { keep[.modificationDate] = date }
+        if let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o7777) }
+        try? fm.setAttributes(keep, ofItemAtPath: local.path)
     }
 }

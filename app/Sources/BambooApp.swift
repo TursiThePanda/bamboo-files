@@ -1,7 +1,15 @@
 import AppKit
 import SwiftUI
 
+/// ssh starts Bamboo's own executable to ask for passwords (Askpass.swift); otherwise the app runs.
 @main
+enum Main {
+    static func main() {
+        if Askpass.isAskpassRun { Askpass.run() }
+        BambooApp.main()
+    }
+}
+
 struct BambooApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
@@ -24,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 struct MainView: View {
+    @MainActor static var openedLaunchAddress = false
     @StateObject private var window = WindowModel()
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var iconTint = IconTint.shared
@@ -95,7 +104,14 @@ struct MainView: View {
             window.showConnectSheet = true
         }
         .onReceive(NotificationCenter.default.publisher(for: .togglePreview)) { _ in showPreview.toggle() }
-        .onAppear { window.dualPane = storedDualPane }
+        .onAppear {
+            window.dualPane = storedDualPane
+            // `open Bamboo.app --args -open sftp://host/~` (or a path) opens it in the first window.
+            if let address = UserDefaults.standard.string(forKey: "open"), !MainView.openedLaunchAddress {
+                MainView.openedLaunchAddress = true
+                window.open(address.contains("://") ? URL(string: address)! : URL(fileURLWithPath: (address as NSString).expandingTildeInPath))
+            }
+        }
         .onChange(of: window.dualPane) { _, now in storedDualPane = now }
         .focusedSceneValue(\.windowModel, window)
         // Controls take the folder colour too, so the whole app matches the folders.

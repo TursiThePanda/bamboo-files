@@ -32,8 +32,7 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
   - Favourites. By default: home, Desktop, Documents, Downloads, Pictures, Music, Movies, Applications. Any of them can be removed. A folder is added by dragging it in, by right-click > Add to Favourites, or with ⌘D. Items can be reordered by dragging and renamed without renaming the folder on disk. A favourite on a network share that is not mounted mounts the share first, then opens the folder.
   - Recents at the top of Favourites: files opened in the last 30 days, newest first (Spotlight's last-used date).
   - This Mac: internal disk, external disks, USB sticks, phones mounted by Droidmount, and the Trash (open it, drop on it, Empty Trash with a confirmation; inside it Delete Permanently). macOS shows the Trash only to apps with Full Disk Access, so Bamboo explains that and links to the setting.
-  - Servers: saved network connections, mounted or not (stage 2).
-  - Network: file servers that announce themselves on the local network (Bonjour: SMB, NFS, WebDAV, SFTP), like Finder's Network section. A click lets macOS ask for the login and the share.
+  - Remote (decided 2026-12-05, before: separate Servers and Network sections): saved servers of every protocol, mounted or not; network shares mounted by another app; and servers that announce themselves on the local network over Bonjour (SMB, NFS, WebDAV, SFTP) and are not saved yet. The + in the header adds a server. A click on an announced SMB, NFS or WebDAV server lets macOS ask for the login and the share; an SFTP one opens its home folder through ssh. Two sections for "servers I saved" and "servers the network shows" made the same machine appear twice.
   - Tags: Finder's tags (the same tags, stored in the files). A click lists every file with that tag through Spotlight.
   - Saved searches (stage 3).
 - Tabs in every pane.
@@ -105,7 +104,7 @@ A small "mount keeper" in the app:
 
 The keeper runs while Bamboo is open. Whether it should also run without the window (a menu bar item or a login item) is an open question. See the end of this file.
 
-### SFTP (proposal 2026-12-05, waiting for David's OK)
+### SFTP (built 2026-12-05)
 
 macOS has no built-in way to mount SFTP as a disk, so Bamboo browses SFTP servers itself. Other apps do not see the server as a disk.
 
@@ -114,6 +113,10 @@ macOS has no built-in way to mount SFTP as a disk, so Bamboo browses SFTP server
 **Browsing:** sftp://user@host/path addresses in tabs, the path bar and the sidebar (saved servers, like SMB ones). Details and icons views as for local folders; icons by file type, no thumbnails over the network at first.
 
 **Files:** download (drag out, copy, paste locally), upload (drag in, paste), new folder, rename, delete (a server has no Trash: Bamboo asks and says it is permanent), permissions (chmod; SFTP has it directly). All transfers go through the existing queue with progress, pause, cancel and the conflict dialog. Opening a file or Quick Look downloads it to a cache first.
+
+**Saved SFTP servers:** host can be an alias from ~/.ssh/config; an empty folder opens the home folder (`sftp://host/~`, resolved with realpath). There is no "connect at start" for SFTP: connecting is cheap and happens on first use. A password typed in the Connect dialog and not remembered is put in the Keychain for that one connection and removed after it.
+
+**Launch argument:** `open Bamboo.app --args -open <path or URL>` opens the address in the first window; used for testing and scripting.
 
 **Later:** edit a remote file in a local app and upload it back on save, resume of broken transfers, thumbnails from the cache, symlinks shown as links.
 
