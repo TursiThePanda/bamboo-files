@@ -144,7 +144,7 @@ Bamboo's own client (app/Sources/S3.swift): plain URLSession requests signed wit
 
 - Details columns: each side of two panes has its own set of columns (Settings `columns` for the left or only pane, `columnsRight` for the right one) and its own saved widths and order (table autosave `BambooDetails` / `BambooDetailsRight`). View > Columns and the header menu change the active pane.
 - The columns always fill the pane exactly. Name takes or gives the difference; when Name is at its minimum, the columns to the right of the one being dragged give way. There is no sideways scrolling, because a two-finger sideways swipe is Back and Forward. A double-click on a divider sizes the column to its widest text.
-- Kept between launches: two panes on or off, the divider between the panes (`paneRatio`; a double-click on it gives half and half), the preview pane on or off and its width (`previewWidth`, put back each time the pane appears, since AppKit gives a new split pane a width of its own). SwiftUI saves the sidebar width itself.
+- Kept between launches: two panes on or off, the divider between the panes (`paneRatio`; a double-click on it gives half and half), the preview pane on or off and its width (`previewWidth`; the preview is in a SwiftUI split of its own, since AppKit's HSplitView drew its divider through the header and gave the pane a new width each time it appeared). SwiftUI saves the sidebar width itself.
 
 ### Archives
 
