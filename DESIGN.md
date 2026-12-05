@@ -22,7 +22,7 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 | Checkout | ~/Projects/Bamboo. ~/Projects syncs to the NAS through Syncthing, so the build folders go into ~/Projects/.stignore. |
 | Licence | Decided later, only if the app is ever published. Until then: all rights reserved. |
 | Signing and updates | Ad-hoc signing and Sparkle, the same setup as Droidmount. The update feed on Forgejo is reachable only on the LAN or VPN, which is fine for one user. |
-| Icon | A folder made of bamboo with two leaves. Three drafts in icon-drafts/. The final icon will be layered in Icon Composer like Droidmount's, so it follows the light, dark and tinted icon styles. |
+| Icon | A folder made of bamboo with two leaves. Three drafts in icon-drafts/. The final icon follows Apple's Human Interface Guidelines for app icons: a layered .icon from Icon Composer like Droidmount's, with its own light, dark and tinted (clear) appearances, checked in all styles with ictool before release. |
 
 ## Features
 
