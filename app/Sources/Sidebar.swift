@@ -24,12 +24,14 @@ struct Sidebar: View {
             Section("Favourites") {
                 if settings.shows(.recents) {
                     symbolRow("Recents", symbol: "clock")
+                        .sidebarHover()
                         .onTapGesture { window.open(VirtualLocation.recents.url) }
                         .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
                 }
                 ForEach(favorites.items) { fav in
                     row(fav.name, icon: NSWorkspace.shared.icon(forFile: fav.path),
                         rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
+                        .sidebarHover()
                         .onTapGesture { openFavorite(fav) }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(fav.url) }
@@ -55,6 +57,7 @@ struct Sidebar: View {
                         row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
                         if vol.isEjectable { ejectButton(vol.url) }
                     }
+                    .sidebarHover()
                     .onTapGesture { window.open(vol.url) }
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
@@ -62,6 +65,7 @@ struct Sidebar: View {
                     }
                 }
                 row("Trash", icon: trash.icon)
+                    .sidebarHover()
                     .onTapGesture { window.open(trash.url) }
                     .contextMenu {
                         Button("Open") { window.open(trash.url) }
@@ -85,6 +89,7 @@ struct Sidebar: View {
                             if !name.isEmpty { servers.add(renamed, password: nil) }
                         }
                     }
+                        .sidebarHover()
                         .onTapGesture { openServer(server) }
                         .contextMenu {
                             Button("Connect and Open") { openServer(server) }
@@ -107,6 +112,7 @@ struct Sidebar: View {
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
+                    .sidebarHover()
                     .onTapGesture { window.open(vol.url) }
                     .contextMenu {
                         Button("Rename") {
@@ -129,6 +135,7 @@ struct Sidebar: View {
                         }
                         .contentShape(Rectangle())
                             .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
+                            .sidebarHover()
                             .onTapGesture { connectHost(host) }
                             .contextMenu {
                                 Button("Connect…") { connectHost(host) }
@@ -165,6 +172,7 @@ struct Sidebar: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
+                    .sidebarHover()
                     .onTapGesture { window.open(VirtualLocation.tag(tag.name).url) }
                     .dropDestination(for: URL.self) { urls, _ in
                         TagStore.toggle(tag.name, on: urls.filter { !TagStore.tags(of: $0).contains(tag.name) })
@@ -411,4 +419,27 @@ struct TagMenu: View {
         }
         Button("Delete Tag “\(tag.name)”…", role: .destructive) { TagStore.shared.delete(tag.name) }
     }
+}
+
+/// A sidebar row lights up under the pointer, like the buttons in the header, so it is clear
+/// what a click would open.
+private struct SidebarHover: ViewModifier {
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+            .background {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color.primary.opacity(hovering ? 0.09 : 0))
+                    .padding(.horizontal, -6)
+                    .padding(.vertical, -2)
+            }
+    }
+}
+
+extension View {
+    fileprivate func sidebarHover() -> some View { modifier(SidebarHover()) }
 }
