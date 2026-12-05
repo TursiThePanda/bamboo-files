@@ -55,6 +55,8 @@ final class Settings: ObservableObject {
     nonisolated static var sharedS3StorageClass: String { UserDefaults.standard.string(forKey: "s3StorageClass") ?? "STANDARD" }
     /// Sidebar sections switched off in Settings.
     @Published var hiddenSections: Set<String> { didSet { defaults.set(Array(hiddenSections), forKey: "hiddenSections") } }
+    /// Sidebar sections folded by clicking their title. Shared by all windows and kept across launches.
+    @Published var collapsedSections: Set<String> { didSet { defaults.set(Array(collapsedSections), forKey: "collapsedSections") } }
     /// Buttons in the one-pane header, in order; the rest are in its ≡ menu.
     @Published var headerButtons: [HeaderButton] { didSet { defaults.set(headerButtons.map(\.rawValue), forKey: "headerButtons") } }
 
@@ -101,6 +103,7 @@ final class Settings: ObservableObject {
         s3StorageClass = defaults.string(forKey: "s3StorageClass") ?? "STANDARD"
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
+        collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? [])
         headerButtons = defaults.stringArray(forKey: "headerButtons")?.compactMap(HeaderButton.init(rawValue:)) ?? HeaderButton.standard
         let left = defaults.stringArray(forKey: "columns") ?? ["modified", "size", "kind"]
         columns = Set(left)

@@ -26,7 +26,7 @@ struct Sidebar: View {
         // selected, the arrow keys move through the rows, and choosing a row opens it.
         List(selection: Binding(get: { currentRow }, set: { if let id = $0 { activate(id) } })) {
             if settings.shows(.favourites) {
-            Section("Favourites") {
+            Section("Favourites", isExpanded: settings.expanded(.favourites)) {
                 if settings.shows(.recents) {
                     symbolRow(String(localized: "Recents"), symbol: "clock")
                         .tag(Row.recents)
@@ -54,7 +54,7 @@ struct Sidebar: View {
             }
 
             if settings.shows(.thisMac) {
-            Section("This Mac") {
+            Section("This Mac", isExpanded: settings.expanded(.thisMac)) {
                 ForEach(volumes.local) { vol in
                     HStack {
                         if vol.isPhone {
@@ -101,7 +101,7 @@ struct Sidebar: View {
             }
 
             if settings.shows(.cloud), !clouds.drives.isEmpty {
-            Section("Cloud") {
+            Section("Cloud", isExpanded: settings.expanded(.cloud)) {
                 ForEach(clouds.drives) { drive in
                     row(drive.name, icon: drive.icon)
                         .tag(Row.folder(drive.url))
@@ -118,7 +118,7 @@ struct Sidebar: View {
             }
 
             if settings.shows(.remote) {
-            Section {
+            Section(isExpanded: settings.expanded(.remote)) {
                 ForEach(servers.servers) { server in
                     ServerRow(server: server, state: servers.state(server)) {
                         editableName(server.name, key: "server:\(server.id)") { name in
@@ -196,7 +196,7 @@ struct Sidebar: View {
             }
 
             if settings.shows(.tags) {
-            Section("Tags") {
+            Section("Tags", isExpanded: settings.expanded(.tags)) {
                 ForEach(tags.tags) { tag in
                     Label {
                         Text(tag.name).lineLimit(1)
@@ -440,5 +440,15 @@ struct ProtocolBadge: View {
             .padding(.vertical, 1)
             .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.secondary.opacity(0.5), lineWidth: 0.5))
             .fixedSize()
+    }
+}
+
+extension Settings {
+    /// Whether a sidebar section is open, for `Section(isExpanded:)`.
+    func expanded(_ section: SidebarSection) -> Binding<Bool> {
+        Binding(get: { !self.collapsedSections.contains(section.rawValue) },
+                set: { open in
+                    if open { self.collapsedSections.remove(section.rawValue) } else { self.collapsedSections.insert(section.rawValue) }
+                })
     }
 }
