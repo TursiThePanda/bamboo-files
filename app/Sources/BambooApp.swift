@@ -58,6 +58,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             _ = Updater.shared
             NSApp.registerUserInterfaceItemSearchHandler(HelpSearch.shared)
             MountKeeper.shared.start()
+            // After the window is up, so the question does not come before the app.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                MainActor.assumeIsolated { FileAccess.offerOnce() }
+            }
         }
     }
 }

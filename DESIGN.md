@@ -334,6 +334,9 @@ Bamboo would run a small MCP server so an AI can use it: read the folder and wha
 ### LocalSend (David 2026-12-05)
 Dropped. The LocalSend app adds itself to the macOS Share menu (System Settings → Extensions), so Bamboo's Share button and Share menu item already send to LocalSend devices, and the LocalSend app itself receives. David checked it and said that is enough. Earlier plan, for reference: speak the protocol in Bamboo (github.com/localsend/protocol, multicast 224.0.0.167, HTTPS 53317), send and receive.
 
+### Full Disk Access (David 2026-12-05)
+David asked for one setting instead of a macOS question per folder. Full Disk Access covers every protected place at once (Desktop, Documents, Downloads, iCloud Drive and cloud drives, network and removable volumes, the Trash). Only the user can turn it on, so Bamboo shows its state in Settings > General > Access to files with a button to System Settings > Privacy & Security > Full Disk Access, and offers it once at the first launch (alert with Open System Settings / Not Now, remembered in UserDefaults offeredFullDiskAccess). The state is read by opening ~/Library/Application Support/com.apple.TCC/TCC.db, which only an app with Full Disk Access can do; access(2) does not know the privacy rules. The grant is tied to the designated requirement, which build.sh pins to the bundle id, so it survives updates. Test copies signed with their cdhash as identity were what asked again and again on 2026-12-05.
+
 ### Droidmount (David 2026-12-05)
 Droidmount (David's own app, github.com/TursiThePanda/droidmount) mounts an Android phone at /Volumes/<phone name> through simple-mtpfs on macFUSE FSKit (`backend=fskit,local`), so Bamboo already sees a plugged-in phone as a local volume. The plan is to cooperate with Droidmount rather than bundle it:
 - a "Phones" section in the sidebar (or a phone icon under This Mac) for volumes whose file system is macFUSE/simple-mtpfs, with eject;

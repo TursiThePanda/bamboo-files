@@ -4,9 +4,15 @@
 
 Bamboo Files is not signed with a paid Apple developer certificate, so macOS stops it the first time. Open System Settings > Privacy & Security, scroll down to the message about Bamboo Files and click Open Anyway. This is needed only once; updates open without it.
 
+## macOS keeps asking whether Bamboo Files may open a folder
+
+macOS protects Desktop, Documents, Downloads, iCloud Drive and other cloud drives, network disks and external disks. Without Full Disk Access it asks the first time Bamboo Files opens each of them. To answer once for all of them, open Settings > General > Access to files and click Turn On…, or go to System Settings > Privacy & Security > Full Disk Access and turn on Bamboo Files. macOS may ask you to reopen Bamboo Files.
+
+The permission stays when Bamboo Files updates itself. Bamboo Files offers this once, at the first launch.
+
 ## The Trash looks empty or says it needs access
 
-macOS shows the Trash only to apps with Full Disk Access. Open System Settings > Privacy & Security > Full Disk Access, turn on Bamboo Files and open the Trash again.
+macOS shows the Trash only to apps with Full Disk Access. Turn it on as described above and open the Trash again.
 
 ## A network share does not reconnect
 

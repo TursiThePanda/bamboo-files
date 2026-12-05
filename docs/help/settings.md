@@ -11,6 +11,7 @@ Bamboo Files > Settings… (⌘,) has six tabs. It opens on the tab you looked a
 - **Highlight colour**: the colour of selected rows and other highlights in the window. By default it follows the folder colour from System Settings.
 - **Icon size in Details** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.
 - **Show recent dates as Today and Yesterday**: off writes every date the same way, so dates line up.
+- **Access to files**: whether Bamboo Files has Full Disk Access, with a button that opens the right page of System Settings. See [Problems and answers](troubleshooting.md).
 - **Updates**: see [Updates](updates.md).
 
 ## Archives

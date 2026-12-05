@@ -73,6 +73,7 @@ private struct GeneralSettings: View {
             Toggle("Show recent dates as Today and Yesterday", isOn: $settings.relativeDates)
             Text("Off: every date in the list is written the same way, so the dates line up.")
                 .font(.callout).foregroundStyle(.secondary)
+            FileAccessSettings()
             UpdateSettings()
         }
         .formStyle(.grouped)
