@@ -150,8 +150,8 @@ private struct IconCell: View {
                 .multilineTextAlignment(.center)
                 .truncationMode(.middle)
                 .padding(.horizontal, 4)
-                .foregroundStyle(selected ? Color.white : (item.isHidden ? .secondary : .primary))
-                .background(selected ? Color.bambooTint : .clear, in: RoundedRectangle(cornerRadius: 4))
+                .foregroundStyle(item.isHidden ? .secondary : .primary)
+                .background(selected ? Color.bambooTint.opacity(0.42) : .clear, in: RoundedRectangle(cornerRadius: 4))
         }
         .frame(width: max(104, size + 40), height: size + 56, alignment: .top)
         .contentShape(Rectangle())

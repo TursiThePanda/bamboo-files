@@ -100,8 +100,9 @@ final class TintedRowView: NSTableRowView {
     override func drawSelection(in dirtyRect: NSRect) {
         guard selectionHighlightStyle != .none else { return }
         let tint = MainActor.assumeIsolated { IconTint.shared.color }
-        // Strong while the list has the keyboard, pale otherwise, like the system selection.
-        let color = isEmphasized ? tint : tint.withAlphaComponent(0.28)
+        // The same soft wash as the other highlights (current folder, hover): a full-strength
+        // band looked louder than the rest of the window. Paler still when the list is not active.
+        let color = tint.withAlphaComponent(isEmphasized ? 0.42 : 0.22)
         color.setFill()
         let rect = bounds.insetBy(dx: 5, dy: 0)
         // Neighbouring selected rows join into one band, as with the system style.
@@ -112,9 +113,8 @@ final class TintedRowView: NSTableRowView {
         path.fill()
     }
 
-    override var interiorBackgroundStyle: NSView.BackgroundStyle {
-        isSelected && isEmphasized ? .emphasized : .normal
-    }
+    // Text stays in its normal colour on the soft band, like in the path bar.
+    override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
 }
 
 private extension NSBezierPath {
