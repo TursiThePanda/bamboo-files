@@ -380,5 +380,5 @@ struct ShareButton: View {
 
 enum BambooHeader {
     /// The header's margins inside the area right of the sidebar (left and right together).
-    static let reserved: CGFloat = 16
+    static let reserved: CGFloat = 24
 }

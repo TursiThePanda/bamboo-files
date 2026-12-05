@@ -655,6 +655,8 @@ struct HeaderBar<Actions: View>: View {
             actions()
                 .headerCapsule()
         }
+        // Space from the sidebar edge, the same as between the capsules.
+        .padding(.leading, Self.gap)
     }
 }
 
