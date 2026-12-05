@@ -42,13 +42,8 @@ struct MainView: View {
         } detail: {
             VStack(spacing: 0) {
                 HSplitView {
-                    ForEach(Array(window.panes.prefix(window.dualPane ? 2 : 1).enumerated()), id: \.element.id) { index, pane in
-                        PaneView(pane: pane, window: window, isActive: !window.dualPane || index == window.activePaneIndex)
-                            .frame(minWidth: 320)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                                if index == 0 { firstPaneWidth = width }
-                            }
-                    }
+                    PaneSplit(window: window) { firstPaneWidth = $0 }
+                        .frame(minWidth: window.dualPane ? 641 : 320)
                     if showPreview {
                         PreviewPane(tab: window.activeTab)
                     }
