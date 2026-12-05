@@ -252,3 +252,22 @@ enum Alerts {
 extension Comparable {
     func clamped(to range: ClosedRange<Self>) -> Self { min(max(self, range.lowerBound), range.upperBound) }
 }
+
+/// Names given in the sidebar to things Bamboo does not save itself: servers found on the network
+/// and shares mounted by another app. Keyed by "host:<name>" or "volume:<address>".
+@MainActor
+final class SidebarNames: ObservableObject {
+    static let shared = SidebarNames()
+    @Published private var names: [String: String]
+
+    private init() { names = UserDefaults.standard.dictionary(forKey: "sidebarNames") as? [String: String] ?? [:] }
+
+    func name(_ key: String, default original: String) -> String { names[key] ?? original }
+
+    /// An empty name goes back to the original one.
+    func set(_ key: String, _ name: String) {
+        let clean = name.trimmingCharacters(in: .whitespaces)
+        names[key] = clean.isEmpty ? nil : clean
+        UserDefaults.standard.set(names, forKey: "sidebarNames")
+    }
+}

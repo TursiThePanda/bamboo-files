@@ -11,6 +11,11 @@ struct Sidebar: View {
     @ObservedObject private var trash = TrashStore.shared
     @ObservedObject private var tags = TagStore.shared
     @ObservedObject private var network = NetworkBrowser.shared
+    @ObservedObject private var names = SidebarNames.shared
+    /// The row being renamed in place ("favorite:<id>", "server:<id>", "host:<name>", "volume:<address>").
+    @State private var renaming: String?
+    @State private var draft = ""
+    @FocusState private var renameFocused: Bool
 
     var body: some View {
         List {
@@ -19,15 +24,12 @@ struct Sidebar: View {
                     .onTapGesture { window.open(VirtualLocation.recents.url) }
                     .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
                 ForEach(favorites.items) { fav in
-                    row(fav.name, icon: NSWorkspace.shared.icon(forFile: fav.path))
+                    row(fav.name, icon: NSWorkspace.shared.icon(forFile: fav.path),
+                        rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
                         .onTapGesture { openFavorite(fav) }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(fav.url) }
-                            Button("Rename…") {
-                                if let name = Alerts.ask("Rename favourite", value: fav.name, button: "Rename") {
-                                    favorites.rename(fav.id, to: name)
-                                }
-                            }
+                            Button("Rename") { startRename("favorite:\(fav.id)", fav.name) }
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([fav.url]) }
                             Divider()
                             Button("Remove from Favourites") { favorites.remove(fav.id) }
@@ -68,7 +70,13 @@ struct Sidebar: View {
 
             Section {
                 ForEach(servers.servers) { server in
-                    ServerRow(server: server, state: servers.state(server))
+                    ServerRow(server: server, state: servers.state(server)) {
+                        editableName(server.name, key: "server:\(server.id)") { name in
+                            var renamed = server
+                            renamed.name = name
+                            if !name.isEmpty { servers.add(renamed, password: nil) }
+                        }
+                    }
                         .onTapGesture { openServer(server) }
                         .contextMenu {
                             Button("Connect and Open") { openServer(server) }
@@ -77,6 +85,7 @@ struct Sidebar: View {
                                 Button("Disconnect") { servers.disconnect(server) }
                             }
                             Divider()
+                            Button("Rename") { startRename("server:\(server.id)", server.name) }
                             Button("Edit…") { window.editingServer = server; window.showConnectSheet = true }
                             Button("Remove") { servers.remove(server) }
                         }
@@ -84,12 +93,18 @@ struct Sidebar: View {
                 // Network volumes mounted elsewhere (Finder, another app) that are not saved servers.
                 ForEach(volumes.network.filter { vol in !servers.servers.contains { $0.matches(vol.remoteURL) } }) { vol in
                     HStack {
-                        row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
+                        let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
+                        row(names.name(key, default: vol.name), icon: NSWorkspace.shared.icon(forFile: vol.url.path),
+                            rename: key) { names.set(key, $0) }
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
                         ejectButton(vol.url)
                     }
                     .onTapGesture { window.open(vol.url) }
                     .contextMenu {
+                        Button("Rename") {
+                            let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
+                            startRename(key, names.name(key, default: vol.name))
+                        }
                         Button("Save as Server…") { saveAsServer(vol) }
                         Button("Disconnect") { volumes.eject(vol.url) }
                     }
@@ -112,14 +127,19 @@ struct Sidebar: View {
                 // Servers announced on the local network that are not saved yet.
                 ForEach(network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }) { host in
                         HStack(spacing: 4) {
-                            symbolRow(host.name, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack")
+                            symbolRow(names.name("host:\(host.name)", default: host.name),
+                                      symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack",
+                                      rename: "host:\(host.name)") { names.set("host:\(host.name)", $0) }
                             ForEach(host.protocols.map(\.title).sorted(), id: \.self) { ProtocolBadge(text: $0) }
                         }
                         .padding(.trailing, 6)
                         .contentShape(Rectangle())
                             .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
                             .onTapGesture { connectHost(host) }
-                            .contextMenu { Button("Connect…") { connectHost(host) } }
+                            .contextMenu {
+                                Button("Connect…") { connectHost(host) }
+                                Button("Rename") { startRename("host:\(host.name)", names.name("host:\(host.name)", default: host.name)) }
+                            }
                 }
 
             Section("Tags") {
@@ -147,14 +167,44 @@ struct Sidebar: View {
         .listStyle(.sidebar)
     }
 
-    private func row(_ title: String, icon: NSImage) -> some View {
-        Label { Text(title).lineLimit(1) } icon: { Image(nsImage: icon).resizable().frame(width: 20, height: 20) }
+    private func row(_ title: String, icon: NSImage, rename key: String? = nil,
+                     commit: @escaping (String) -> Void = { _ in }) -> some View {
+        Label { editableName(title, key: key, commit: commit) } icon: { Image(nsImage: icon).resizable().frame(width: 20, height: 20) }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
     }
 
-    private func symbolRow(_ title: String, symbol: String) -> some View {
-        Label { Text(title).lineLimit(1) } icon: { Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 20) }
+    /// The row's name, or a text field while it is being renamed. Return saves, Esc cancels,
+    /// clicking elsewhere saves.
+    @ViewBuilder
+    private func editableName(_ title: String, key: String?, commit: @escaping (String) -> Void) -> some View {
+        if let key, renaming == key {
+            TextField("", text: $draft)
+                .textFieldStyle(.plain)
+                .focused($renameFocused)
+                .onAppear { DispatchQueue.main.async { renameFocused = true } }
+                .onSubmit { finishRename(key, commit) }
+                .onExitCommand { renaming = nil }
+                .onChange(of: renameFocused) { _, now in if !now { finishRename(key, commit) } }
+        } else {
+            Text(title).lineLimit(1)
+        }
+    }
+
+    private func startRename(_ key: String, _ current: String) {
+        draft = current
+        renaming = key
+    }
+
+    private func finishRename(_ key: String, _ commit: (String) -> Void) {
+        guard renaming == key else { return }
+        renaming = nil
+        commit(draft.trimmingCharacters(in: .whitespaces))
+    }
+
+    private func symbolRow(_ title: String, symbol: String, rename key: String? = nil,
+                           commit: @escaping (String) -> Void = { _ in }) -> some View {
+        Label { editableName(title, key: key, commit: commit) } icon: { Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 20) }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
     }
@@ -227,9 +277,10 @@ struct Sidebar: View {
     }
 }
 
-private struct ServerRow: View {
+private struct ServerRow<Name: View>: View {
     let server: Server
     let state: ServerState
+    @ViewBuilder let name: () -> Name
 
     var body: some View {
         HStack(spacing: 6) {
@@ -237,7 +288,7 @@ private struct ServerRow: View {
                 .font(.system(size: 15))
                 .frame(width: 20)
                 .foregroundStyle(.secondary)
-            Text(server.name).lineLimit(1)
+            name()
             Spacer()
             ProtocolBadge(text: server.proto.title)
             switch state {
