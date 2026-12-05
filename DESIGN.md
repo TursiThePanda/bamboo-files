@@ -199,7 +199,7 @@ Checked by Claude on 2026-12-05: browsing the NAS share, typing a path, icons wi
 
 Added the same day after 0.1.0: Trash, Recents, Tags, Network section, sorting menu and extra date columns, Linux-style path bar, bigger sidebar icons. Checked: Trash message without Full Disk Access, Recents (36 files, sorted by last opened), Network shows the NAS.
 
-Not in 0.1.0: the list and columns views, search (name search built since), archives beyond Compress to ZIP, SFTP and S3, Get Info, Sparkle updates, the final icon (0.1.0 uses draft 1).
+Not in 0.1.0: the list and columns views, search (name search built since), archives beyond Compress to ZIP, SFTP and S3, Get Info, Sparkle updates, the final icon (0.1.0 uses draft 1; draft 3A chosen since).
 
 ### Columns in the details view (David 2026-12-05)
 View → Columns (also in the two-pane menu and on a right-click on the headers) picks the columns, one setting for all panes and windows. Besides the dates, size and kind there are Permissions (as `ls -l` prints them, e.g. drwxr-xr-x), Owner and Group. Name gives up width when a column is turned on. Two panes always start at equal widths; the divider can be dragged and a double-click centres it.
@@ -212,6 +212,9 @@ Right-click > Rename turns a Favourites or Remote row into a text field (Return 
 
 ### Settings window (David 2026-12-05)
 Bamboo > Settings… (⌘,) with three tabs. General: the view new folders open in, hidden files, the two icon sizes. Sidebar: show or hide Favourites, Recents, This Mac, Remote and Tags. Header: which buttons sit in the one-pane header and in what order (drag the ticked ones by their handle); whatever is not ticked is still in the ≡ menu, which now ends the one-pane header too. With two panes the header has only the ≡ menu and the Two Panes button, as before. Rejected: a full NSToolbar customisation sheet, because Bamboo draws its own header (see the address bar decision) and the system sheet would not know its buttons.
+
+### App icon (David 2026-12-05)
+Chosen: draft 3A, a folder made only of vertical bamboo stalks (darker green) with a sprout on the tab, on a light green background (dark green in dark mode). Built as an Icon Composer document app/AppIcon.icon with a fill and two layers (folder, sprout), compiled by actool like Droidmount's icon; macOS 26 draws light, dark, clear and tinted versions from it. The first icon was a flat picture with its own cream rounded square, which macOS 26 put on a white plate. Rejected on the way (icon-drafts/round2 to round5): two panes split by a stalk, a plain folder with a big leaf, a diagonal stalk on orange, a grid of stalk cross-sections, the old folder with horizontal stalks turned vertical, and folders with light front stalks in front of the bamboo back (they read as a fence).
 
 ## Open questions
 
