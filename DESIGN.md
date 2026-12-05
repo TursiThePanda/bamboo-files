@@ -402,7 +402,14 @@ Duplicates (David's idea):
 - Hard links (same device and inode) are one file, not duplicates.
 - APFS clones share their blocks, so deleting one frees almost nothing. The SDK has ATTR_CMNEXT_CLONEID, ATTR_CMNEXT_CLONE_REFCNT and ATTR_CMNEXT_PRIVATESIZE for getattrlist (sys/attr.h, volumes with VOL_CAP_FMT_CLONE_MAPPING); the result would show what deleting really frees. To verify on a real volume before relying on it.
 - Results as groups with the reclaimable size, an automatic choice of which copy stays (newest, oldest, the one in a chosen folder) that the user can change, then Move to Trash through the normal queue with Undo. Never a permanent delete.
-- Network shares and phones work but are slow, since every byte is read over the network; the window says so and shows progress. Later option: similar photos through Vision (VNGenerateImageFeaturePrintRequest), as a separate mode, because "similar" needs the user's judgement.
+- Network shares and phones work but are slow, since every byte is read over the network; the window says so and shows progress.
+
+Duplicate images (David's idea, same day): pictures that look the same but are different files: a resized or recompressed copy, HEIC and its JPEG export, RAW plus JPEG, a screenshot taken twice, a burst. A second mode of the same window, because "looks the same" needs the user's judgement and byte equality does not.
+- Vision on the Mac, no network and no model to ship: VNGenerateImageFeaturePrintRequest gives each picture a feature print, computeDistance compares two, smaller is more alike. The request revision is pinned, since prints of different revisions cannot be compared (reported on Apple's forums). Apple publishes no threshold, so one is to be measured on David's own pictures; the window gets a slider from "almost identical" to "similar".
+- Pictures are decoded small (thumbnail size) for the print, so a folder of large RAWs stays fast. Prints are cached by path, size and modification date so a second run only does new pictures. Grouping: compare within buckets (same day from EXIF, or close aspect ratio) before a full comparison, which is quadratic.
+- Each group is shown side by side with resolution, file size, format, EXIF date and camera. Bamboo suggests keeping the largest resolution, then the original format (RAW or HEIC over a JPEG export), then the oldest; the user can change it. Pairs marked "keep both" are remembered and not offered again (Photos cannot do that, users complain about it).
+- The rest goes to the Trash through the queue, with Undo. Never a permanent delete.
+- Not for the Photos library: the .photoslibrary package is skipped, Photos has its own Duplicates album and merges there keep albums right. Bamboo says so when the user picks Pictures.
 
 Everyday work:
 - Batch rename with a live preview: find and replace (also regex), numbering, date, change case, EXIF date for photos and tags for music. Undo as one step.
