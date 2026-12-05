@@ -152,7 +152,10 @@ final class ServerStore: ObservableObject {
         } else {
             servers.append(server)
         }
-        if let password, !password.isEmpty { Keychain.set(password, for: server.id) }
+        if let password, !password.isEmpty, !Keychain.set(password, for: server.id) {
+            Alerts.error(String(localized: "The password of \(server.name) could not be saved", comment: "%@ is a server name"),
+                         detail: String(localized: "The Keychain refused it. It may be locked, or access was denied."))
+        }
         registerSFTP(server)
     }
 
@@ -199,6 +202,9 @@ final class ServerStore: ObservableObject {
             states[server.id] = .failed(message)
             if !quiet { Alerts.error(String(localized: "Could not connect to \(server.name)", comment: "%@ is a server name"), detail: message) }
             return nil
+        case .cancelled:
+            states[server.id] = .disconnected
+            return nil
         }
     }
 
@@ -209,7 +215,14 @@ final class ServerStore: ObservableObject {
         if server.proto == .ftp, case .mounted(let open) = state(server), FTPSessions.shared.isConnected(target) { return open }
         if case .connecting = state(server) { return nil }
         // A password typed in the dialog but not remembered still has to reach ssh's question once.
-        if let password, !password.isEmpty, Keychain.get(server.id) == nil { Keychain.set(password, for: server.id); oneTimePassword.insert(server.id) }
+        // It goes in for this one connection, also over a saved one, which comes back afterwards.
+        if let password, !password.isEmpty {
+            let saved = Keychain.get(server.id)
+            if saved != password, Keychain.set(password, for: server.id) {
+                oneTimePassword.insert(server.id)
+                if let saved { replacedPassword[server.id] = saved }
+            }
+        }
         registerSFTP(server)
         states[server.id] = .connecting
         let result: Result<URL, Error> = await Task.detached {
@@ -223,7 +236,9 @@ final class ServerStore: ObservableObject {
                 return .failure(error)
             }
         }.value
-        if oneTimePassword.remove(server.id) != nil { Keychain.delete(server.id) }
+        if oneTimePassword.remove(server.id) != nil {
+            if let saved = replacedPassword.removeValue(forKey: server.id) { Keychain.set(saved, for: server.id) } else { Keychain.delete(server.id) }
+        }
         switch result {
         case .success(let open):
             states[server.id] = .mounted(open)
@@ -236,6 +251,8 @@ final class ServerStore: ObservableObject {
     }
 
     private var oneTimePassword: Set<UUID> = []
+    /// Saved passwords set aside while a typed one is used once.
+    private var replacedPassword: [UUID: String] = [:]
 
     func disconnect(_ server: Server) {
         if let target = server.sftpTarget {
@@ -269,6 +286,8 @@ final class ServerStore: ObservableObject {
 enum MountResult {
     case success(URL)
     case failure(String)
+    /// The person cancelled the login or the share picker: nothing to report.
+    case cancelled
 }
 
 /// SMB and NFS mounting through Apple's NetFS (the same path as Finder's Connect to Server).
@@ -292,14 +311,21 @@ enum NetMount {
                 } else if code == 0 {
                     cont.resume(returning: .failure(String(localized: "The server reported success but gave no mount point.")))
                 } else {
-                    cont.resume(returning: .failure(describe(code)))
+                    cont.resume(returning: result(code))
                 }
             }
             if status != 0 {
-                cont.resume(returning: .failure(describe(status)))
+                cont.resume(returning: result(status))
             }
         }
     }
+
+    private static func result(_ code: Int32) -> MountResult {
+        isCancel(code) ? .cancelled : .failure(describe(code))
+    }
+
+    /// userCanceledErr and the NetFS "cancelled by user" code.
+    static func isCancel(_ code: Int32) -> Bool { code == -128 || code == -6003 }
 
     static func describe(_ code: Int32) -> String {
         switch code {
@@ -375,16 +401,11 @@ final class MountKeeper {
 enum Keychain {
     private static let service = "cz.red-panda.bamboo.server"
 
-    static func set(_ password: String, for id: UUID) {
-        delete(id)
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: id.uuidString,
-            kSecAttrLabel as String: "Bamboo server password",
-            kSecValueData as String: Data(password.utf8),
-        ]
-        SecItemAdd(query as CFDictionary, nil)
+    /// False when the Keychain refused (locked, access denied); the old password then stays.
+    @discardableResult
+    static func set(_ password: String, for id: UUID) -> Bool {
+        KeychainItem.store(Data(password.utf8), service: service, account: id.uuidString,
+                           label: "Bamboo server password") == errSecSuccess
     }
 
     static func get(_ id: UUID) -> String? {
@@ -406,5 +427,26 @@ enum Keychain {
             kSecAttrAccount as String: id.uuidString,
         ]
         SecItemDelete(query as CFDictionary)
+    }
+}
+
+/// One generic password item in the login Keychain. Writing updates the item in place, so a
+/// failed write never loses what was there.
+enum KeychainItem {
+    static func store(_ data: Data, service: String, account: String, label: String) -> OSStatus {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+        var status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecItemNotFound {
+            var add = query
+            add[kSecAttrLabel as String] = label
+            add[kSecValueData as String] = data
+            status = SecItemAdd(add as CFDictionary, nil)
+        }
+        if status != errSecSuccess { NSLog("Bamboo: Keychain write for \(service) failed: \(status)") }
+        return status
     }
 }

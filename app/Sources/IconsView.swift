@@ -162,7 +162,7 @@ private struct IconCell: View {
         }
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
-        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))") { thumbnail = await Thumbnails.image(for: item.url, size: size) }
+        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") { thumbnail = await Thumbnails.image(for: item.url, size: size) }
     }
 }
 
@@ -178,7 +178,9 @@ enum Thumbnails {
         // No thumbnails over the network yet: server files show their type's icon.
         guard url.isFileURL else { return nil }
         let side = bucket(size)
-        let key = "\(url.absoluteString)#\(side)" as NSString
+        // The date is part of the key, so a file changed on disk gets a new thumbnail.
+        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        let key = "\(url.absoluteString)#\(side)#\(modified?.timeIntervalSinceReferenceDate ?? 0)" as NSString
         if let hit = cache.object(forKey: key) { return hit }
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: side, height: side),

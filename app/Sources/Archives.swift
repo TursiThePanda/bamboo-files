@@ -130,12 +130,21 @@ enum ArchivePasswords {
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(base as CFDictionary)
-        guard !list.isEmpty, let data = try? JSONEncoder().encode(list) else { return }
-        var add = base
-        add[kSecAttrLabel as String] = "Bamboo Files archive passwords"
-        add[kSecValueData as String] = data
-        SecItemAdd(add as CFDictionary, nil)
+        guard !list.isEmpty, let data = try? JSONEncoder().encode(list) else {
+            SecItemDelete(base as CFDictionary)
+            return
+        }
+        // Updated in place: deleting first lost every saved password when the add then failed.
+        let status = KeychainItem.store(data, service: service, account: account, label: "Bamboo Files archive passwords")
+        if status != errSecSuccess {
+            // Called from the copy queue's worker thread too.
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    Alerts.error(String(localized: "The archive password could not be saved"),
+                                 detail: String(localized: "The Keychain refused it. It may be locked, or access was denied."))
+                }
+            }
+        }
     }
 }
 

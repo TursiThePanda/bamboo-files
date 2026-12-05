@@ -267,7 +267,10 @@ final class RemoteDragDelegate: NSObject, NSFilePromiseProviderDelegate {
         let folder = url.deletingLastPathComponent()
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
-                FileQueue.shared.copy([remote], to: folder) { _ in completionHandler(nil) }
+                // Tell the app that received the drop whether the file really arrived.
+                FileQueue.shared.copy([remote], to: folder) { ok in
+                    completionHandler(ok ? nil : CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: url]))
+                }
             }
         }
     }

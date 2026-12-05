@@ -76,27 +76,39 @@ final class RemoteEdits {
         let remote = entry.remote
         Task.detached {
             // Has someone else changed the file on the server since it was opened here?
-            let now = try? RemoteSessions.client(for: remote).stat(remote.path).modified
-            await MainActor.run {
-                RemoteEdits.shared.upload(local, entry, serverNow: now, date: date, size: size)
+            var now: Date?
+            var checked = true
+            do { now = try RemoteSessions.client(for: remote).stat(remote.path).modified } catch { checked = false }
+            await MainActor.run { [now, checked] in
+                RemoteEdits.shared.upload(local, entry, serverNow: now, checked: checked, date: date, size: size)
             }
         }
     }
 
-    private func upload(_ local: URL, _ entry: Watched, serverNow: Date?, date: Date, size: Int) {
-        if let before = entry.serverModified, let now = serverNow, now.timeIntervalSince(before) > 2 {
+    private func upload(_ local: URL, _ entry: Watched, serverNow: Date?, checked: Bool, date: Date, size: Int) {
+        let changed = entry.serverModified.flatMap { before in serverNow.map { $0.timeIntervalSince(before) > 2 } } ?? false
+        // A check that failed is not "unchanged": the upload could replace someone else's version.
+        let unknown = !checked && entry.serverModified != nil
+        if changed || unknown {
             let alert = NSAlert()
-            alert.messageText = String(localized: "“\(local.lastPathComponent)” changed on the server", comment: "%@ is a file name")
-            alert.informativeText = entry.remote.host.map {
-                String(localized: "Someone changed it on \($0) after you opened it here. Uploading your version replaces theirs.", comment: "%@ is a server name")
-            } ?? String(localized: "Someone changed it on the server after you opened it here. Uploading your version replaces theirs.")
+            if changed {
+                alert.messageText = String(localized: "“\(local.lastPathComponent)” changed on the server", comment: "%@ is a file name")
+                alert.informativeText = entry.remote.host.map {
+                    String(localized: "Someone changed it on \($0) after you opened it here. Uploading your version replaces theirs.", comment: "%@ is a server name")
+                } ?? String(localized: "Someone changed it on the server after you opened it here. Uploading your version replaces theirs.")
+            } else {
+                alert.messageText = String(localized: "Upload “\(local.lastPathComponent)”?", comment: "%@ is a file name")
+                alert.informativeText = String(localized: "Bamboo could not check whether the file changed on the server since you opened it. Uploading your version replaces whatever is there now.")
+            }
             alert.addButton(withTitle: String(localized: "Upload Mine"))
             alert.addButton(withTitle: String(localized: "Don't Upload"))
             guard alert.runModal() == .alertFirstButtonReturn else {
-                // Leave it: this save is not sent, the next one asks again.
+                // Leave it: this save is not sent, the next one asks again. The copy keeps the
+                // edit, so opening the file again does not download over it.
                 watched[local]?.date = date
                 watched[local]?.size = size
                 watched[local]?.uploading = false
+                watched[local]?.unsent = true
                 return
             }
         }

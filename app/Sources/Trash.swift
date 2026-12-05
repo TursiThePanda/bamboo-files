@@ -51,7 +51,6 @@ final class TrashStore: ObservableObject {
         alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         Self.removeForGood(items)
-        refresh()
     }
 
     /// Deletes chosen items inside the Trash for good, after asking.
@@ -67,15 +66,20 @@ final class TrashStore: ObservableObject {
         alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         removeForGood(urls)
-        TrashStore.shared.refresh()
     }
 
+    /// Deletes off the main thread (a full Trash takes a while), then refreshes the list.
     private static func removeForGood(_ urls: [URL]) {
-        var failed: [String] = []
-        for item in urls {
-            do { try FileManager.default.removeItem(at: item) } catch { failed.append("\(item.lastPathComponent): \(error.localizedDescription)") }
+        Task.detached(priority: .userInitiated) {
+            var failed: [String] = []
+            for item in urls {
+                do { try FileManager.default.removeItem(at: item) } catch { failed.append("\(item.lastPathComponent): \(error.localizedDescription)") }
+            }
+            await MainActor.run { [failed] in
+                TrashStore.shared.refresh()
+                if !failed.isEmpty { Alerts.error(String(localized: "Some items could not be deleted"), detail: failed.joined(separator: "\n")) }
+            }
         }
-        if !failed.isEmpty { Alerts.error(String(localized: "Some items could not be deleted"), detail: failed.joined(separator: "\n")) }
     }
 
     /// macOS keeps the Trash private: an app needs Full Disk Access to read it.

@@ -264,7 +264,14 @@ final class TagStore: ObservableObject {
 
     /// Asks, then removes the tag from the list and from every file that has it (as Finder does).
     func delete(_ name: String) {
-        let files = Self.files(having: name)
+        // Spotlight can take a moment: ask it off the main thread, then ask the user.
+        Task {
+            let files = await Task.detached { Self.files(having: name) }.value
+            confirmDelete(name, files: files)
+        }
+    }
+
+    private func confirmDelete(_ name: String, files: [URL]) {
         let alert = NSAlert()
         alert.messageText = String(localized: "Delete the tag “\(name)”?", comment: "%@ is a tag name")
         alert.informativeText = files.isEmpty
@@ -288,10 +295,18 @@ final class TagStore: ObservableObject {
         let colors = Dictionary(uniqueKeysWithValues: tags.map { ($0.name, $0.colorIndex) })
         Task.detached {
             let files = Self.files(having: name)
+            var failed = 0
             for url in files {
-                try? Self.write(change(Self.tags(of: url)), to: url, colors: colors)
+                do { try Self.write(change(Self.tags(of: url)), to: url, colors: colors) } catch { failed += 1 }
             }
-            await MainActor.run { Self.changed(files) }
+            await MainActor.run { [failed] in
+                Self.changed(files)
+                // A read-only volume, for example: say so once instead of failing silently.
+                if failed > 0 {
+                    Alerts.error(String(localized: "The tag could not be changed on \(failed) items", comment: "The number counts files"),
+                                 detail: String(localized: "They may be on a disk that cannot be written to."))
+                }
+            }
         }
     }
 
@@ -433,10 +448,9 @@ final class NetworkBrowser: ObservableObject {
             VolumesStore.shared.refresh()
             return mounted
         case .failure(let message):
-            // NetMount.describe gives this same localized text for a cancelled login.
-            if message != String(localized: "Cancelled.") {
-                Alerts.error(String(localized: "Could not connect to \(host.name)", comment: "%@ is a server name"), detail: message)
-            }
+            Alerts.error(String(localized: "Could not connect to \(host.name)", comment: "%@ is a server name"), detail: message)
+            return nil
+        case .cancelled:
             return nil
         }
     }

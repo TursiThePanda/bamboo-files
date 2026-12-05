@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import os
 
 /// A copy, move or compress job in the queue.
 @MainActor
@@ -34,9 +35,18 @@ final class FileJob: ObservableObject, Identifiable {
     /// before the job finishes, read on the main thread after.
     nonisolated(unsafe) var transfers: [FileUndo.Step] = []
 
-    /// Read from the worker thread.
-    nonisolated(unsafe) var cancelRequested = false
-    nonisolated(unsafe) var pauseRequested = false
+    /// Set from the queue window, read in the worker's loops. Behind a lock: as plain stored
+    /// properties they were data races the optimiser could turn into a loop that never sees
+    /// Cancel.
+    private nonisolated let flags = JobFlags()
+    nonisolated var cancelRequested: Bool {
+        get { flags.get(\.cancel) }
+        set { flags.set(\.cancel, newValue) }
+    }
+    nonisolated var pauseRequested: Bool {
+        get { flags.get(\.pause) }
+        set { flags.set(\.pause, newValue) }
+    }
     /// A worker has picked the job up. Until then pausing only holds it back in the queue.
     var started = false
 
@@ -249,8 +259,13 @@ final class FileQueue: ObservableObject {
         // The person asked for the Trash, not for this: the delete is marked as destructive.
         alert.buttons[0].hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        for url in noTrash {
-            do { try FileManager.default.removeItem(at: url) } catch { Alerts.error(String(localized: "Could not delete \(url.lastPathComponent)", comment: "%@ is a file name"), error) }
+        // Usually on a network share: off the main thread, so the window does not wait for it.
+        Task.detached(priority: .userInitiated) {
+            for url in noTrash {
+                do { try FileManager.default.removeItem(at: url) } catch {
+                    await MainActor.run { Alerts.error(String(localized: "Could not delete \(url.lastPathComponent)", comment: "%@ is a file name"), error) }
+                }
+            }
         }
     }
 
@@ -293,18 +308,24 @@ final class FileQueue: ObservableObject {
         }
     }
 
+    /// Copies off the main thread: instant on APFS (a clone), but minutes for a large file on a
+    /// share, a phone or an exFAT stick.
     static func duplicate(_ urls: [URL]) {
-        var made: [URL] = []
-        for url in urls {
-            let original = url.deletingPathExtension().lastPathComponent
-            let base = String(localized: "\(original) copy", comment: "Name of a duplicated file; %@ is the original name without its extension")
-            var target = url.deletingLastPathComponent().appendingPathComponent(base)
-            if !url.pathExtension.isEmpty { target.appendPathExtension(url.pathExtension) }
-            target = uniqueURL(target)
-            do { try FileManager.default.copyItem(at: url, to: target); made.append(target) }
-            catch { Alerts.error(String(localized: "Could not duplicate \(url.lastPathComponent)", comment: "%@ is a file name"), error) }
+        Task.detached(priority: .userInitiated) {
+            var made: [URL] = []
+            for url in urls {
+                let original = url.deletingPathExtension().lastPathComponent
+                let base = String(localized: "\(original) copy", comment: "Name of a duplicated file; %@ is the original name without its extension")
+                var target = url.deletingLastPathComponent().appendingPathComponent(base)
+                if !url.pathExtension.isEmpty { target.appendPathExtension(url.pathExtension) }
+                target = uniqueURL(target)
+                do { try FileManager.default.copyItem(at: url, to: target); made.append(target) }
+                catch { await MainActor.run { Alerts.error(String(localized: "Could not duplicate \(url.lastPathComponent)", comment: "%@ is a file name"), error) } }
+            }
+            await MainActor.run { [made] in
+                FileUndo.created(made, action: String(localized: "Duplicate", comment: "Undo action name (Edit > Undo Duplicate)"))
+            }
         }
-        FileUndo.created(made, action: String(localized: "Duplicate", comment: "Undo action name (Edit > Undo Duplicate)"))
     }
 
     /// "name.txt" -> "name 2.txt" until the name is free.
@@ -667,33 +688,34 @@ final class JobWorker: @unchecked Sendable {
         }
         let zip = FileQueue.uniqueURL(destination.appendingPathComponent(name).appendingPathExtension("zip"))
         publish { $0.currentName = zip.lastPathComponent }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        let args: [String]
+        var staging: URL?
         if sources.count == 1 {
-            process.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", sources[0].path, zip.path]
+            args = ["-c", "-k", "--sequesterRsrc", "--keepParent", sources[0].path, zip.path]
         } else {
-            // ditto takes one source: stage the items as links in a temporary folder.
-            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            // ditto takes one source: stage copies of the items in a hidden folder next to the
+            // archive. Links would not do: ditto stores a link as a link, so the archive held
+            // nothing but links. On APFS the copies are clones, instant and taking no space.
+            let tmp = destination.appendingPathComponent(".bamboo-zip-\(UUID().uuidString)")
+            staging = tmp
             // The folder's name is the one the archive holds its items in.
             let stage = tmp.appendingPathComponent(name)
-            try? FileManager.default.createDirectory(at: stage, withIntermediateDirectories: true)
-            for src in sources {
-                try? FileManager.default.createSymbolicLink(at: stage.appendingPathComponent(src.lastPathComponent), withDestinationURL: src)
+            do {
+                try FileManager.default.createDirectory(at: stage, withIntermediateDirectories: true)
+                for src in sources {
+                    if job.cancelRequested { try? FileManager.default.removeItem(at: tmp); return .cancelled }
+                    try FileManager.default.copyItem(at: src, to: stage.appendingPathComponent(src.lastPathComponent))
+                }
+            } catch {
+                try? FileManager.default.removeItem(at: tmp)
+                return .failed(error.localizedDescription)
             }
-            process.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", stage.path, zip.path]
+            args = ["-c", "-k", "--sequesterRsrc", "--keepParent", stage.path, zip.path]
         }
-        let err = Pipe()
-        process.standardError = err
-        do { try process.run() } catch { return .failed(error.localizedDescription) }
-        while process.isRunning {
-            if job.cancelRequested { process.terminate(); try? FileManager.default.removeItem(at: zip); return .cancelled }
-            Thread.sleep(forTimeInterval: 0.2)
-        }
-        if process.terminationStatus != 0 {
-            let text = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            return .failed(text.isEmpty ? String(localized: "\("ditto") failed (\(process.terminationStatus))", comment: "%@ is a command-line tool such as tar or 7zz; the number is its exit status") : text)
-        }
-        return .ok
+        // The staging folder goes whatever happens. runTool reads stderr while ditto runs and
+        // waits for it after a cancel, which the hand-made version here did not.
+        defer { if let staging { try? FileManager.default.removeItem(at: staging) } }
+        return runTool("/usr/bin/ditto", args) { try? FileManager.default.removeItem(at: zip) }
     }
 
     // MARK: Helpers
@@ -922,4 +944,13 @@ extension JobWorker {
         if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o0755) }
         try? fm.setAttributes(keep, ofItemAtPath: local.path)
     }
+}
+
+/// A job's Cancel and Pause, shared between the main thread and the worker.
+final class JobFlags: Sendable {
+    struct State { var cancel = false; var pause = false }
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func get(_ key: KeyPath<State, Bool> & Sendable) -> Bool { state.withLock { $0[keyPath: key] } }
+    func set(_ key: WritableKeyPath<State, Bool> & Sendable, _ value: Bool) { state.withLock { $0[keyPath: key] = value } }
 }

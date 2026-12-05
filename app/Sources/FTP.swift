@@ -53,6 +53,9 @@ final class FTPSessions: @unchecked Sendable {
     private let lock = NSLock()
     private var configs: [String: FTPConfig] = [:]
     private var clients: [String: FTPClient] = [:]
+    /// One connection attempt per server at a time, without holding `lock` while it runs: a slow
+    /// or dead server must not hold up the others (as in SFTPSessions).
+    private var connecting: [String: NSLock] = [:]
     /// Passwords already read from the Keychain (or typed once), so a dropped connection can come back.
     private var passwords: [String: String] = [:]
 
@@ -66,13 +69,21 @@ final class FTPSessions: @unchecked Sendable {
 
     func client(for url: URL) throws -> FTPClient {
         guard let target = SFTPTarget(url) else { throw FTPError.connection(String(localized: "Not an ftp:// address")) }
-        return try lock.withLock {
-            if let c = clients[target.key], c.isAlive { return c }
-            let c = try FTPClient(target: target, config: configs[target.key] ?? FTPConfig(),
-                                  password: password(target))
-            clients[target.key] = c
-            return c
+        let key = target.key
+        let gate = lock.withLock { () -> NSLock in
+            if let g = connecting[key] { return g }
+            let g = NSLock()
+            connecting[key] = g
+            return g
         }
+        gate.lock()
+        defer { gate.unlock() }
+        // isAlive may send NOOP: asked outside the pool's lock.
+        if let c = lock.withLock({ clients[key] }), c.isAlive { return c }
+        let (config, pass) = lock.withLock { (configs[key] ?? FTPConfig(), password(target)) }
+        let c = try FTPClient(target: target, config: config, password: pass)
+        lock.withLock { clients[key] = c }
+        return c
     }
 
     /// The saved password, read once. Call with the lock held.
@@ -84,7 +95,7 @@ final class FTPSessions: @unchecked Sendable {
     }
 
     func isConnected(_ target: SFTPTarget) -> Bool {
-        lock.withLock { clients[target.key]?.isAlive ?? false }
+        lock.withLock { clients[target.key] }?.isAlive ?? false
     }
 
     func disconnect(_ target: SFTPTarget) {
@@ -232,11 +243,13 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
     /// Open, and checked with NOOP when it has been quiet for a while (servers drop idle sessions).
     var isAlive: Bool {
-        lock.withLock {
-            guard let control, control.isOpen else { return false }
-            if Date().timeIntervalSince(lastUse) < 30 { return true }
-            return (try? send("NOOP"))?.code == 200
-        }
+        // Busy with a listing or a transfer right now: it is alive, and waiting for the lock
+        // would hold up every new request until that finishes.
+        guard lock.try() else { return true }
+        defer { lock.unlock() }
+        guard let control, control.isOpen else { return false }
+        if Date().timeIntervalSince(lastUse) < 30 { return true }
+        return (try? send("NOOP"))?.code == 200
     }
 
     func close() {
@@ -562,15 +575,26 @@ enum FTPListing {
         return SFTPEntry(name: name, longName: long, attributes: attrs)
     }
 
+    /// Made once: a listing of 10,000 entries used to build 10,000 formatters. DateFormatter's
+    /// parsing is thread-safe, so the shared ones serve every connection.
+    private static func posix(_ format: String, utc: Bool) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        if utc { f.timeZone = TimeZone(identifier: "UTC") }
+        f.dateFormat = format
+        return f
+    }
+    private static let mlsdFormat = posix("yyyyMMddHHmmss", utc: true)
+    private static let lsTimeFormat = posix("MMM d HH:mm yyyy", utc: true)
+    private static let lsYearFormat = posix("MMM d yyyy", utc: true)
+    private static let dosShortFormat = posix("MM-dd-yy hh:mma", utc: false)
+    private static let dosLongFormat = posix("MM-dd-yyyy hh:mma", utc: false)
+
     /// "20261205101500" or "20261205101500.123", always UTC.
     static func time(_ text: String) -> Date? {
         let digits = text.prefix(14)
         guard digits.count == 14 else { return nil }
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "UTC")
-        f.dateFormat = "yyyyMMddHHmmss"
-        return f.date(from: String(digits))
+        return mlsdFormat.date(from: String(digits))
     }
 
     /// One line of `ls -l` style LIST output (Unix servers), or the DOS style IIS sends.
@@ -603,17 +627,13 @@ enum FTPListing {
     /// "Dec 5 13:12" (this year, or last year if that would be in the future) or "Dec 5 2025".
     /// The time is taken as UTC, which vsftpd and most servers send by default.
     static func lsDate(_ month: String, _ day: String, _ yearOrTime: String) -> Date? {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "UTC")
         if yearOrTime.contains(":") {
-            f.dateFormat = "MMM d HH:mm yyyy"
+            let f = lsTimeFormat
             let year = Calendar.current.component(.year, from: Date())
             guard let date = f.date(from: "\(month) \(day) \(yearOrTime) \(year)") else { return nil }
             return date > Date().addingTimeInterval(86400) ? f.date(from: "\(month) \(day) \(yearOrTime) \(year - 1)") : date
         }
-        f.dateFormat = "MMM d yyyy"
-        return f.date(from: "\(month) \(day) \(yearOrTime)")
+        return lsYearFormat.date(from: "\(month) \(day) \(yearOrTime)")
     }
 
     /// "12-05-26  01:12PM       <DIR>          folder" / "12-05-26  01:12PM   1234 file.txt".
@@ -630,9 +650,7 @@ enum FTPListing {
         let isDir = fields[2] == "<DIR>"
         var attrs = SFTPAttributes(permissions: isDir ? 0o040000 : 0o100000)
         if !isDir { attrs.size = UInt64(fields[2]) }
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = fields[0].count == 8 ? "MM-dd-yy hh:mma" : "MM-dd-yyyy hh:mma"
+        let f = fields[0].count == 8 ? dosShortFormat : dosLongFormat
         if let date = f.date(from: "\(fields[0]) \(fields[1])") { attrs.modifyTime = UInt32(date.timeIntervalSince1970) }
         return SFTPEntry(name: name, longName: "", attributes: attrs)
     }

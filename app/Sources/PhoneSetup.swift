@@ -119,39 +119,50 @@ final class PhoneService: ObservableObject {
 
     /// Writes the plist when it is missing or names another copy of the app (moved or renamed),
     /// and loads it, which also starts the agent (RunAtLoad).
+    /// launchctl runs on its own serial queue: it usually answers at once, but the main thread
+    /// must not wait for it when it does not. Serial, so a quick off-on keeps its order.
+    private static let launchQueue = DispatchQueue(label: "cz.red-panda.bamboo.launchagent")
+
     private func installLaunchAgent() {
-        let plist: [String: Any] = [
-            "Label": Self.launchAgentLabel,
-            "ProgramArguments": [agentProgram.path],
-            "RunAtLoad": true,
-            // Restart after a crash; not after a normal quit (switched off, or a second copy).
-            "KeepAlive": ["SuccessfulExit": false],
-            "LimitLoadToSessionType": "Aqua",
-            "ProcessType": "Interactive",
-        ]
-        let current = NSDictionary(contentsOf: launchAgentURL)
-        if current == nil || current != plist as NSDictionary {
-            if current != nil { launchctl(["bootout", domain + "/" + Self.launchAgentLabel]) }
-            try? FileManager.default.createDirectory(at: launchAgentURL.deletingLastPathComponent(),
-                                                     withIntermediateDirectories: true)
-            (plist as NSDictionary).write(to: launchAgentURL, atomically: true)
-        }
-        if launchctl(["print", domain + "/" + Self.launchAgentLabel]) != 0 {
-            // Loading starts it (RunAtLoad). If Bamboo already opened an agent, the new one quits.
-            launchctl(["bootstrap", domain, launchAgentURL.path])
+        let url = launchAgentURL, job = domain + "/" + Self.launchAgentLabel, gui = domain
+        let label = Self.launchAgentLabel, program = agentProgram.path
+        Self.launchQueue.async {
+            let plist: [String: Any] = [
+                "Label": label,
+                "ProgramArguments": [program],
+                "RunAtLoad": true,
+                // Restart after a crash; not after a normal quit (switched off, or a second copy).
+                "KeepAlive": ["SuccessfulExit": false],
+                "LimitLoadToSessionType": "Aqua",
+                "ProcessType": "Interactive",
+            ]
+            let wanted = plist as NSDictionary
+            let current = NSDictionary(contentsOf: url)
+            if current == nil || current != wanted {
+                if current != nil { Self.launchctl(["bootout", job]) }
+                try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                wanted.write(to: url, atomically: true)
+            }
+            if Self.launchctl(["print", job]) != 0 {
+                // Loading starts it (RunAtLoad). If Bamboo already opened an agent, the new one quits.
+                Self.launchctl(["bootstrap", gui, url.path])
+            }
         }
     }
 
     private func removeLaunchAgent() {
-        guard FileManager.default.fileExists(atPath: launchAgentURL.path) else { return }
-        launchctl(["bootout", domain + "/" + Self.launchAgentLabel])
-        try? FileManager.default.removeItem(at: launchAgentURL)
+        let url = launchAgentURL, job = domain + "/" + Self.launchAgentLabel
+        Self.launchQueue.async {
+            guard FileManager.default.fileExists(atPath: url.path) else { return }
+            Self.launchctl(["bootout", job])
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     private var domain: String { "gui/\(getuid())" }
 
     @discardableResult
-    private func launchctl(_ arguments: [String]) -> Int32 {
+    private nonisolated static func launchctl(_ arguments: [String]) -> Int32 {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
         process.arguments = arguments
@@ -283,8 +294,13 @@ final class PhoneService: ObservableObject {
         let (downloaded, _) = try await URLSession.shared.download(from: asset.browser_download_url)
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("BambooMacFUSE-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        // On any failure nothing stays behind; on success only the checked .pkg, for Installer.
+        var succeeded = false
+        defer { if !succeeded { try? FileManager.default.removeItem(at: work) } }
         let dmg = work.appendingPathComponent(asset.name)
         try FileManager.default.moveItem(at: downloaded, to: dmg)
+        // Runs after the detach below (defers run last first): the image is not needed then.
+        defer { try? FileManager.default.removeItem(at: dmg) }
 
         status(String(localized: "Checking the installer’s signature…"))
         let mountPoint = work.appendingPathComponent("image")
@@ -305,6 +321,7 @@ final class PhoneService: ObservableObject {
             try? FileManager.default.removeItem(at: package)
             throw InstallError(String(localized: "The downloaded installer is not signed by the macFUSE developer, so it was not opened."))
         }
+        succeeded = true
         return package
     }
 

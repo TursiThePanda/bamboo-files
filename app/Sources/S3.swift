@@ -455,20 +455,27 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         return f
     }()
 
-    static func parseDate(_ text: String) -> Date? {
+    /// Made once, not per listed object; parsing with them is thread-safe.
+    nonisolated(unsafe) private static let isoFractional: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = f.date(from: text) { return d }
-        f.formatOptions = [.withInternetDateTime]
-        return f.date(from: text)
-    }
-
-    static func parseHTTPDate(_ text: String) -> Date? {
+        return f
+    }()
+    nonisolated(unsafe) private static let iso = ISO8601DateFormatter()
+    private static let httpDate: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "GMT")
         f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        return f.date(from: text)
+        return f
+    }()
+
+    static func parseDate(_ text: String) -> Date? {
+        isoFractional.date(from: text) ?? iso.date(from: text)
+    }
+
+    static func parseHTTPDate(_ text: String) -> Date? {
+        httpDate.date(from: text)
     }
 
     static func folder(_ name: String) -> SFTPEntry {

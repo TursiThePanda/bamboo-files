@@ -164,7 +164,8 @@ final class SFTPClient: @unchecked Sendable {
         guard waiter.type == 2 else { throw SFTPError.unexpected("no version") }
     }
 
-    deinit { close() }
+    // No deinit that closes: the read thread holds the client until ssh ends, so it would never
+    // run while ssh is alive. Sessions are closed explicitly through close().
 
     func close() {
         if process.isRunning { process.terminate() }

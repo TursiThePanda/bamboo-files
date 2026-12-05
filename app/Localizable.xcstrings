@@ -3875,6 +3875,46 @@
         }
       }
     },
+    "Bamboo could not check whether the file changed on the server since you opened it. Uploading your version replaces whatever is there now." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo nemohl ověřit, jestli se soubor na serveru od otevření nezměnil. Nahráním tvé verze se přepíše to, co tam je teď."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo konnte nicht prüfen, ob sich die Datei auf dem Server geändert hat, seit du sie geöffnet hast. Wenn du deine Version hochlädst, ersetzt sie das, was jetzt dort liegt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo n’a pas pu vérifier si le fichier a changé sur le serveur depuis que vous l’avez ouvert. Envoyer votre version remplace ce qui s’y trouve maintenant."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo nie mógł sprawdzić, czy plik na serwerze zmienił się od czasu otwarcia. Wysłanie Twojej wersji zastąpi to, co tam teraz jest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo no ha podido comprobar si el archivo ha cambiado en el servidor desde que lo abriste. Si subes tu versión, sustituirá lo que haya ahora."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo non è riuscito a verificare se il file è cambiato sul server da quando l’hai aperto. Caricando la tua versione sostituirai ciò che c’è ora."
+          }
+        }
+      }
+    },
     "Bamboo extracts ZIP, tar (gz, bz2, xz), 7z, RAR, xar and cpio, encrypted ones and split ones (open the .001 part). 7z, RAR and passwords go through the bundled 7-Zip. An archive with one item inside gives that item; several items go into a folder named after the archive." : {
       "localizations" : {
         "cs" : {
@@ -7046,28 +7086,28 @@
             "value" : "%@ konnte nicht in den Papierkorb gelegt werden"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de placer %@ dans la corbeille"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie można przenieść %@ do Kosza"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se ha podido trasladar %@ a la Papelera"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de placer %@ dans la corbeille"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile spostare %@ nel Cestino"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można przenieść %@ do Kosza"
           }
         }
       }
@@ -19454,6 +19494,46 @@
         }
       }
     },
+    "The Keychain refused it. It may be locked, or access was denied." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klíčenka ho odmítla. Možná je zamčená nebo byl přístup zamítnut."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüsselbund hat es abgelehnt. Er ist vielleicht gesperrt, oder der Zugriff wurde verweigert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le trousseau l’a refusé. Il est peut-être verrouillé, ou l’accès a été refusé."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pęk kluczy odmówił. Może być zablokowany lub dostęp został zabroniony."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El llavero lo ha rechazado. Puede que esté bloqueado o que se haya denegado el acceso."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il portachiavi l’ha rifiutata. Potrebbe essere bloccato o l’accesso è stato negato."
+          }
+        }
+      }
+    },
     "The TLS handshake on the data connection did not finish." : {
       "localizations" : {
         "cs" : {
@@ -19570,6 +19650,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak klucza dostępu lub tajnego klucza. Edytuj serwer i wprowadź oba."
+          }
+        }
+      }
+    },
+    "The archive password could not be saved" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heslo archivu se nepodařilo uložit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Archivpasswort konnte nicht gesichert werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer le mot de passe de l’archive"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można zapisać hasła archiwum"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido guardar la contraseña del archivo comprimido"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare la password dell’archivio"
           }
         }
       }
@@ -20011,6 +20131,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obraz dysku macFUSE nie zawiera instalatora."
+          }
+        }
+      }
+    },
+    "The password of %@ could not be saved" : {
+      "comment" : "%@ is a server name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heslo k %@ se nepodařilo uložit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort für %@ konnte nicht gesichert werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer le mot de passe de %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można zapisać hasła do %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido guardar la contraseña de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare la password di %@"
           }
         }
       }
@@ -21283,6 +21444,155 @@
         }
       }
     },
+    "The tag could not be changed on %lld items" : {
+      "comment" : "The number counts files",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The tag could not be changed on %lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The tag could not be changed on %lld items"
+                }
+              }
+            }
+          }
+        },
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Štítek se nepodařilo změnit u %lld položky"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Štítek se nepodařilo změnit u %lld položek"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Štítek se nepodařilo změnit u %lld položek"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Das Tag konnte bei %lld Objekt nicht geändert werden"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Das Tag konnte bei %lld Objekten nicht geändert werden"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossible de modifier le tag sur %lld élément"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossible de modifier le tag sur %lld éléments"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można zmienić tagu w %lld rzeczy"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można zmienić tagu w %lld rzeczach"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można zmienić tagu w %lld rzeczach"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nie można zmienić tagu w %lld rzeczy"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se ha podido cambiar la etiqueta en %lld ítem"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se ha podido cambiar la etiqueta en %lld ítems"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossibile modificare il tag su %lld elemento"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossibile modificare il tag su %lld elementi"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "The two passwords are not the same." : {
       "localizations" : {
         "cs" : {
@@ -21319,6 +21629,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hasła nie są takie same."
+          }
+        }
+      }
+    },
+    "They may be on a disk that cannot be written to." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Možná jsou na disku, na který nejde zapisovat."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie liegen vielleicht auf einem Volume, auf das nicht geschrieben werden kann."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils se trouvent peut-être sur un disque en lecture seule."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mogą znajdować się na dysku, na którym nie można zapisywać."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede que estén en un disco en el que no se puede escribir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potrebbero trovarsi su un disco su cui non si può scrivere."
           }
         }
       }
@@ -22242,6 +22592,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wysyłaj w częściach po"
+          }
+        }
+      }
+    },
+    "Upload “%@”?" : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrát „%@“?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ hochladen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer « %@ » ?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysłać „%@”?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Subir “%@”?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricare “%@”?"
           }
         }
       }

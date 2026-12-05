@@ -25,8 +25,12 @@ enum InfoWindows {
             window.center()
         }
         open.append(window)
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { note in
+        // The registration is removed with the window, so closed info windows leave nothing behind.
+        let token = ObserverToken()
+        token.value = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { note in
             MainActor.assumeIsolated { open.removeAll { $0 === note.object as? NSWindow } }
+            if let value = token.value { NotificationCenter.default.removeObserver(value) }
+            token.value = nil
         }
         window.makeKeyAndOrderFront(nil)
     }
@@ -269,4 +273,9 @@ private struct OpenWithSection: View {
         apps = list.filter { seen.insert($0.lastPathComponent).inserted }
         chosen = defaultApp ?? apps.first
     }
+}
+
+/// Holds a block observer's token so the block can remove itself.
+private final class ObserverToken: @unchecked Sendable {
+    var value: NSObjectProtocol?
 }
