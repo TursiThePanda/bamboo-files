@@ -154,8 +154,10 @@ enum Phones {
 final class PhoneDetector: ObservableObject {
     static let shared = PhoneDetector()
 
-    /// Product names of the plugged-in phones ("Pixel 9 Pro").
-    @Published private(set) var plugged: [String] = []
+    /// The plugged-in phones in File transfer mode.
+    @Published private(set) var phones: [PluggedPhone] = []
+    /// Keys of the phones Bamboo Files has its own MTP session with (kept by MTPHousekeeping).
+    @Published var sessions: Set<String> = []
 
     private var port: IONotificationPortRef?
     private var iterators: [io_iterator_t] = []
@@ -179,6 +181,7 @@ final class PhoneDetector: ObservableObject {
             }
         }
         rescan()
+        MTPHousekeeping.start()
     }
 
     private var pending = false
@@ -196,7 +199,7 @@ final class PhoneDetector: ObservableObject {
     }
 
     private func rescan() {
-        var names: [String] = []
+        var found: [PluggedPhone] = []
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOUSBHostInterface"),
                                            &iterator) == KERN_SUCCESS else { return }
@@ -205,20 +208,26 @@ final class PhoneDetector: ObservableObject {
             defer { IOObjectRelease(interface) }
             guard let name = Self.string(interface, "kUSBString"), name.uppercased().contains("MTP") else { continue }
             var device: io_registry_entry_t = 0
+            guard IORegistryEntryGetParentEntry(interface, kIOServicePlane, &device) == KERN_SUCCESS else { continue }
+            defer { IOObjectRelease(device) }
             var product = String(localized: "Android phone", comment: "Name shown for a plugged-in phone that does not report its own name.")
-            if IORegistryEntryGetParentEntry(interface, kIOServicePlane, &device) == KERN_SUCCESS {
-                if let p = Self.string(device, "USB Product Name"), !p.isEmpty { product = p }
-                IOObjectRelease(device)
-            }
-            names.append(product)
+            if let p = Self.string(device, "USB Product Name"), !p.isEmpty { product = p }
+            // libusb on macOS numbers the bus from the top byte of the location ID and uses the
+            // USB address as the device address; mtp-session opens the phone by those two.
+            let location = Self.number(device, "locationID") ?? 0
+            let address = Self.number(device, "USB Address") ?? 0
+            let serial = (Self.string(device, "USB Serial Number") ?? "").lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
+            let key = serial.isEmpty ? "usb" + String(location, radix: 16) : serial
+            guard !found.contains(where: { $0.key == key }) else { continue }
+            found.append(PluggedPhone(name: product, key: key, bus: location >> 24, address: address))
         }
-        if names != plugged {
-            let newPhone = names.count > plugged.count
-            plugged = names
-            // A phone just plugged in: if Bamboo Files is to open it and macFUSE is missing,
-            // explain once what is needed.
-            if newPhone { PhoneService.shared.showSetup(automatic: true) }
-        }
+        MTPPhones.set(found)
+        if found != phones { phones = found }
+    }
+
+    private static func number(_ entry: io_registry_entry_t, _ key: String) -> Int? {
+        (IORegistryEntryCreateCFProperty(entry, key as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? NSNumber)?.intValue
     }
 
     private static func string(_ entry: io_registry_entry_t, _ key: String) -> String? {
@@ -226,49 +235,20 @@ final class PhoneDetector: ObservableObject {
             .takeRetainedValue() as? String
     }
 
-    /// Explains why a plugged-in phone is not mounted, with the way to fix it.
-    static func explain(_ name: String) {
-        let service = PhoneService.shared
+    /// A phone that Droidmount or Bamboo Phones should mount but that has no volume yet:
+    /// explains why, and offers to browse it in Bamboo Files meanwhile. Returns true when the
+    /// user chose that.
+    static func explain(_ phone: PluggedPhone) -> Bool {
         let alert = NSAlert()
-        alert.messageText = String(localized: "\(name) is not open", comment: "The placeholder is a phone's name, e.g. Pixel 9 Pro.")
-        if service.isAvailable && !Phones.droidmountIsRunning {
-            if !service.enabled {
-                alert.informativeText = String(localized: "Opening Android phones is turned off in Settings > General.")
-                alert.addButton(withTitle: String(localized: "Turn On"))
-                alert.addButton(withTitle: String(localized: "Cancel"))
-                if alert.runModal() == .alertFirstButtonReturn { service.enabled = true }
-                return
-            }
-            service.refresh()
-            if service.fileSystemExtension != .ok {
-                service.showSetup()
-                return
-            }
-        }
-        if Phones.droidmountIsRunning || service.agentIsRunning {
-            alert.informativeText = String(localized: """
-                Unlock the phone: Android shares its files only while it is unlocked. If you ejected \
-                it, unplug it and plug it in again.
-                """)
-            alert.runModal()
-        } else if let app = Phones.droidmountURL {
-            alert.informativeText = String(localized: """
-                Bamboo Files opens Android phones through Droidmount, which is installed but not \
-                running. Start it, then unlock the phone.
-                """)
-            alert.addButton(withTitle: String(localized: "Open Droidmount"))
-            alert.addButton(withTitle: String(localized: "Cancel"))
-            if alert.runModal() == .alertFirstButtonReturn {
-                NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
-            }
-        } else {
-            alert.informativeText = String(localized: """
-                Bamboo Files opens Android phones through Droidmount, a free app by the same author \
-                that shows the phone as a disk. Install it, then unlock the phone.
-                """)
-            alert.addButton(withTitle: String(localized: "Get Droidmount"))
-            alert.addButton(withTitle: String(localized: "Cancel"))
-            if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(Phones.droidmountPage) }
-        }
+        alert.messageText = String(localized: "\(phone.name) is not open as a disk yet", comment: "The placeholder is a phone's name, e.g. Pixel 9 Pro.")
+        alert.informativeText = String(localized: """
+            \(Phones.droidmountIsRunning ? "Droidmount" : "Bamboo Files") opens the phone as a disk \
+            once it is unlocked. If you ejected it, unplug it and plug it in again. You can also \
+            browse it here right away; Finder and other apps then do not see it, and the disk \
+            cannot open while Bamboo Files uses the phone.
+            """, comment: "The placeholder is the app that mounts phones: Droidmount or Bamboo Files.")
+        alert.addButton(withTitle: String(localized: "Browse in Bamboo Files"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 }

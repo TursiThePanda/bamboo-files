@@ -180,8 +180,16 @@ struct PathBar: View {
         }
         if let target = RemoteTarget(url) {
             // A server: its name first (as saved in the sidebar), then the folders on it.
+            // A phone: its name and a phone symbol, then its storages and folders.
             let saved = ServerStore.shared.servers.first { $0.remoteTarget?.key == target.key }
-            var list = [CrumbPart(name: saved?.name ?? target.host, url: target.url(path: "/"), symbol: target.scheme == "s3" ? "cloud" : target.scheme == "ftp" ? "network" : "server.rack")]
+            let name = target.scheme == "mtp" ? MTPPhones.name(target.host) : saved?.name ?? target.host
+            let symbol = switch target.scheme {
+            case "s3": "cloud"
+            case "ftp": "network"
+            case "mtp": "smartphone"
+            default: "server.rack"
+            }
+            var list = [CrumbPart(name: name, url: target.url(path: "/"), symbol: symbol)]
             var path = ""
             for part in url.path.split(separator: "/") {
                 path += "/" + part

@@ -1,0 +1,660 @@
+/*
+ * mtp-session: part of Bamboo Files. Opens one Android phone over MTP and answers Bamboo's
+ * requests on stdin/stdout, so Bamboo can browse the phone without macFUSE. See DESIGN.md,
+ * "Phones without macFUSE".
+ *
+ *   mtp-session [--bus N --address M]     (libusb bus number and device address; without
+ *                                          them the first MTP device is opened)
+ *   mtp-session --list                    prints "d <bus> <address> <vendor> <product>" lines
+ *
+ * Protocol: one request per line, fields separated by TAB, every field escaped with % for
+ * %, TAB, CR and LF (%25 %09 %0D %0A). Paths are "/<storage name>/<folder>/<file>".
+ *
+ *   storages                 -> s <name> <free bytes> <capacity bytes> ... ok
+ *   list <path>              -> e <name> <d|f> <size> <mtime> ... ok
+ *   stat <path>              -> e <name> <d|f> <size> <mtime> ok
+ *   mkdir <path>             -> ok
+ *   touch <path>             -> ok              (new empty file)
+ *   rm <path>                -> ok              (folders with their contents)
+ *   mv <from> <to>           -> ok              (rename and/or move)
+ *   get <path> <local file>  -> p <bytes> ... ok
+ *   put <local file> <path>  -> p <bytes> ... ok (sent under a temporary name, then renamed,
+ *                                                so an old file is replaced only on success)
+ *   quit
+ *
+ * Errors: "err <code> <message>"; codes noent, exist, isdir, notdir, inval, io, cancel.
+ * At start the helper prints "ready <product> <serial>" or "err <code> <message>" and exits.
+ * If the phone is gone it prints "err gone ..." and exits with status 3.
+ * SIGUSR1 cancels the running get or put.
+ */
+#include <errno.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <libmtp.h>
+#include "mtp-batch.h"
+
+#define ROOT 0xFFFFFFFFu
+#define MAX_STORAGES 16
+#define MAX_CACHE 128
+
+static LIBMTP_mtpdevice_t *g_dev;
+static volatile sig_atomic_t g_cancel;
+
+/* ---------- output ------------------------------------------------------------------ */
+
+static void put_field(const char *s)
+{
+    for (; *s; s++) {
+        switch (*s) {
+        case '%': fputs("%25", stdout); break;
+        case '\t': fputs("%09", stdout); break;
+        case '\n': fputs("%0A", stdout); break;
+        case '\r': fputs("%0D", stdout); break;
+        default: fputc(*s, stdout);
+        }
+    }
+}
+
+static void reply(const char *tag, int n, ...)
+{
+    va_list ap;
+    fputs(tag, stdout);
+    va_start(ap, n);
+    for (int i = 0; i < n; i++) {
+        fputc('\t', stdout);
+        put_field(va_arg(ap, const char *));
+    }
+    va_end(ap);
+    fputc('\n', stdout);
+    fflush(stdout);
+}
+
+static void ok(void) { reply("ok", 0); }
+static void err(const char *code, const char *msg) { reply("err", 2, code, msg); }
+
+static void entry(const char *name, int folder, uint64_t size, time_t mtime)
+{
+    char sz[24], mt[24];
+    snprintf(sz, sizeof sz, "%llu", (unsigned long long) size);
+    snprintf(mt, sizeof mt, "%lld", (long long) mtime);
+    reply("e", 4, name, folder ? "d" : "f", sz, mt);
+}
+
+/* ---------- input ------------------------------------------------------------------- */
+
+static int hexval(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+/* Splits a request line in place into at most `max` unescaped fields. */
+static int split(char *line, char **f, int max)
+{
+    int n = 0;
+    char *p = line;
+    while (n < max) {
+        f[n++] = p;
+        char *w = p;
+        while (*p && *p != '\t') {
+            if (*p == '%' && hexval(p[1]) >= 0 && hexval(p[2]) >= 0) {
+                *w++ = (char) (hexval(p[1]) * 16 + hexval(p[2]));
+                p += 3;
+            } else {
+                *w++ = *p++;
+            }
+        }
+        int more = *p == '\t';
+        *w = 0;
+        if (!more) break;
+        p++;
+    }
+    return n;
+}
+
+/* ---------- storages ---------------------------------------------------------------- */
+
+typedef struct {
+    uint32_t id;
+    char name[128];
+    uint64_t free, capacity;
+} storage_t;
+
+static storage_t g_st[MAX_STORAGES];
+static int g_nst;
+
+static void load_storages(void)
+{
+    g_nst = 0;
+    LIBMTP_Clear_Errorstack(g_dev);
+    if (LIBMTP_Get_Storage(g_dev, LIBMTP_STORAGE_SORTBY_NOTSORTED) < 0) {
+        LIBMTP_Clear_Errorstack(g_dev);
+        return;
+    }
+    for (LIBMTP_devicestorage_t *s = g_dev->storage; s && g_nst < MAX_STORAGES; s = s->next) {
+        storage_t *t = &g_st[g_nst];
+        const char *base = s->StorageDescription && *s->StorageDescription ? s->StorageDescription
+            : s->VolumeIdentifier && *s->VolumeIdentifier ? s->VolumeIdentifier : "Storage";
+        snprintf(t->name, sizeof t->name, "%s", base);
+        for (char *c = t->name; *c; c++)
+            if (*c == '/') *c = '-';
+        /* Two storages with the same name ("SD card" twice) get a number. */
+        for (int k = 2;; k++) {
+            int clash = 0;
+            for (int i = 0; i < g_nst; i++)
+                if (!strcmp(g_st[i].name, t->name)) clash = 1;
+            if (!clash) break;
+            snprintf(t->name, sizeof t->name, "%s %d", base, k);
+        }
+        t->id = s->id;
+        t->free = s->FreeSpaceInBytes;
+        t->capacity = s->MaxCapacity;
+        g_nst++;
+    }
+}
+
+/* ---------- folder cache ------------------------------------------------------------ */
+
+typedef struct {
+    uint32_t storage, parent;
+    smtpfs_entry_t *e;
+    int n;
+} folder_t;
+
+static folder_t g_cache[MAX_CACHE];
+static int g_ncache;
+
+static void cache_clear(void)
+{
+    for (int i = 0; i < g_ncache; i++)
+        smtpfs_free_entries(g_cache[i].e, g_cache[i].n);
+    g_ncache = 0;
+}
+
+static void cache_drop(uint32_t storage, uint32_t parent)
+{
+    for (int i = 0; i < g_ncache; i++) {
+        if (g_cache[i].storage == storage && g_cache[i].parent == parent) {
+            smtpfs_free_entries(g_cache[i].e, g_cache[i].n);
+            g_cache[i] = g_cache[--g_ncache];
+            return;
+        }
+    }
+}
+
+/* The children of a folder, from the phone (fresh = 1) or from the cache. NULL on error. */
+static folder_t *children(uint32_t storage, uint32_t parent, int fresh)
+{
+    if (fresh)
+        cache_drop(storage, parent);
+    else
+        for (int i = 0; i < g_ncache; i++)
+            if (g_cache[i].storage == storage && g_cache[i].parent == parent)
+                return &g_cache[i];
+
+    smtpfs_entry_t *e = NULL;
+    int n = 0;
+    if (parent == ROOT || smtpfs_list_children_batched(g_dev, storage, parent, &e, &n) != 0) {
+        /* The slow, safe way: one request per object. */
+        LIBMTP_Clear_Errorstack(g_dev);
+        LIBMTP_file_t *list = LIBMTP_Get_Files_And_Folders(g_dev, storage, parent);
+        if (!list && LIBMTP_Get_Errorstack(g_dev)) {
+            LIBMTP_Clear_Errorstack(g_dev);
+            return NULL;
+        }
+        int cap = 0;
+        for (LIBMTP_file_t *f = list; f; f = f->next) cap++;
+        e = calloc((size_t) (cap ? cap : 1), sizeof *e);
+        n = 0;
+        for (LIBMTP_file_t *f = list; f; f = f->next) {
+            e[n].handle = f->item_id;
+            e[n].name = strdup(f->filename ? f->filename : "");
+            e[n].size = f->filesize;
+            e[n].mtime = f->modificationdate;
+            e[n].is_folder = f->filetype == LIBMTP_FILETYPE_FOLDER;
+            n++;
+        }
+        while (list) {
+            LIBMTP_file_t *next = list->next;
+            LIBMTP_destroy_file_t(list);
+            list = next;
+        }
+    }
+    if (g_ncache == MAX_CACHE)
+        cache_clear();
+    folder_t *c = &g_cache[g_ncache++];
+    c->storage = storage;
+    c->parent = parent;
+    c->e = e;
+    c->n = n;
+    return c;
+}
+
+static smtpfs_entry_t *find(folder_t *f, const char *name)
+{
+    for (int i = 0; i < f->n; i++)
+        if (!strcmp(f->e[i].name, name)) return &f->e[i];
+    return NULL;
+}
+
+/* ---------- paths ------------------------------------------------------------------- */
+
+typedef struct {
+    int storage_index;     /* -1 = the phone itself ("/") */
+    uint32_t storage;
+    uint32_t parent;       /* folder holding the object */
+    uint32_t handle;       /* ROOT for a storage */
+    int folder;
+    int exists;
+    char name[512];        /* last component */
+    uint64_t size;
+    time_t mtime;
+} place_t;
+
+/* Resolves a path. Returns 0, or -1 with *code set ("noent", "notdir", "inval", "io").
+ * With `want_parent`, a missing last component is fine: exists = 0 and parent is set. */
+static int resolve(const char *path, place_t *p, int want_parent, const char **code)
+{
+    memset(p, 0, sizeof *p);
+    p->storage_index = -1;
+    p->folder = 1;
+    p->exists = 1;
+    if (path[0] != '/') { *code = "inval"; return -1; }
+
+    char buf[4096];
+    snprintf(buf, sizeof buf, "%s", path);
+    char *parts[256];
+    int np = 0;
+    for (char *t = strtok(buf, "/"); t && np < 256; t = strtok(NULL, "/"))
+        parts[np++] = t;
+    if (np == 0) return 0;
+
+    if (g_nst == 0) load_storages();
+    for (int i = 0; i < g_nst; i++)
+        if (!strcmp(g_st[i].name, parts[0])) p->storage_index = i;
+    if (p->storage_index < 0) { *code = "noent"; return -1; }
+    p->storage = g_st[p->storage_index].id;
+    p->handle = ROOT;
+    p->parent = ROOT;
+    snprintf(p->name, sizeof p->name, "%s", parts[0]);
+
+    for (int i = 1; i < np; i++) {
+        if (!p->folder) { *code = "notdir"; return -1; }
+        folder_t *f = children(p->storage, p->handle, 0);
+        if (!f) { *code = "io"; return -1; }
+        smtpfs_entry_t *e = find(f, parts[i]);
+        p->parent = p->handle;
+        snprintf(p->name, sizeof p->name, "%s", parts[i]);
+        if (!e) {
+            if (want_parent && i == np - 1) {
+                p->exists = 0;
+                p->folder = 0;
+                p->handle = 0;
+                return 0;
+            }
+            *code = "noent";
+            return -1;
+        }
+        p->handle = e->handle;
+        p->folder = e->is_folder;
+        p->size = e->size;
+        p->mtime = e->mtime;
+    }
+    return 0;
+}
+
+/* After a failed request: if the phone no longer answers, say so and quit. */
+static void check_alive(void)
+{
+    LIBMTP_Clear_Errorstack(g_dev);
+    if (LIBMTP_Get_Storage(g_dev, LIBMTP_STORAGE_SORTBY_NOTSORTED) < 0) {
+        err("gone", "The phone is no longer connected.");
+        exit(3);
+    }
+    LIBMTP_Clear_Errorstack(g_dev);
+}
+
+static void fail(const char *code, const char *msg)
+{
+    if (!strcmp(code, "io")) check_alive();
+    err(code, msg);
+}
+
+/* ---------- requests ---------------------------------------------------------------- */
+
+static void do_storages(void)
+{
+    load_storages();
+    for (int i = 0; i < g_nst; i++) {
+        char fr[24], cp[24];
+        snprintf(fr, sizeof fr, "%llu", (unsigned long long) g_st[i].free);
+        snprintf(cp, sizeof cp, "%llu", (unsigned long long) g_st[i].capacity);
+        reply("s", 3, g_st[i].name, fr, cp);
+    }
+    ok();
+}
+
+static void do_list(const char *path)
+{
+    place_t p;
+    const char *code;
+    if (strcmp(path, "/") == 0) {
+        load_storages();
+        for (int i = 0; i < g_nst; i++) entry(g_st[i].name, 1, 0, 0);
+        ok();
+        return;
+    }
+    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (!p.folder) { err("notdir", path); return; }
+    folder_t *f = children(p.storage, p.handle, 1);
+    if (!f) { fail("io", "Could not read the folder."); return; }
+    for (int i = 0; i < f->n; i++) entry(f->e[i].name, f->e[i].is_folder, f->e[i].size, f->e[i].mtime);
+    ok();
+}
+
+static void do_stat(const char *path)
+{
+    place_t p;
+    const char *code;
+    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    entry(p.storage_index < 0 ? "/" : p.name, p.folder, p.size, p.mtime);
+    ok();
+}
+
+static void do_mkdir(const char *path)
+{
+    place_t p;
+    const char *code;
+    if (resolve(path, &p, 1, &code)) { fail(code, path); return; }
+    if (p.exists) { err("exist", path); return; }
+    char *name = strdup(p.name);
+    uint32_t parent = p.parent == ROOT ? 0 : p.parent;
+    uint32_t id = LIBMTP_Create_Folder(g_dev, name, parent, p.storage);
+    free(name);
+    cache_drop(p.storage, p.parent);
+    if (id == 0) { fail("io", "Could not create the folder."); return; }
+    ok();
+}
+
+static int progress_cb(uint64_t sent, uint64_t total, void const *const data)
+{
+    (void) total;
+    (void) data;
+    char b[24];
+    snprintf(b, sizeof b, "%llu", (unsigned long long) sent);
+    reply("p", 1, b);
+    return g_cancel ? 1 : 0;
+}
+
+/* Sends a local file into folder (storage, parent) under `name`. Returns the new id or 0. */
+static uint32_t send_file(int fd, uint64_t size, time_t mtime, uint32_t storage, uint32_t parent,
+                          const char *name, int with_progress)
+{
+    LIBMTP_file_t *f = LIBMTP_new_file_t();
+    f->filename = strdup(name);
+    f->filesize = size;
+    f->filetype = LIBMTP_FILETYPE_UNKNOWN;
+    f->parent_id = parent == ROOT ? 0 : parent;
+    f->storage_id = storage;
+    f->modificationdate = mtime;
+    int r = LIBMTP_Send_File_From_File_Descriptor(g_dev, fd, f, with_progress ? progress_cb : NULL, NULL);
+    uint32_t id = r == 0 ? f->item_id : 0;
+    LIBMTP_destroy_file_t(f);
+    return id;
+}
+
+static void do_touch(const char *path)
+{
+    place_t p;
+    const char *code;
+    if (resolve(path, &p, 1, &code)) { fail(code, path); return; }
+    if (p.exists) { err("exist", path); return; }
+    if (p.parent == ROOT && p.storage_index < 0) { err("inval", path); return; }
+    int fd = open("/dev/null", O_RDONLY);
+    uint32_t id = send_file(fd, 0, time(NULL), p.storage, p.parent, p.name, 0);
+    close(fd);
+    cache_drop(p.storage, p.parent);
+    if (!id) { fail("io", "Could not create the file."); return; }
+    ok();
+}
+
+static int remove_object(uint32_t storage, uint32_t handle, int folder)
+{
+    LIBMTP_Clear_Errorstack(g_dev);
+    if (LIBMTP_Delete_Object(g_dev, handle) == 0) return 0;
+    LIBMTP_Clear_Errorstack(g_dev);
+    if (!folder) return -1;
+    /* Some phones refuse to delete a folder that is not empty: empty it first. */
+    folder_t *f = children(storage, handle, 1);
+    if (!f) return -1;
+    int n = f->n;
+    uint32_t *h = malloc(sizeof *h * (size_t) (n ? n : 1));
+    int *d = malloc(sizeof *d * (size_t) (n ? n : 1));
+    for (int i = 0; i < n; i++) { h[i] = f->e[i].handle; d[i] = f->e[i].is_folder; }
+    cache_drop(storage, handle);
+    int r = 0;
+    for (int i = 0; i < n && r == 0; i++) r = remove_object(storage, h[i], d[i]);
+    free(h);
+    free(d);
+    if (r) return r;
+    return LIBMTP_Delete_Object(g_dev, handle) == 0 ? 0 : -1;
+}
+
+static void do_rm(const char *path)
+{
+    place_t p;
+    const char *code;
+    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (p.handle == ROOT || p.storage_index < 0) { err("inval", "A storage cannot be deleted."); return; }
+    int r = remove_object(p.storage, p.handle, p.folder);
+    cache_drop(p.storage, p.parent);
+    if (p.folder) cache_drop(p.storage, p.handle);
+    if (r) { fail("io", "Could not delete it."); return; }
+    ok();
+}
+
+static void do_mv(const char *from, const char *to)
+{
+    place_t a, b;
+    const char *code;
+    if (resolve(from, &a, 0, &code)) { fail(code, from); return; }
+    if (a.handle == ROOT || a.storage_index < 0) { err("inval", "A storage cannot be renamed."); return; }
+    if (resolve(to, &b, 1, &code)) { fail(code, to); return; }
+    if (b.exists) { err("exist", to); return; }
+    if (b.storage_index < 0) { err("inval", to); return; }
+
+    if (b.parent != a.parent || b.storage != a.storage) {
+        LIBMTP_Clear_Errorstack(g_dev);
+        if (LIBMTP_Move_Object(g_dev, a.handle, b.storage, b.parent == ROOT ? 0 : b.parent) != 0) {
+            cache_drop(a.storage, a.parent);
+            fail("io", "Could not move it.");
+            return;
+        }
+        cache_drop(a.storage, a.parent);
+        cache_drop(b.storage, b.parent);
+    }
+    if (strcmp(a.name, b.name) != 0) {
+        LIBMTP_Clear_Errorstack(g_dev);
+        if (LIBMTP_Set_Object_String(g_dev, a.handle, LIBMTP_PROPERTY_ObjectFileName, b.name) != 0) {
+            cache_drop(b.storage, b.parent);
+            fail("io", "Could not rename it.");
+            return;
+        }
+        cache_drop(b.storage, b.parent);
+    }
+    ok();
+}
+
+static void do_get(const char *path, const char *local)
+{
+    place_t p;
+    const char *code;
+    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (p.folder) { err("isdir", path); return; }
+    g_cancel = 0;
+    if (p.size == 0) {
+        int fd = open(local, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        if (fd < 0) { err("io", strerror(errno)); return; }
+        close(fd);
+        ok();
+        return;
+    }
+    LIBMTP_Clear_Errorstack(g_dev);
+    int r = LIBMTP_Get_File_To_File(g_dev, p.handle, local, progress_cb, NULL);
+    if (r != 0) {
+        unlink(local);
+        if (g_cancel) { LIBMTP_Clear_Errorstack(g_dev); err("cancel", "Cancelled."); return; }
+        fail("io", "Could not read the file from the phone.");
+        return;
+    }
+    ok();
+}
+
+static void do_put(const char *local, const char *path)
+{
+    place_t p;
+    const char *code;
+    if (resolve(path, &p, 1, &code)) { fail(code, path); return; }
+    if (p.exists && p.folder) { err("isdir", path); return; }
+    if (p.storage_index < 0 || (p.parent == ROOT && p.handle == ROOT)) { err("inval", path); return; }
+    int fd = open(local, O_RDONLY);
+    if (fd < 0) { err("io", strerror(errno)); return; }
+    struct stat st;
+    fstat(fd, &st);
+
+    char tmp[600];
+    snprintf(tmp, sizeof tmp, ".%s.bamboo-%08x", p.name, arc4random());
+    g_cancel = 0;
+    LIBMTP_Clear_Errorstack(g_dev);
+    uint32_t id = send_file(fd, (uint64_t) st.st_size, st.st_mtime, p.storage, p.parent, tmp, 1);
+    close(fd);
+    cache_drop(p.storage, p.parent);
+    if (!id) {
+        if (g_cancel) {
+            LIBMTP_Clear_Errorstack(g_dev);
+            /* A cancelled send can leave a partial object under the temporary name. */
+            place_t t;
+            char tpath[4700];
+            snprintf(tpath, sizeof tpath, "%s", path);
+            char *slash = strrchr(tpath, '/');
+            if (slash) {
+                snprintf(slash + 1, sizeof tpath - (size_t) (slash + 1 - tpath), "%s", tmp);
+                const char *c2;
+                if (resolve(tpath, &t, 0, &c2) == 0) LIBMTP_Delete_Object(g_dev, t.handle);
+                LIBMTP_Clear_Errorstack(g_dev);
+            }
+            cache_drop(p.storage, p.parent);
+            err("cancel", "Cancelled.");
+            return;
+        }
+        fail("io", "Could not send the file to the phone.");
+        return;
+    }
+    if (p.exists && LIBMTP_Delete_Object(g_dev, p.handle) != 0) {
+        LIBMTP_Delete_Object(g_dev, id);
+        LIBMTP_Clear_Errorstack(g_dev);
+        fail("io", "Could not replace the old file.");
+        return;
+    }
+    if (LIBMTP_Set_Object_String(g_dev, id, LIBMTP_PROPERTY_ObjectFileName, p.name) != 0) {
+        LIBMTP_Clear_Errorstack(g_dev);
+        char msg[800];
+        snprintf(msg, sizeof msg, "The file is on the phone, but under the name %s.", tmp);
+        err("io", msg);
+        return;
+    }
+    cache_drop(p.storage, p.parent);
+    ok();
+}
+
+/* ---------- start ------------------------------------------------------------------- */
+
+static void on_usr1(int sig) { (void) sig; g_cancel = 1; }
+
+int main(int argc, char **argv)
+{
+    int bus = -1, address = -1, list = 0;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--bus") && i + 1 < argc) bus = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--address") && i + 1 < argc) address = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--list")) list = 1;
+        else { fprintf(stderr, "usage: mtp-session [--list] [--bus N --address M]\n"); return 2; }
+    }
+    signal(SIGPIPE, SIG_IGN);
+    struct sigaction sa = { 0 };
+    sa.sa_handler = on_usr1;
+    sigaction(SIGUSR1, &sa, NULL);
+    setvbuf(stdout, NULL, _IOLBF, 0);
+
+    LIBMTP_Init();
+    LIBMTP_raw_device_t *raw = NULL;
+    int nraw = 0;
+    LIBMTP_error_number_t e = LIBMTP_Detect_Raw_Devices(&raw, &nraw);
+    if (list) {
+        if (e == LIBMTP_ERROR_NONE)
+            for (int i = 0; i < nraw; i++)
+                printf("d\t%u\t%u\t%04x\t%04x\n", raw[i].bus_location, raw[i].devnum,
+                       raw[i].device_entry.vendor_id, raw[i].device_entry.product_id);
+        free(raw);
+        return 0;
+    }
+    if (e != LIBMTP_ERROR_NONE || nraw == 0) {
+        err("nodevice", "No phone in File transfer mode was found.");
+        return 1;
+    }
+    int pick = bus < 0 ? 0 : -1;
+    for (int i = 0; i < nraw && pick < 0; i++)
+        if ((int) raw[i].bus_location == bus && (int) raw[i].devnum == address) pick = i;
+    if (pick < 0) {
+        free(raw);
+        err("nodevice", "The phone was not found on USB.");
+        return 1;
+    }
+    g_dev = LIBMTP_Open_Raw_Device_Uncached(&raw[pick]);
+    free(raw);
+    if (!g_dev) {
+        err("busy", "The phone could not be opened. Another app may be using it.");
+        return 1;
+    }
+    char *model = LIBMTP_Get_Modelname(g_dev);
+    char *serial = LIBMTP_Get_Serialnumber(g_dev);
+    load_storages();
+    reply("ready", 2, model ? model : "", serial ? serial : "");
+    free(model);
+    free(serial);
+
+    char *line = NULL;
+    size_t cap = 0;
+    ssize_t len;
+    while ((len = getline(&line, &cap, stdin)) > 0) {
+        if (line[len - 1] == '\n') line[--len] = 0;
+        if (len && line[len - 1] == '\r') line[--len] = 0;
+        char *f[4];
+        int n = split(line, f, 4);
+        const char *op = f[0];
+        if (!strcmp(op, "quit")) break;
+        else if (!strcmp(op, "storages")) do_storages();
+        else if (!strcmp(op, "list") && n >= 2) do_list(f[1]);
+        else if (!strcmp(op, "stat") && n >= 2) do_stat(f[1]);
+        else if (!strcmp(op, "mkdir") && n >= 2) do_mkdir(f[1]);
+        else if (!strcmp(op, "touch") && n >= 2) do_touch(f[1]);
+        else if (!strcmp(op, "rm") && n >= 2) do_rm(f[1]);
+        else if (!strcmp(op, "mv") && n >= 3) do_mv(f[1], f[2]);
+        else if (!strcmp(op, "get") && n >= 3) do_get(f[1], f[2]);
+        else if (!strcmp(op, "put") && n >= 3) do_put(f[1], f[2]);
+        else err("inval", "Unknown request.");
+    }
+    free(line);
+    cache_clear();
+    LIBMTP_Release_Device(g_dev);
+    return 0;
+}

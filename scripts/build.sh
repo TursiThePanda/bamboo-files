@@ -102,6 +102,12 @@ else
     echo "No Droidmount checkout at $DROIDMOUNT: building without Android phone support"
 fi
 
+# Phones without macFUSE: mtp-session lets Bamboo browse a phone over MTP itself (MTP.swift,
+# app/MTPHelper). Needs no Droidmount checkout and no macFUSE on the build machine.
+"$ROOT/scripts/build-mtp.sh"
+mkdir -p "$APP/Contents/Helpers"
+cp "$ROOT/build/mtp/bin/mtp-session" "$APP/Contents/Helpers/"
+
 # Translations. app/Localizable.xcstrings holds every language for the app and Bamboo Phones;
 # app/InfoPlist.xcstrings the texts macOS shows from Info.plist. The build adds strings new in
 # the source to the catalog (marking removed ones stale, as Xcode does), then compiles one
@@ -169,8 +175,8 @@ fi
 
 xattr -cr "$APP"
 codesign --force --sign - "$APP/Contents/MacOS/7zz" >/dev/null
+codesign --force --sign - --options runtime "$APP/Contents/Helpers/"* >/dev/null
 if [ $PHONES = 1 ]; then
-    codesign --force --sign - "$APP/Contents/Helpers/"* >/dev/null
     # A login item, like the app, needs an identity that stays the same across updates.
     codesign --force --sign - -r='designated => identifier "cz.red-panda.bamboo.phones"' "$AGENT" >/dev/null
 fi

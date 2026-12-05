@@ -1,7 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {},
+    "" : {
+
+    },
     "%@\n\nThis question comes from the server; your answer is sent to it." : {
       "comment" : "%@ is the server's question",
       "localizations" : {
@@ -502,6 +504,7 @@
     },
     "%@ is not open" : {
       "comment" : "The placeholder is a phone's name, e.g. Pixel 9 Pro.",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -540,6 +543,9 @@
           }
         }
       }
+    },
+    "%@ is not open as a disk yet" : {
+      "comment" : "The placeholder is a phone's name, e.g. Pixel 9 Pro."
     },
     "%@ is not supported yet" : {
       "comment" : "%@ is a protocol name such as SMB",
@@ -582,7 +588,11 @@
         }
       }
     },
+    "%@ is opening as a disk. Click to see why it takes long, or to browse it here." : {
+
+    },
     "%@ is plugged in but not open. Click to see why." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -715,6 +725,9 @@
           }
         }
       }
+    },
+    "%@ opens the phone as a disk once it is unlocked. If you ejected it, unplug it and plug it in again. You can also browse it here right away; Finder and other apps then do not see it, and the disk cannot open while Bamboo Files uses the phone." : {
+      "comment" : "The placeholder is the app that mounts phones: Droidmount or Bamboo Files."
     },
     "%@ plus folders" : {
       "comment" : "%@ is a size such as 12 MB: the files' size, folders not counted",
@@ -2036,6 +2049,9 @@
         }
       }
     },
+    "A folder with this name already exists on the phone." : {
+
+    },
     "A name cannot contain “/”" : {
       "localizations" : {
         "cs" : {
@@ -2918,6 +2934,9 @@
         }
       }
     },
+    "An item with this name already exists on the phone." : {
+
+    },
     "Android Phones" : {
       "localizations" : {
         "cs" : {
@@ -3763,6 +3782,7 @@
       }
     },
     "Bamboo Files opens Android phones through Droidmount, a free app by the same author that shows the phone as a disk. Install it, then unlock the phone." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -3803,6 +3823,7 @@
       }
     },
     "Bamboo Files opens Android phones through Droidmount, which is installed but not running. Start it, then unlock the phone." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -4123,6 +4144,9 @@
           }
         }
       }
+    },
+    "Browse in Bamboo Files" : {
+
     },
     "Bucket" : {
       "comment" : "S3 bucket",
@@ -10791,28 +10815,28 @@
             "value" : "Ordner dazwischen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dossiers intermédiaires"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foldery pośrednie"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carpetas intermedias"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers intermédiaires"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cartelle intermedie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery pośrednie"
           }
         }
       }
@@ -10831,28 +10855,28 @@
             "value" : "Ordner dazwischen: %@"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dossiers intermédiaires : %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foldery pośrednie: %@"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carpetas intermedias: %@"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers intermédiaires : %@"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cartelle intermedie: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery pośrednie: %@"
           }
         }
       }
@@ -11145,6 +11169,7 @@
       }
     },
     "Get Droidmount" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -13990,6 +14015,9 @@
         }
       }
     },
+    "No phone in File transfer mode was found. Unlock the phone and choose File transfer in its USB notification." : {
+
+    },
     "No such file or folder." : {
       "localizations" : {
         "cs" : {
@@ -14232,6 +14260,9 @@
           }
         }
       }
+    },
+    "Not a phone address" : {
+
     },
     "Not a server address" : {
       "localizations" : {
@@ -14996,6 +15027,7 @@
       }
     },
     "Open Droidmount" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -15396,6 +15428,7 @@
       }
     },
     "Opening Android phones is turned off in Settings > General." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -16167,6 +16200,9 @@
           }
         }
       }
+    },
+    "Phones" : {
+      "comment" : "Sidebar section: Android phones plugged in over USB"
     },
     "Pinch on the trackpad or choose View > Bigger Icons or Smaller Icons to change the icon size of the view you are in." : {
       "localizations" : {
@@ -20385,6 +20421,9 @@
         }
       }
     },
+    "The connection to the phone was closed." : {
+
+    },
     "The connection to the server ended." : {
       "localizations" : {
         "cs" : {
@@ -20746,6 +20785,21 @@
           }
         }
       }
+    },
+    "The phone is in use by another app (Droidmount, Android File Transfer or OpenMTP). Quit it, or open the phone's disk if it shows one." : {
+
+    },
+    "The phone is no longer connected." : {
+
+    },
+    "The phone is not plugged in." : {
+
+    },
+    "The phone refused the request." : {
+
+    },
+    "The phone shares no storage. Unlock it, choose File transfer in its USB notification, then reload (⌘R)." : {
+
     },
     "The secret key is wrong (the signature does not match)." : {
       "localizations" : {
@@ -22446,6 +22500,9 @@
         }
       }
     },
+    "This copy of Bamboo Files was built without Android phone support." : {
+
+    },
     "This location has no Trash. The items cannot be restored." : {
       "localizations" : {
         "cs" : {
@@ -22567,6 +22624,7 @@
       }
     },
     "Turn On" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -22969,6 +23027,7 @@
       }
     },
     "Unlock the phone: Android shares its files only while it is unlocked. If you ejected it, unplug it and plug it in again." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

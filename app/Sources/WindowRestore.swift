@@ -43,6 +43,7 @@ enum WindowRestore {
     }()
     /// Open windows in the order they were opened.
     private static var windows: [WindowModel] = []
+    static var openWindows: [WindowModel] { windows }
     /// While quitting, closing windows must not drop their states.
     private static var quitting = false
 

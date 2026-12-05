@@ -188,6 +188,7 @@ extension URL {
 
     /// Name shown in tabs and the sidebar ("/" becomes the disk name, a server root its name).
     var displayName: String {
+        if isMTP, path == "/" || path.isEmpty { return MTPPhones.name(host ?? "") }
         if isRemote { return path == "/" || path.isEmpty ? (host ?? String(localized: "Server")) : lastPathComponent }
         return FileManager.default.displayName(atPath: path)
     }
@@ -195,8 +196,10 @@ extension URL {
     var isSFTP: Bool { scheme?.lowercased() == "sftp" }
     var isS3: Bool { scheme?.lowercased() == "s3" }
     var isFTP: Bool { scheme?.lowercased() == "ftp" }
-    /// A server Bamboo browses itself (SFTP or S3), as opposed to a mounted disk.
-    var isRemote: Bool { isSFTP || isS3 || isFTP }
+    /// An Android phone Bamboo browses itself over MTP (see MTP.swift).
+    var isMTP: Bool { scheme?.lowercased() == "mtp" }
+    /// A server or phone Bamboo browses itself (SFTP, FTP, S3, MTP), as opposed to a mounted disk.
+    var isRemote: Bool { isSFTP || isS3 || isFTP || isMTP }
 
     /// The same place written one way: file paths standardized, no trailing "/" on server paths.
     var normalized: URL {

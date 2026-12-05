@@ -14,7 +14,7 @@ struct RemoteTarget: Hashable, Sendable {
     let user: String?
 
     init?(_ url: URL) {
-        guard let scheme = url.scheme?.lowercased(), ["sftp", "s3", "ftp"].contains(scheme),
+        guard let scheme = url.scheme?.lowercased(), ["sftp", "s3", "ftp", "mtp"].contains(scheme),
               let host = url.host, Self.isPlainName(host) else { return nil }
         if let user = url.user?.removingPercentEncoding ?? url.user, !user.isEmpty, !Self.isPlainName(user) { return nil }
         self.scheme = scheme
@@ -119,6 +119,7 @@ enum RemoteSessions {
         case "sftp": return try SFTPSessions.shared.client(for: url)
         case "s3": return try S3Sessions.shared.client(for: url)
         case "ftp": return try FTPSessions.shared.client(for: url)
+        case "mtp": return try MTPSessions.shared.client(for: url)
         default: throw RemoteError.connection(String(localized: "Not a server address: \(url.absoluteString)"))
         }
     }

@@ -55,36 +55,20 @@ struct Sidebar: View {
 
             if settings.shows(.thisMac) {
             Section("This Mac", isExpanded: settings.expanded(.thisMac)) {
-                ForEach(volumes.local) { vol in
+                ForEach(volumes.local.filter { !$0.isPhone }) { vol in
                     HStack {
-                        if vol.isPhone {
-                            symbolRow(vol.name, symbol: "smartphone")
-                        } else {
-                            row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
-                        }
-                        if vol.isEjectable || vol.isPhone { ejectButton(vol.url) }
+                        row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
+                        if vol.isEjectable { ejectButton(vol.url) }
                     }
                     .tag(Row.folder(vol.url))
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
-                        if vol.isEjectable || vol.isPhone { Button("Eject") { volumes.eject(vol.url) } }
-                        if vol.isPhone {
-                            Divider()
-                            Button("Show Unsent Files") { window.open(Phones.unsentFolder) }
-                                .disabled(Phones.unsentCount == 0)
-                        }
+                        if vol.isEjectable { Button("Eject") { volumes.eject(vol.url) } }
                     }
                     .dropDestination(for: URL.self) { urls, _ in
                         FileQueue.shared.copyOrMove(urls, to: vol.url)
                         return true
                     }
-                }
-                // Phones plugged in for File transfer that no volume shows yet.
-                ForEach(unmountedPhones, id: \.self) { name in
-                    symbolRow(name, symbol: "smartphone")
-                        .foregroundStyle(.secondary)
-                        .tag(Row.unmountedPhone(name))
-                        .help("\(name) is plugged in but not open. Click to see why.")
                 }
                 row(String(localized: "Trash"), icon: trash.icon)
                     .tag(Row.folder(trash.url))
@@ -97,6 +81,56 @@ struct Sidebar: View {
                         FileQueue.trash(urls)
                         return true
                     }
+            }
+            }
+
+            if settings.shows(.phones), !phoneRows.isEmpty {
+            Section("Phones", isExpanded: settings.expanded(.phones)) {
+                // Like a USB stick under This Mac: the phone's name, and an eject button while
+                // it is open (as a disk, or browsed by Bamboo Files itself).
+                ForEach(phoneRows) { item in
+                    switch item {
+                    case .disk(let vol):
+                        HStack {
+                            symbolRow(vol.name, symbol: "smartphone")
+                            ejectButton(vol.url)
+                        }
+                        .tag(Row.folder(vol.url))
+                        .contextMenu {
+                            Button("Open in New Tab") { window.activePane.newTab(vol.url) }
+                            Button("Eject") { volumes.eject(vol.url) }
+                            Divider()
+                            Button("Show Unsent Files") { window.open(Phones.unsentFolder) }
+                                .disabled(Phones.unsentCount == 0)
+                        }
+                        .dropDestination(for: URL.self) { urls, _ in
+                            FileQueue.shared.copyOrMove(urls, to: vol.url)
+                            return true
+                        }
+                    case .waiting(let phone):
+                        symbolRow(phone.name, symbol: "smartphone")
+                            .foregroundStyle(.secondary)
+                            .tag(Row.phone(phone.key))
+                            .help("\(phone.name) is opening as a disk. Click to see why it takes long, or to browse it here.")
+                    case .browse(let phone):
+                        HStack {
+                            symbolRow(phone.name, symbol: "smartphone")
+                            if phones.sessions.contains(phone.key) {
+                                Button { closePhone(phone) } label: {
+                                    Image(systemName: "eject.fill").font(.caption)
+                                        .accessibilityLabel(String(localized: "Eject “\(phone.name)”"))
+                                }
+                                .buttonStyle(.borderless)
+                                .foregroundStyle(.secondary)
+                            }
+                        }
+                        .tag(Row.phone(phone.key))
+                        .contextMenu {
+                            Button("Open in New Tab") { window.activePane.newTab(phone.rootURL) }
+                            Button("Eject") { closePhone(phone) }.disabled(!phones.sessions.contains(phone.key))
+                        }
+                    }
+                }
             }
             }
 
@@ -225,7 +259,7 @@ struct Sidebar: View {
 
     /// One sidebar row, as the list's selection sees it.
     enum Row: Hashable {
-        case recents, favorite(UUID), folder(URL), unmountedPhone(String), server(UUID), host(String), tag(String)
+        case recents, favorite(UUID), folder(URL), phone(String), server(UUID), host(String), tag(String)
     }
 
     /// The row of the folder the active tab shows, if the sidebar has one for exactly that
@@ -237,6 +271,7 @@ struct Sidebar: View {
         case .tag(let name)?: return .tag(name)
         default: break
         }
+        if url.isMTP, url.path == "/" || url.path.isEmpty, let key = url.host { return .phone(key) }
         guard url.isFileURL else {
             // A server folder (SFTP, FTP, S3): its server's row when the tab shows the start folder.
             return servers.servers.first { servers.state($0).mountURL?.normalized == url.normalized }.map { .server($0.id) }
@@ -256,7 +291,13 @@ struct Sidebar: View {
         case .recents: window.open(VirtualLocation.recents.url)
         case .favorite(let id): if let fav = favorites.items.first(where: { $0.id == id }) { openFavorite(fav) }
         case .folder(let url): window.open(url)
-        case .unmountedPhone(let name): PhoneDetector.explain(name)
+        case .phone(let key):
+            guard let phone = phones.phones.first(where: { $0.key == key }) else { return }
+            if MTPHousekeeping.mounterReady && !MTPHousekeeping.browsedByChoice.contains(key) {
+                guard PhoneDetector.explain(phone) else { return }
+                MTPHousekeeping.browsedByChoice.insert(key)
+            }
+            window.open(phone.rootURL)
         case .server(let id): if let server = servers.servers.first(where: { $0.id == id }) { openServer(server) }
         case .host(let name): if let host = network.hosts.first(where: { $0.name == name }) { connectHost(host) }
         case .tag(let name): window.open(VirtualLocation.tag(name).url)
@@ -309,16 +350,40 @@ struct Sidebar: View {
         Task { if let url = await network.connect(host) { window.open(url) } }
     }
 
-    /// Plugged-in phones without a volume: matched by name (Droidmount names the volume after
-    /// the phone), and never more than are plugged in minus the phone volumes.
-    private var unmountedPhones: [String] {
-        let mounted = volumes.local.filter(\.isPhone)
-        var names = mounted.map(\.name)
-        var missing: [String] = []
-        for name in phones.plugged {
-            if let i = names.firstIndex(of: name) { names.remove(at: i) } else { missing.append(name) }
+    /// A row in the Phones section.
+    enum PhoneRow: Identifiable {
+        /// Mounted by Droidmount or Bamboo Phones.
+        case disk(VolumesStore.Volume)
+        /// A mounter is ready but the phone has no volume yet.
+        case waiting(PluggedPhone)
+        /// No mounter: Bamboo Files browses the phone itself.
+        case browse(PluggedPhone)
+
+        var id: String {
+            switch self {
+            case .disk(let v): "disk:" + v.url.path
+            case .waiting(let p), .browse(let p): "phone:" + p.key
+            }
         }
-        return Array(missing.prefix(max(0, phones.plugged.count - mounted.count)))
+    }
+
+    /// Phone volumes first, then plugged-in phones without one. Volumes and phones are matched
+    /// by name (Droidmount names the volume after the phone).
+    private var phoneRows: [PhoneRow] {
+        let disks = volumes.local.filter(\.isPhone)
+        var names = disks.map(\.name)
+        var rows = disks.map(PhoneRow.disk)
+        for phone in phones.phones {
+            if let i = names.firstIndex(of: phone.name) { names.remove(at: i); continue }
+            let waiting = MTPHousekeeping.mounterReady && !MTPHousekeeping.browsedByChoice.contains(phone.key)
+            rows.append(waiting ? .waiting(phone) : .browse(phone))
+        }
+        return rows
+    }
+
+    /// Ends Bamboo's own session with the phone; its tabs go home.
+    private func closePhone(_ phone: PluggedPhone) {
+        MTPHousekeeping.eject(phone.key)
     }
 
     private func ejectButton(_ url: URL) -> some View {
