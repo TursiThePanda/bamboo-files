@@ -21,6 +21,8 @@ final class Settings: ObservableObject {
     @Published var listIconSize: CGFloat { didSet { defaults.set(Double(listIconSize), forKey: "listIconSize") } }
     /// Icon size in the icons grid.
     @Published var gridIconSize: CGFloat { didSet { defaults.set(Double(gridIconSize), forKey: "gridIconSize") } }
+    /// Highlight colour: an AppColor raw value ("folder" follows the macOS folder colour).
+    @Published var appColor: String { didSet { defaults.set(appColor, forKey: "appColor") } }
     /// Sidebar sections switched off in Settings.
     @Published var hiddenSections: Set<String> { didSet { defaults.set(Array(hiddenSections), forKey: "hiddenSections") } }
     /// Buttons in the one-pane header, in order; the rest are in its ≡ menu.
@@ -56,6 +58,7 @@ final class Settings: ObservableObject {
         folderViews = defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:]
         listIconSize = CGFloat(defaults.object(forKey: "listIconSize") as? Double ?? 16).clamped(to: Self.listIconRange)
         gridIconSize = CGFloat(defaults.object(forKey: "gridIconSize") as? Double ?? 64).clamped(to: Self.gridIconRange)
+        appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
         headerButtons = defaults.stringArray(forKey: "headerButtons")?.compactMap(HeaderButton.init(rawValue:)) ?? HeaderButton.standard
         columns = Set(defaults.stringArray(forKey: "columns") ?? ["modified", "size", "kind"])

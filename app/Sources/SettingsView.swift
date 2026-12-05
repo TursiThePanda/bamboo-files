@@ -14,6 +14,16 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @ObservedObject private var settings = Settings.shared
+    @ObservedObject private var tint = IconTint.shared
+
+    /// A round colour sample for the menu (menus show images, not SwiftUI shapes).
+    static func swatch(_ color: NSColor) -> NSImage {
+        NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
+            color.setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5)).fill()
+            return true
+        }
+    }
 
     var body: some View {
         Form {
@@ -21,6 +31,16 @@ private struct GeneralSettings: View {
                 ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
             }
             Toggle("Show hidden files", isOn: $settings.showHidden)
+            Picker("Highlight colour", selection: $settings.appColor) {
+                ForEach(AppColor.allCases) { choice in
+                    Label {
+                        Text(choice.title)
+                    } icon: {
+                        Image(nsImage: Self.swatch(choice.color))
+                    }
+                    .tag(choice.rawValue)
+                }
+            }
             LabeledContent("Icon size in Details") {
                 Slider(value: $settings.listIconSize, in: Settings.listIconRange, step: 4)
             }

@@ -98,6 +98,9 @@ struct DetailsView: NSViewRepresentable {
             }.store(in: &bag)
             tab.$sortOrder.receive(on: RunLoop.main).sink { [weak self] order in self?.showSort(order) }.store(in: &bag)
             Settings.shared.$columns.receive(on: RunLoop.main).sink { [weak self] _ in self?.showColumns() }.store(in: &bag)
+            IconTint.shared.$color.receive(on: RunLoop.main).sink { [weak self] _ in
+                self?.table?.enumerateAvailableRowViews { row, _ in row.needsDisplay = true }
+            }.store(in: &bag)
             Settings.shared.$listIconSize.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] size in self?.resizeIcons(size) }.store(in: &bag)
         }
 
@@ -161,6 +164,14 @@ struct DetailsView: NSViewRepresentable {
         // MARK: Data
 
         func numberOfRows(in tableView: NSTableView) -> Int { items.count }
+
+        func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+            tableView.makeView(withIdentifier: .tintedRow, owner: self) as? TintedRowView ?? {
+                let view = TintedRowView()
+                view.identifier = .tintedRow
+                return view
+            }()
+        }
 
         private func resizeIcons(_ size: CGFloat) {
             guard let table else { return }
@@ -483,4 +494,8 @@ final class BambooTableView: NSTableView {
         }
     }
     override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {}
+}
+
+extension NSUserInterfaceItemIdentifier {
+    static let tintedRow = NSUserInterfaceItemIdentifier("tintedRow")
 }
