@@ -1,3 +1,4 @@
+import Combine
 import AppKit
 import SwiftUI
 
@@ -197,8 +198,22 @@ enum CompressDialog {
         alert.addButton(withTitle: "Compress")
         alert.addButton(withTitle: "Cancel")
         let host = NSHostingView(rootView: CompressOptionsView(model: model))
-        host.frame = NSRect(x: 0, y: 0, width: 320, height: 250)
+        // As tall as the form, no more: a fixed height left empty bands above and below it.
+        // Rows come and go (part size, the hint line), so it is fitted again after each change.
+        func fit() {
+            host.frame.size = NSSize(width: 320, height: 1)
+            host.frame.size = NSSize(width: 320, height: ceil(host.fittingSize.height))
+        }
+        fit()
         alert.accessoryView = host
+        let watch = model.objectWillChange.sink { _ in
+            DispatchQueue.main.async {
+                let before = host.frame.height
+                fit()
+                if host.frame.height != before { alert.layout() }
+            }
+        }
+        defer { watch.cancel() }
         while true {
             guard alert.runModal() == .alertFirstButtonReturn else { return nil }
             let canEncrypt = model.format.canEncrypt
