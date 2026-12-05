@@ -69,9 +69,10 @@ private struct TabStrip: View {
     var body: some View {
         HStack(spacing: 2) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
+                HStack(spacing: 4) {
                     ForEach(pane.tabs) { tab in
                         TabButton(tab: tab, active: tab.id == pane.activeTabID, canClose: pane.tabs.count > 1,
+                                  hint: hint(for: tab),
                                   select: { pane.activeTabID = tab.id; window.focus(pane) },
                                   close: { pane.closeTab(tab.id) })
                     }
@@ -83,8 +84,15 @@ private struct TabStrip: View {
                 .padding(.horizontal, 6)
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+        .padding(.vertical, 5)
         .background(.bar)
+    }
+
+    /// The parent folder's name, when another tab shows a folder with the same name.
+    private func hint(for tab: TabModel) -> String? {
+        guard tab.url.isFileURL,
+              pane.tabs.contains(where: { $0.id != tab.id && $0.title == tab.title && $0.url != tab.url }) else { return nil }
+        return tab.url.deletingLastPathComponent().lastPathComponent
     }
 }
 
@@ -92,30 +100,52 @@ private struct TabButton: View {
     @ObservedObject var tab: TabModel
     let active: Bool
     let canClose: Bool
+    /// Shown after the name when another tab has the same name ("funny  NAS").
+    let hint: String?
     let select: () -> Void
     let close: () -> Void
     @State private var hover = false
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: tab.url.path))
-                .resizable().frame(width: 14, height: 14)
-            Text(tab.title).lineLimit(1).font(.callout)
+        HStack(spacing: 5) {
+            if let place = VirtualLocation(tab.url) {
+                Image(systemName: place.symbol).font(.system(size: 11)).frame(width: 14, height: 14)
+            } else {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: tab.url.path))
+                    .resizable().frame(width: 14, height: 14)
+            }
+            Text(tab.title).lineLimit(1).font(.callout.weight(active ? .semibold : .regular))
+            if let hint {
+                Text(hint).lineLimit(1).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
             if canClose {
+                // Always takes its space, so the name does not jump when it appears.
                 Button(action: close) { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)) }
                     .buttonStyle(.borderless)
+                    .frame(width: 14)
                     .opacity(hover || active ? 1 : 0)
+                    .help("Close tab (⌘W)")
             }
         }
+        .foregroundStyle(active ? .primary : .secondary)
         .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .frame(minWidth: 90, maxWidth: 200)
-        .background(active ? Color(nsColor: .controlBackgroundColor) : (hover ? Color.secondary.opacity(0.1) : .clear),
-                    in: RoundedRectangle(cornerRadius: 6))
+        .padding(.vertical, 5)
+        .frame(minWidth: 120, maxWidth: 220)
+        .background(fill, in: RoundedRectangle(cornerRadius: 7))
+        .overlay(
+            RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(active ? Color.accentColor.opacity(0.7) : Color.secondary.opacity(0.25), lineWidth: active ? 1.5 : 0.5)
+        )
         .contentShape(Rectangle())
         .onHover { hover = $0 }
         .onTapGesture(perform: select)
-        .help(tab.url.path)
+        .help(tab.url.isFileURL ? tab.url.path : tab.title)
+    }
+
+    private var fill: Color {
+        if active { return Color.accentColor.opacity(0.15) }
+        return Color.secondary.opacity(hover ? 0.16 : 0.07)
     }
 }
 
