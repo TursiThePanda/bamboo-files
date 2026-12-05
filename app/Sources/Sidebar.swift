@@ -105,7 +105,7 @@ struct Sidebar: View {
                     // Same column as the eject buttons in the rows below.
                     .frame(width: 16)
                     .padding(.trailing, 12)
-                    .help("Connect to a network folder (⌘K)")
+                    .help("Add a server: SMB, NFS, WebDAV (⌘K)")
                 }
             }
 
@@ -170,7 +170,7 @@ struct Sidebar: View {
         Button { volumes.eject(url) } label: { Image(systemName: "eject.fill").font(.caption) }
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
-            .help("Eject")
+            .help("Eject “\(url.lastPathComponent)”")
     }
 
     private func openFavorite(_ fav: Favorite) {

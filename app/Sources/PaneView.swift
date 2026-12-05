@@ -84,7 +84,7 @@ private struct TabStrip: View {
                 Image(systemName: "plus.square.on.square").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26)
             }
             .buttonStyle(.borderless)
-            .help("New tab (⌘T)")
+            .help(Tips.newTab)
             .padding(.leading, 4)
             .padding(.bottom, 2)
             Spacer(minLength: 0)
@@ -307,6 +307,7 @@ struct PathBar: View {
                 .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: startEditing)
+                .help("Click to type a path or copy the full path (⌘L)")
             }
             .contextMenu {
                 Button("Copy Path") {
@@ -484,7 +485,7 @@ struct SortMenu: View {
         }
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Sort by \(tab.sortOrder.key.title.lowercased()), \(tab.sortOrder.ascending ? "ascending" : "descending")")
+        .help("Sorting: \(tab.sortOrder.key.title.lowercased()), \(tab.sortOrder.ascending ? "ascending" : "descending")")
     }
 
     private var keys: [SortKey] {
@@ -561,7 +562,7 @@ struct HeaderNavButtons: View {
                     .disabled(!tab.canGoForward).help("Forward (⌘])")
             }
             Button { tab.goUp() } label: { Label("Up", systemImage: "arrow.up") }
-                .disabled(!tab.canGoUp).help("Up (⌘↑ or ⌫)")
+                .disabled(!tab.canGoUp).help("Enclosing folder (⌘↑ or ⌫)")
         }
         .labelStyle(.iconOnly)
         .font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
@@ -620,14 +621,14 @@ struct HeaderViewControls: View {
                 // The tab symbol Safari uses: a bare + would read as "new file or folder".
                 Button(action: newTab) { Image(systemName: "plus.square.on.square").font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular)) }
                     .buttonStyle(HeaderIconButtonStyle())
-                    .help("New tab (⌘T)")
+                    .help(Tips.newTab)
             }
             ForEach(ViewMode.allCases) { mode in
                 Button { tab.setViewMode(mode) } label: {
                     Image(systemName: mode.symbol).font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
                 }
                 .buttonStyle(HeaderIconButtonStyle(selected: tab.viewMode == mode))
-                .help("\(mode.title) view (\(mode == .details ? "⌘1" : "⌘2"))")
+                .help(tab.viewMode == mode ? "\(mode.title) view (\(mode == .details ? "⌘1" : "⌘2"))" : "Switch to \(mode.title.lowercased()) view (\(mode == .details ? "⌘1" : "⌘2"))")
             }
         }
         .foregroundStyle(.primary)

@@ -60,7 +60,6 @@ struct MainView: View {
         .background(WindowTitle(tab: window.activeTab))
         .background(WindowAccessor { w in
             NavigationGestures.register(w, model: window)
-            ToolbarTips.apply(to: w)
         })
         // The address bars are in the header, so the title would only repeat them.
         .toolbar(removing: .title)
@@ -120,25 +119,25 @@ extension MainView {
             Button { FileActions.newFolder(in: tab) } label: { HeaderSymbol("folder.badge.plus", label: "New Folder") }
                 .buttonStyle(HeaderIconButtonStyle())
                 .disabled(tab.isVirtual)
-                .help(ToolbarTips.text["New Folder"]!)
-            ShareButton(tab: tab, header: true)
+                .help(Tips.newFolder)
+            ShareButton(tab: tab)
             twoPanesButton
             Button { showPreview.toggle() } label: { HeaderSymbol("sidebar.right", label: "Preview") }
                 .buttonStyle(HeaderIconButtonStyle(selected: showPreview))
-                .help(ToolbarTips.text["Preview"]!)
+                .help(showPreview ? Tips.previewOff : Tips.previewOn)
             Button { settings.showHidden.toggle() } label: { HeaderSymbol("eye", label: "Hidden Files") }
                 .buttonStyle(HeaderIconButtonStyle(selected: settings.showHidden))
-                .help(ToolbarTips.text["Hidden Files"]!)
+                .help(settings.showHidden ? Tips.hiddenOff : Tips.hiddenOn)
             Button(action: openConnect) { HeaderSymbol("network", label: "Connect") }
                 .buttonStyle(HeaderIconButtonStyle())
-                .help(ToolbarTips.text["Connect"]!)
+                .help(Tips.connect)
         }
     }
 
     var twoPanesButton: some View {
         Button { window.dualPane.toggle() } label: { HeaderSymbol("rectangle.split.2x1", label: "Two Panes") }
             .buttonStyle(HeaderIconButtonStyle(selected: window.dualPane))
-            .help(ToolbarTips.text["Two Panes"]!)
+            .help(window.dualPane ? Tips.onePane : Tips.twoPanes)
     }
 
     func openConnect() {
@@ -194,7 +193,7 @@ struct HeaderMenu: View {
             .buttonStyle(.plain)
             .fixedSize()
         }
-        .help("View, sorting and actions for the active pane")
+        .help(Tips.menu)
     }
 
     private var sortKeys: [SortKey] {
@@ -398,42 +397,31 @@ struct BambooCommands: Commands {
 /// glass container on macOS 26 and later, so the same texts are also set on the
 /// NSToolbarItems themselves, which AppKit shows reliably.
 @MainActor
-enum ToolbarTips {
-    static let text: [String: String] = [
-        "New Folder": "New folder in the current folder (⇧⌘N)",
-        "Share": "Share the selected files: AirDrop, Messages, Mail…",
-        "Two Panes": "Two panes side by side, for copying between folders (⌥⌘2)",
-        "Preview": "Preview pane: shows the selected file on the right (⌥⌘P)",
-        "Hidden Files": "Show hidden files (⇧⌘.)",
-        "Connect": "Connect to a server: SMB, NFS, WebDAV… (⌘K)",
-    ]
-
-    static func apply(to window: NSWindow) {
-        guard let items = window.toolbar?.items else { return }
-        for item in items {
-            if let tip = text[item.label] ?? text[item.paletteLabel], item.toolTip != tip {
-                item.toolTip = tip
-            }
-        }
-    }
+/// Hover texts for the header buttons. A toggle says what a click will do now.
+enum Tips {
+    static let newFolder = "New folder in this folder (⇧⌘N)"
+    static let share = "Share the selected files: AirDrop, Messages, Mail…"
+    static let shareNothing = "Share: select files first"
+    static let twoPanes = "Two panes side by side, for copying between folders (⌥⌘2)"
+    static let onePane = "Back to one pane (⌥⌘2)"
+    static let previewOn = "Show the preview pane for the selected file (⌥⌘P)"
+    static let previewOff = "Hide the preview pane (⌥⌘P)"
+    static let hiddenOn = "Show hidden files (⇧⌘.)"
+    static let hiddenOff = "Hide hidden files (⇧⌘.)"
+    static let connect = "Connect to a server: SMB, NFS, WebDAV (⌘K)"
+    static let menu = "Sort, view, new tab and actions for the active pane"
+    static let newTab = "New tab (⌘T)"
 }
 
-/// The toolbar's Share button. Its own view so it follows the active tab's selection.
+/// The header's Share button. Its own view so it follows the active tab's selection.
 struct ShareButton: View {
     @ObservedObject var tab: TabModel
-    var header = false
 
     var body: some View {
-        if header {
-            ShareLink(items: tab.selectedURLs) { HeaderSymbol("square.and.arrow.up", label: "Share") }
-                .buttonStyle(HeaderIconButtonStyle())
-                .help(ToolbarTips.text["Share"]!)
-                .disabled(tab.selectedURLs.isEmpty)
-        } else {
-            ShareLink(items: tab.selectedURLs) { Label("Share", systemImage: "square.and.arrow.up") }
-                .help(ToolbarTips.text["Share"]!)
-                .disabled(tab.selectedURLs.isEmpty)
-        }
+        ShareLink(items: tab.selectedURLs) { HeaderSymbol("square.and.arrow.up", label: "Share") }
+            .buttonStyle(HeaderIconButtonStyle())
+            .help(tab.selectedURLs.isEmpty ? Tips.shareNothing : Tips.share)
+            .disabled(tab.selectedURLs.isEmpty)
     }
 }
 
