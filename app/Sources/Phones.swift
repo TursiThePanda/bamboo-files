@@ -217,7 +217,13 @@ final class PhoneDetector: ObservableObject {
             }
             names.append(product)
         }
-        if names != plugged { plugged = names }
+        if names != plugged {
+            let newPhone = names.count > plugged.count
+            plugged = names
+            // A phone just plugged in: if Bamboo Files is to open it and macFUSE is missing,
+            // explain once what is needed.
+            if newPhone { PhoneService.shared.showSetup(automatic: true) }
+        }
     }
 
     private static func string(_ entry: io_registry_entry_t, _ key: String) -> String? {
@@ -227,9 +233,24 @@ final class PhoneDetector: ObservableObject {
 
     /// Explains why a plugged-in phone is not mounted, with the way to fix it.
     static func explain(_ name: String) {
+        let service = PhoneService.shared
         let alert = NSAlert()
         alert.messageText = "\(name) is not open"
-        if Phones.droidmountIsRunning {
+        if service.isAvailable && !Phones.droidmountIsRunning {
+            if !service.enabled {
+                alert.informativeText = "Opening Android phones is turned off in Settings > General."
+                alert.addButton(withTitle: "Turn On")
+                alert.addButton(withTitle: "Cancel")
+                if alert.runModal() == .alertFirstButtonReturn { service.enabled = true }
+                return
+            }
+            service.refresh()
+            if service.fileSystemExtension != .ok {
+                service.showSetup()
+                return
+            }
+        }
+        if Phones.droidmountIsRunning || service.agentIsRunning {
             alert.informativeText = """
                 Unlock the phone: Android shares its files only while it is unlocked. If you ejected \
                 it, unplug it and plug it in again.

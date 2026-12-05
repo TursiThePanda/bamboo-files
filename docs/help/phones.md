@@ -1,6 +1,28 @@
 # Android phones
 
-Bamboo Files opens an Android phone plugged in over USB like a disk. It does this together with [Droidmount](<https://github.com/TursiThePanda/droidmount>), a free app that mounts the phone through macFUSE. Install Droidmount once and follow its setup; after that the phone shows in Bamboo and in Finder whenever you plug it in.
+Bamboo Files opens an Android phone plugged in over USB like a disk. It includes the phone part of [Droidmount](<https://github.com/TursiThePanda/droidmount>), so nothing else needs to be installed except macFUSE.
+
+## Setting up
+
+A Mac cannot read an Android phone's files by itself: Android shares them over MTP, which macOS does not understand. Bamboo Files turns the phone into a disk with the help of macFUSE, a free add-on that lets apps show other kinds of disks. Many apps use it for cloud and network drives.
+
+The first time you plug in a phone, Bamboo Files offers the setup. You can also open it in Settings > General > Android phones > Set Up…
+
+1. Click Install macFUSE. Bamboo Files downloads the official installer, checks that its developer signed it and that Apple checked it, and opens it. The installer asks for your password once.
+2. Click Open System Settings. Switch the list to By Category, click ⓘ beside File System Extensions and turn on macFUSE and macFUSE (local).
+
+When both steps show a check mark, plug the phone in. If you click Not Now, Bamboo Files does not offer the setup again by itself and works as before, just without phones.
+
+macFUSE can be removed at any time with its own uninstaller, in /Library/Filesystems/macfuse.fs/Contents/Resources.
+
+## Settings
+
+In Settings > General > Android phones:
+
+- **Open Android phones plugged in over USB** turns the whole feature on or off.
+- **Also when Bamboo Files is closed** keeps a small helper, Bamboo Phones, running in the background, so a phone opens in Finder and other apps even with Bamboo Files closed. macOS lists it under Login Items in System Settings. With the switch off, phones open only while Bamboo Files is open.
+
+If Droidmount itself is running, Bamboo Files leaves the phones to it.
 
 ## Plugging in
 
@@ -8,7 +30,7 @@ Bamboo Files opens an Android phone plugged in over USB like a disk. It does thi
 2. In the phone's USB notification, choose File transfer.
 3. The phone appears under This Mac in the sidebar, with a phone icon and an eject button.
 
-A phone that is plugged in for File transfer but not open is listed in grey. Click it to see why: Droidmount is not installed or not running, the phone is locked, or it was ejected. After an eject, unplug the phone and plug it in again to open it again.
+A phone that is plugged in for File transfer but not open is listed in grey. Click it to see why: macFUSE is not set up, the phone is locked, or it was ejected. After an eject, unplug the phone and plug it in again to open it again.
 
 ## Copying
 
@@ -16,11 +38,11 @@ Copy and move files to and from the phone as with any folder: drag them, use F5 
 
 The speed depends on the phone and the cable. A USB 2 cable gives roughly 5 to 20 MB/s.
 
-If a file cannot be sent (the phone was locked, its storage is full, the cable came out), nothing is lost: Droidmount keeps a copy. Right-click the phone in the sidebar and choose Show Unsent Files.
+If a file cannot be sent (the phone was locked, its storage is full, the cable came out), nothing is lost: a copy is kept, and a notification says so. Right-click the phone in the sidebar and choose Show Unsent Files.
 
 ## Changes made on the phone
 
-The phone does not tell the Mac when its files change. Bamboo checks an open phone folder every few seconds, which catches changes made from this Mac. Droidmount keeps the list of a folder once it has read it, so a photo taken on the phone while it is plugged in may show only after the phone is plugged in again.
+The phone does not tell the Mac when its files change. Bamboo checks an open phone folder every few seconds, which catches changes made from this Mac. The phone's file system keeps the list of a folder once it has read it, so a photo taken on the phone while it is plugged in may show only after the phone is plugged in again.
 
 ## Ejecting
 

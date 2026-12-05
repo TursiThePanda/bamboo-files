@@ -1,0 +1,196 @@
+import AppKit
+import UserNotifications
+
+/// Bamboo Phones: the small background app inside Bamboo Files that opens Android phones.
+///
+/// It runs Droidmount's USB watcher (`android-automount`, shipped unchanged in
+/// Bamboo Files.app/Contents/Helpers), which mounts a phone plugged in for File transfer at
+/// /Volumes/<phone> with Droidmount's `simple-mtpfs`, and turns the watcher's event lines into
+/// notifications. Bamboo Files starts it while it is open, or registers it as a login item
+/// when phones should open with Bamboo Files closed too.
+///
+/// It steps aside while Droidmount.app runs, so the two never fight over a phone, and waits
+/// while macFUSE is not installed: without it nothing could be mounted, and every plugged-in
+/// phone would end in a misleading "unlock the phone" notice.
+@main
+@MainActor
+final class PhoneAgent: NSObject, NSApplicationDelegate {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = PhoneAgent()
+        app.delegate = delegate
+        app.setActivationPolicy(.prohibited)
+        app.run()
+    }
+
+    private static let droidmountID = "io.github.tursithepanda.droidmount"
+    private static let macFUSE = "/Library/Filesystems/macfuse.fs"
+
+    /// Bamboo Files.app/Contents/Library/LoginItems/Bamboo Phones.app -> Bamboo Files.app/Contents/Helpers
+    private let helpers = Bundle.main.bundleURL
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Helpers")
+
+    private var watcher: Process?
+    private var buffer = Data()
+    private var quitting = false
+    private var timer: Timer?
+    private var termSource: DispatchSourceSignal?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Bamboo Files opens this app, and macOS opens it again when it becomes a login item:
+        // the later of two copies leaves, so only one watcher ever runs.
+        let me = NSRunningApplication.current
+        let older = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .contains { other in
+                guard other.processIdentifier != me.processIdentifier else { return false }
+                let a = other.launchDate ?? .distantPast, b = me.launchDate ?? .distantFuture
+                return a < b || (a == b && other.processIdentifier < me.processIdentifier)
+            }
+        if older {
+            quitting = true
+            NSApp.terminate(nil)
+            return
+        }
+        // launchd and `kill` end it with SIGTERM, which skips applicationWillTerminate: catch it
+        // so the watcher still unmounts the phone and does not outlive this app.
+        signal(SIGTERM, SIG_IGN)
+        let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        term.setEventHandler { NSApp.terminate(nil) }
+        term.resume()
+        termSource = term
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard app?.bundleIdentifier == Self.droidmountID else { return }
+                MainActor.assumeIsolated { self?.update() }
+            }
+        }
+        // macFUSE may be installed while this runs.
+        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.update() }
+        }
+        update()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        quitting = true
+        stopWatcher(wait: true)
+    }
+
+    private var shouldWatch: Bool {
+        !quitting
+            && FileManager.default.fileExists(atPath: Self.macFUSE)
+            && NSRunningApplication.runningApplications(withBundleIdentifier: Self.droidmountID).isEmpty
+    }
+
+    private func update() {
+        if shouldWatch { startWatcher() } else { stopWatcher(wait: false) }
+    }
+
+    // MARK: The watcher
+
+    private func startWatcher() {
+        guard watcher == nil else { return }
+        let process = Process()
+        process.executableURL = helpers.appendingPathComponent("android-automount")
+        process.arguments = [helpers.appendingPathComponent("simple-mtpfs").path]
+        // Tells the file system to leave notifications about unsent files to this app.
+        var environment = ProcessInfo.processInfo.environment
+        environment["DROIDMOUNT_APP"] = "1"
+        process.environment = environment
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = Self.log()
+        output.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.read(data) } }
+        }
+        process.terminationHandler = { [weak self] ended in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.ended(ended) } }
+        }
+        do {
+            try process.run()
+            watcher = process
+        } catch {
+            NSLog("Bamboo Phones: cannot start the watcher: \(error)")
+        }
+    }
+
+    /// SIGTERM makes the watcher unmount the phone before it ends.
+    private func stopWatcher(wait: Bool) {
+        guard let process = watcher else { return }
+        watcher = nil
+        process.terminationHandler = nil
+        process.terminate()
+        guard wait else { return }
+        let deadline = Date().addingTimeInterval(10)
+        while process.isRunning && Date() < deadline { usleep(100_000) }
+        if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+    }
+
+    private func ended(_ process: Process) {
+        guard watcher === process else { return }
+        watcher = nil
+        // It crashed or was killed: start again after a moment, if it is still wanted.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            MainActor.assumeIsolated { self?.update() }
+        }
+    }
+
+    private static func log() -> FileHandle {
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Bamboo Phones.log")
+        let fd = open(url.path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
+        return fd >= 0 ? FileHandle(fileDescriptor: fd, closeOnDealloc: true) : .nullDevice
+    }
+
+    // MARK: Events
+
+    private func read(_ data: Data) {
+        guard !data.isEmpty else { return }
+        buffer.append(data)
+        while let newline = buffer.firstIndex(of: 0x0A) {
+            let line = String(decoding: buffer[buffer.startIndex..<newline], as: UTF8.self)
+            buffer.removeSubrange(buffer.startIndex...newline)
+            event(line)
+        }
+    }
+
+    /// One line from the watcher: "@verb rest", fields in rest separated by tabs.
+    private func event(_ line: String) {
+        guard line.hasPrefix("@") else { return }
+        let parts = line.dropFirst().split(separator: " ", maxSplits: 1).map(String.init)
+        let verb = parts.first ?? ""
+        let rest = parts.count > 1 ? parts[1] : ""
+        let name = rest.components(separatedBy: "\t").first ?? rest
+        switch verb {
+        case "giveup":
+            notify("\(name) did not open",
+                   "Unlock the phone and choose File transfer in its USB notification, then plug it in again.")
+        case "hint":
+            let hint = rest.split(separator: " ", maxSplits: 1).map(String.init)
+            let phone = hint.count > 1 ? hint[1] : "The phone"
+            if hint.first == "filetransfer" {
+                notify("\(phone) is charging only",
+                       "To open its files, choose File transfer in the phone's USB notification.")
+            } else if hint.first == "unlock" {
+                notify("Unlock \(phone)", "Android shares its files only while the phone is unlocked.")
+            }
+        case "unsent":
+            notify("\(name) was not copied to the phone",
+                   "Nothing is lost: a copy is in Unsent Files (right-click the phone in Bamboo Files).")
+        default:
+            break
+        }
+    }
+
+    private func notify(_ title: String, _ body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+    }
+}

@@ -52,12 +52,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated { PhoneService.shared.appWillQuit() }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             _ = VolumesStore.shared
             _ = Updater.shared
             NSApp.registerUserInterfaceItemSearchHandler(HelpSearch.shared)
             MountKeeper.shared.start()
+            PhoneService.shared.apply()
+            _ = PhoneDetector.shared
             // After the window is up, so the question does not come before the app.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 MainActor.assumeIsolated { FileAccess.offerOnce() }

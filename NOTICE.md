@@ -16,3 +16,23 @@ https://github.com/sparkle-project/Sparkle/releases) is included in the app.
 Copyright (c) 2006-2013 Andy Matuschak and the Sparkle contributors. MIT licence; the
 full licence text, including the licences of the code Sparkle itself contains, is in
 `Bamboo Files.app/Contents/Resources/Sparkle-LICENSE.txt`. https://sparkle-project.org
+
+## Droidmount
+Android phones. `simple-mtpfs` (the file system) and `android-automount` (the USB watcher)
+from Droidmount, built unchanged from its source by `scripts/build.sh`, run as separate
+programs in `Bamboo Files.app/Contents/Helpers`, together with `fskit-probe`. simple-mtpfs is Copyright (C) 2012-2016
+Peter Hatina, with macOS changes by Su Z and Droidmount's own changes. GNU GPL version 2 or
+later; the full text is in `Bamboo Files.app/Contents/Resources/Droidmount-LICENSE.txt`, and
+`Droidmount-source.txt` beside it names the exact source commit. Source:
+https://github.com/TursiThePanda/droidmount
+
+Statically linked into those programs: libmtp 1.1.23 (https://github.com/libmtp/libmtp) and
+libusb 1.0.30 (https://libusb.info), both GNU LGPL version 2.1 or later. Their source is
+downloaded by Droidmount's `scripts/build-helpers.sh`, which pins the versions and checksums.
+
+Bamboo Files only starts these programs and reads what they print; none of their code is
+compiled into Bamboo Files itself.
+
+macFUSE (https://macfuse.github.io) is not included. Bamboo Files offers to download its
+official installer from the macFUSE releases on GitHub, checks the installer's signature,
+and leaves the installation to macOS Installer.

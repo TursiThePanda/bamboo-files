@@ -55,6 +55,34 @@ swiftc $OPT -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT"/app/Sources/*.swift -o "$APP/Contents/MacOS/Bamboo Files"
 ditto "$SPK/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 
+# Android phones: Droidmount's programs (simple-mtpfs, android-automount, fskit-probe), unchanged,
+# built by Droidmount's own script from its checkout (DROIDMOUNT_SRC, by default next to this
+# one), plus Bamboo Phones, the background app that runs them. See DESIGN.md "Droidmount".
+DROIDMOUNT=${DROIDMOUNT_SRC:-$ROOT/../Droidmount}
+PHONES=0
+if [ -x "$DROIDMOUNT/scripts/build-helpers.sh" ]; then
+    "$DROIDMOUNT/scripts/build-helpers.sh"
+    mkdir -p "$APP/Contents/Helpers"
+    for tool in simple-mtpfs android-automount fskit-probe; do
+        cp "$DROIDMOUNT/build/bin/$tool" "$APP/Contents/Helpers/"
+    done
+    cp "$DROIDMOUNT/LICENSE" "$APP/Contents/Resources/Droidmount-LICENSE.txt"
+    git -C "$DROIDMOUNT" log -1 --format='Droidmount commit %H (%cs), https://github.com/TursiThePanda/droidmount' \
+        > "$APP/Contents/Resources/Droidmount-source.txt" 2>/dev/null || true
+    AGENT="$APP/Contents/Library/LoginItems/Bamboo Phones.app"
+    mkdir -p "$AGENT/Contents/MacOS" "$AGENT/Contents/Resources"
+    # shellcheck disable=SC2086
+    swiftc $OPT -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 \
+        "$ROOT"/app/PhoneAgent/*.swift -o "$AGENT/Contents/MacOS/Bamboo Phones"
+    sed -e "s/@VERSION@/$VERSION/g" "$ROOT/app/PhoneAgent/Info.plist" > "$AGENT/Contents/Info.plist"
+    PHONES=1
+elif [ $DMG = 1 ]; then
+    echo "no Droidmount checkout at $DROIDMOUNT: a release must open Android phones" >&2
+    exit 1
+else
+    echo "No Droidmount checkout at $DROIDMOUNT: building without Android phone support"
+fi
+
 # 7-Zip (official, unmodified) for 7z, encrypted archives and RAR; see app/Tools/README.md.
 cp "$ROOT/app/Tools/7zz" "$APP/Contents/MacOS/7zz"
 cp "$ROOT/app/Tools/7-Zip-License.txt" "$APP/Contents/Resources/"
@@ -89,8 +117,18 @@ else
     iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 fi
 
+if [ $PHONES = 1 ]; then
+    cp "$APP/Contents/Resources/AppIcon.icns" "$AGENT/Contents/Resources/"
+    [ -f "$APP/Contents/Resources/Assets.car" ] && cp "$APP/Contents/Resources/Assets.car" "$AGENT/Contents/Resources/"
+fi
+
 xattr -cr "$APP"
 codesign --force --sign - "$APP/Contents/MacOS/7zz" >/dev/null
+if [ $PHONES = 1 ]; then
+    codesign --force --sign - "$APP/Contents/Helpers/"* >/dev/null
+    # A login item, like the app, needs an identity that stays the same across updates.
+    codesign --force --sign - -r='designated => identifier "cz.red-panda.bamboo.phones"' "$AGENT" >/dev/null
+fi
 # Sparkle checks that an update is signed "the same" as the running app. An ad-hoc signature's
 # default requirement is the cdhash, which changes with every build, so the requirement is
 # pinned to the bundle identifier.
