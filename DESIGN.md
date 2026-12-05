@@ -392,6 +392,38 @@ New tab uses the tab symbol Safari uses (two squares with a +), since a bare + r
 ### Path bar look (David 2026-12-05)
 "Glass cut into arrow pieces" (variant C of five drawn): every folder in the path is a lightly tinted piece shaped like an arrow, the 2 pt gap between two pieces is the separator, the current folder is tinted with the macOS folder colour (System Settings → Appearance → folder colour, read from AppleIconAppearanceTintColor), which every highlight in Bamboo uses. Every step shows its name, home too ("house david › Downloads"). Clicking the bar shows the full path (/Users/…) selected, ready to copy; right-click has Copy Path. Rejected after trying them in the app: a separate rounded box per folder (looked like loose chips), full-height ">" lines and glass seams between untinted segments (looked artificial). Not chosen from the drawings: Finder-style text with small chevrons, arrows made only by shade, Linux slashes with a chip, folder icons on every step.
 
+### New features to choose from (David 2026-12-05)
+David asked what else a file manager like this could use and wants all of the list below kept as candidates, plus his own idea of finding duplicates. Nothing is decided or scheduled yet. Already tracked elsewhere and not repeated here: search and thumbnails on servers, search filters and saved searches, folder compare and sync, SCP, the MCP server. Compared with ForkLift 4 (Multi-Rename with metadata, folder compare and sync, sync browsing) and Path Finder (Drop Stack, Size Browser, bookmarks, terminal).
+
+Claude's suggestion for a start: batch rename, folder sizes, quick filter, command palette. Used daily and independent of the network code.
+
+Duplicates (David's idea):
+- Pick one or more folders, find files with the same content. Fast path: group by size, then hash the first and last 64 KB, then a full SHA-256 (CryptoKit) only for files still equal. Zero-length files and packages (.app, .photoslibrary) are skipped by default.
+- Hard links (same device and inode) are one file, not duplicates.
+- APFS clones share their blocks, so deleting one frees almost nothing. The SDK has ATTR_CMNEXT_CLONEID, ATTR_CMNEXT_CLONE_REFCNT and ATTR_CMNEXT_PRIVATESIZE for getattrlist (sys/attr.h, volumes with VOL_CAP_FMT_CLONE_MAPPING); the result would show what deleting really frees. To verify on a real volume before relying on it.
+- Results as groups with the reclaimable size, an automatic choice of which copy stays (newest, oldest, the one in a chosen folder) that the user can change, then Move to Trash through the normal queue with Undo. Never a permanent delete.
+- Network shares and phones work but are slow, since every byte is read over the network; the window says so and shows progress. Later option: similar photos through Vision (VNGenerateImageFeaturePrintRequest), as a separate mode, because "similar" needs the user's judgement.
+
+Everyday work:
+- Batch rename with a live preview: find and replace (also regex), numbering, date, change case, EXIF date for photos and tags for music. Undo as one step.
+- Folder sizes in the list, calculated on request or by a toggle, in the background with a cache. A disk usage view (treemap or list), like Path Finder's Size Browser. attr.h mentions fast directory sizing on volumes with VOL_CAP_FMT_CLONE_MAPPING; to check.
+- Quick filter: typing narrows the current folder only, unlike ⌘F which searches below it.
+- Shelf (Path Finder's Drop Stack): collect files from several folders, then move, copy or drag them all at once.
+- SHA-256 checksum in Get Info, and comparing two selected files.
+- Time Machine versions of the selected file or folder, to restore an older one from Bamboo.
+
+Power users:
+- Command palette (⌘K): type the name of any action and run it.
+- Shortcuts and Spotlight through App Intents: Bamboo's actions usable in the Shortcuts app.
+- Own actions on the selection, such as running a script of the user's with the selected paths.
+- Saved sets of tabs and panes (workspaces), and sync browsing in two panes (the second pane follows the first).
+- Git status in repositories: modified and untracked files marked in the list.
+
+Servers:
+- S3 share link: copy a temporary presigned URL. Small, the SigV4 signing exists.
+- Import servers from ~/.ssh/config, ssh-agent keys, jump hosts.
+- Resume an interrupted transfer of a large file, and a speed limit.
+
 ## What 0.1.0 has (2026-12-05)
 
 Built and tried on David's Mac: sidebar (favourites with defaults, rename, reorder, drop to add; disks with eject; servers incl. shares mounted by Finder), tabs, two panes, editable path bar (also takes smb://, nfs://, https:// addresses), details view (sortable columns, rename with F2, type to select), icons view with Quick Look thumbnails, preview pane, Quick Look on Space, swipe and mouse back/forward, copy/move queue with progress, pause, cancel and conflict dialog, Trash with a fallback for shares without one, clipboard copy/cut/paste, Compress to ZIP, Connect dialog for SMB/NFS/WebDAV with Keychain passwords and auto-reconnect (launch, wake, network change, every 60 s).
