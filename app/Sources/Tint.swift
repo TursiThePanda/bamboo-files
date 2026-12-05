@@ -100,6 +100,8 @@ final class TintedRowView: NSTableRowView {
     /// The inset table style draws its alternating stripes this far in from the row's edges;
     /// the selection and the hover band keep to the same edges.
     static let inset: CGFloat = 10
+    /// The corner radius of those stripes.
+    static let radius: CGFloat = 6
 
     override func drawSelection(in dirtyRect: NSRect) {
         guard selectionHighlightStyle != .none else { return }
@@ -108,13 +110,16 @@ final class TintedRowView: NSTableRowView {
         // band looked louder than the rest of the window. Paler still when the list is not active.
         let color = tint.withAlphaComponent(isEmphasized ? 0.42 : 0.22)
         color.setFill()
-        let rect = bounds.insetBy(dx: TintedRowView.inset, dy: 0)
-        // Neighbouring selected rows join into one band, as with the system style.
-        let radius: CGFloat = 5
-        let path = NSBezierPath()
-        let top = isPreviousRowSelected ? 0 : radius, bottom = isNextRowSelected ? 0 : radius
-        path.appendRoundedRect(rect, topRadius: top, bottomRadius: bottom)
-        path.fill()
+        var rect = bounds.insetBy(dx: TintedRowView.inset, dy: 0)
+        // Neighbouring selected rows join into one band, as with the system style: the rounded
+        // corners on a joined side are pushed outside the row and clipped off.
+        let radius = TintedRowView.radius
+        if isPreviousRowSelected { rect.origin.y -= radius; rect.size.height += radius }
+        if isNextRowSelected { rect.size.height += radius }
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(rect: bounds).setClip()
+        NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+        NSGraphicsContext.restoreGraphicsState()
     }
 
     // Text stays in its normal colour on the soft band, like in the path bar.
@@ -151,22 +156,7 @@ final class TintedRowView: NSTableRowView {
         super.drawBackground(in: dirtyRect)
         guard hovering, !isSelected else { return }
         NSColor.labelColor.withAlphaComponent(0.09).setFill()
-        NSBezierPath(roundedRect: bounds.insetBy(dx: TintedRowView.inset, dy: 0), xRadius: 5, yRadius: 5).fill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: TintedRowView.inset, dy: 0), xRadius: TintedRowView.radius, yRadius: TintedRowView.radius).fill()
     }
 }
 
-private extension NSBezierPath {
-    /// A rectangle with its own corner radius at the top and at the bottom (flipped view: top is minY).
-    func appendRoundedRect(_ r: NSRect, topRadius t: CGFloat, bottomRadius b: CGFloat) {
-        move(to: NSPoint(x: r.minX + t, y: r.minY))
-        line(to: NSPoint(x: r.maxX - t, y: r.minY))
-        if t > 0 { appendArc(withCenter: NSPoint(x: r.maxX - t, y: r.minY + t), radius: t, startAngle: 270, endAngle: 0) }
-        line(to: NSPoint(x: r.maxX, y: r.maxY - b))
-        if b > 0 { appendArc(withCenter: NSPoint(x: r.maxX - b, y: r.maxY - b), radius: b, startAngle: 0, endAngle: 90) }
-        line(to: NSPoint(x: r.minX + b, y: r.maxY))
-        if b > 0 { appendArc(withCenter: NSPoint(x: r.minX + b, y: r.maxY - b), radius: b, startAngle: 90, endAngle: 180) }
-        line(to: NSPoint(x: r.minX, y: r.minY + t))
-        if t > 0 { appendArc(withCenter: NSPoint(x: r.minX + t, y: r.minY + t), radius: t, startAngle: 180, endAngle: 270) }
-        close()
-    }
-}
