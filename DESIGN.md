@@ -105,14 +105,23 @@ A small "mount keeper" in the app:
 
 The keeper runs while Bamboo is open. Whether it should also run without the window (a menu bar item or a login item) is an open question. See the end of this file.
 
-### SFTP
+### SFTP (proposal 2026-12-05, waiting for David's OK)
 
-macOS has no built-in way to mount SFTP as a disk. The plan:
+macOS has no built-in way to mount SFTP as a disk, so Bamboo browses SFTP servers itself. Other apps do not see the server as a disk.
 
-- Stage 5: Bamboo browses SFTP servers itself through a Swift SSH library. Files are listed, copied, renamed and deleted inside Bamboo. Other apps do not see the server as a disk.
-- Later, optional: a real mount through macFUSE and sshfs. macFUSE is already on David's Mac because of Droidmount.
+**Connection: the Mac's own OpenSSH, Bamboo speaks SFTP over it.** Bamboo starts `/usr/bin/ssh -s <host> sftp` (the way sshfs does) and talks the SFTP protocol (version 3, the one every server speaks) over its stdin/stdout. Everything about logging in stays with ssh: keys in ~/.ssh, ssh-agent and the macOS Keychain for key passphrases, ~/.ssh/config (Host aliases, User, Port, ProxyJump), known_hosts. A password is asked through SSH_ASKPASS with SSH_ASKPASS_REQUIRE=force (OpenSSH 10.5 on macOS 26 has it), pointing at Bamboo itself: it answers from the Keychain or shows its own dialog. An unknown host key shows the fingerprint in a Bamboo dialog before anything is sent. One ssh process per server, shared by all tabs on it.
 
-Which SSH library to use is checked when stage 2 starts (candidates: Citadel, built on SwiftNIO SSH; libssh2 through a thin wrapper).
+**Browsing:** sftp://user@host/path addresses in tabs, the path bar and the sidebar (saved servers, like SMB ones). Details and icons views as for local folders; icons by file type, no thumbnails over the network at first.
+
+**Files:** download (drag out, copy, paste locally), upload (drag in, paste), new folder, rename, delete (a server has no Trash: Bamboo asks and says it is permanent), permissions (chmod; SFTP has it directly). All transfers go through the existing queue with progress, pause, cancel and the conflict dialog. Opening a file or Quick Look downloads it to a cache first.
+
+**Later:** edit a remote file in a local app and upload it back on save, resume of broken transfers, thumbnails from the cache, symlinks shown as links.
+
+Rejected:
+- A Swift SSH library (Citadel on SwiftNIO SSH): Bamboo would have to re-implement keys, agent, ssh config, known_hosts and ProxyJump that the system ssh already does well; it needs SwiftPM and a dependency tree in a project built with plain swiftc; last activity seen was late 2024.
+- libssh2: a C library to build and bundle with its crypto library, and again no ~/.ssh/config or ProxyJump.
+- Running the `sftp` command and reading its text output: fragile parsing, no progress per file.
+- A real mount (macFUSE + sshfs, or an FSKit module): the Homebrew sshfs build was disabled in Feb 2026, and a file system module is a big project of its own. Kept as a possible later step.
 
 ### Archives
 
