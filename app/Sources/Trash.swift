@@ -43,7 +43,8 @@ final class TrashStore: ObservableObject {
         }
         guard !items.isEmpty else { return }
         let alert = NSAlert()
-        alert.alertStyle = .critical
+        // No caution icon: emptying the Trash is chosen on purpose (Apple's guidelines use it as
+        // the example where the caution symbol does not belong).
         alert.messageText = "Empty the Trash?"
         alert.informativeText = "\(items.count == 1 ? "1 item" : "\(items.count) items") will be deleted for good. This cannot be undone."
         alert.addButton(withTitle: "Empty Trash")
@@ -79,7 +80,7 @@ final class TrashStore: ObservableObject {
     /// macOS keeps the Trash private: an app needs Full Disk Access to read it.
     static func accessProblem(_ error: Error) {
         let alert = NSAlert()
-        alert.messageText = "Bamboo cannot read the Trash"
+        alert.messageText = "Bamboo cannot read the Trash."
         alert.informativeText = "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo in System Settings > Privacy & Security > Full Disk Access, then open the Trash again.\n\n(\(error.localizedDescription))"
         alert.addButton(withTitle: "Open System Settings")
         alert.addButton(withTitle: "Cancel")

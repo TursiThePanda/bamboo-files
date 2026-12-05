@@ -5,7 +5,6 @@ import SwiftUI
 /// One entry of a context menu, built once and shown by both the details (AppKit) and icon (SwiftUI) views.
 struct FileAction {
     var title: String
-    var shortcut: String = ""
     var children: [FileAction] = []
     var isSeparator = false
     /// Shown with a checkmark when true (tag menu).
@@ -25,25 +24,25 @@ enum FileActions {
         let urls = items.map(\.url)
         var list: [FileAction] = []
         if items.isEmpty && tab.isVirtual {
-            list.append(FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files", shortcut: "⇧⌘.") {
+            list.append(FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") {
                 Settings.shared.showHidden.toggle()
             })
             return list
         }
         if items.isEmpty {
-            list.append(FileAction(title: "New Folder", shortcut: "⇧⌘N") { newFolder(in: tab) })
+            list.append(FileAction(title: "New Folder") { newFolder(in: tab) })
             list.append(FileAction(title: "New Text File") { newTextFile(in: tab) })
             list.append(.separator)
-            list.append(FileAction(title: "Paste", shortcut: "⌘V") { Clipboard.paste(into: tab.url) })
+            list.append(FileAction(title: "Paste") { Clipboard.paste(into: tab.url) })
             list.append(.separator)
             list.append(FileAction(title: "Copy Path") { Clipboard.copyPaths([tab.url]) })
-            list.append(FileAction(title: "Get Info", shortcut: "⌘I") { InfoWindows.show([FileItem(url: tab.url)]) })
-            list.append(FileAction(title: "Open in Terminal", shortcut: "⌥⌘T") { openInTerminal(tab.url) })
-            list.append(FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files", shortcut: "⇧⌘.") {
+            list.append(FileAction(title: "Get Info") { InfoWindows.show([FileItem(url: tab.url)]) })
+            list.append(FileAction(title: "Open in Terminal") { openInTerminal(tab.url) })
+            list.append(FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") {
                 Settings.shared.showHidden.toggle()
             })
             if !FavoritesStore.shared.contains(tab.url) {
-                list.append(FileAction(title: "Add Folder to Favourites", shortcut: "⌘D") { FavoritesStore.shared.add(tab.url) })
+                list.append(FileAction(title: "Add Folder to Favourites") { FavoritesStore.shared.add(tab.url) })
             }
             if TrashStore.shared.contains(tab.url) {
                 list.append(.separator)
@@ -52,7 +51,7 @@ enum FileActions {
             return list
         }
 
-        list.append(FileAction(title: "Open", shortcut: "↩") { tab.selection = Set(urls); tab.openSelection() })
+        list.append(FileAction(title: "Open") { tab.selection = Set(urls); tab.openSelection() })
         if items.count == 1, !items[0].isBrowsable {
             list.append(FileAction(title: "Open With", children: openWith(items[0].url)))
         }
@@ -61,7 +60,7 @@ enum FileActions {
                 for item in items where item.isBrowsable { window.activePane.newTab(item.url) }
             })
         }
-        list.append(FileAction(title: "Quick Look", shortcut: "Space") { QuickLook.shared.toggle(urls) })
+        list.append(FileAction(title: "Quick Look") { QuickLook.shared.toggle(urls) })
         if tab.isVirtual {
             list.append(FileAction(title: "Show in Enclosing Folder") {
                 tab.go(to: urls[0].deletingLastPathComponent())
@@ -70,14 +69,14 @@ enum FileActions {
         }
         list.append(FileAction(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(urls) })
         if items.count == 1, items[0].isBrowsable {
-            list.append(FileAction(title: "Open in Terminal", shortcut: "⌥⌘T") { openInTerminal(urls[0]) })
+            list.append(FileAction(title: "Open in Terminal") { openInTerminal(urls[0]) })
         }
         list.append(.separator)
         if items.count == 1 {
-            list.append(FileAction(title: "Rename", shortcut: "F2") { tab.renameRequest = urls[0] })
+            list.append(FileAction(title: "Rename") { tab.renameRequest = urls[0] })
         }
         list.append(FileAction(title: "Duplicate") { FileQueue.duplicate(urls) })
-        list.append(FileAction(title: "Get Info", shortcut: "⌘I") { InfoWindows.show(items) })
+        list.append(FileAction(title: "Get Info") { InfoWindows.show(items) })
         if urls.contains(where: ArchiveFormat.isArchive) {
             let archives = urls.filter(ArchiveFormat.isArchive)
             list.append(FileAction(title: "Extract Here") { FileQueue.shared.extract(archives) })
@@ -94,22 +93,22 @@ enum FileActions {
         list.append(FileAction(title: "Tags", children: tagActions(urls)))
         list.append(FileAction(title: "Share", shareURLs: urls))
         if items.count == 1, items[0].isBrowsable, !FavoritesStore.shared.contains(urls[0]) {
-            list.append(FileAction(title: "Add to Favourites", shortcut: "⌘D") { FavoritesStore.shared.add(urls[0]) })
+            list.append(FileAction(title: "Add to Favourites") { FavoritesStore.shared.add(urls[0]) })
         }
         list.append(.separator)
-        list.append(FileAction(title: "Copy", shortcut: "⌘C") { Clipboard.copy(urls) })
-        list.append(FileAction(title: "Cut", shortcut: "⌘X") { Clipboard.cut(urls) })
-        list.append(FileAction(title: "Copy Path", shortcut: "⌥⌘C") { Clipboard.copyPaths(urls) })
+        list.append(FileAction(title: "Copy") { Clipboard.copy(urls) })
+        list.append(FileAction(title: "Cut") { Clipboard.cut(urls) })
+        list.append(FileAction(title: "Copy Path") { Clipboard.copyPaths(urls) })
         if let other = window.otherTab {
-            list.append(FileAction(title: "Copy to Other Pane", shortcut: "F5") { FileQueue.shared.copy(urls, to: other.url) })
-            list.append(FileAction(title: "Move to Other Pane", shortcut: "F6") { FileQueue.shared.move(urls, to: other.url) })
+            list.append(FileAction(title: "Copy to Other Pane") { FileQueue.shared.copy(urls, to: other.url) })
+            list.append(FileAction(title: "Move to Other Pane") { FileQueue.shared.move(urls, to: other.url) })
         }
         list.append(.separator)
         if TrashStore.shared.contains(tab.url) {
             list.append(FileAction(title: "Delete Permanently…") { TrashStore.deletePermanently(urls) })
             list.append(FileAction(title: "Empty Trash…") { TrashStore.shared.empty() })
         } else {
-            list.append(FileAction(title: "Move to Trash", shortcut: "⌘⌫") { FileQueue.trash(urls) })
+            list.append(FileAction(title: "Move to Trash") { FileQueue.trash(urls) })
         }
         return list
     }
@@ -118,50 +117,50 @@ enum FileActions {
     static func remoteMenu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
         let urls = items.map(\.url)
         var list: [FileAction] = []
-        let hidden = FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files", shortcut: "⇧⌘.") {
+        let hidden = FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") {
             Settings.shared.showHidden.toggle()
         }
         if items.isEmpty {
-            list.append(FileAction(title: "New Folder", shortcut: "⇧⌘N") { newFolder(in: tab) })
+            list.append(FileAction(title: "New Folder") { newFolder(in: tab) })
             list.append(FileAction(title: "New Text File") { newTextFile(in: tab) })
             list.append(.separator)
-            list.append(FileAction(title: "Paste", shortcut: "⌘V") { Clipboard.paste(into: tab.url) })
+            list.append(FileAction(title: "Paste") { Clipboard.paste(into: tab.url) })
             list.append(.separator)
             list.append(FileAction(title: "Copy Address") { Clipboard.copyPaths([tab.url]) })
-            list.append(FileAction(title: "Reload", shortcut: "⌘R") { tab.reload() })
+            list.append(FileAction(title: "Reload") { tab.reload() })
             if tab.url.isSFTP {
-                list.append(FileAction(title: "Open in Terminal", shortcut: "⌥⌘T") { openInTerminal(tab.url) })
+                list.append(FileAction(title: "Open in Terminal") { openInTerminal(tab.url) })
             }
             list.append(hidden)
             return list
         }
-        list.append(FileAction(title: "Open", shortcut: "↩") { tab.selection = Set(urls); tab.openSelection() })
+        list.append(FileAction(title: "Open") { tab.selection = Set(urls); tab.openSelection() })
         if items.contains(where: \.isBrowsable) {
             list.append(FileAction(title: "Open in New Tab") {
                 for item in items where item.isBrowsable { window.activePane.newTab(item.url) }
             })
         }
         if items.count == 1, items[0].isBrowsable, items[0].url.isSFTP {
-            list.append(FileAction(title: "Open in Terminal", shortcut: "⌥⌘T") { openInTerminal(urls[0]) })
+            list.append(FileAction(title: "Open in Terminal") { openInTerminal(urls[0]) })
         }
-        list.append(FileAction(title: "Quick Look", shortcut: "Space") { RemoteFiles.quickLook(items) })
+        list.append(FileAction(title: "Quick Look") { RemoteFiles.quickLook(items) })
         list.append(FileAction(title: "Download to Downloads") { RemoteFiles.downloadToDownloads(items) })
         list.append(.separator)
         if items.count == 1 {
-            list.append(FileAction(title: "Rename", shortcut: "F2") { tab.renameRequest = urls[0] })
+            list.append(FileAction(title: "Rename") { tab.renameRequest = urls[0] })
         }
-        list.append(FileAction(title: "Get Info", shortcut: "⌘I") { InfoWindows.show(items) })
+        list.append(FileAction(title: "Get Info") { InfoWindows.show(items) })
         list.append(FileAction(title: "Change Permissions…") { RemoteFiles.changePermissions(items) })
         list.append(.separator)
-        list.append(FileAction(title: "Copy", shortcut: "⌘C") { Clipboard.copy(urls) })
-        list.append(FileAction(title: "Cut", shortcut: "⌘X") { Clipboard.cut(urls) })
-        list.append(FileAction(title: "Copy Address", shortcut: "⌥⌘C") { Clipboard.copyPaths(urls) })
+        list.append(FileAction(title: "Copy") { Clipboard.copy(urls) })
+        list.append(FileAction(title: "Cut") { Clipboard.cut(urls) })
+        list.append(FileAction(title: "Copy Address") { Clipboard.copyPaths(urls) })
         if let other = window.otherTab {
-            list.append(FileAction(title: "Copy to Other Pane", shortcut: "F5") { FileQueue.shared.copy(urls, to: other.url) })
-            list.append(FileAction(title: "Move to Other Pane", shortcut: "F6") { FileQueue.shared.move(urls, to: other.url) })
+            list.append(FileAction(title: "Copy to Other Pane") { FileQueue.shared.copy(urls, to: other.url) })
+            list.append(FileAction(title: "Move to Other Pane") { FileQueue.shared.move(urls, to: other.url) })
         }
         list.append(.separator)
-        list.append(FileAction(title: "Delete Permanently…", shortcut: "⌘⌫") { RemoteFiles.delete(urls) })
+        list.append(FileAction(title: "Delete Permanently…") { RemoteFiles.delete(urls) })
         return list
     }
 
@@ -232,11 +231,8 @@ enum FileActions {
             if !action.children.isEmpty {
                 item.submenu = nsMenu(action.children)
             }
-            if let key = KeyHint(action.shortcut) {
-                // A real key equivalent: macOS draws it right-aligned like in every other menu.
-                item.keyEquivalent = key.character
-                item.keyEquivalentModifierMask = key.modifiers
-            }
+            // No key equivalents here: Apple's guidelines keep shortcuts out of context menus and
+            // show them in the menu bar, where every one of these commands also is.
             menu.addItem(item)
         }
         return menu
@@ -281,12 +277,7 @@ struct ActionMenuContent: View {
                     Toggle(action.title, isOn: binding)
                 }
             } else {
-                if let key = KeyHint(action.shortcut) {
-                    Button(action.title) { action.handler?() }
-                        .keyboardShortcut(KeyEquivalent(Character(key.character)), modifiers: key.swiftUIModifiers)
-                } else {
-                    Button(action.title) { action.handler?() }
-                }
+                Button(action.title) { action.handler?() }
             }
         }
     }
@@ -393,46 +384,6 @@ final class QuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegat
             target.keyDown(with: event)
             return true
         }
-    }
-}
-
-/// Turns a hint such as "⇧⌘N", "F2" or "Space" into a key equivalent for menus.
-struct KeyHint {
-    let character: String
-    let modifiers: NSEvent.ModifierFlags
-
-    init?(_ hint: String) {
-        guard !hint.isEmpty else { return nil }
-        var mods: NSEvent.ModifierFlags = []
-        var rest = hint
-        for (symbol, flag) in [("⌘", NSEvent.ModifierFlags.command), ("⌥", .option), ("⇧", .shift), ("⌃", .control)] {
-            if rest.contains(symbol) {
-                mods.insert(flag)
-                rest = rest.replacingOccurrences(of: symbol, with: "")
-            }
-        }
-        switch rest {
-        case "↩": character = "\r"
-        case "Space": character = " "
-        case "⌫": character = "\u{8}"
-        case let f where f.hasPrefix("F") && Int(f.dropFirst()) != nil:
-            let n = Int(f.dropFirst())!
-            guard let scalar = UnicodeScalar(NSF1FunctionKey + n - 1) else { return nil }
-            character = String(Character(scalar))
-        default:
-            guard rest.count == 1 else { return nil }
-            character = rest.lowercased()
-        }
-        modifiers = mods
-    }
-
-    var swiftUIModifiers: EventModifiers {
-        var m: EventModifiers = []
-        if modifiers.contains(.command) { m.insert(.command) }
-        if modifiers.contains(.option) { m.insert(.option) }
-        if modifiers.contains(.shift) { m.insert(.shift) }
-        if modifiers.contains(.control) { m.insert(.control) }
-        return m
     }
 }
 

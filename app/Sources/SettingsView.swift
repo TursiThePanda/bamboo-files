@@ -2,14 +2,17 @@ import SwiftUI
 
 /// Bamboo > Settings… (⌘,).
 struct SettingsView: View {
+    /// Settings opens on the pane last looked at (Apple's guidelines).
+    @AppStorage("settingsPane") private var pane = "general"
+
     var body: some View {
-        TabView {
-            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
-            ArchiveSettings().tabItem { Label("Archives", systemImage: "archivebox") }
-            NetworkSettings().tabItem { Label("Network", systemImage: "network") }
-            SidebarSettings().tabItem { Label("Sidebar", systemImage: "sidebar.left") }
-            TagSettings().tabItem { Label("Tags", systemImage: "tag") }
-            HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }
+        TabView(selection: $pane) {
+            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
+            ArchiveSettings().tabItem { Label("Archives", systemImage: "archivebox") }.tag("archives")
+            NetworkSettings().tabItem { Label("Network", systemImage: "network") }.tag("network")
+            SidebarSettings().tabItem { Label("Sidebar", systemImage: "sidebar.left") }.tag("sidebar")
+            TagSettings().tabItem { Label("Tags", systemImage: "tag") }.tag("tags")
+            HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }.tag("header")
         }
         .frame(width: 460)
     }
@@ -39,7 +42,7 @@ private struct GeneralSettings: View {
                     Label { Text(app.name) } icon: { Image(nsImage: app.icon) }.tag(app.id)
                 }
             }
-            .help("⌥⌘T opens the folder in a new terminal window. On an SFTP server it opens ssh to the server, already in that folder.")
+            .help("⇧⌘T opens the folder in a new terminal window. On an SFTP server it opens ssh to the server, already in that folder.")
             Picker("Highlight colour", selection: $settings.appColor) {
                 ForEach(AppColor.allCases) { choice in
                     Label {

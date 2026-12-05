@@ -163,9 +163,31 @@ David asked for it as the WinSCP feature he misses ("Edit remote files"). A serv
 - Settings > Network > Server files turns it off.
 - Tested 2026-12-05 against pyftpdlib: open from the FTP pane, an atomic save of the cache copy reached the server; a change made on the server first brought the question; Upload Mine sent the local version; the next save went up without a question.
 
+### Apple's Human Interface Guidelines (checked 2026-12-05)
+
+David asked to compare Bamboo with Apple's guidelines (developer.apple.com/design/human-interface-guidelines: menu bar, menus, context menus, keyboards, alerts, sheets, settings, windows, toolbars, sidebars, progress, file management, drag and drop, undo, accessibility, dark mode, colour, typography, SF Symbols, materials, app icons, launching).
+
+Fixed:
+- The system's window tabs are off (NSWindow.allowsAutomaticWindowTabbing). Bamboo has its own tabs; the system ones added Show Tab Bar, Show All Tabs, Merge All Windows and a second Next/Previous Tab to the menus.
+- Context menus show no shortcuts. The guidelines keep them in the menu bar, so every context menu command is now there too: File > Open ⌘O, Open in New Tab, Quick Look ⌘Y, Find ⌘F (moved from View > Search, where Finder has it); Edit > Rename F2, Copy to Other Pane F5, Move to Other Pane F6.
+- Open in Terminal moved from ⌥⌘T to ⇧⌘T: ⌥⌘T is the system's Show/Hide Toolbar.
+- View > Two Panes and Preview Pane are checkmark items, Switch Pane is dimmed with one pane, Show/Hide Sidebar (⌃⌘S) added.
+- Settings opens on the pane last looked at.
+- Alerts: Empty Trash has no caution icon (the guidelines' own example: chosen on purpose). The permanent delete that a Move to Trash turns into on a volume without a Trash has a red Delete button, since nobody asked for it. Sentence titles end with a full stop.
+
+Already in line: app menu order, Settings… ⌘,, standard shortcuts kept (⌘H ⌘M ⌘Q ⌘W ⌘I for Get Info, as the guidelines allow in an app without text styling), menus dim what cannot run and context menus hide it, Cancel is never the default and Escape cancels, alert buttons are verbs, settings window titled after its pane with no Apply button, system colours and SF Symbols, follows the system appearance, no launch screen, layout restored on launch, determinate progress with Cancel.
+
+Left open (a decision or a bigger job):
+- Undo for file operations (⌘Z after Move to Trash, move, rename), as in Finder. The Edit menu has Undo but it does nothing for files.
+- Help > Bamboo Files Help shows the system's "help not available" message. A help book, or a link to a README once the repo is public.
+- Context menus have five or six separated groups; the guidelines suggest about three. Finder has as many; left as is.
+- ⌘D adds to Favourites (Finder: Duplicate, here ⇧⌘D). Not in Apple's list of standard shortcuts, so not a breach; David's call.
+- Accessibility not yet tried with VoiceOver and Full Keyboard Access. The header buttons have labels in code; an accessibility reader showed several one-pane header buttons as "Back", which may be the toolbar group's name rather than what VoiceOver reads. To check with VoiceOver.
+- Reduce Motion: the few animations (pane switch, hover) are not turned off when it is on.
+
 ### Open in Terminal (built 2026-12-05)
 
-⌥⌘T (File menu, and the context menu of a folder or of the folder background) opens the selected folder, or the folder shown, in a new terminal window. In a folder on an SFTP server it opens ssh to that server, already in that folder, the way WinSCP opens PuTTY.
+⇧⌘T (File menu, and the context menu of a folder or of the folder background) opens the selected folder, or the folder shown, in a new terminal window. In a folder on an SFTP server it opens ssh to that server, already in that folder, the way WinSCP opens PuTTY.
 
 - Which app: Settings > General > "Open in Terminal uses". The Mac's Terminal is the default (David); the menu lists the terminals that are installed and can open a folder (Terminal, Ghostty, iTerm, Warp, WezTerm, kitty, Alacritty, Hyper, Rio, read from each app's declared document types).
 - Every app is driven the same way, through Launch Services: the folder is opened with the app, and for ssh a small .command script in ~/Library/Caches/cz.red-panda.bamboo/terminal (deleted after a minute). No AppleScript, so no Automation permission prompt. An app that cannot open scripts falls back to Terminal for ssh.

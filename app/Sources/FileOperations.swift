@@ -182,6 +182,8 @@ final class FileQueue: ObservableObject {
         alert.informativeText = "This location has no Trash. The items cannot be restored."
         alert.addButton(withTitle: "Delete")
         alert.addButton(withTitle: "Cancel")
+        // The person asked for the Trash, not for this: the delete is marked as destructive.
+        alert.buttons[0].hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         for url in noTrash {
             do { try FileManager.default.removeItem(at: url) } catch { Alerts.error("Could not delete \(url.lastPathComponent)", error) }

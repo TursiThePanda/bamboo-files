@@ -18,13 +18,23 @@ struct BambooApp: App {
             MainView()
         }
         .defaultSize(width: 1100, height: 700)
-        .commands { BambooCommands() }
+        .commands {
+            BambooCommands()
+            // Show Sidebar / Hide Sidebar (⌃⌘S) in the View menu.
+            SidebarCommands()
+        }
 
         SwiftUI.Settings { SettingsView() }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // Bamboo has its own tabs in each pane. The system's window tabs added a second set of
+        // tab commands to the View and Window menus (Show Tab Bar, Merge All Windows...).
+        NSWindow.allowsAutomaticWindowTabbing = false
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             _ = VolumesStore.shared
@@ -376,6 +386,9 @@ struct BambooCommands: Commands {
             Button("New Text File") { if let w = window { FileActions.newTextFile(in: w.activeTab) } }
                 .disabled(window == nil)
             Divider()
+            // Everything the context menus offer is in the menu bar too (Apple's guidelines).
+            if let window { FileCommands(window: window) }
+            Divider()
             Button("Close Tab") {
                 guard let w = window else { return }
                 if !w.activePane.closeTab() { NSApp.keyWindow?.performClose(nil) }
@@ -404,8 +417,12 @@ struct BambooCommands: Commands {
                 let url = selected.count == 1 && selected[0].isBrowsable ? selected[0].url : tab.url
                 if Terminals.canOpen(url) { Terminals.open(url) } else { NSSound.beep() }
             }
-            .keyboardShortcut("t", modifiers: [.command, .option])
+            // ⇧⌘T: ⌥⌘T is the system's Show/Hide Toolbar shortcut.
+            .keyboardShortcut("t", modifiers: [.command, .shift])
             .disabled(window == nil)
+            Button("Find") { window?.activeTab.startSearch() }
+                .keyboardShortcut("f")
+                .disabled(window == nil)
         }
 
         CommandGroup(after: .pasteboard) {
@@ -456,14 +473,11 @@ struct BambooCommands: Commands {
             Button("Smaller Icons") { if let w = window { Settings.shared.stepIcons(w.activeTab.viewMode, bigger: false) } }
                 .keyboardShortcut("-")
             Divider()
-            Button("Two Panes") { window?.dualPane.toggle() }.keyboardShortcut("2", modifiers: [.command, .option])
-            Button("Switch Pane") { window?.switchPane() }.keyboardShortcut("`", modifiers: .control)
-            Button("Preview Pane") { NotificationCenter.default.post(name: .togglePreview, object: nil) }
-                .keyboardShortcut("p", modifiers: [.command, .option])
+            // Toggles with a checkmark, so the menu says which is on.
+            if let window { PaneToggles(window: window) }
             Button(Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") { Settings.shared.showHidden.toggle() }
                 .keyboardShortcut(".", modifiers: [.command, .shift])
             Button("Reload") { window?.activeTab.reload() }.keyboardShortcut("r")
-            Button("Search") { window?.activeTab.startSearch() }.keyboardShortcut("f")
             ColumnsMenu(pane: window?.activePaneIndex ?? 0)
             Menu("Sort By") {
                 ForEach(SortKey.folderKeys) { key in
@@ -537,12 +551,54 @@ struct ColumnsMenu: View {
     }
 }
 
+/// View menu: Two Panes and Preview Pane as checkmark items.
+private struct PaneToggles: View {
+    @ObservedObject var window: WindowModel
+    @AppStorage("showPreview") private var showPreview = false
+
+    var body: some View {
+        Toggle("Two Panes", isOn: $window.dualPane).keyboardShortcut("2", modifiers: [.command, .option])
+        Button("Switch Pane") { window.switchPane() }
+            .keyboardShortcut("`", modifiers: .control)
+            .disabled(!window.dualPane)
+        Toggle("Preview Pane", isOn: $showPreview).keyboardShortcut("p", modifiers: [.command, .option])
+    }
+}
+
+/// File menu: the commands for the selected items that used to live only in context menus.
+private struct FileCommands: View {
+    @ObservedObject var window: WindowModel
+
+    var body: some View { TabFileCommands(window: window, tab: window.activeTab) }
+
+    private struct TabFileCommands: View {
+        let window: WindowModel
+        @ObservedObject var tab: TabModel
+
+        var body: some View {
+            Button("Open") { tab.openSelection() }
+                .keyboardShortcut("o")
+                .disabled(tab.selection.isEmpty)
+            Button("Open in New Tab") {
+                for item in tab.selectedItems where item.isBrowsable { window.activePane.newTab(item.url) }
+            }
+            .disabled(!tab.selectedItems.contains(where: \.isBrowsable))
+            Button("Quick Look") {
+                if tab.url.isRemote { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(tab.selectedURLs) }
+            }
+            .keyboardShortcut("y")
+            .disabled(tab.selection.isEmpty)
+        }
+    }
+}
+
 private struct SelectionCommands: View {
     @ObservedObject var window: WindowModel
 
-    var body: some View { TabCommands(tab: window.activeTab) }
+    var body: some View { TabCommands(window: window, tab: window.activeTab) }
 
     private struct TabCommands: View {
+        let window: WindowModel
         @ObservedObject var tab: TabModel
 
         var body: some View {
@@ -550,6 +606,7 @@ private struct SelectionCommands: View {
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(tab.selection.isEmpty)
             Button("Rename") { if let url = tab.selectedURLs.first { tab.renameRequest = url } }
+                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF2FunctionKey)!)), modifiers: [])
                 .disabled(tab.selection.count != 1)
             Button("Duplicate") { FileQueue.duplicate(tab.selectedURLs) }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
@@ -560,6 +617,13 @@ private struct SelectionCommands: View {
                 .disabled(tab.selection.isEmpty || !tab.url.isFileURL)
             Button("Extract Here") { FileQueue.shared.extract(tab.selectedURLs) }
                 .disabled(!tab.selectedURLs.contains(where: ArchiveFormat.isArchive))
+            Divider()
+            Button("Copy to Other Pane") { if let o = window.otherTab { FileQueue.shared.copy(tab.selectedURLs, to: o.url) } }
+                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF5FunctionKey)!)), modifiers: [])
+                .disabled(tab.selection.isEmpty || window.otherTab == nil)
+            Button("Move to Other Pane") { if let o = window.otherTab { FileQueue.shared.move(tab.selectedURLs, to: o.url) } }
+                .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF6FunctionKey)!)), modifiers: [])
+                .disabled(tab.selection.isEmpty || window.otherTab == nil)
         }
     }
 }
