@@ -222,7 +222,8 @@ struct DualHeaderBar<Trailing: View>: View {
                     .padding(.vertical, -16)
                 HStack(spacing: gap) {
                     PaneAddress(pane: window.panes[1], window: window)
-                    trailing().headerCapsule()
+                    // The trailing buttons bring their own capsules.
+                    trailing()
                 }
                 .padding(.leading, gap)
             }

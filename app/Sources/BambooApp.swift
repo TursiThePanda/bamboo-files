@@ -78,10 +78,13 @@ struct MainView: View {
                     if window.dualPane {
                         // Two panes: an address bar above each pane, the buttons in one menu.
                         DualHeaderBar(window: window, dividerX: dividerX) {
-                            HStack(spacing: 0) {
+                            // The same as one pane: the two-panes button, then the ≡ menu in
+                            // a capsule of its own.
+                            HStack(spacing: HeaderBar<EmptyView>.gap) {
+                                twoPanesButton.headerCapsule()
                                 HeaderMenu(window: window, tab: window.activeTab, showPreview: $showPreview,
                                            connect: openConnect)
-                                twoPanesButton
+                                    .headerCapsule()
                             }
                         }
                     } else {
