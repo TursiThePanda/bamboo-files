@@ -38,6 +38,14 @@ enum NavigationGestures {
                 }
             }
         }
+        // Pinch: icon size of the view in the window, like Finder.
+        NSEvent.addLocalMonitorForEvents(matching: .magnify) { event in
+            MainActor.assumeIsolated {
+                guard let model = model(for: event) else { return event }
+                Settings.shared.zoomIcons(model.activeTab.viewMode, by: 1 + event.magnification)
+                return nil
+            }
+        }
         // Three-finger swipes arrive as swipe events when the trackpad is set up that way.
         NSEvent.addLocalMonitorForEvents(matching: .swipe) { event in
             MainActor.assumeIsolated {

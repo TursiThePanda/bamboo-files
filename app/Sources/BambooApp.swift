@@ -386,6 +386,10 @@ struct BambooCommands: Commands {
         CommandGroup(after: .toolbar) {
             Button("Details") { window?.activeTab.setViewMode(.details) }.keyboardShortcut("1")
             Button("Icons") { window?.activeTab.setViewMode(.icons) }.keyboardShortcut("2")
+            Button("Bigger Icons") { if let w = window { Settings.shared.stepIcons(w.activeTab.viewMode, bigger: true) } }
+                .keyboardShortcut("+")
+            Button("Smaller Icons") { if let w = window { Settings.shared.stepIcons(w.activeTab.viewMode, bigger: false) } }
+                .keyboardShortcut("-")
             Divider()
             Button("Two Panes") { window?.dualPane.toggle() }.keyboardShortcut("2", modifiers: [.command, .option])
             Button("Switch Pane") { window?.switchPane() }.keyboardShortcut("`", modifiers: .control)

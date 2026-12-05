@@ -17,6 +17,28 @@ final class Settings: ObservableObject {
     /// Details view columns that are switched on, shared by every pane and window.
     @Published var columns: Set<String> { didSet { defaults.set(Array(columns), forKey: "columns") } }
     private var folderViews: [String: String]
+    /// Icon size in the details list (points); pinch or ⌘+ / ⌘- changes it.
+    @Published var listIconSize: CGFloat { didSet { defaults.set(Double(listIconSize), forKey: "listIconSize") } }
+    /// Icon size in the icons grid.
+    @Published var gridIconSize: CGFloat { didSet { defaults.set(Double(gridIconSize), forKey: "gridIconSize") } }
+    static let listIconRange: ClosedRange<CGFloat> = 16...64
+    static let gridIconRange: ClosedRange<CGFloat> = 32...256
+
+    /// Scales the icon size of a view by `factor`, inside its range.
+    func zoomIcons(_ mode: ViewMode, by factor: CGFloat) {
+        switch mode {
+        case .details: listIconSize = (listIconSize * factor).clamped(to: Self.listIconRange)
+        case .icons: gridIconSize = (gridIconSize * factor).clamped(to: Self.gridIconRange)
+        }
+    }
+
+    /// One step of ⌘+ / ⌘-: the next size in a fixed ladder.
+    func stepIcons(_ mode: ViewMode, bigger: Bool) {
+        let ladder: [CGFloat] = mode == .details ? [16, 20, 24, 32, 40, 48, 64] : [32, 48, 64, 96, 128, 176, 256]
+        let current = mode == .details ? listIconSize : gridIconSize
+        let next = bigger ? ladder.first { $0 > current + 0.5 } ?? ladder.last! : ladder.last { $0 < current - 0.5 } ?? ladder.first!
+        if mode == .details { listIconSize = next } else { gridIconSize = next }
+    }
 
     /// Optional columns, in table order. Name is always shown; Date Last Opened only in Recents.
     static let optionalColumns: [SortKey] = [.modified, .created, .added, .size, .kind, .permissions, .owner, .group]
@@ -25,6 +47,8 @@ final class Settings: ObservableObject {
         showHidden = defaults.bool(forKey: "showHidden")
         defaultViewMode = ViewMode(rawValue: defaults.string(forKey: "defaultViewMode") ?? "") ?? .details
         folderViews = defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:]
+        listIconSize = CGFloat(defaults.object(forKey: "listIconSize") as? Double ?? 16).clamped(to: Self.listIconRange)
+        gridIconSize = CGFloat(defaults.object(forKey: "gridIconSize") as? Double ?? 64).clamped(to: Self.gridIconRange)
         columns = Set(defaults.stringArray(forKey: "columns") ?? ["modified", "size", "kind"])
         sortOrder = defaults.data(forKey: "sortOrder").flatMap { try? JSONDecoder().decode(SortOrder.self, from: $0) } ?? SortOrder()
     }
@@ -223,4 +247,8 @@ enum Alerts {
         let text = field.stringValue.trimmingCharacters(in: .whitespaces)
         return text.isEmpty ? nil : text
     }
+}
+
+extension Comparable {
+    func clamped(to range: ClosedRange<Self>) -> Self { min(max(self, range.lowerBound), range.upperBound) }
 }

@@ -9,15 +9,17 @@ struct IconsView: View {
     let pane: PaneModel
     @State private var anchor: URL?
     @FocusState private var focused: Bool
+    @ObservedObject private var settings = Settings.shared
 
-    private let columns = [GridItem(.adaptive(minimum: 104, maximum: 140), spacing: 8)]
+    private var cellWidth: CGFloat { max(104, settings.gridIconSize + 40) }
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: cellWidth, maximum: cellWidth * 1.35), spacing: 8)] }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(tab.items) { item in
-                        IconCell(item: item, selected: tab.selection.contains(item.url))
+                        IconCell(item: item, selected: tab.selection.contains(item.url), size: settings.gridIconSize)
                             .id(item.url)
                             .onTapGesture(count: 2) { tab.open(item) }
                             .simultaneousGesture(TapGesture().onEnded { select(item) })
@@ -125,6 +127,7 @@ struct IconsView: View {
 private struct IconCell: View {
     let item: FileItem
     let selected: Bool
+    let size: CGFloat
     @State private var thumbnail: NSImage?
 
     var body: some View {
@@ -132,7 +135,7 @@ private struct IconCell: View {
             Image(nsImage: thumbnail ?? item.icon)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 64, height: 64)
+                .frame(width: size, height: size)
                 .padding(4)
                 .background(selected ? Color.secondary.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 8))
             HStack(spacing: 3) {
@@ -150,27 +153,32 @@ private struct IconCell: View {
                 .foregroundStyle(selected ? Color.white : (item.isHidden ? .secondary : .primary))
                 .background(selected ? Color.bambooTint : .clear, in: RoundedRectangle(cornerRadius: 4))
         }
-        .frame(width: 104, height: 120, alignment: .top)
+        .frame(width: max(104, size + 40), height: size + 56, alignment: .top)
         .contentShape(Rectangle())
-        .task(id: item.url) { thumbnail = await Thumbnails.image(for: item.url) }
+        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))") { thumbnail = await Thumbnails.image(for: item.url, size: size) }
     }
 }
 
 /// Quick Look thumbnails, cached in memory.
 @MainActor
 enum Thumbnails {
-    private static let cache = NSCache<NSURL, NSImage>()
+    private static let cache = NSCache<NSString, NSImage>()
 
-    static func image(for url: URL) async -> NSImage? {
+    /// Thumbnails are made in a few sizes, so zooming does not ask Quick Look at every step.
+    static func bucket(_ size: CGFloat) -> CGFloat { [32, 64, 128, 256].first { $0 >= size } ?? 256 }
+
+    static func image(for url: URL, size: CGFloat = 64) async -> NSImage? {
         // No thumbnails over the network yet: server files show their type's icon.
         guard url.isFileURL else { return nil }
-        if let hit = cache.object(forKey: url as NSURL) { return hit }
+        let side = bucket(size)
+        let key = "\(url.absoluteString)#\(side)" as NSString
+        if let hit = cache.object(forKey: key) { return hit }
         let scale = NSScreen.main?.backingScaleFactor ?? 2
-        let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 64, height: 64),
+        let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: side, height: side),
                                                    scale: scale, representationTypes: .thumbnail)
         guard let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request) else { return nil }
         let image = rep.nsImage
-        cache.setObject(image, forKey: url as NSURL)
+        cache.setObject(image, forKey: key)
         return image
     }
 }

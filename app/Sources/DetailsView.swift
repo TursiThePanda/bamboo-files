@@ -5,6 +5,8 @@ import SwiftUI
 
 /// The details view: an AppKit table, because it stays fast with tens of thousands of rows.
 struct DetailsView: NSViewRepresentable {
+    static func rowHeight(_ iconSize: CGFloat) -> CGFloat { max(22, iconSize + 6) }
+
     @ObservedObject var tab: TabModel
     let window: WindowModel
     let pane: PaneModel
@@ -19,7 +21,7 @@ struct DetailsView: NSViewRepresentable {
         table.allowsMultipleSelection = true
         table.allowsColumnReordering = true
         table.allowsTypeSelect = true
-        table.rowHeight = 22
+        table.rowHeight = DetailsView.rowHeight(Settings.shared.listIconSize)
         table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         table.target = context.coordinator
         table.doubleAction = #selector(Coordinator.doubleClicked)
@@ -96,6 +98,7 @@ struct DetailsView: NSViewRepresentable {
             }.store(in: &bag)
             tab.$sortOrder.receive(on: RunLoop.main).sink { [weak self] order in self?.showSort(order) }.store(in: &bag)
             Settings.shared.$columns.receive(on: RunLoop.main).sink { [weak self] _ in self?.showColumns() }.store(in: &bag)
+            Settings.shared.$listIconSize.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] size in self?.resizeIcons(size) }.store(in: &bag)
         }
 
         /// Shows the columns chosen in Settings; Date Last Opened only in Recents.
@@ -159,6 +162,15 @@ struct DetailsView: NSViewRepresentable {
 
         func numberOfRows(in tableView: NSTableView) -> Int { items.count }
 
+        private func resizeIcons(_ size: CGFloat) {
+            guard let table else { return }
+            let height = DetailsView.rowHeight(size)
+            guard table.rowHeight != height else { return }
+            table.rowHeight = height
+            table.reloadData()
+            applySelection(tab.selection)
+        }
+
         func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
             guard let column, row < items.count else { return nil }
             let item = items[row]
@@ -167,7 +179,17 @@ struct DetailsView: NSViewRepresentable {
             switch id.rawValue {
             case "name":
                 cell.textField?.attributedStringValue = nameWithTags(item)
+                let size = Settings.shared.listIconSize
                 cell.imageView?.image = item.icon
+                for c in cell.imageView?.constraints ?? [] where c.firstAttribute == .width || c.firstAttribute == .height { c.constant = size }
+                // From 32 points a picture shows what is in the file, like Finder's list.
+                if size >= 32, item.url.isFileURL, !item.isDirectory, let imageView = cell.imageView {
+                    let url = item.url
+                    Task { @MainActor in
+                        if let thumb = await Thumbnails.image(for: url, size: size),
+                           row < self.items.count, self.items[row].url == url { imageView.image = thumb }
+                    }
+                }
                 if tab.isVirtual { cell.toolTip = item.url.deletingLastPathComponent().displayPath }
             case "modified":
                 cell.textField?.stringValue = item.modified.map { Format.date.string(from: $0) } ?? ""
