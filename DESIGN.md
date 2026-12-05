@@ -175,7 +175,7 @@ With one pane, back/forward/up, the path, sort, new tab, the view switch and the
 New tab uses the tab symbol Safari uses (two squares with a +), since a bare + reads as "new file or folder" (David).
 
 ### Path bar look (David 2026-12-05)
-"Glass cut into arrow pieces" (variant C of five drawn): every folder in the path is a lightly tinted piece shaped like an arrow, the 2 pt gap between two pieces is the separator, the current folder is tinted blue. Rejected after trying them in the app: a separate rounded box per folder (looked like loose chips), full-height ">" lines and glass seams between untinted segments (looked artificial). Not chosen from the drawings: Finder-style text with small chevrons, arrows made only by shade, Linux slashes with a chip, folder icons on every step.
+"Glass cut into arrow pieces" (variant C of five drawn): every folder in the path is a lightly tinted piece shaped like an arrow, the 2 pt gap between two pieces is the separator, the current folder is tinted with the macOS folder colour (System Settings → Appearance → folder colour, read from AppleIconAppearanceTintColor), which every highlight in Bamboo uses. Every step shows its name, home too ("house david › Downloads"). Clicking the bar shows the full path (/Users/…) selected, ready to copy; right-click has Copy Path. Rejected after trying them in the app: a separate rounded box per folder (looked like loose chips), full-height ">" lines and glass seams between untinted segments (looked artificial). Not chosen from the drawings: Finder-style text with small chevrons, arrows made only by shade, Linux slashes with a chip, folder icons on every step.
 
 ## What 0.1.0 has (2026-12-05)
 
@@ -186,6 +186,9 @@ Checked by Claude on 2026-12-05: browsing the NAS share, typing a path, icons wi
 Added the same day after 0.1.0: Trash, Recents, Tags, Network section, sorting menu and extra date columns, Linux-style path bar, bigger sidebar icons. Checked: Trash message without Full Disk Access, Recents (36 files, sorted by last opened), Network shows the NAS.
 
 Not in 0.1.0: the list and columns views, search, archives beyond Compress to ZIP, SFTP and S3, Get Info, Sparkle updates, the final icon (0.1.0 uses draft 1).
+
+### Columns in the details view (David 2026-12-05)
+View → Columns (also in the two-pane menu and on a right-click on the headers) picks the columns, one setting for all panes and windows. Besides the dates, size and kind there are Permissions (as `ls -l` prints them, e.g. drwxr-xr-x), Owner and Group. Name gives up width when a column is turned on. Two panes always start at equal widths; the divider can be dragged and a double-click centres it.
 
 ## Open questions
 
