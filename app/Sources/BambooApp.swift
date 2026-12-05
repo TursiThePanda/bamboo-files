@@ -372,6 +372,15 @@ struct BambooCommands: Commands {
             }
             .keyboardShortcut("k")
             .disabled(window == nil)
+            Divider()
+            // Finder keeps Get Info in the File menu too.
+            Button("Get Info") {
+                guard let tab = window?.activeTab else { return }
+                if !tab.selectedItems.isEmpty { InfoWindows.show(tab.selectedItems) }
+                else if tab.url.isFileURL { InfoWindows.show([FileItem(url: tab.url)]) }
+            }
+            .keyboardShortcut("i")
+            .disabled(window == nil)
         }
 
         CommandGroup(after: .pasteboard) {

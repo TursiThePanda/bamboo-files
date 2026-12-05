@@ -37,6 +37,7 @@ enum FileActions {
             list.append(FileAction(title: "Paste", shortcut: "⌘V") { Clipboard.paste(into: tab.url) })
             list.append(.separator)
             list.append(FileAction(title: "Copy Path") { Clipboard.copyPaths([tab.url]) })
+            list.append(FileAction(title: "Get Info", shortcut: "⌘I") { InfoWindows.show([FileItem(url: tab.url)]) })
             list.append(FileAction(title: "Open in Terminal") { openInTerminal(tab.url) })
             list.append(FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files", shortcut: "⇧⌘.") {
                 Settings.shared.showHidden.toggle()
@@ -73,6 +74,7 @@ enum FileActions {
             list.append(FileAction(title: "Rename", shortcut: "F2") { tab.renameRequest = urls[0] })
         }
         list.append(FileAction(title: "Duplicate") { FileQueue.duplicate(urls) })
+        list.append(FileAction(title: "Get Info", shortcut: "⌘I") { InfoWindows.show(items) })
         list.append(FileAction(title: "Compress to ZIP") { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
         list.append(FileAction(title: "Tags", children: tagActions(urls)))
         list.append(FileAction(title: "Share", shareURLs: urls))
@@ -127,6 +129,7 @@ enum FileActions {
         if items.count == 1 {
             list.append(FileAction(title: "Rename", shortcut: "F2") { tab.renameRequest = urls[0] })
         }
+        list.append(FileAction(title: "Get Info", shortcut: "⌘I") { InfoWindows.show(items) })
         list.append(FileAction(title: "Change Permissions…") { RemoteFiles.changePermissions(items) })
         list.append(.separator)
         list.append(FileAction(title: "Copy", shortcut: "⌘C") { Clipboard.copy(urls) })
