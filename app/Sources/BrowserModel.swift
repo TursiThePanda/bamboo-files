@@ -10,7 +10,14 @@ final class TabModel: ObservableObject, Identifiable {
     @Published private(set) var isLoading = false
     @Published private(set) var error: String?
     @Published var selection: Set<URL> = []
-    @Published var sortOrder = SortOrder() { didSet { items = sortOrder.sort(items) } }
+    @Published var sortOrder = Settings.shared.sortOrder {
+        didSet {
+            guard sortOrder != oldValue else { return }
+            items = sortOrder.sort(items)
+            // Recents keeps its own order; real folders share one remembered order.
+            if !isVirtual { Settings.shared.sortOrder = sortOrder }
+        }
+    }
     @Published var viewMode: ViewMode
     /// Set by the app when an item should go straight into rename mode.
     @Published var renameRequest: URL?
@@ -23,8 +30,10 @@ final class TabModel: ObservableObject, Identifiable {
 
     var canGoBack: Bool { !back.isEmpty }
     var canGoForward: Bool { !forward.isEmpty }
-    var canGoUp: Bool { url.path != "/" }
-    var title: String { url.displayName }
+    /// Recents and tag lists are not real folders (bamboo:// URLs).
+    var isVirtual: Bool { VirtualLocation(url) != nil }
+    var canGoUp: Bool { !isVirtual && url.path != "/" }
+    var title: String { VirtualLocation(url)?.title ?? url.displayName }
 
     var selectedItems: [FileItem] { items.filter { selection.contains($0.url) } }
     var selectedURLs: [URL] { selectedItems.map(\.url) }
@@ -32,6 +41,7 @@ final class TabModel: ObservableObject, Identifiable {
     init(url: URL) {
         self.url = url
         self.viewMode = Settings.shared.viewMode(for: url)
+        if case .recents = VirtualLocation(url) { sortOrder = SortOrder(key: .lastOpened, ascending: false) }
         settingsObserver = Settings.shared.$showHidden.dropFirst().sink { [weak self] _ in
             Task { @MainActor in self?.reload() }
         }
@@ -50,6 +60,11 @@ final class TabModel: ObservableObject, Identifiable {
         let previous = url
         url = target
         viewMode = Settings.shared.viewMode(for: target)
+        if case .recents = VirtualLocation(target) {
+            sortOrder = SortOrder(key: .lastOpened, ascending: false)
+        } else if VirtualLocation(previous) != nil {
+            sortOrder = Settings.shared.sortOrder
+        }
         // Going up selects the folder we came from, like Finder and Explorer.
         selection = previous.deletingLastPathComponent().standardizedFileURL == target ? [previous] : []
         load()
@@ -107,6 +122,9 @@ final class TabModel: ObservableObject, Identifiable {
         // Listing runs off the main thread: a slow network share must not freeze the window.
         loadTask = Task { [weak self] in
             let result = await Task.detached(priority: .userInitiated) { () -> Result<[FileItem], Error> in
+                if let virtual = VirtualLocation(target) {
+                    return .success(order.sort(virtual.items(showHidden: showHidden)))
+                }
                 do {
                     var options: FileManager.DirectoryEnumerationOptions = []
                     if !showHidden { options.insert(.skipsHiddenFiles) }
@@ -137,6 +155,7 @@ final class TabModel: ObservableObject, Identifiable {
     }
 
     private func watch() {
+        if isVirtual { watcher = nil; return }
         if watcher?.url == url { return }
         watcher = DirectoryWatcher(url: url) { [weak self] in self?.reload() }
     }

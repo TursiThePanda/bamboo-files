@@ -104,6 +104,10 @@ final class FileQueue: ObservableObject {
 
     /// Moves items to the Trash. Volumes without a Trash (most network shares) ask before deleting for good.
     static func trash(_ urls: [URL]) {
+        if let first = urls.first, TrashStore.shared.contains(first.deletingLastPathComponent()) {
+            TrashStore.deletePermanently(urls)
+            return
+        }
         var noTrash: [URL] = []
         for url in urls {
             do {

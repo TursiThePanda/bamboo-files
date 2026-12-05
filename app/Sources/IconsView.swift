@@ -41,6 +41,7 @@ struct IconsView: View {
             .onTapGesture { tab.selection = []; focused = true }
             .contextMenu { ActionMenuContent(actions: FileActions.menu(for: [], tab: tab, window: window)) }
             .dropDestination(for: URL.self) { urls, _ in
+                guard !tab.isVirtual else { return false }
                 drop(urls, into: tab.url)
                 return true
             }
@@ -131,6 +132,12 @@ private struct IconCell: View {
                 .frame(width: 64, height: 64)
                 .padding(4)
                 .background(selected ? Color.secondary.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 8))
+            HStack(spacing: 3) {
+                ForEach(item.tags.compactMap { TagStore.shared.color(for: $0) }, id: \.self) { color in
+                    Circle().fill(Color(nsColor: color)).frame(width: 8, height: 8)
+                }
+            }
+            .frame(height: item.tags.isEmpty ? 0 : 8)
             Text(item.name)
                 .font(.callout)
                 .lineLimit(2)
@@ -140,7 +147,7 @@ private struct IconCell: View {
                 .foregroundStyle(selected ? Color.white : (item.isHidden ? .secondary : .primary))
                 .background(selected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 4))
         }
-        .frame(width: 104, height: 110, alignment: .top)
+        .frame(width: 104, height: 120, alignment: .top)
         .contentShape(Rectangle())
         .task(id: item.url) { thumbnail = await Thumbnails.image(for: item.url) }
     }

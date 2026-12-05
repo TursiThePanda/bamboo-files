@@ -8,6 +8,8 @@ struct FileAction {
     var shortcut: String = ""
     var children: [FileAction] = []
     var isSeparator = false
+    /// Shown with a checkmark when true (tag menu).
+    var isChecked: Bool? = nil
     var handler: (@MainActor () -> Void)?
 
     static let separator = FileAction(title: "", isSeparator: true)
@@ -19,6 +21,12 @@ enum FileActions {
     static func menu(for items: [FileItem], tab: TabModel, window: WindowModel) -> [FileAction] {
         let urls = items.map(\.url)
         var list: [FileAction] = []
+        if items.isEmpty && tab.isVirtual {
+            list.append(FileAction(title: Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files", shortcut: "⇧⌘.") {
+                Settings.shared.showHidden.toggle()
+            })
+            return list
+        }
         if items.isEmpty {
             list.append(FileAction(title: "New Folder", shortcut: "⇧⌘N") { newFolder(in: tab) })
             list.append(FileAction(title: "New Text File") { newTextFile(in: tab) })
@@ -33,6 +41,10 @@ enum FileActions {
             if !FavoritesStore.shared.contains(tab.url) {
                 list.append(FileAction(title: "Add Folder to Favourites", shortcut: "⌘D") { FavoritesStore.shared.add(tab.url) })
             }
+            if TrashStore.shared.contains(tab.url) {
+                list.append(.separator)
+                list.append(FileAction(title: "Empty Trash…") { TrashStore.shared.empty() })
+            }
             return list
         }
 
@@ -46,13 +58,20 @@ enum FileActions {
             })
         }
         list.append(FileAction(title: "Quick Look", shortcut: "Space") { QuickLook.shared.toggle(urls) })
+        if tab.isVirtual {
+            list.append(FileAction(title: "Show in Enclosing Folder") {
+                tab.go(to: urls[0].deletingLastPathComponent())
+                tab.selection = [urls[0]]
+            })
+        }
         list.append(FileAction(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(urls) })
         list.append(.separator)
         if items.count == 1 {
             list.append(FileAction(title: "Rename", shortcut: "F2") { tab.renameRequest = urls[0] })
         }
         list.append(FileAction(title: "Duplicate") { FileQueue.duplicate(urls) })
-        list.append(FileAction(title: "Compress to ZIP") { FileQueue.shared.compress(urls, in: tab.url) })
+        list.append(FileAction(title: "Compress to ZIP") { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
+        list.append(FileAction(title: "Tags", children: tagActions(urls)))
         if items.count == 1, items[0].isBrowsable, !FavoritesStore.shared.contains(urls[0]) {
             list.append(FileAction(title: "Add to Favourites", shortcut: "⌘D") { FavoritesStore.shared.add(urls[0]) })
         }
@@ -65,7 +84,28 @@ enum FileActions {
             list.append(FileAction(title: "Move to Other Pane", shortcut: "F6") { FileQueue.shared.move(urls, to: other.url) })
         }
         list.append(.separator)
-        list.append(FileAction(title: "Move to Trash", shortcut: "⌘⌫") { FileQueue.trash(urls) })
+        if TrashStore.shared.contains(tab.url) {
+            list.append(FileAction(title: "Delete Permanently…") { TrashStore.deletePermanently(urls) })
+            list.append(FileAction(title: "Empty Trash…") { TrashStore.shared.empty() })
+        } else {
+            list.append(FileAction(title: "Move to Trash", shortcut: "⌘⌫") { FileQueue.trash(urls) })
+        }
+        return list
+    }
+
+    static func tagActions(_ urls: [URL]) -> [FileAction] {
+        var list = TagStore.shared.tags.map { tag in
+            FileAction(title: tag.name, isChecked: urls.allSatisfy { TagStore.tags(of: $0).contains(tag.name) }) {
+                TagStore.toggle(tag.name, on: urls)
+            }
+        }
+        list.append(.separator)
+        list.append(FileAction(title: "New Tag…") {
+            if let name = Alerts.ask("New tag", value: "", button: "Add") {
+                TagStore.shared.addCustom(name)
+                TagStore.toggle(name, on: urls)
+            }
+        })
         return list
     }
 
@@ -109,6 +149,10 @@ enum FileActions {
         for action in actions {
             if action.isSeparator { menu.addItem(.separator()); continue }
             let item = ClosureMenuItem(title: action.title, handler: action.handler)
+            if let checked = action.isChecked {
+                item.state = checked ? .on : .off
+                if let color = TagStore.shared.color(for: action.title) { item.image = TagDot.image(color) }
+            }
             if !action.children.isEmpty {
                 item.submenu = nsMenu(action.children)
             }
@@ -144,6 +188,8 @@ struct ActionMenuContent: View {
                 Divider()
             } else if !action.children.isEmpty {
                 Menu(action.title) { ActionMenuContent(actions: action.children) }
+            } else if let checked = action.isChecked {
+                Toggle(action.title, isOn: Binding(get: { checked }, set: { _ in action.handler?() }))
             } else {
                 if let key = KeyHint(action.shortcut) {
                     Button(action.title) { action.handler?() }
@@ -184,6 +230,7 @@ enum Clipboard {
     }
 
     static func paste(into folder: URL, forceMove: Bool = false) {
+        guard folder.isFileURL else { return }
         let pb = NSPasteboard.general
         guard let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
               !urls.isEmpty else { return }
@@ -284,5 +331,22 @@ struct KeyHint {
         if modifiers.contains(.shift) { m.insert(.shift) }
         if modifiers.contains(.control) { m.insert(.control) }
         return m
+    }
+}
+
+/// Small coloured circles for tags.
+enum TagDot {
+    @MainActor private static var cache: [NSColor: NSImage] = [:]
+
+    @MainActor
+    static func image(_ color: NSColor, size: CGFloat = 10) -> NSImage {
+        if let hit = cache[color], hit.size.width == size { return hit }
+        let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
+            color.setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5)).fill()
+            return true
+        }
+        cache[color] = image
+        return image
     }
 }

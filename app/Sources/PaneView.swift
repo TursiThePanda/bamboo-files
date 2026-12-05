@@ -38,7 +38,15 @@ private struct TabContent: View {
                 case .details: DetailsView(tab: tab, window: window, pane: pane)
                 case .icons: IconsView(tab: tab, window: window, pane: pane)
                 }
-                if let error = tab.error {
+                if tab.error != nil, TrashStore.shared.contains(tab.url) {
+                    ContentUnavailableView {
+                        Label("Bamboo cannot read the Trash", systemImage: "trash")
+                    } description: {
+                        Text("macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo, then reopen the Trash.")
+                    } actions: {
+                        Button("Open Full Disk Access Settings") { TrashStore.openFullDiskAccessSettings() }
+                    }
+                } else if let error = tab.error {
                     ContentUnavailableView("Cannot open this folder", systemImage: "exclamationmark.triangle",
                                            description: Text(error))
                 } else if tab.isLoading && tab.items.isEmpty {
@@ -124,6 +132,7 @@ private struct NavigationBar: View {
             Button { tab.goUp() } label: { Image(systemName: "arrow.up") }
                 .disabled(!tab.canGoUp).help("Up (⌘↑ or ⌫)")
             PathBar(tab: tab)
+            SortMenu(tab: tab)
             Picker("View", selection: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) })) {
                 ForEach(ViewMode.allCases) { mode in
                     Image(systemName: mode.symbol).help(mode.title).tag(mode)
@@ -171,27 +180,28 @@ struct PathBar: View {
         }
     }
 
+    /// Linux-style breadcrumbs (Nautilus, Dolphin): a home button, then one button per folder,
+    /// the current one highlighted. Left-aligned; when too long, scrolled so the end stays visible.
     private var crumbs: some View {
         let parts = components(of: tab.url)
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 2) {
-                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                    if index > 0 { Image(systemName: "chevron.compact.right").foregroundStyle(.tertiary) }
-                    Button(part.name) { tab.go(to: part.url) }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(index == parts.count - 1 ? .primary : .secondary)
-                        .lineLimit(1)
-                        .dropDestination(for: URL.self) { urls, _ in
-                            FileQueue.shared.copyOrMove(urls, to: part.url)
-                            return true
+        return GeometryReader { geo in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 2) {
+                    ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                        if index > 0 {
+                            Image(systemName: "chevron.compact.right").font(.caption).foregroundStyle(.tertiary)
                         }
+                        Crumb(part: part, isCurrent: index == parts.count - 1) { tab.go(to: part.url) }
+                    }
+                    Spacer(minLength: 24)
                 }
+                .padding(.horizontal, 2)
+                .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: startEditing)
             }
+            .defaultScrollAnchor(.trailing)
         }
-        // Keep the current folder in view when the path is longer than the bar.
-        .defaultScrollAnchor(.trailing)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: startEditing)
     }
 
     private func startEditing() {
@@ -226,16 +236,97 @@ struct PathBar: View {
         }
     }
 
-    private func components(of url: URL) -> [(name: String, url: URL)] {
-        var list: [(String, URL)] = []
+    private func components(of url: URL) -> [CrumbPart] {
+        if let virtual = VirtualLocation(url) {
+            return [CrumbPart(name: virtual.title, url: url, symbol: virtual.symbol)]
+        }
+        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
+        var list: [CrumbPart] = []
         var current = url.standardizedFileURL
         while true {
-            list.insert((current.path == "/" ? current.displayName : current.lastPathComponent, current), at: 0)
-            // Stop at a volume root so /Volumes/home shows as "home", not "Macintosh HD › Volumes › home".
-            if current.path == "/" || current.volumeURL?.standardizedFileURL == current { break }
+            if current == home {
+                // The home folder is a house icon, like in Linux file managers.
+                list.insert(CrumbPart(name: home.lastPathComponent, url: current, symbol: "house.fill"), at: 0)
+                break
+            }
+            let isRoot = current.path == "/"
+            let isVolume = current.volumeURL?.standardizedFileURL == current
+            let symbol = isRoot ? "internaldrive.fill" : (isVolume ? "externaldrive.fill" : nil)
+            list.insert(CrumbPart(name: isRoot ? current.displayName : current.lastPathComponent, url: current, symbol: symbol), at: 0)
+            // Stop at a disk: /Volumes/home shows as "home", not "Macintosh HD › Volumes › home".
+            if isRoot || isVolume { break }
             current = current.deletingLastPathComponent()
         }
         return list
+    }
+}
+
+struct CrumbPart {
+    let name: String
+    let url: URL
+    var symbol: String? = nil
+}
+
+private struct Crumb: View {
+    let part: CrumbPart
+    let isCurrent: Bool
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if let symbol = part.symbol { Image(systemName: symbol).font(.caption) }
+                // A house alone is enough for home; other folders show their name.
+                if part.symbol != "house.fill" || isCurrent { Text(part.name).lineLimit(1) }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(isCurrent ? Color.accentColor.opacity(0.25) : (hover ? Color.secondary.opacity(0.18) : .clear))
+            )
+            .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
+            .fontWeight(isCurrent ? .semibold : .regular)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(part.url.isFileURL ? part.url.path : part.name)
+        .dropDestination(for: URL.self) { urls, _ in
+            guard part.url.isFileURL else { return false }
+            FileQueue.shared.copyOrMove(urls, to: part.url)
+            return true
+        }
+    }
+}
+
+/// "Sort by" for every view: the key and the direction.
+private struct SortMenu: View {
+    @ObservedObject var tab: TabModel
+
+    var body: some View {
+        Menu {
+            Picker("Sort By", selection: Binding(get: { tab.sortOrder.key }, set: { tab.sortOrder.key = $0 })) {
+                ForEach(keys) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+            Divider()
+            Picker("Order", selection: Binding(get: { tab.sortOrder.ascending }, set: { tab.sortOrder.ascending = $0 })) {
+                Text("Ascending").tag(true)
+                Text("Descending").tag(false)
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+        }
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Sort by \(tab.sortOrder.key.title.lowercased()), \(tab.sortOrder.ascending ? "ascending" : "descending")")
+    }
+
+    private var keys: [SortKey] {
+        if case .recents = VirtualLocation(tab.url) { return SortKey.allCases }
+        return SortKey.folderKeys
     }
 }
 

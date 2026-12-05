@@ -28,6 +28,8 @@ struct DetailsView: NSViewRepresentable {
 
         let columns: [(String, String, CGFloat, SortKey)] = [
             ("name", "Name", 320, .name), ("modified", "Date Modified", 170, .modified),
+            ("created", "Date Created", 170, .created), ("added", "Date Added", 170, .added),
+            ("lastOpened", "Date Last Opened", 170, .lastOpened),
             ("size", "Size", 90, .size), ("kind", "Kind", 150, .kind),
         ]
         for (id, title, width, key) in columns {
@@ -37,8 +39,13 @@ struct DetailsView: NSViewRepresentable {
             column.minWidth = 60
             column.sortDescriptorPrototype = NSSortDescriptor(key: key.rawValue, ascending: true)
             if id == "size" { column.headerCell.alignment = .right }
+            // Extra date columns start hidden; right-click the header to show them.
+            column.isHidden = ["created", "added", "lastOpened"].contains(id)
             table.addTableColumn(column)
         }
+        let headerMenu = NSMenu()
+        headerMenu.delegate = context.coordinator
+        table.headerView?.menu = headerMenu
         table.autosaveName = "BambooDetails"
         table.autosaveTableColumns = true
 
@@ -58,7 +65,7 @@ struct DetailsView: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate {
+    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NSMenuDelegate {
         weak var table: BambooTableView?
         var tab: TabModel!
         var window: WindowModel!
@@ -80,13 +87,35 @@ struct DetailsView: NSViewRepresentable {
             tab.$renameRequest.receive(on: RunLoop.main).sink { [weak self] url in
                 if url != nil { self?.startRenameWhenReady() }
             }.store(in: &bag)
-            let key = tab.sortOrder.key.rawValue
-            table.sortDescriptors = [NSSortDescriptor(key: key, ascending: tab.sortOrder.ascending)]
+            tab.$sortOrder.receive(on: RunLoop.main).sink { [weak self] order in self?.showSort(order) }.store(in: &bag)
+        }
+
+        private func showSort(_ order: SortOrder) {
+            guard let table else { return }
+            let wanted = NSSortDescriptor(key: order.key.rawValue, ascending: order.ascending)
+            if table.sortDescriptors.first?.key != wanted.key || table.sortDescriptors.first?.ascending != wanted.ascending {
+                table.sortDescriptors = [wanted]
+            }
+        }
+
+        /// Header right-click: choose which columns are shown.
+        func menuNeedsUpdate(_ menu: NSMenu) {
+            menu.removeAllItems()
+            guard let table else { return }
+            for column in table.tableColumns where column.identifier.rawValue != "name" {
+                let item = ClosureMenuItem(title: column.title) { column.isHidden.toggle() }
+                item.state = column.isHidden ? .off : .on
+                menu.addItem(item)
+            }
         }
 
         private func reload(_ list: [FileItem]) {
             items = list
             guard let table else { return }
+            // Recents shows when each file was last opened; real folders do not have that column.
+            var isRecents = false
+            if case .recents = VirtualLocation(tab.url) { isRecents = true }
+            table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("lastOpened"))?.isHidden = !isRecents
             table.reloadData()
             applySelection(tab.selection)
             startRenameWhenReady()
@@ -114,17 +143,46 @@ struct DetailsView: NSViewRepresentable {
             let cell = tableView.makeView(withIdentifier: id, owner: self) as? NSTableCellView ?? makeCell(id)
             switch id.rawValue {
             case "name":
-                cell.textField?.stringValue = item.name
+                cell.textField?.attributedStringValue = nameWithTags(item)
                 cell.imageView?.image = item.icon
-                cell.textField?.textColor = item.isHidden ? .secondaryLabelColor : .labelColor
+                if tab.isVirtual { cell.toolTip = item.url.deletingLastPathComponent().displayPath }
             case "modified":
                 cell.textField?.stringValue = item.modified.map { Format.date.string(from: $0) } ?? ""
+            case "created":
+                cell.textField?.stringValue = item.created.map { Format.date.string(from: $0) } ?? ""
+            case "added":
+                cell.textField?.stringValue = item.added.map { Format.date.string(from: $0) } ?? ""
+            case "lastOpened":
+                cell.textField?.stringValue = item.lastOpened.map { Format.date.string(from: $0) } ?? ""
             case "size":
                 cell.textField?.stringValue = item.size.map { Format.size.string(fromByteCount: $0) } ?? "--"
             default:
                 cell.textField?.stringValue = item.kind
             }
             return cell
+        }
+
+        /// The file name followed by its tag dots, like Finder.
+        private func nameWithTags(_ item: FileItem) -> NSAttributedString {
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineBreakMode = .byTruncatingMiddle
+            let text = NSMutableAttributedString(string: item.name, attributes: [
+                .foregroundColor: item.isHidden ? NSColor.secondaryLabelColor : NSColor.labelColor,
+                .font: NSFont.systemFont(ofSize: NSFont.systemFontSize),
+                .paragraphStyle: paragraph,
+            ])
+            let colors = item.tags.compactMap { TagStore.shared.color(for: $0) }
+            if !colors.isEmpty {
+                text.append(NSAttributedString(string: "  "))
+                for color in colors {
+                    let attachment = NSTextAttachment()
+                    attachment.image = TagDot.image(color, size: 9)
+                    attachment.bounds = NSRect(x: 0, y: -0.5, width: 9, height: 9)
+                    text.append(NSAttributedString(attachment: attachment))
+                    text.append(NSAttributedString(string: " "))
+                }
+            }
+            return text
         }
 
         private func makeCell(_ id: NSUserInterfaceItemIdentifier) -> NSTableCellView {
@@ -256,6 +314,7 @@ struct DetailsView: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
                        proposedDropOperation op: NSTableView.DropOperation) -> NSDragOperation {
+            if tab.isVirtual && !(op == .on && row < items.count && items[row].isBrowsable) { return [] }
             var target = tab.url
             if op == .on, row < items.count, items[row].isBrowsable {
                 target = items[row].url

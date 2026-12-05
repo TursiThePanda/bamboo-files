@@ -30,11 +30,14 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 
 - Sidebar with four sections:
   - Favourites. By default: home, Desktop, Documents, Downloads, Pictures, Music, Movies, Applications. Any of them can be removed. A folder is added by dragging it in, by right-click > Add to Favourites, or with ⌘D. Items can be reordered by dragging and renamed without renaming the folder on disk. A favourite on a network share that is not mounted mounts the share first, then opens the folder.
-  - This Mac: internal disk, external disks, USB sticks, phones mounted by Droidmount.
+  - Recents at the top of Favourites: files opened in the last 30 days, newest first (Spotlight's last-used date).
+  - This Mac: internal disk, external disks, USB sticks, phones mounted by Droidmount, and the Trash (open it, drop on it, Empty Trash with a confirmation; inside it Delete Permanently). macOS shows the Trash only to apps with Full Disk Access, so Bamboo explains that and links to the setting.
   - Servers: saved network connections, mounted or not (stage 2).
+  - Network: file servers that announce themselves on the local network (Bonjour: SMB, NFS, WebDAV, SFTP), like Finder's Network section. A click lets macOS ask for the login and the share.
+  - Tags: Finder's tags (the same tags, stored in the files). A click lists every file with that tag through Spotlight.
   - Saved searches (stage 3).
 - Tabs in every pane.
-- A path bar that is a breadcrumb when you click it and a text field when you type into it, the way Windows Explorer works. Typing a path with ~, a /Volumes path or an smb:// address works.
+- A path bar in the Linux style (Nautilus, Dolphin): a house button for home, one button per folder, the current folder highlighted, left-aligned. Clicking the empty part turns it into a text field like Windows Explorer's address bar. Typing a path with ~, a /Volumes path or an smb:// address works.
 - Views: list, details (columns you can choose and sort), icons with thumbnails, and Finder-style columns. Remembered per folder.
 - Thumbnails for images, PDFs, documents and video, from Quick Look, the way Windows Explorer shows them.
 - A preview pane on the right (⌥⌘P), like Explorer's: a large preview of the selected file plus its kind, size and date.
@@ -44,6 +47,8 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 - Copy and move with a queue window: progress, speed, pause, cancel, and a dialog when a name already exists (replace, skip, keep both, apply to all).
 - Context menu with the usual actions: open with, rename, duplicate, compress, move to Trash, copy path, show info, new folder, new file.
 - Hidden files toggle (⌘⇧.).
+- Sorting in every view: name, date modified, created, added, size, kind (and date last opened in Recents), ascending or descending. A sort button in the bar, Sort By in the View menu, column headers in the details view. Remembered. Extra date columns are shown or hidden from the header's right-click menu.
+- Tags in the lists as coloured dots next to the name, and a Tags submenu in the context menu to add or remove them.
 - Copying is fast and safe: copyfile(3) clones on APFS (instant), keeps all metadata, reports bytes for progress, and can pause and cancel. One job runs at a time so two copies do not fight over a disk.
 - Full file management: new file and folder, rename, duplicate, move to Trash, clipboard with cut, drag and drop. A Get Info window with permissions and owner comes in a later stage.
 - Back and forward like a web browser: two-finger swipe on the trackpad, three-finger swipe if the trackpad is set that way, and the side buttons of a mouse.
@@ -144,11 +149,21 @@ Code is not copied from them without checking the licence first.
 - **Creating RAR archives.** Only RARLAB's own paid tool can do it.
 - **Mounting S3 as a disk in the first versions.** macOS has no S3 file system. A mount would need macFUSE plus rclone or similar. Bamboo's own S3 client comes first.
 
+## Ideas waiting for a decision
+
+### MCP server (David 2026-12-05)
+Bamboo would run a small MCP server so an AI can use it: read the folder and what David has selected, open folders and tabs, select files, show previews, copy/move/rename/trash through Bamboo's queue, connect saved servers without ever seeing a password. Local only (127.0.0.1) with a token, off by default. Every change to files asks David in a dialog first (can be turned off later); no permanent delete over MCP. Built on the official Swift MCP SDK if it is mature enough, otherwise a small own implementation as in Ailurus Tone Editor. Open: which AI clients (only this Mac, or Mothership over the LAN), the confirmation default, and when.
+
+### LocalSend (David 2026-12-05)
+Bamboo would speak the LocalSend protocol itself (open spec at github.com/localsend/protocol: multicast discovery on 224.0.0.167, HTTPS on port 53317), so phones and computers running LocalSend appear in Bamboo and files can be sent with "Send to device" or by dropping them on the device. Receiving would save into a chosen folder after a prompt. Open: send only, or receive too.
+
 ## What 0.1.0 has (2026-12-05)
 
 Built and tried on David's Mac: sidebar (favourites with defaults, rename, reorder, drop to add; disks with eject; servers incl. shares mounted by Finder), tabs, two panes, editable path bar (also takes smb://, nfs://, https:// addresses), details view (sortable columns, rename with F2, type to select), icons view with Quick Look thumbnails, preview pane, Quick Look on Space, swipe and mouse back/forward, copy/move queue with progress, pause, cancel and conflict dialog, Trash with a fallback for shares without one, clipboard copy/cut/paste, Compress to ZIP, Connect dialog for SMB/NFS/WebDAV with Keychain passwords and auto-reconnect (launch, wake, network change, every 60 s).
 
 Checked by Claude on 2026-12-05: browsing the NAS share, typing a path, icons with thumbnails, two panes, preview pane, the connect dialog, an 800 MB copy to another volume (byte-identical), a folder copy (identical), the conflict dialog (Keep Both). Not checked yet: mounting a server from Bamboo (needs David's password), reconnect after sleep, swipe gestures, WebDAV, NFS.
+
+Added the same day after 0.1.0: Trash, Recents, Tags, Network section, sorting menu and extra date columns, Linux-style path bar, bigger sidebar icons. Checked: Trash message without Full Disk Access, Recents (36 files, sorted by last opened), Network shows the NAS.
 
 Not in 0.1.0: the list and columns views, search, archives beyond Compress to ZIP, SFTP and S3, Get Info, Sparkle updates, the final icon (0.1.0 uses draft 1).
 

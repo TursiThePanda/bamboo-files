@@ -18,6 +18,13 @@ enum NetProtocol: String, Codable, CaseIterable, Identifiable {
     var scheme: String { self == .webdav ? "https" : rawValue }
     /// SFTP and S3 need Bamboo's own client (a later build); they show in the dialog but cannot connect yet.
     var isSupported: Bool { self == .smb || self == .nfs || self == .webdav }
+    var symbol: String {
+        switch self {
+        case .webdav: return "globe"
+        case .s3: return "cloud"
+        default: return "server.rack"
+        }
+    }
     var shareLabel: String {
         switch self {
         case .smb: return "Share"
@@ -177,11 +184,12 @@ enum MountResult {
 
 /// SMB and NFS mounting through Apple's NetFS (the same path as Finder's Connect to Server).
 enum NetMount {
-    static func mount(_ url: URL, user: String?, password: String?, soft: Bool) async -> MountResult {
+    static func mount(_ url: URL, user: String?, password: String?, soft: Bool, allowUI: Bool = false) async -> MountResult {
         await withCheckedContinuation { (raw: CheckedContinuation<MountResult, Never>) in
             let cont = ResumeOnce(raw)
             // No NetFS dialogs: Bamboo asks for credentials in its own sheet.
-            let openOptions = NSMutableDictionary(dictionary: ["UIOption": "NoUI"])
+            // allowUI: macOS shows its own login and share picker (used for servers found on the network).
+            let openOptions = NSMutableDictionary(dictionary: ["UIOption": allowUI ? "AllowUI" : "NoUI"])
             let mountOptions = NSMutableDictionary()
             // A soft mount returns an error when the server is gone instead of hanging every app that touches it.
             if soft { mountOptions["SoftMount"] = true }

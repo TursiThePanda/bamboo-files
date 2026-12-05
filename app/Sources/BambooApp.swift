@@ -54,6 +54,7 @@ struct MainView: View {
             ToolbarItemGroup {
                 Button { FileActions.newFolder(in: window.activeTab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
                     .help("New folder (⇧⌘N)")
+                    .disabled(window.activeTab.isVirtual)
                 Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: "rectangle.split.2x1") }
                     .help("Show two panes (⌘⌥2)")
                 Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
@@ -231,6 +232,8 @@ struct BambooCommands: Commands {
                 .keyboardShortcut("l")
             Button("Home") { window?.open(FileManager.default.homeDirectoryForCurrentUser) }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
+            Button("Recents") { window?.open(VirtualLocation.recents.url) }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
             Button("Downloads") {
                 if let url = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first { window?.open(url) }
             }
@@ -260,6 +263,14 @@ struct BambooCommands: Commands {
             Button(Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") { Settings.shared.showHidden.toggle() }
                 .keyboardShortcut(".", modifiers: [.command, .shift])
             Button("Reload") { window?.activeTab.reload() }.keyboardShortcut("r")
+            Menu("Sort By") {
+                ForEach(SortKey.folderKeys) { key in
+                    Button(key.title) { window?.activeTab.sortOrder.key = key }
+                }
+                Divider()
+                Button("Ascending") { window?.activeTab.sortOrder.ascending = true }
+                Button("Descending") { window?.activeTab.sortOrder.ascending = false }
+            }
         }
     }
 }

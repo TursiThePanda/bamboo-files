@@ -11,20 +11,24 @@ final class Settings: ObservableObject {
     @Published var defaultViewMode: ViewMode {
         didSet { defaults.set(defaultViewMode.rawValue, forKey: "defaultViewMode") }
     }
+    @Published var sortOrder: SortOrder {
+        didSet { if let data = try? JSONEncoder().encode(sortOrder) { defaults.set(data, forKey: "sortOrder") } }
+    }
     private var folderViews: [String: String]
 
     private init() {
         showHidden = defaults.bool(forKey: "showHidden")
         defaultViewMode = ViewMode(rawValue: defaults.string(forKey: "defaultViewMode") ?? "") ?? .details
         folderViews = defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:]
+        sortOrder = defaults.data(forKey: "sortOrder").flatMap { try? JSONDecoder().decode(SortOrder.self, from: $0) } ?? SortOrder()
     }
 
     func viewMode(for url: URL) -> ViewMode {
-        folderViews[url.path].flatMap(ViewMode.init(rawValue:)) ?? defaultViewMode
+        folderViews[url.absoluteString].flatMap(ViewMode.init(rawValue:)) ?? defaultViewMode
     }
 
     func setViewMode(_ mode: ViewMode, for url: URL) {
-        folderViews[url.path] = mode.rawValue
+        folderViews[url.absoluteString] = mode.rawValue
         defaults.set(folderViews, forKey: "folderViews")
     }
 }

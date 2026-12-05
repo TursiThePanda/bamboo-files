@@ -8,10 +8,16 @@ struct Sidebar: View {
     @ObservedObject private var favorites = FavoritesStore.shared
     @ObservedObject private var volumes = VolumesStore.shared
     @ObservedObject private var servers = ServerStore.shared
+    @ObservedObject private var trash = TrashStore.shared
+    @ObservedObject private var tags = TagStore.shared
+    @ObservedObject private var network = NetworkBrowser.shared
 
     var body: some View {
         List {
             Section("Favourites") {
+                symbolRow("Recents", symbol: "clock")
+                    .onTapGesture { window.open(VirtualLocation.recents.url) }
+                    .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
                 ForEach(favorites.items) { fav in
                     row(fav.name, icon: NSWorkspace.shared.icon(forFile: fav.path))
                         .onTapGesture { openFavorite(fav) }
@@ -47,6 +53,17 @@ struct Sidebar: View {
                         if vol.isEjectable { Button("Eject") { volumes.eject(vol.url) } }
                     }
                 }
+                row("Trash", icon: trash.icon)
+                    .onTapGesture { window.open(trash.url) }
+                    .contextMenu {
+                        Button("Open") { window.open(trash.url) }
+                        Divider()
+                        Button("Empty Trash…") { trash.empty() }.disabled(trash.isEmpty)
+                    }
+                    .dropDestination(for: URL.self) { urls, _ in
+                        FileQueue.trash(urls)
+                        return true
+                    }
             }
 
             Section {
@@ -81,20 +98,66 @@ struct Sidebar: View {
                     Text("Servers")
                     Spacer()
                     Button { window.editingServer = nil; window.showConnectSheet = true } label: {
-                        Image(systemName: "plus")
+                        Image(systemName: "plus").font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.borderless)
+                    // Same column as the eject buttons in the rows below.
+                    .frame(width: 16)
+                    .padding(.trailing, 12)
                     .help("Connect to a network folder (⌘K)")
                 }
             }
+
+            if !network.hosts.isEmpty {
+                Section("Network") {
+                    ForEach(network.hosts) { host in
+                        symbolRow(host.name, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack")
+                            .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
+                            .onTapGesture { connectHost(host) }
+                            .contextMenu { Button("Connect…") { connectHost(host) } }
+                    }
+                }
+            }
+
+            Section("Tags") {
+                ForEach(tags.tags) { tag in
+                    Label {
+                        Text(tag.name).lineLimit(1)
+                    } icon: {
+                        Circle()
+                            .fill(tag.color.map { Color(nsColor: $0) } ?? .clear)
+                            .overlay(Circle().stroke(Color.secondary, lineWidth: tag.color == nil ? 1 : 0))
+                            .frame(width: 11, height: 11)
+                            .frame(width: 20)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { window.open(VirtualLocation.tag(tag.name).url) }
+                    .dropDestination(for: URL.self) { urls, _ in
+                        TagStore.toggle(tag.name, on: urls.filter { !TagStore.tags(of: $0).contains(tag.name) })
+                        return true
+                    }
+                }
+            }
         }
+        .onAppear { NetworkBrowser.shared.start() }
         .listStyle(.sidebar)
     }
 
     private func row(_ title: String, icon: NSImage) -> some View {
-        Label { Text(title).lineLimit(1) } icon: { Image(nsImage: icon).resizable().frame(width: 16, height: 16) }
+        Label { Text(title).lineLimit(1) } icon: { Image(nsImage: icon).resizable().frame(width: 20, height: 20) }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
+    }
+
+    private func symbolRow(_ title: String, symbol: String) -> some View {
+        Label { Text(title).lineLimit(1) } icon: { Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 20) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+
+    private func connectHost(_ host: NetworkBrowser.Host) {
+        Task { if let url = await network.connect(host) { window.open(url) } }
     }
 
     private func ejectButton(_ url: URL) -> some View {
@@ -167,8 +230,9 @@ private struct ServerRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: server.proto == .webdav ? "globe" : "server.rack")
-                .frame(width: 16)
+            Image(systemName: server.proto.symbol)
+                .font(.system(size: 15))
+                .frame(width: 20)
                 .foregroundStyle(.secondary)
             Text(server.name).lineLimit(1)
             Spacer()
