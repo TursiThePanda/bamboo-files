@@ -40,7 +40,6 @@ struct MainView: View {
     @ObservedObject private var iconTint = IconTint.shared
     @State private var connectAddress: String?
     @AppStorage("showPreview") private var showPreview = false
-    @State private var previewWindow: NSWindow?
     /// The preview pane's width, kept between launches.
     @AppStorage("previewWidth") private var previewWidth: Double = 320
     /// Width of the area right of the sidebar; the header's address bar is sized from it.
@@ -58,23 +57,11 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 170, ideal: 210, max: 320)
         } detail: {
             VStack(spacing: 0) {
-                HSplitView {
+                PreviewSplit(showPreview: showPreview, width: $previewWidth,
+                             mainMinWidth: window.dualPane ? 641 : 320) {
                     PaneSplit(window: window) { dividerX = $0 }
-                        .frame(minWidth: window.dualPane ? 641 : 320)
-                    if showPreview {
-                        PreviewPane(tab: window.activeTab)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                                if width >= 150 { previewWidth = Double(width) }
-                            }
-                    }
-                }
-                // AppKit draws the preview divider through the header too; cover it there, so the
-                // only line in the header is the one between the two panes.
-                .overlay(alignment: .top) {
-                    Color(nsColor: .windowBackgroundColor)
-                        .frame(height: 0)
-                        .ignoresSafeArea(edges: .top)
-                        .allowsHitTesting(false)
+                } preview: {
+                    PreviewPane(tab: window.activeTab)
                 }
                 OperationsBar()
             }
@@ -83,12 +70,7 @@ struct MainView: View {
         .background(WindowTitle(tab: window.activeTab))
         .background(WindowAccessor { w in
             NavigationGestures.register(w, model: window)
-            previewWindow = w
         })
-        .onChange(of: showPreview, initial: true) { _, shown in
-            // AppKit gives a pane that appears a width of its own: put back the one last used.
-            if shown { SplitAutosave.restorePreview(in: previewWindow, width: previewWidth) }
-        }
         // The address bars are in the header, so the title would only repeat them.
         .toolbar(removing: .title)
         .toolbar {

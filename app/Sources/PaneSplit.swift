@@ -71,30 +71,61 @@ struct PaneSplit: View {
     }
 }
 
-/// The preview pane's width between launches. SwiftUI saves the sidebar's width itself, but
-/// the HSplitView around the preview pane gives a pane that appears a width of its own.
-@MainActor
-enum SplitAutosave {
-    static func restorePreview(in window: NSWindow?, width: Double, attempt: Int = 0) {
-        // The pane is added on the next layout pass; try a few times until it is there.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-            guard let root = window?.contentView ?? NSApp.keyWindow?.contentView else { return }
-            var found: [NSSplitView] = []
-            collect(root, into: &found)
-            // The preview split is the innermost one, with the panes and the preview side by side.
-            guard let split = found.last(where: { $0.arrangedSubviews.count == 2 || $0.subviews.count == 2 }),
-                  split !== found.first || found.count == 1 else {
-                if attempt < 10 { restorePreview(in: window, width: width, attempt: attempt + 1) }
-                return
+/// The file list with the preview pane on its right. A SwiftUI split rather than HSplitView:
+/// AppKit's split view drew its divider through the header too, and gave the preview a width
+/// of its own each time it appeared instead of the one last used.
+struct PreviewSplit<Main: View, Preview: View>: View {
+    let showPreview: Bool
+    /// The preview's width, remembered between launches.
+    @Binding var width: Double
+    let mainMinWidth: CGFloat
+    @ViewBuilder let main: () -> Main
+    @ViewBuilder let preview: () -> Preview
+    @State private var dragStart: CGFloat?
+
+    private let minWidth: CGFloat = 200
+    private let divider: CGFloat = 1
+
+    var body: some View {
+        GeometryReader { geo in
+            let total = geo.size.width
+            HStack(spacing: 0) {
+                main().frame(maxWidth: .infinity)
+                if showPreview {
+                    handle(total: total).zIndex(1)
+                    preview().frame(width: clamped(CGFloat(width), total: total))
+                }
             }
-            let total = split.bounds.width
-            let position = total - CGFloat(width) - split.dividerThickness
-            if position > 320 { split.setPosition(position, ofDividerAt: 0) }
         }
+        .frame(minWidth: mainMinWidth + (showPreview ? minWidth + divider : 0))
     }
 
-    private static func collect(_ view: NSView, into found: inout [NSSplitView]) {
-        if let split = view as? NSSplitView { found.append(split) }
-        for sub in view.subviews { collect(sub, into: &found) }
+    private func clamped(_ w: CGFloat, total: CGFloat) -> CGFloat {
+        let maxWidth = total - divider - mainMinWidth
+        guard maxWidth > minWidth else { return minWidth }
+        return min(max(w, minWidth), maxWidth)
+    }
+
+    private func handle(total: CGFloat) -> some View {
+        Rectangle()
+            .fill(Color(nsColor: .separatorColor))
+            .frame(width: divider)
+            .overlay {
+                Color.clear
+                    .frame(width: 9)
+                    .contentShape(Rectangle())
+                    .onHover { inside in
+                        if inside { NSCursor.columnResize.push() } else { NSCursor.pop() }
+                    }
+                    .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                        .onChanged { value in
+                            let start = dragStart ?? clamped(CGFloat(width), total: total)
+                            if dragStart == nil { dragStart = start }
+                            // Dragging left makes the preview wider.
+                            width = Double(clamped(start - value.translation.width, total: total))
+                        }
+                        .onEnded { _ in dragStart = nil })
+            }
+            .help("Drag to resize the preview")
     }
 }
