@@ -4,29 +4,86 @@ A file manager for macOS that works like a cross between Windows Explorer and Fi
 
 David designs, decides and tests Bamboo Files. The code is written by an AI (Claude).
 
+![Bamboo Files with icons and the preview pane](docs/screenshots/icons-preview.png)
+
+## Why not just Finder
+
+Finder is fine for local files. It gets in the way as soon as you work with servers or come from Windows or Linux:
+
+- A network share mounted in Finder is gone after the Mac sleeps or changes network, and it does not stay in the sidebar. Bamboo Files keeps your servers in the sidebar and mounts them again on its own.
+- Finder has no SFTP and no S3. Bamboo Files browses SFTP, FTP and FTPS servers and S3 buckets like any folder, and a file you open from a server goes back up when you save it.
+- Two panes side by side, with F5 to copy and F6 to move to the other one, as in Total Commander.
+- A path bar you can type into, like Explorer's address bar: paths, `~`, `smb://` and `sftp://` addresses.
+- Windows keys work: Return opens, Backspace goes up, F2 renames.
+- Finder makes ZIP files only. Bamboo Files also makes 7z and tar archives, encrypts them with AES-256, splits them into parts, and opens RAR.
+
+## What it does
+
+**Browsing**
+- One or two panes, each with tabs
+- Details view with columns you choose (dates, size, kind, permissions, owner, group) and an icons view with thumbnails
+- Preview pane, Quick Look on Space, pinch or ⌘+ and ⌘− for icon size
+- Sidebar with favourites, recent files, disks, the Trash, cloud drives, servers and Finder tags
+- Back and forward with a two-finger swipe or the side buttons of a mouse
+- Search by name: Spotlight on your disks, its own walk on network shares
+
+**Files**
+- Copy and move through a queue with progress, pause, stop and a choice when a name already exists
+- Instant copies on APFS (clones)
+- Finder tags, Get Info with permissions and owner, Copy Path, Open With
+- Open in Terminal (⇧⌘T) in your terminal of choice; on an SFTP server it opens ssh in that folder
+
+![Two panes: details on the left, icons on the right](docs/screenshots/two-panes.png)
+
+**Servers**
+- SMB, NFS and WebDAV, mounted like Finder does it, reconnected after sleep or a network change
+- SFTP through the Mac's own ssh: your keys, ssh agent and ~/.ssh/config work
+- FTP and FTPS (explicit and implicit TLS)
+- S3 and compatible services (MinIO, Backblaze B2, Wasabi, Garage and others), with multipart uploads
+- Servers on your local network show up by themselves
+- Passwords in the macOS Keychain
+- Edit a server file in any app: Bamboo uploads it again when you save, and warns when someone changed it on the server first
+
+![Connect to Server](docs/screenshots/connect.png)
+
+**Archives**
+- Extract ZIP, tar (gz, bz2, xz), 7z, RAR, xar and cpio, encrypted and split ones too
+- Create ZIP, 7z, tar.gz and tar.xz, with a password and split into parts
+
+**Other**
+- Can stand in for Finder: folders and "Show in Finder" from other apps open in Bamboo Files
+- iCloud Drive, Google Drive, Dropbox, OneDrive and other cloud drives in the sidebar
+- Updates itself
+- Help in the app (Help > Bamboo Files Help) and in [docs/help](docs/help/README.md)
+
+Bamboo Files speaks English only for now.
+
 ## Install
 
-Download the DMG from the latest release on GitHub and drag Bamboo Files to Applications. The app is not signed with a paid Apple certificate, so the first launch needs System Settings > Privacy & Security > Open Anyway once. After that it updates itself (Sparkle).
+Needs macOS 26 or newer on Apple Silicon.
+
+Download the DMG from the [latest release](https://github.com/TursiThePanda/bamboo-files/releases/latest) and drag Bamboo Files to Applications. The app is not signed with a paid Apple certificate, so the first launch needs System Settings > Privacy & Security > Open Anyway once. After that it updates itself.
+
+## Help
+
+The [help pages](docs/help/README.md) explain every part of the app. The same pages are in the app under Help.
+
+Problems and ideas: [issues](https://github.com/TursiThePanda/bamboo-files/issues).
 
 ## Build
 
-Needs Xcode command line tools (Swift 6) on macOS 26 or newer, Apple Silicon.
+Needs the Xcode command line tools (Swift 6) on macOS 26 or newer, Apple Silicon.
 
     scripts/build.sh
 
 The app lands in `build/Bamboo Files.app`. `scripts/build.sh --dmg` also makes the DMG a release ships; it needs `app/sparkle-public-key.txt`.
 
-## Layout
-
-- `app/Sources/` the Swift code (SwiftUI window, AppKit file list)
+- `app/Sources/` the Swift code (SwiftUI window, AppKit file lists)
 - `app/Info.plist` bundle settings
+- `docs/help/` the help pages, bundled into the app
 - `scripts/build.sh` compiles, bundles and ad-hoc signs the app
-- `DESIGN.md` what Bamboo should become and why
+- `DESIGN.md` what Bamboo Files should become, and why
 - `icon-drafts/` icon sketches
-
-## Keys
-
-Enter opens, ⌫ goes up, ⌘⌫ moves to Trash, F2 renames, Space previews, ⌘T new tab, ⌘W closes a tab, ⌘L edits the path, ⌘K connects to a server, ⌘D adds to favourites, ⌥⌘2 two panes, F5/F6 copy/move to the other pane, ⌥⌘P preview pane, ⌘1/⌘2 details/icons. Two-finger swipe goes back and forward.
 
 ## Licence
 

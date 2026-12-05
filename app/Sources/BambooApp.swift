@@ -24,6 +24,7 @@ struct BambooApp: App {
         .commands {
             BambooCommands()
             UpdateCommands()
+            HelpCommands()
             // Show Sidebar / Hide Sidebar (⌃⌘S) in the View menu.
             SidebarCommands()
         }
@@ -55,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             _ = VolumesStore.shared
             _ = Updater.shared
+            NSApp.registerUserInterfaceItemSearchHandler(HelpSearch.shared)
             MountKeeper.shared.start()
         }
     }

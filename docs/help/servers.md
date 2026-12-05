@@ -1,0 +1,45 @@
+# Servers and network folders
+
+## Connecting
+
+File > Connect to Network Folder… (⌘K), or the + in the Remote section of the sidebar, opens the connect dialog. Choose the protocol, fill in the server and the rest, and click Connect. With "Save to Servers in the sidebar" ticked, the server stays in the sidebar and a click connects it again. Right-click a saved server to edit it, rename it in the sidebar or remove it.
+
+Passwords are kept in your login Keychain, never in a file.
+
+You can also type an address in the path bar (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. For a server that is not saved yet, the connect dialog opens filled in.
+
+Servers on your local network that announce themselves (SMB, NFS, WebDAV, SFTP) appear in the Remote section on their own. A click on one connects; macOS asks for the login and the share where it needs to.
+
+## SMB, NFS and WebDAV
+
+These are mounted the way Finder's Connect to Server does it: the share appears under /Volumes and every app can use it.
+
+"Connect when Bamboo starts and reconnect after sleep or a network change" keeps the share mounted while Bamboo Files is open. After the Mac wakes up or changes network, Bamboo waits for the network and mounts the share again. The sidebar shows whether a server is connected, connecting or unreachable.
+
+## SFTP
+
+Bamboo uses the Mac's own ssh, so it works like `ssh` in Terminal: your keys in ~/.ssh, the ssh agent, aliases from ~/.ssh/config (Host, User, Port, ProxyJump) and known_hosts. The server can be an alias from ~/.ssh/config. An empty folder opens your home folder on the server.
+
+When ssh needs a password or a key passphrase, Bamboo shows its own dialog. A question that comes from the server itself (for example a one-time code) is titled with the server's name, so you know the answer goes there. The first time you connect to a server, Bamboo shows its key fingerprint and asks whether to trust it, as ssh does.
+
+## FTP and FTPS
+
+Choose the encryption in the connect dialog: none, explicit TLS (port 21) or implicit TLS (port 990). Without TLS, FTP sends the password and the files unencrypted. Leave the user name empty for anonymous FTP.
+
+"Accept a self-signed certificate" is for your own device on the local network, such as a NAS or a router with its own certificate. Without it, a certificate the Mac does not trust is refused.
+
+## S3
+
+Amazon S3 and compatible servers: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi and others. Enter the endpoint as the server (`s3.amazonaws.com` for Amazon), the access key and the secret key, and the region if your provider needs one. Leave the bucket empty to see all buckets.
+
+At the top level, New Folder makes a bucket. Large files go up in parts; Settings > Network sets the part size and the storage class.
+
+## Working with server files
+
+SFTP, FTP and S3 are browsed by Bamboo itself, so other apps do not see them as disks. Inside Bamboo they work like any folder: copy, paste and drag files in and out, rename, make folders, delete. Transfers go through the same queue as local copies, with progress, pause and stop.
+
+Deleting on a server is permanent; Bamboo asks first.
+
+Opening a file downloads it to a local copy first. When you save it in the app you edited it in, Bamboo sends it back to the server. If someone changed the file on the server in the meantime, Bamboo asks whether to upload your version. Settings > Network turns this off.
+
+Files downloaded from a server get the same quarantine mark as downloads in Safari, so macOS checks an app or a script before it runs.

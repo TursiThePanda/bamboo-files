@@ -1,0 +1,35 @@
+# Settings
+
+Bamboo Files > Settings… (⌘,) has six tabs. It opens on the tab you looked at last.
+
+## General
+
+- **New folders open in**: the view for folders you have not opened before.
+- **Show hidden files**: the same as ⇧⌘.
+- **Use Bamboo Files instead of Finder**: see [Bamboo Files instead of Finder](instead-of-finder.md).
+- **Open in Terminal uses**: the terminal app for ⇧⌘T. See [Open in Terminal](terminal.md).
+- **Highlight colour**: the colour of selected rows and other highlights in the window. By default it follows the folder colour from System Settings.
+- **Icon size in Details** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.
+- **Show recent dates as Today and Yesterday**: off writes every date the same way, so dates line up.
+- **Updates**: see [Updates](updates.md).
+
+## Archives
+
+The format Compress makes, whether a double-click extracts an archive, whether the archive goes to the Trash after extracting, hidden file names in encrypted 7z archives, and saved archive passwords. See [Archives](archives.md).
+
+## Network
+
+- **Upload a server file again each time it is saved**: see [Servers and network folders](servers.md).
+- **S3**: the size of the parts large files are uploaded in, and the storage class for new files.
+
+## Sidebar
+
+Which sections the sidebar shows: Favourites, Recents, This Mac, Cloud, Remote and Tags.
+
+## Tags
+
+Your tags, in the order the menus show them. Drag to reorder, click the dot to change the colour, add new tags. Renaming, recolouring or deleting a tag changes every file that has it, so Finder shows the same.
+
+## Header
+
+Which buttons sit in the header of the window and in what order. Drag the ticked ones to reorder them. Whatever is not ticked is still in the ≡ menu at the end of the header.

@@ -59,6 +59,9 @@ ditto "$SPK/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cp "$ROOT/app/Tools/7zz" "$APP/Contents/MacOS/7zz"
 cp "$ROOT/app/Tools/7-Zip-License.txt" "$APP/Contents/Resources/"
 cp "$ROOT/LICENSE" "$ROOT/NOTICE.md" "$APP/Contents/Resources/"
+# Help > Bamboo Files Help reads the same pages GitHub shows.
+mkdir -p "$APP/Contents/Resources/Help"
+cp "$ROOT"/docs/help/*.md "$APP/Contents/Resources/Help/"
 cp "$SPK/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 
 sed -e "s/@VERSION@/$VERSION/g" -e "s|@FEED_URL@|$FEED_URL|g" -e "s|@ED_KEY@|$ED_KEY|g" "$ROOT/app/Info.plist" > "$APP/Contents/Info.plist"
