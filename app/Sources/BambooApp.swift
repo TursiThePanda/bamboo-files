@@ -28,6 +28,8 @@ struct MainView: View {
     @ObservedObject private var settings = Settings.shared
     @State private var connectAddress: String?
     @State private var showPreview = false
+    /// Width of the area right of the sidebar; the header's address bar is sized from it.
+    @State private var detailWidth: CGFloat = 900
     @SceneStorage("dualPane") private var storedDualPane = false
 
     var body: some View {
@@ -47,6 +49,7 @@ struct MainView: View {
                 }
                 OperationsBar()
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
         }
         .background(WindowTitle(tab: window.activeTab))
         .background(WindowAccessor { w in
@@ -57,13 +60,17 @@ struct MainView: View {
         .toolbar(removing: window.dualPane ? nil : .title)
         .toolbar {
             if !window.dualPane {
-                // One pane: back, forward, path, sort and view switch live in the window header.
-                ToolbarItem(placement: .principal) {
+                // One pane: arrows, path and view controls live in the window header as one
+                // item with three glass capsules of its own. Separate toolbar items would not
+                // stretch: a centred item overlaps its neighbours, and a fixed ideal width
+                // pushes everything into the overflow menu.
+                ToolbarItem(placement: .navigation) {
                     let pane = window.activePane
-                    NavigationBar(tab: window.activeTab,
-                                  newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) })
-                        .frame(minWidth: 320, idealWidth: 720, maxWidth: .infinity)
+                    HeaderBar(tab: window.activeTab,
+                              newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) })
+                        .frame(width: max(420, detailWidth - BambooHeader.reserved))
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
             ToolbarItemGroup {
                 Button { FileActions.newFolder(in: window.activeTab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
@@ -323,4 +330,9 @@ struct ShareButton: View {
             .help(ToolbarTips.text["Share"]!)
             .disabled(tab.selectedURLs.isEmpty)
     }
+}
+
+enum BambooHeader {
+    /// Room the file actions on the right of the header need, with the gaps around them.
+    static let reserved: CGFloat = 270
 }

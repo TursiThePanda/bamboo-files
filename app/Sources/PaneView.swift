@@ -236,6 +236,8 @@ struct NavigationBar: View {
 /// Breadcrumbs that turn into a text field on click or ⌘L, like the Windows Explorer address bar.
 struct PathBar: View {
     @ObservedObject var tab: TabModel
+    /// In the window header the toolbar draws the capsule; the bar then adds no frame of its own.
+    var inToolbar = false
     @State private var editing = false
     @State private var text = ""
     @State private var invalid = false
@@ -258,8 +260,10 @@ struct PathBar: View {
         .padding(.horizontal, 8)
         .frame(height: 26)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .textBackgroundColor).opacity(editing ? 1 : 0.6), in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(invalid ? Color.red : Color.secondary.opacity(0.25)))
+        .background(inToolbar && !editing ? Color.clear : Color(nsColor: .textBackgroundColor).opacity(editing ? 1 : 0.6),
+                    in: RoundedRectangle(cornerRadius: inToolbar ? 13 : 6))
+        .overlay(RoundedRectangle(cornerRadius: inToolbar ? 13 : 6)
+            .stroke(invalid ? Color.red : (inToolbar ? Color.clear : Color.secondary.opacity(0.25))))
         .onReceive(NotificationCenter.default.publisher(for: .editPath)) { note in
             if (note.object as? TabModel) === tab { startEditing() }
         }
@@ -386,7 +390,7 @@ private struct Crumb: View {
 }
 
 /// "Sort by" for every view: the key and the direction.
-private struct SortMenu: View {
+struct SortMenu: View {
     @ObservedObject var tab: TabModel
 
     var body: some View {
@@ -402,7 +406,7 @@ private struct SortMenu: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Image(systemName: "arrow.up.arrow.down")
+            Image(systemName: "arrow.up.arrow.down").font(.system(size: 15, weight: .regular))
         }
         .menuIndicator(.hidden)
         .fixedSize()
@@ -471,7 +475,7 @@ extension FileQueue {
 
 /// Details / Icons switch. An AppKit segmented control, because only it can give
 /// each segment its own hover text.
-private struct ViewModeControl: NSViewRepresentable {
+struct ViewModeControl: NSViewRepresentable {
     @Binding var mode: ViewMode
 
     func makeNSView(context: Context) -> NSSegmentedControl {
@@ -501,6 +505,85 @@ private struct ViewModeControl: NSViewRepresentable {
         init(_ parent: ViewModeControl) { self.parent = parent }
         @MainActor @objc func changed(_ sender: NSSegmentedControl) {
             parent.mode = ViewMode.allCases[sender.selectedSegment]
+        }
+    }
+}
+
+/// Back, forward and up for the window header (one pane).
+struct HeaderNavButtons: View {
+    @ObservedObject var tab: TabModel
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Button { tab.goBack() } label: { Label("Back", systemImage: "chevron.left") }
+                .disabled(!tab.canGoBack).help("Back (⌘[)")
+            Button { tab.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
+                .disabled(!tab.canGoForward).help("Forward (⌘])")
+            Button { tab.goUp() } label: { Label("Up", systemImage: "arrow.up") }
+                .disabled(!tab.canGoUp).help("Up (⌘↑ or ⌫)")
+        }
+        .labelStyle(.iconOnly)
+        .font(.system(size: 15, weight: .regular))
+        .frame(minWidth: 0)
+        .buttonStyle(HeaderIconButtonStyle())
+    }
+}
+
+/// Toolbar-sized icon button: same size and colour for every header icon.
+struct HeaderIconButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: 30, height: 28)
+            .contentShape(Rectangle())
+            .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.5))
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// Sort, new tab and the view switch for the window header (one pane).
+struct HeaderViewControls: View {
+    @ObservedObject var tab: TabModel
+    var newTab: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            SortMenu(tab: tab)
+            if let newTab {
+                Button(action: newTab) { Image(systemName: "plus").font(.system(size: 15, weight: .regular)) }
+                    .buttonStyle(HeaderIconButtonStyle())
+                    .help("New tab (⌘T)")
+            }
+            ViewModeControl(mode: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) }))
+                .fixedSize()
+        }
+        // Same colour as the other toolbar icons.
+        .foregroundStyle(.primary)
+        .tint(.primary)
+    }
+}
+
+/// The window header with one pane: arrows, path, and sort / new tab / view switch,
+/// each in its own glass capsule.
+struct HeaderBar: View {
+    @ObservedObject var tab: TabModel
+    var newTab: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            HeaderNavButtons(tab: tab)
+                .buttonStyle(.borderless)
+                .padding(.horizontal, 6)
+                .frame(height: 36)
+                .glassEffect(.regular, in: Capsule())
+            PathBar(tab: tab, inToolbar: true)
+                .padding(.horizontal, 6)
+                .frame(height: 36)
+                .glassEffect(.regular, in: Capsule())
+            HeaderViewControls(tab: tab, newTab: newTab)
+                .padding(.horizontal, 8)
+                .frame(height: 36)
+                .glassEffect(.regular, in: Capsule())
         }
     }
 }
