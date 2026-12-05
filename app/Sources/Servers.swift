@@ -1,0 +1,314 @@
+import AppKit
+import Combine
+import NetFS
+import Network
+import Security
+
+enum NetProtocol: String, Codable, CaseIterable, Identifiable {
+    case smb, nfs, webdav, sftp, s3
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .webdav: return "WebDAV"
+        case .s3: return "S3"
+        default: return rawValue.uppercased()
+        }
+    }
+    /// URL scheme NetFS expects. WebDAV always goes over HTTPS.
+    var scheme: String { self == .webdav ? "https" : rawValue }
+    /// SFTP and S3 need Bamboo's own client (a later build); they show in the dialog but cannot connect yet.
+    var isSupported: Bool { self == .smb || self == .nfs || self == .webdav }
+    var shareLabel: String {
+        switch self {
+        case .smb: return "Share"
+        case .nfs: return "Export path"
+        case .webdav: return "Path"
+        case .sftp: return "Folder"
+        case .s3: return "Bucket"
+        }
+    }
+}
+
+/// A saved network connection.
+struct Server: Identifiable, Codable, Hashable {
+    var id = UUID()
+    var name: String
+    var proto: NetProtocol = .smb
+    var host: String
+    /// SMB: the share name. NFS: the exported path. May contain a sub-folder after the share.
+    var share: String
+    var user: String = ""
+    /// Mount when Bamboo starts and again after sleep or a network change.
+    var autoMount = true
+
+    var url: URL? {
+        var c = URLComponents()
+        c.scheme = proto.scheme
+        // "host:port" is allowed in the server field.
+        let parts = host.split(separator: ":", maxSplits: 1)
+        c.host = parts.first.map(String.init) ?? host
+        if parts.count == 2, let port = Int(parts[1]) { c.port = port }
+        let path = share.hasPrefix("/") ? share : "/" + share
+        c.path = path
+        return c.url
+    }
+
+    var displayAddress: String { url?.absoluteString ?? "\(proto.rawValue)://\(host)/\(share)" }
+
+    /// True when a mounted volume came from this server and share.
+    func matches(_ remote: URL?) -> Bool {
+        guard let remote, let mineURL = url, remote.scheme?.lowercased() == proto.scheme,
+              remote.host?.lowercased() == mineURL.host?.lowercased() else { return false }
+        if proto == .webdav { return remote.path.lowercased().hasPrefix(mineURL.path.lowercased()) }
+        let mine = share.split(separator: "/").first.map { $0.lowercased() } ?? ""
+        let theirs = remote.path.split(separator: "/").first.map { $0.lowercased() } ?? ""
+        return proto == .nfs ? remote.path.lowercased().hasPrefix("/" + share.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+                             : mine == theirs
+    }
+}
+
+enum ServerState: Equatable {
+    case disconnected
+    case connecting
+    case mounted(URL)
+    case failed(String)
+
+    var mountURL: URL? { if case .mounted(let url) = self { return url } else { return nil } }
+}
+
+/// Saved servers, their live state, and mounting.
+@MainActor
+final class ServerStore: ObservableObject {
+    static let shared = ServerStore()
+    private let key = "servers"
+
+    @Published var servers: [Server] { didSet { save() } }
+    @Published private(set) var states: [UUID: ServerState] = [:]
+    /// Servers the user disconnected in Bamboo: the keeper leaves them alone until the next manual connect.
+    private var paused: Set<UUID> = []
+
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: key),
+           let saved = try? JSONDecoder().decode([Server].self, from: data) {
+            servers = saved
+        } else {
+            servers = []
+        }
+    }
+
+    func state(_ server: Server) -> ServerState { states[server.id] ?? .disconnected }
+
+    func add(_ server: Server, password: String?) {
+        if let i = servers.firstIndex(where: { $0.id == server.id }) {
+            servers[i] = server
+        } else {
+            servers.append(server)
+        }
+        if let password, !password.isEmpty { Keychain.set(password, for: server.id) }
+    }
+
+    func remove(_ server: Server) {
+        servers.removeAll { $0.id == server.id }
+        states[server.id] = nil
+        Keychain.delete(server.id)
+    }
+
+    /// Called whenever the set of mounted network volumes changes.
+    func volumesChanged(_ volumes: [VolumesStore.Volume]) {
+        for server in servers {
+            if let vol = volumes.first(where: { server.matches($0.remoteURL) }) {
+                states[server.id] = .mounted(vol.url)
+            } else if case .mounted = state(server) {
+                states[server.id] = .disconnected
+            }
+        }
+    }
+
+    /// Mounts a server (or returns where it already is). `quiet` hides error dialogs (used by the keeper).
+    @discardableResult
+    func connect(_ server: Server, password: String? = nil, quiet: Bool = false) async -> URL? {
+        if !quiet { paused.remove(server.id) }
+        if let url = state(server).mountURL, FileManager.default.fileExists(atPath: url.path) { return url }
+        if case .connecting = state(server) { return nil }
+        guard server.proto.isSupported, let url = server.url else {
+            if !quiet { Alerts.error("\(server.proto.title) is not supported yet", detail: "It comes in a later build of Bamboo.") }
+            return nil
+        }
+        states[server.id] = .connecting
+        let pass = password ?? Keychain.get(server.id)
+        let result = await NetMount.mount(url, user: server.user.isEmpty ? nil : server.user,
+                                          password: pass, soft: server.proto == .smb)
+        switch result {
+        case .success(let mountURL):
+            states[server.id] = .mounted(mountURL)
+            VolumesStore.shared.refresh()
+            return mountURL
+        case .failure(let message):
+            states[server.id] = .failed(message)
+            if !quiet { Alerts.error("Could not connect to \(server.name)", detail: message) }
+            return nil
+        }
+    }
+
+    func disconnect(_ server: Server) {
+        paused.insert(server.id)
+        if let url = state(server).mountURL { VolumesStore.shared.eject(url) }
+    }
+
+    /// Mounts every auto-mount server that is not mounted. Used at launch, after wake and network changes.
+    func mountMissing() {
+        for server in servers where server.autoMount && !paused.contains(server.id) && server.proto.isSupported {
+            switch state(server) {
+            case .mounted, .connecting: continue
+            default: Task { await connect(server, quiet: true) }
+            }
+        }
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(servers) { UserDefaults.standard.set(data, forKey: key) }
+    }
+}
+
+enum MountResult {
+    case success(URL)
+    case failure(String)
+}
+
+/// SMB and NFS mounting through Apple's NetFS (the same path as Finder's Connect to Server).
+enum NetMount {
+    static func mount(_ url: URL, user: String?, password: String?, soft: Bool) async -> MountResult {
+        await withCheckedContinuation { (raw: CheckedContinuation<MountResult, Never>) in
+            let cont = ResumeOnce(raw)
+            // No NetFS dialogs: Bamboo asks for credentials in its own sheet.
+            let openOptions = NSMutableDictionary(dictionary: ["UIOption": "NoUI"])
+            let mountOptions = NSMutableDictionary()
+            // A soft mount returns an error when the server is gone instead of hanging every app that touches it.
+            if soft { mountOptions["SoftMount"] = true }
+            var requestID: AsyncRequestID?
+            let status = NetFSMountURLAsync(
+                url as CFURL, nil, user as CFString?, password as CFString?,
+                openOptions, mountOptions, &requestID, DispatchQueue.global()
+            ) { code, _, mountpoints in
+                if code == 0, let points = mountpoints as? [String], let first = points.first {
+                    cont.resume(returning: .success(URL(fileURLWithPath: first)))
+                } else if code == 0 {
+                    cont.resume(returning: .failure("The server reported success but gave no mount point."))
+                } else {
+                    cont.resume(returning: .failure(describe(code)))
+                }
+            }
+            if status != 0 {
+                cont.resume(returning: .failure(describe(status)))
+            }
+        }
+    }
+
+    static func describe(_ code: Int32) -> String {
+        switch code {
+        case EAUTH, EACCES, EPERM: return "Wrong user name or password, or no access to this share. (\(code))"
+        case ENOENT: return "The share does not exist on this server. (\(code))"
+        case EHOSTDOWN, EHOSTUNREACH, ETIMEDOUT, ECONNREFUSED, ENETUNREACH:
+            return "The server cannot be reached. Check the address and the network or VPN. (\(code))"
+        case -128, -6003: return "Cancelled."
+        default:
+            if code > 0, let text = strerror(code) { return String(cString: text) + " (\(code))" }
+            return "Error \(code)"
+        }
+    }
+}
+
+/// Resumes a continuation at most once, whichever of NetFS's two error paths fires.
+final class ResumeOnce: @unchecked Sendable {
+    private var cont: CheckedContinuation<MountResult, Never>?
+    private let lock = NSLock()
+    init(_ cont: CheckedContinuation<MountResult, Never>) { self.cont = cont }
+    func resume(returning value: MountResult) {
+        lock.lock()
+        let c = cont
+        cont = nil
+        lock.unlock()
+        c?.resume(returning: value)
+    }
+}
+
+/// Keeps saved servers mounted: at launch, after wake, after network changes and once a minute.
+@MainActor
+final class MountKeeper {
+    static let shared = MountKeeper()
+    private let monitor = NWPathMonitor()
+    private var timer: Timer?
+    private var networkUp = true
+    private var pending: DispatchWorkItem?
+
+    func start() {
+        monitor.pathUpdateHandler = { path in
+            Task { @MainActor in
+                let up = path.status == .satisfied
+                MountKeeper.shared.networkUp = up
+                if up { MountKeeper.shared.schedule(after: 3) }
+            }
+        }
+        monitor.start(queue: .global())
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            // Give Wi-Fi a few seconds to come back after the lid opens.
+            MainActor.assumeIsolated { MountKeeper.shared.schedule(after: 5) }
+        }
+        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
+            MainActor.assumeIsolated { MountKeeper.shared.schedule(after: 0) }
+        }
+        schedule(after: 1)
+    }
+
+    private func schedule(after seconds: Double) {
+        pending?.cancel()
+        let work = DispatchWorkItem {
+            MainActor.assumeIsolated {
+                guard MountKeeper.shared.networkUp else { return }
+                VolumesStore.shared.refresh()
+                ServerStore.shared.mountMissing()
+            }
+        }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+}
+
+/// Server passwords in the login Keychain.
+enum Keychain {
+    private static let service = "cz.red-panda.bamboo.server"
+
+    static func set(_ password: String, for id: UUID) {
+        delete(id)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: id.uuidString,
+            kSecAttrLabel as String: "Bamboo server password",
+            kSecValueData as String: Data(password.utf8),
+        ]
+        SecItemAdd(query as CFDictionary, nil)
+    }
+
+    static func get(_ id: UUID) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: id.uuidString,
+            kSecReturnData as String: true,
+        ]
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func delete(_ id: UUID) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: id.uuidString,
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}

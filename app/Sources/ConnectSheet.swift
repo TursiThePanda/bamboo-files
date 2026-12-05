@@ -1,0 +1,138 @@
+import SwiftUI
+
+/// "Connect to Network Folder": SMB, NFS, WebDAV now; SFTP and S3 later.
+struct ConnectSheet: View {
+    @ObservedObject var window: WindowModel
+    var address: String?
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var server = Server(name: "", host: "", share: "")
+    @State private var password = ""
+    @State private var save = true
+    @State private var rememberPassword = true
+    @State private var busy = false
+    @State private var isEdit = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(isEdit ? "Edit Server" : "Connect to Network Folder").font(.title2.bold())
+
+            Picker("Protocol", selection: $server.proto) {
+                ForEach(NetProtocol.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+
+            if !server.proto.isSupported {
+                Label("\(server.proto.title) comes in a later build of Bamboo. You can already save it.",
+                      systemImage: "info.circle")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+
+            Form {
+                TextField("Server", text: $server.host, prompt: Text(hostPrompt))
+                TextField(server.proto.shareLabel, text: $server.share, prompt: Text(sharePrompt))
+                TextField("User name", text: $server.user, prompt: Text(server.proto == .nfs ? "not used by NFS" : "optional"))
+                    .disabled(server.proto == .nfs)
+                SecureField(server.proto == .s3 ? "Secret key" : "Password", text: $password,
+                            prompt: Text(isEdit ? "leave empty to keep the saved one" : ""))
+                    .disabled(server.proto == .nfs)
+                TextField("Name in sidebar", text: $server.name, prompt: Text(defaultName))
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle("Save to Servers in the sidebar", isOn: $save).disabled(isEdit)
+                Toggle("Remember the password in the Keychain", isOn: $rememberPassword)
+                    .disabled(!save || server.proto == .nfs)
+                Toggle("Connect when Bamboo starts and reconnect after sleep or a network change", isOn: $server.autoMount)
+                    .disabled(!save)
+            }
+
+            Text(server.displayAddress).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                if isEdit {
+                    Button("Save") { store(); dismiss() }
+                }
+                Button(isEdit ? "Save and Connect" : "Connect") { connect() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(server.host.isEmpty || busy || !server.proto.isSupported)
+                if busy { ProgressView().controlSize(.small) }
+            }
+        }
+        .padding(20)
+        .frame(width: 520)
+        .onAppear(perform: prefill)
+    }
+
+    private var hostPrompt: String {
+        switch server.proto {
+        case .s3: return "s3.amazonaws.com or your endpoint"
+        case .webdav: return "dav.example.com[:port]"
+        default: return "nas.local"
+        }
+    }
+
+    private var sharePrompt: String {
+        switch server.proto {
+        case .smb: return "home"
+        case .nfs: return "/volume1/share"
+        case .webdav: return "remote.php/dav/files/user"
+        case .sftp: return "/home/user"
+        case .s3: return "bucket-name"
+        }
+    }
+
+    private var defaultName: String {
+        let share = server.share.split(separator: "/").last.map(String.init) ?? ""
+        return share.isEmpty ? server.host : "\(share) on \(server.host)"
+    }
+
+    private func prefill() {
+        if let existing = window.editingServer {
+            server = existing
+            isEdit = ServerStore.shared.servers.contains { $0.id == existing.id }
+            return
+        }
+        guard let address, let url = URL(string: address), let scheme = url.scheme?.lowercased() else { return }
+        switch scheme {
+        case "nfs": server.proto = .nfs
+        case "https", "http", "webdav", "davs": server.proto = .webdav
+        case "sftp": server.proto = .sftp
+        default: server.proto = .smb
+        }
+        server.host = url.port.map { "\(url.host ?? ""):\($0)" } ?? (url.host ?? "")
+        server.share = String(url.path.drop(while: { $0 == "/" }))
+        server.user = url.user ?? ""
+        password = url.password ?? ""
+    }
+
+    private func finalServer() -> Server {
+        var s = server
+        s.host = s.host.trimmingCharacters(in: .whitespaces)
+        s.share = s.share.trimmingCharacters(in: .whitespaces)
+        if s.name.trimmingCharacters(in: .whitespaces).isEmpty { s.name = defaultName }
+        return s
+    }
+
+    private func store() {
+        let s = finalServer()
+        ServerStore.shared.add(s, password: rememberPassword && !password.isEmpty ? password : nil)
+        if !rememberPassword { Keychain.delete(s.id) }
+    }
+
+    private func connect() {
+        let s = finalServer()
+        if save || isEdit { store() }
+        busy = true
+        Task {
+            let url = await ServerStore.shared.connect(s, password: password.isEmpty ? nil : password)
+            busy = false
+            if let url {
+                window.open(url)
+                dismiss()
+            }
+        }
+    }
+}

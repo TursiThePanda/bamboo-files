@@ -1,0 +1,184 @@
+import AppKit
+import Combine
+
+/// App-wide preferences, kept in UserDefaults.
+@MainActor
+final class Settings: ObservableObject {
+    static let shared = Settings()
+    private let defaults = UserDefaults.standard
+
+    @Published var showHidden: Bool { didSet { defaults.set(showHidden, forKey: "showHidden") } }
+    @Published var defaultViewMode: ViewMode {
+        didSet { defaults.set(defaultViewMode.rawValue, forKey: "defaultViewMode") }
+    }
+    private var folderViews: [String: String]
+
+    private init() {
+        showHidden = defaults.bool(forKey: "showHidden")
+        defaultViewMode = ViewMode(rawValue: defaults.string(forKey: "defaultViewMode") ?? "") ?? .details
+        folderViews = defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:]
+    }
+
+    func viewMode(for url: URL) -> ViewMode {
+        folderViews[url.path].flatMap(ViewMode.init(rawValue:)) ?? defaultViewMode
+    }
+
+    func setViewMode(_ mode: ViewMode, for url: URL) {
+        folderViews[url.path] = mode.rawValue
+        defaults.set(folderViews, forKey: "folderViews")
+    }
+}
+
+struct Favorite: Identifiable, Codable, Hashable {
+    var id = UUID()
+    var name: String
+    var path: String
+    var url: URL { URL(fileURLWithPath: path) }
+}
+
+/// Sidebar favourites. Starts with the usual home folders; the user can change everything.
+@MainActor
+final class FavoritesStore: ObservableObject {
+    static let shared = FavoritesStore()
+    private let key = "favorites"
+
+    @Published var items: [Favorite] { didSet { save() } }
+
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: key),
+           let saved = try? JSONDecoder().decode([Favorite].self, from: data) {
+            items = saved
+        } else {
+            items = FavoritesStore.defaults()
+        }
+    }
+
+    static func defaults() -> [Favorite] {
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser
+        var list = [Favorite(name: home.lastPathComponent, path: home.path)]
+        let dirs: [FileManager.SearchPathDirectory] = [
+            .desktopDirectory, .documentDirectory, .downloadsDirectory,
+            .picturesDirectory, .musicDirectory, .moviesDirectory,
+        ]
+        for dir in dirs {
+            if let url = fm.urls(for: dir, in: .userDomainMask).first {
+                list.append(Favorite(name: url.displayName, path: url.path))
+            }
+        }
+        list.append(Favorite(name: "Applications", path: "/Applications"))
+        return list
+    }
+
+    func contains(_ url: URL) -> Bool { items.contains { $0.path == url.standardizedFileURL.path } }
+
+    func add(_ url: URL) {
+        let path = url.standardizedFileURL.path
+        guard !items.contains(where: { $0.path == path }) else { return }
+        items.append(Favorite(name: url.lastPathComponent.isEmpty ? path : url.lastPathComponent, path: path))
+    }
+
+    func remove(_ id: Favorite.ID) { items.removeAll { $0.id == id } }
+
+    func rename(_ id: Favorite.ID, to name: String) {
+        guard let i = items.firstIndex(where: { $0.id == id }), !name.isEmpty else { return }
+        items[i].name = name
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(items) { UserDefaults.standard.set(data, forKey: key) }
+    }
+}
+
+/// Mounted volumes, split into local disks and network shares. Follows mounts and unmounts.
+@MainActor
+final class VolumesStore: ObservableObject {
+    static let shared = VolumesStore()
+
+    struct Volume: Identifiable, Hashable {
+        let url: URL
+        let name: String
+        let isLocal: Bool
+        let isEjectable: Bool
+        let isInternal: Bool
+        /// For network volumes: the address they were mounted from (smb://host/share).
+        let remoteURL: URL?
+        var id: URL { url }
+    }
+
+    @Published private(set) var local: [Volume] = []
+    @Published private(set) var network: [Volume] = []
+
+    private init() {
+        refresh()
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification,
+                     NSWorkspace.didRenameVolumeNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { VolumesStore.shared.refresh() }
+            }
+        }
+    }
+
+    func refresh() {
+        let keys: [URLResourceKey] = [
+            .volumeLocalizedNameKey, .volumeIsLocalKey, .volumeIsEjectableKey, .volumeIsRemovableKey,
+            .volumeIsInternalKey, .volumeURLForRemountingKey, .volumeIsBrowsableKey,
+        ]
+        let urls = FileManager.default.mountedVolumeURLs(
+            includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
+        var loc: [Volume] = [], net: [Volume] = []
+        for url in urls {
+            let v = try? url.resourceValues(forKeys: Set(keys))
+            if v?.volumeIsBrowsable == false { continue }
+            let volume = Volume(
+                url: url,
+                name: v?.volumeLocalizedName ?? url.lastPathComponent,
+                isLocal: v?.volumeIsLocal ?? true,
+                isEjectable: (v?.volumeIsEjectable ?? false) || (v?.volumeIsRemovable ?? false),
+                isInternal: v?.volumeIsInternal ?? false,
+                remoteURL: v?.volumeURLForRemounting)
+            if volume.isLocal { loc.append(volume) } else { net.append(volume) }
+        }
+        local = loc
+        network = net
+        ServerStore.shared.volumesChanged(net)
+    }
+
+    func eject(_ url: URL) {
+        Task.detached {
+            do {
+                try NSWorkspace.shared.unmountAndEjectDevice(at: url)
+            } catch {
+                await MainActor.run { Alerts.error("Could not eject \(url.lastPathComponent)", error) }
+            }
+        }
+    }
+}
+
+enum Alerts {
+    @MainActor
+    static func error(_ title: String, _ error: Error? = nil, detail: String? = nil) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = detail ?? error?.localizedDescription ?? ""
+        alert.runModal()
+    }
+
+    /// Asks for one line of text; nil when cancelled.
+    @MainActor
+    static func ask(_ title: String, value: String, button: String = "OK") -> String? {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.addButton(withTitle: button)
+        alert.addButton(withTitle: "Cancel")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        field.stringValue = value
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        let text = field.stringValue.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? nil : text
+    }
+}

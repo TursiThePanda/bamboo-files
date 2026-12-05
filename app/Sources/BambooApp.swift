@@ -1,0 +1,265 @@
+import AppKit
+import SwiftUI
+
+@main
+struct BambooApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    var body: some Scene {
+        WindowGroup("Bamboo", id: "browser") {
+            MainView()
+        }
+        .defaultSize(width: 1100, height: 700)
+        .commands { BambooCommands() }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            _ = VolumesStore.shared
+            MountKeeper.shared.start()
+        }
+    }
+}
+
+struct MainView: View {
+    @StateObject private var window = WindowModel()
+    @ObservedObject private var settings = Settings.shared
+    @State private var connectAddress: String?
+    @State private var showPreview = false
+    @SceneStorage("dualPane") private var storedDualPane = false
+
+    var body: some View {
+        NavigationSplitView {
+            Sidebar(window: window)
+                .navigationSplitViewColumnWidth(min: 170, ideal: 210, max: 320)
+        } detail: {
+            VStack(spacing: 0) {
+                HSplitView {
+                    ForEach(Array(window.panes.prefix(window.dualPane ? 2 : 1).enumerated()), id: \.element.id) { index, pane in
+                        PaneView(pane: pane, window: window, isActive: !window.dualPane || index == window.activePaneIndex)
+                            .frame(minWidth: 320)
+                    }
+                    if showPreview {
+                        PreviewPane(tab: window.activeTab)
+                    }
+                }
+                OperationsBar()
+            }
+        }
+        .background(WindowTitle(tab: window.activeTab))
+        .background(WindowAccessor { NavigationGestures.register($0, model: window) })
+        .toolbar {
+            ToolbarItemGroup {
+                Button { FileActions.newFolder(in: window.activeTab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
+                    .help("New folder (⇧⌘N)")
+                Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: "rectangle.split.2x1") }
+                    .help("Show two panes (⌘⌥2)")
+                Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
+                    .help("Preview pane (⌥⌘P)")
+                Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: "eye") }
+                    .help("Show hidden files (⇧⌘.)")
+                Button { window.editingServer = nil; connectAddress = nil; window.showConnectSheet = true } label: {
+                    Label("Connect", systemImage: "network")
+                }
+                .help("Connect to a network folder (⌘K)")
+            }
+        }
+        .sheet(isPresented: $window.showConnectSheet) {
+            ConnectSheet(window: window, address: connectAddress)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .connectAddress)) { note in
+            guard let address = note.object as? String else { return }
+            window.editingServer = nil
+            connectAddress = address
+            window.showConnectSheet = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .togglePreview)) { _ in showPreview.toggle() }
+        .onAppear { window.dualPane = storedDualPane }
+        .onChange(of: window.dualPane) { _, now in storedDualPane = now }
+        .focusedSceneValue(\.windowModel, window)
+    }
+}
+
+/// Keeps the window title on the active tab's folder.
+private struct WindowTitle: View {
+    @ObservedObject var tab: TabModel
+    var body: some View { Color.clear.navigationTitle(tab.title).navigationSubtitle(tab.url.displayPath) }
+}
+
+/// Jobs in the copy queue, shown at the bottom of the window while they run.
+struct OperationsBar: View {
+    @ObservedObject private var queue = FileQueue.shared
+
+    var body: some View {
+        let jobs = queue.jobs
+        if !jobs.isEmpty {
+            VStack(spacing: 0) {
+                Divider()
+                ForEach(jobs) { job in JobRow(job: job) }
+            }
+            .background(.bar)
+        }
+    }
+}
+
+private struct JobRow: View {
+    @ObservedObject var job: FileJob
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(job.title).font(.callout).lineLimit(1)
+                switch job.state {
+                case .waiting: Text("Waiting").font(.caption).foregroundStyle(.secondary)
+                case .done: Text("Done").font(.caption).foregroundStyle(.green)
+                case .cancelled: Text("Cancelled").font(.caption).foregroundStyle(.secondary)
+                case .failed(let message): Text(message).font(.caption).foregroundStyle(.red).lineLimit(2)
+                case .running, .paused:
+                    ProgressView(value: job.fraction)
+                    Text(detail).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            Spacer()
+            if !job.isFinished {
+                Button {
+                    job.pauseRequested.toggle()
+                    job.state = job.pauseRequested ? .paused : .running
+                } label: { Image(systemName: job.state == .paused ? "play.fill" : "pause.fill") }
+                    .help(job.state == .paused ? "Resume" : "Pause")
+                Button { job.cancelRequested = true; job.pauseRequested = false } label: { Image(systemName: "xmark.circle.fill") }
+                    .help("Cancel")
+            } else {
+                Button { FileQueue.shared.clearFinished() } label: { Image(systemName: "xmark") }.help("Remove from the list")
+            }
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private var detail: String {
+        var parts: [String] = []
+        if job.totalBytes > 0 {
+            parts.append("\(Format.size.string(fromByteCount: job.doneBytes)) of \(Format.size.string(fromByteCount: job.totalBytes))")
+        }
+        if job.bytesPerSecond > 0 { parts.append("\(Format.size.string(fromByteCount: Int64(job.bytesPerSecond)))/s") }
+        if job.bytesPerSecond > 0, job.totalBytes > job.doneBytes {
+            let seconds = Double(job.totalBytes - job.doneBytes) / job.bytesPerSecond
+            parts.append("about \(Self.duration.string(from: seconds) ?? "") left")
+        }
+        if job.state == .paused { parts.append("paused") }
+        if !job.currentName.isEmpty { parts.append(job.currentName) }
+        return parts.joined(separator: " · ")
+    }
+
+    private static let duration: DateComponentsFormatter = {
+        let f = DateComponentsFormatter()
+        f.unitsStyle = .abbreviated
+        f.allowedUnits = [.hour, .minute, .second]
+        f.maximumUnitCount = 2
+        return f
+    }()
+}
+
+extension Notification.Name {
+    static let togglePreview = Notification.Name("BambooTogglePreview")
+}
+
+struct WindowModelKey: FocusedValueKey { typealias Value = WindowModel }
+
+extension FocusedValues {
+    var windowModel: WindowModel? {
+        get { self[WindowModelKey.self] }
+        set { self[WindowModelKey.self] = newValue }
+    }
+}
+
+/// Menu bar commands. They act on the window in front.
+struct BambooCommands: Commands {
+    @FocusedValue(\.windowModel) private var window
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button("New Tab") { window?.activePane.newTab() }
+                .keyboardShortcut("t")
+                .disabled(window == nil)
+            Button("New Folder") { if let w = window { FileActions.newFolder(in: w.activeTab) } }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(window == nil)
+            Button("New Text File") { if let w = window { FileActions.newTextFile(in: w.activeTab) } }
+                .disabled(window == nil)
+            Divider()
+            Button("Close Tab") {
+                guard let w = window else { return }
+                if !w.activePane.closeTab() { NSApp.keyWindow?.performClose(nil) }
+            }
+            .keyboardShortcut("w")
+            Divider()
+            Button("Connect to Network Folder…") {
+                window?.editingServer = nil
+                window?.showConnectSheet = true
+            }
+            .keyboardShortcut("k")
+            .disabled(window == nil)
+        }
+
+        CommandGroup(after: .pasteboard) {
+            Button("Copy Path") { if let w = window { Clipboard.copyPaths(w.activeTab.selectedURLs.isEmpty ? [w.activeTab.url] : w.activeTab.selectedURLs) } }
+                .keyboardShortcut("c", modifiers: [.command, .option])
+            Button("Move Here") { if let w = window { Clipboard.paste(into: w.activeTab.url, forceMove: true) } }
+                .keyboardShortcut("v", modifiers: [.command, .option])
+            Divider()
+            Button("Move to Trash") { if let w = window { FileQueue.trash(w.activeTab.selectedURLs) } }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(window?.activeTab.selection.isEmpty ?? true)
+            Button("Rename") { if let w = window, let url = w.activeTab.selectedURLs.first { w.activeTab.renameRequest = url } }
+                .disabled(window?.activeTab.selection.count != 1)
+            Button("Duplicate") { if let w = window { FileQueue.duplicate(w.activeTab.selectedURLs) } }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+            Button("Compress to ZIP") { if let w = window { FileQueue.shared.compress(w.activeTab.selectedURLs, in: w.activeTab.url) } }
+                .disabled(window?.activeTab.selection.isEmpty ?? true)
+        }
+
+        CommandMenu("Go") {
+            Button("Back") { window?.activeTab.goBack() }.keyboardShortcut("[")
+            Button("Forward") { window?.activeTab.goForward() }.keyboardShortcut("]")
+            Button("Enclosing Folder") { window?.activeTab.goUp() }.keyboardShortcut(.upArrow)
+            Divider()
+            Button("Edit Path…") { NotificationCenter.default.post(name: .editPath, object: window?.activeTab) }
+                .keyboardShortcut("l")
+            Button("Home") { window?.open(FileManager.default.homeDirectoryForCurrentUser) }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
+            Button("Downloads") {
+                if let url = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first { window?.open(url) }
+            }
+            .keyboardShortcut("l", modifiers: [.command, .option])
+            Button("Applications") { window?.open(URL(fileURLWithPath: "/Applications")) }
+                .keyboardShortcut("a", modifiers: [.command, .shift])
+            Divider()
+            Button("Add to Favourites") {
+                guard let tab = window?.activeTab else { return }
+                let folder = tab.selectedItems.first(where: \.isBrowsable)?.url ?? tab.url
+                FavoritesStore.shared.add(folder)
+            }
+            .keyboardShortcut("d")
+            Divider()
+            Button("Next Tab") { window?.activePane.selectTab(offset: 1) }.keyboardShortcut(.tab, modifiers: .control)
+            Button("Previous Tab") { window?.activePane.selectTab(offset: -1) }.keyboardShortcut(.tab, modifiers: [.control, .shift])
+        }
+
+        CommandGroup(after: .toolbar) {
+            Button("Details") { window?.activeTab.setViewMode(.details) }.keyboardShortcut("1")
+            Button("Icons") { window?.activeTab.setViewMode(.icons) }.keyboardShortcut("2")
+            Divider()
+            Button("Two Panes") { window?.dualPane.toggle() }.keyboardShortcut("2", modifiers: [.command, .option])
+            Button("Switch Pane") { window?.switchPane() }.keyboardShortcut("`", modifiers: .control)
+            Button("Preview Pane") { NotificationCenter.default.post(name: .togglePreview, object: nil) }
+                .keyboardShortcut("p", modifiers: [.command, .option])
+            Button(Settings.shared.showHidden ? "Hide Hidden Files" : "Show Hidden Files") { Settings.shared.showHidden.toggle() }
+                .keyboardShortcut(".", modifiers: [.command, .shift])
+            Button("Reload") { window?.activeTab.reload() }.keyboardShortcut("r")
+        }
+    }
+}
