@@ -29,6 +29,12 @@ final class Settings: ObservableObject {
     @Published var trashArchiveAfterExtract: Bool { didSet { defaults.set(trashArchiveAfterExtract, forKey: "trashArchiveAfterExtract") } }
     /// Double-click on an archive extracts it in Bamboo instead of opening it in its app.
     @Published var extractOnOpen: Bool { didSet { defaults.set(extractOnOpen, forKey: "extractOnOpen") } }
+    /// 7z archives with a password also hide the names of the files inside (7-Zip -mhe).
+    @Published var encryptArchiveNames: Bool { didSet { defaults.set(encryptArchiveNames, forKey: "encryptArchiveNames") } }
+    /// Archive passwords are saved in the Keychain and tried first when extracting.
+    @Published var rememberArchivePasswords: Bool { didSet { defaults.set(rememberArchivePasswords, forKey: "rememberArchivePasswords") } }
+    /// Last part size chosen in Compress… (MB).
+    @Published var archiveSplitMB: Double { didSet { defaults.set(archiveSplitMB, forKey: "archiveSplitMB") } }
     /// Sidebar sections switched off in Settings.
     @Published var hiddenSections: Set<String> { didSet { defaults.set(Array(hiddenSections), forKey: "hiddenSections") } }
     /// Buttons in the one-pane header, in order; the rest are in its ≡ menu.
@@ -67,6 +73,9 @@ final class Settings: ObservableObject {
         archiveFormat = defaults.string(forKey: "archiveFormat") ?? "zip"
         trashArchiveAfterExtract = defaults.bool(forKey: "trashArchiveAfterExtract")
         extractOnOpen = defaults.bool(forKey: "extractOnOpen")
+        encryptArchiveNames = defaults.object(forKey: "encryptArchiveNames") as? Bool ?? true
+        rememberArchivePasswords = defaults.bool(forKey: "rememberArchivePasswords")
+        archiveSplitMB = defaults.object(forKey: "archiveSplitMB") as? Double ?? 100
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
         headerButtons = defaults.stringArray(forKey: "headerButtons")?.compactMap(HeaderButton.init(rawValue:)) ?? HeaderButton.standard

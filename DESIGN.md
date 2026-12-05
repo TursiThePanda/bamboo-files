@@ -130,7 +130,29 @@ Rejected:
 
 ### Archives
 
-libarchive ships with macOS and reads and writes zip, 7z, tar and its compressions, and reads RAR and RAR5. Bamboo calls it through a thin C wrapper. A copy of libarchive may need to be bundled if the system one lacks a format. That gets checked when stage 4 starts.
+Built 2026-12-05. Three tools, each for what it does best:
+
+- `/usr/bin/ditto` for plain ZIP, both ways, so tags, extended attributes and resource forks survive.
+- `/usr/bin/tar` (bsdtar 3.5.3 with libarchive 3.7.4) for tar, tar.gz, tar.xz, tar.bz2, xar and cpio. It is written with COPYFILE_DISABLE=1, so no `._` files end up in the archive.
+- The bundled 7-Zip console program for 7z, RAR, encrypted archives and split archives. It is `app/Tools/7zz`, version 26.06, official and unmodified, copied to Contents/MacOS. Its version, source and checksum are in app/Tools/README.md.
+
+The macOS bsdtar cannot write 7z, cannot decrypt 7z and has no zstd or lz4, which is why 7-Zip is bundled. 7-Zip is LGPL, with parts under BSD and the unRAR restriction. Bamboo only starts it as a separate program and ships its License.txt, so Bamboo's own code is not bound by it.
+
+Extraction first goes into a hidden `.bamboo-extract-UUID` folder in the destination. One item inside comes out as it is; several items go into a folder named after the archive.
+
+Passwords:
+- Compress… asks for the format, a password and splitting. The password is entered twice.
+- ZIP is encrypted with AES-256 (`-mem=AES256`). 7z is encrypted with AES-256 too, and Settings decides whether the file names are hidden as well (`-mhe=on`, on by default).
+- The password goes to 7-Zip on stdin, so it never shows in `ps`.
+- 7-Zip quirk: `-p` with nothing after it means "ask" when writing but "empty password" when reading. So reading passes no `-p` at all, and 7-Zip asks on stdin.
+- Detecting encryption: `7zz l -slt` with an empty stdin. An archive needs a password when the output says "Encrypted = +" (encrypted data) or "Cannot open encrypted archive" / "Break signaled" (encrypted names).
+- A wrong password asks again. Cancelling removes the work folder.
+- With "Remember archive passwords" on (off by default), a password that worked is saved in the Keychain (service cz.red-panda.bamboo.archive, a JSON list of at most 50). The saved ones are tried first.
+
+Splitting works for 7z and ZIP only:
+- By size: 7-Zip `-v<bytes>b`.
+- Into a number of parts: Bamboo cuts the finished archive into equal byte ranges. A 7-Zip volume is nothing more than that, so 7-Zip reads them back.
+- Parts are named name.7z.001, .002 and so on. Opening the .001 part extracts the whole set, and "trash after extract" removes every part.
 
 ### Previews and thumbnails
 
@@ -161,6 +183,11 @@ Code is not copied from them without checking the licence first.
 - **GitHub as the code host.** David's own Forgejo is the home for this code. GitHub can come later if the app is published.
 - **A plain bamboo stalk with two leaves as the icon.** It does not say "files". A folder made of bamboo does.
 - **Creating RAR archives.** Only RARLAB's own paid tool can do it.
+- **/usr/bin/zip -e for password ZIPs.** It only knows the old ZipCrypto, which is broken. AES-256 through 7-Zip instead.
+- **A Homebrew 7-Zip (sevenzip, p7zip) instead of bundling.** Every Mac would need it installed, and p7zip is unmaintained. The bundled binary is 3 MB.
+- **Linking libarchive or 7-Zip code into Bamboo.** More work, and the licences would then reach into Bamboo's code. Running the official program costs nothing.
+- **Encrypting tar formats.** Tar has no encryption of its own. A password makes it a 7z or ZIP.
+- **Splitting into archives of N files each.** David's "by the number of files" was read as "into N parts". To be changed if he meant N files per archive.
 - **Mounting S3 as a disk in the first versions.** macOS has no S3 file system. A mount would need macFUSE plus rclone or similar. Bamboo's own S3 client comes first.
 
 ## Ideas waiting for a decision

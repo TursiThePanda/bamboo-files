@@ -526,6 +526,8 @@ private struct SelectionCommands: View {
                 .disabled(tab.selection.isEmpty)
             Button("Compress") { FileQueue.shared.compress(tab.selectedURLs, in: tab.url) }
                 .disabled(tab.selection.isEmpty || !tab.url.isFileURL)
+            Button("Compress…") { FileQueue.shared.compressWithOptions(tab.selectedURLs, in: tab.url) }
+                .disabled(tab.selection.isEmpty || !tab.url.isFileURL)
             Button("Extract Here") { FileQueue.shared.extract(tab.selectedURLs) }
                 .disabled(!tab.selectedURLs.contains(where: ArchiveFormat.isArchive))
         }

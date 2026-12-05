@@ -63,11 +63,18 @@ private struct ArchiveSettings: View {
             Picker("Compress makes", selection: $settings.archiveFormat) {
                 ForEach(ArchiveFormat.allCases) { Text($0.title).tag($0.rawValue) }
             }
-            Text("ZIP keeps macOS details (tags, extended attributes) and opens everywhere. tar.xz is the smallest. The other formats are always in the Compress As menu.")
+            Text("ZIP keeps macOS details (tags, extended attributes) and opens everywhere. 7z and tar.xz are the smallest. The other formats are always in the Compress As menu, and Compress… adds a password and splitting into parts.")
                 .font(.callout).foregroundStyle(.secondary)
             Toggle("Double-click on an archive extracts it", isOn: $settings.extractOnOpen)
             Toggle("Move the archive to the Trash after extracting", isOn: $settings.trashArchiveAfterExtract)
-            Text("Bamboo extracts ZIP, tar (gz, bz2, xz), 7z, RAR, xar and cpio. An archive with one item inside gives that item; several items go into a folder named after the archive.")
+            Section("Passwords") {
+                Toggle("Encrypt file names in 7z archives", isOn: $settings.encryptArchiveNames)
+                Toggle("Remember archive passwords in the Keychain", isOn: $settings.rememberArchivePasswords)
+                Text("Saved passwords are tried first when an encrypted archive is extracted.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Button("Forget Saved Passwords") { ArchivePasswords.forgetAll() }
+            }
+            Text("Bamboo extracts ZIP, tar (gz, bz2, xz), 7z, RAR, xar and cpio, encrypted ones and split ones (open the .001 part). 7z, RAR and passwords go through the bundled 7-Zip. An archive with one item inside gives that item; several items go into a folder named after the archive.")
                 .font(.callout).foregroundStyle(.secondary)
         }
         .formStyle(.grouped)

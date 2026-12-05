@@ -13,6 +13,12 @@ final class FileJob: ObservableObject, Identifiable {
     let destination: URL
     /// The format a compress job writes.
     var format: ArchiveFormat = .zip
+    /// The password a compress job encrypts with (ZIP and 7z only).
+    var password: String?
+    /// For a 7z with a password: hide the file names too.
+    var encryptNames = true
+    /// Split the archive into parts of this many bytes, or into this many parts.
+    var split: ArchiveSplit = .none
     @Published var state: State = .waiting
     @Published var totalBytes: Int64 = 0
     @Published var doneBytes: Int64 = 0
@@ -37,7 +43,7 @@ final class FileJob: ObservableObject, Identifiable {
         switch kind {
         case .copy: return "Copying \(what) to \(destination.lastPathComponent)"
         case .move: return "Moving \(what) to \(destination.lastPathComponent)"
-        case .compress: return "Compressing \(what) to \(format.title)"
+        case .compress: return "Compressing \(what) to \(format.title)" + (password == nil ? "" : " with a password")
         case .extract: return "Extracting \(what)"
         }
     }
@@ -65,8 +71,16 @@ final class FileQueue: ObservableObject {
 
     func copy(_ urls: [URL], to folder: URL, then: (@MainActor (Bool) -> Void)? = nil) { enqueue(.copy, urls, folder, then) }
     func move(_ urls: [URL], to folder: URL) { enqueue(.move, urls, folder, nil) }
-    func compress(_ urls: [URL], in folder: URL, format: ArchiveFormat? = nil) {
-        enqueue(.compress, urls, folder, nil, format: format ?? ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip)
+    func compress(_ urls: [URL], in folder: URL, format: ArchiveFormat? = nil, password: String? = nil,
+                  split: ArchiveSplit = .none) {
+        enqueue(.compress, urls, folder, nil, format: format ?? ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip,
+                password: password, split: split)
+    }
+
+    /// Compress…: asks for the format, a password and how to split, then compresses.
+    func compressWithOptions(_ urls: [URL], in folder: URL) {
+        guard !urls.isEmpty, let options = CompressDialog.run(count: urls.count) else { return }
+        compress(urls, in: folder, format: options.format, password: options.password, split: options.split)
     }
 
     /// Extracts each archive next to itself (or into `folder`); one item comes out as it is,
@@ -74,13 +88,13 @@ final class FileQueue: ObservableObject {
     func extract(_ urls: [URL], to folder: URL? = nil) {
         for url in urls where ArchiveFormat.isArchive(url) {
             enqueue(.extract, [url], folder ?? url.deletingLastPathComponent(), { ok in
-                if ok && Settings.shared.trashArchiveAfterExtract { FileQueue.trash([url]) }
+                if ok && Settings.shared.trashArchiveAfterExtract { FileQueue.trash(ArchiveFormat.parts(of: url)) }
             })
         }
     }
 
     private func enqueue(_ kind: FileJob.Kind, _ urls: [URL], _ folder: URL, _ then: (@MainActor (Bool) -> Void)?,
-                         format: ArchiveFormat = .zip) {
+                         format: ArchiveFormat = .zip, password: String? = nil, split: ArchiveSplit = .none) {
         let dest = folder.normalized
         let sources = urls.filter { src in
             // Never copy a folder into itself (also on a server: same address prefix).
@@ -89,6 +103,9 @@ final class FileQueue: ObservableObject {
         guard !sources.isEmpty else { then?(false); return }
         let job = FileJob(kind: kind, sources: sources, destination: dest)
         job.format = format
+        job.password = password
+        job.split = split
+        job.encryptNames = Settings.shared.encryptArchiveNames
         job.onFinish = then
         jobs.append(job)
         runNext()
@@ -231,6 +248,9 @@ final class JobWorker: @unchecked Sendable {
     private let sources: [URL]
     private let destination: URL
     private let format: ArchiveFormat
+    private let password: String?
+    private let encryptNames: Bool
+    private let split: ArchiveSplit
     private var finishedBytes: Int64 = 0
     private var currentBytes: Int64 = 0
     private var lastUpdate = Date.distantPast
@@ -243,6 +263,9 @@ final class JobWorker: @unchecked Sendable {
         self.sources = MainActor.assumeIsolated { job.sources }
         self.destination = MainActor.assumeIsolated { job.destination }
         self.format = MainActor.assumeIsolated { job.format }
+        self.password = MainActor.assumeIsolated { job.password }
+        self.encryptNames = MainActor.assumeIsolated { job.encryptNames }
+        self.split = MainActor.assumeIsolated { job.split }
     }
 
     func run() -> Result {
@@ -385,8 +408,9 @@ final class JobWorker: @unchecked Sendable {
     // MARK: Archives
 
     /// Runs a tool, stopping it when the job is cancelled. `cleanup` runs on cancel and failure.
+    /// `input` goes to the tool's stdin (7-Zip reads a password there, so it never shows in `ps`).
     private func runTool(_ path: String, _ arguments: [String], environment: [String: String]? = nil,
-                         cleanup: () -> Void) -> Result {
+                         input: String? = nil, cleanup: () -> Void) -> Result {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
@@ -394,7 +418,13 @@ final class JobWorker: @unchecked Sendable {
         let err = Pipe()
         process.standardError = err
         process.standardOutput = FileHandle.nullDevice
+        let stdin = input.map { _ in Pipe() }
+        process.standardInput = stdin ?? FileHandle.nullDevice
         do { try process.run() } catch { cleanup(); return .failed(error.localizedDescription) }
+        if let stdin, let input {
+            stdin.fileHandleForWriting.write(Data((input + "\n").utf8))
+            try? stdin.fileHandleForWriting.close()
+        }
         // Read stderr while it runs, so a chatty tool never blocks on a full pipe.
         var errData = Data()
         let reader = Thread { errData = err.fileHandleForReading.readDataToEndOfFile() }
@@ -420,10 +450,16 @@ final class JobWorker: @unchecked Sendable {
         do { try fm.createDirectory(at: work, withIntermediateDirectories: true) } catch { return .failed(error.localizedDescription) }
         publish { $0.currentName = archive.lastPathComponent }
         let cleanup: () -> Void = { try? fm.removeItem(at: work) }
-        let result = archive.pathExtension.lowercased() == "zip"
-            ? runTool("/usr/bin/ditto", ["-x", "-k", archive.path, work.path], cleanup: cleanup)
-            : runTool("/usr/bin/tar", ["-x", "-f", archive.path, "-C", work.path], cleanup: cleanup)
-        guard case .ok = result else { return result }
+        let ext = archive.pathExtension.lowercased()
+        let result: Result
+        if let sevenZip = SevenZip.path, SevenZip.preferred.contains(ext) || (["zip", "jar"].contains(ext) && SevenZip.isEncrypted(archive)) {
+            result = extractWith7Zip(sevenZip, archive, into: work)
+        } else if ext == "zip" {
+            result = runTool("/usr/bin/ditto", ["-x", "-k", archive.path, work.path], cleanup: cleanup)
+        } else {
+            result = runTool("/usr/bin/tar", ["-x", "-f", archive.path, "-C", work.path], cleanup: cleanup)
+        }
+        guard case .ok = result else { cleanup(); return result }
         let items = ((try? fm.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.lastPathComponent != "__MACOSX" && $0.lastPathComponent != ".DS_Store" }
         do {
@@ -443,8 +479,81 @@ final class JobWorker: @unchecked Sendable {
         return .ok
     }
 
+    /// Extracts with 7-Zip. An encrypted archive is tried with the saved passwords first,
+    /// then the person is asked until the password fits or they cancel.
+    private func extractWith7Zip(_ tool: String, _ archive: URL, into work: URL) -> Result {
+        let base = ["x", "-y", "-bso0", "-bsp0", "-o" + work.path]
+        guard SevenZip.isEncrypted(archive) else {
+            return runTool(tool, base + ["--", archive.path]) {}
+        }
+        var useSaved = false
+        DispatchQueue.main.sync { useSaved = MainActor.assumeIsolated { Settings.shared.rememberArchivePasswords } }
+        var candidates = useSaved ? ArchivePasswords.all() : []
+        var wrong = false
+        while true {
+            let password: String
+            let fromKeychain = !candidates.isEmpty
+            if fromKeychain {
+                password = candidates.removeFirst()
+            } else {
+                var typed: String?
+                DispatchQueue.main.sync { typed = MainActor.assumeIsolated { ArchivePasswordPrompt.forExtracting(archive, wrong: wrong) } }
+                guard let typed else { return .cancelled }
+                password = typed
+            }
+            // Without -p 7-Zip reads the password from stdin.
+            let result = runTool(tool, base + ["--", archive.path], input: password) {}
+            if case .failed(let message) = result, message.localizedCaseInsensitiveContains("wrong password") {
+                // Start the next try from an empty folder: a wrong password can leave broken files.
+                for item in (try? FileManager.default.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? [] {
+                    try? FileManager.default.removeItem(at: item)
+                }
+                if !fromKeychain { wrong = true }
+                continue
+            }
+            // Only a password that worked is saved.
+            if case .ok = result, useSaved, !fromKeychain { ArchivePasswords.remember(password) }
+            return result
+        }
+    }
+
     private func compress() -> Result {
         let name = sources.count == 1 ? sources[0].lastPathComponent : "Archive"
+        if format == .sevenZip || password != nil || split != .none {
+            guard let tool = SevenZip.path else { return .failed("7-Zip is missing from the app.") }
+            let kind: ArchiveFormat = format.canEncrypt ? format : .sevenZip
+            let fm = FileManager.default
+            // A split archive is name.7z.001, .002…: the first part must not clash with anything either.
+            var out = destination.appendingPathComponent(name + "." + kind.fileExtension)
+            var n = 2
+            while fm.fileExists(atPath: out.path) || fm.fileExists(atPath: out.path + ".001") {
+                out = destination.appendingPathComponent("\(name) \(n)." + kind.fileExtension)
+                n += 1
+            }
+            publish { $0.currentName = out.lastPathComponent }
+            var args = ["a", kind == .zip ? "-tzip" : "-t7z", "-bso0", "-bsp0", "-xr!.DS_Store"]
+            if password != nil {
+                args.append("-p")
+                if kind == .zip { args.append("-mem=AES256") } else if encryptNames { args.append("-mhe=on") }
+            }
+            if case .size(let bytes) = split { args.append("-v\(bytes)b") }
+            // Full paths: 7-Zip stores each item under its own name, without the folders above it.
+            args += ["--", out.path] + sources.map(\.path)
+            let removeParts: () -> Void = {
+                try? fm.removeItem(at: out)
+                for i in 1...999 {
+                    let part = URL(fileURLWithPath: out.path + String(format: ".%03d", i))
+                    guard fm.fileExists(atPath: part.path) else { break }
+                    try? fm.removeItem(at: part)
+                }
+            }
+            let result = runTool(tool, args, input: password, cleanup: removeParts)
+            guard case .ok = result, case .parts(let count) = split else { return result }
+            // A given number of parts: the archive's bytes cut into equal pieces, which is all a
+            // 7-Zip volume is, so 7-Zip and Bamboo put them back together.
+            do { try Self.cut(out, into: count) } catch { removeParts(); return .failed(error.localizedDescription) }
+            return .ok
+        }
         if format != .zip {
             let out = FileQueue.uniqueURL(destination.appendingPathComponent(name + "." + format.fileExtension))
             publish { $0.currentName = out.lastPathComponent }
@@ -484,6 +593,27 @@ final class JobWorker: @unchecked Sendable {
     }
 
     // MARK: Helpers
+
+    /// Cuts a file into `count` parts named file.001, file.002… and removes the original.
+    private static func cut(_ file: URL, into count: Int) throws {
+        let size = (try file.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
+        let parts = max(1, min(count, Int(max(1, size))))
+        let partSize = (size + Int64(parts) - 1) / Int64(parts)
+        let input = try FileHandle(forReadingFrom: file)
+        defer { try? input.close() }
+        for i in 1...parts {
+            let part = URL(fileURLWithPath: file.path + String(format: ".%03d", i))
+            FileManager.default.createFile(atPath: part.path, contents: nil)
+            let output = try FileHandle(forWritingTo: part)
+            var left = partSize
+            while left > 0, let chunk = try input.read(upToCount: Int(min(left, 8 << 20))), !chunk.isEmpty {
+                try output.write(contentsOf: chunk)
+                left -= Int64(chunk.count)
+            }
+            try output.close()
+        }
+        try FileManager.default.removeItem(at: file)
+    }
 
     private func publish(_ change: @escaping @MainActor (FileJob) -> Void) {
         let job = self.job

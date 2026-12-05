@@ -18,6 +18,10 @@ swiftc $OPT -parse-as-library -swift-version 5 -target arm64-apple-macos26.0 \
     -framework NetFS -framework Quartz -framework QuickLookThumbnailing \
     "$ROOT"/app/Sources/*.swift -o "$APP/Contents/MacOS/Bamboo"
 
+# 7-Zip (official, unmodified) for 7z, encrypted archives and RAR; see app/Tools/README.md.
+cp "$ROOT/app/Tools/7zz" "$APP/Contents/MacOS/7zz"
+cp "$ROOT/app/Tools/7-Zip-License.txt" "$APP/Contents/Resources/"
+
 sed -e "s/@VERSION@/$VERSION/g" "$ROOT/app/Info.plist" > "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION.$BUILDNUM" "$APP/Contents/Info.plist"
 
@@ -44,5 +48,6 @@ else
 fi
 
 xattr -cr "$APP"
+codesign --force --sign - "$APP/Contents/MacOS/7zz" >/dev/null
 codesign --force --sign - -r='designated => identifier "cz.red-panda.bamboo"' "$APP" >/dev/null
 echo "Built $APP"
