@@ -68,6 +68,14 @@ struct MainView: View {
                             }
                     }
                 }
+                // AppKit draws the preview divider through the header too; cover it there, so the
+                // only line in the header is the one between the two panes.
+                .overlay(alignment: .top) {
+                    Color(nsColor: .windowBackgroundColor)
+                        .frame(height: 0)
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
+                }
                 OperationsBar()
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
