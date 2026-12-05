@@ -80,9 +80,10 @@ struct FileItem: Identifiable, Hashable {
         self.group = fields.count > 3 ? String(fields[3]) : attrs.gid.map(String.init) ?? ""
     }
 
-    var icon: NSImage {
-        if url.isFileURL { return NSWorkspace.shared.icon(forFile: url.path) }
-        if isDirectory { return NSWorkspace.shared.icon(for: .folder) }
+    /// Folders in Bamboo's highlight colour (FolderIcon), apps and other packages as they are.
+    @MainActor var icon: NSImage {
+        if url.isFileURL { return FolderIcon.icon(forFile: url.path, isFolder: isBrowsable) }
+        if isDirectory { return FolderIcon.themed(NSWorkspace.shared.icon(for: .folder)) }
         return NSWorkspace.shared.icon(for: UTType(filenameExtension: url.pathExtension) ?? .data)
     }
 }

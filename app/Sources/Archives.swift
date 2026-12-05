@@ -187,7 +187,7 @@ enum CompressDialog {
         alert.messageText = String(localized: "Compress \(count) items", comment: "Title of the Compress… dialog")
         alert.addButton(withTitle: String(localized: "Compress", comment: "Button in the Compress… dialog"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        let host = NSHostingView(rootView: CompressOptionsView(model: model))
+        let host = NSHostingView(rootView: CompressOptionsView(model: model).bambooTinted())
         // As tall as the form, no more: a fixed height left empty bands above and below it.
         // Rows come and go (part size, the hint line), so it is fitted again after each change.
         func fit() {

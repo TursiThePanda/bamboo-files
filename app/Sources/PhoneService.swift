@@ -409,7 +409,7 @@ final class PhoneService: ObservableObject {
                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.title = String(localized: "Android Phones")
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: PhoneSetupView { [weak self] in self?.window?.close() })
+            w.contentView = NSHostingView(rootView: PhoneSetupView { [weak self] in self?.window?.close() }.bambooTinted())
             w.center()
             window = w
         }

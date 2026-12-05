@@ -12,7 +12,7 @@ final class CloudDrives: ObservableObject {
         let url: URL
         let name: String
         var id: URL { url }
-        var icon: NSImage { NSWorkspace.shared.icon(forFile: url.path) }
+        @MainActor var icon: NSImage { FolderIcon.icon(forFile: url.path, isFolder: true) }
     }
 
     @Published private(set) var drives: [Drive] = []

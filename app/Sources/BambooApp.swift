@@ -35,7 +35,7 @@ struct BambooApp: App {
             SidebarCommands()
         }
 
-        SwiftUI.Settings { SettingsView() }
+        SwiftUI.Settings { SettingsView().bambooTinted() }
     }
 }
 

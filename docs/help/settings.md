@@ -9,7 +9,7 @@ Bamboo Files > Settings… (⌘,) has six tabs. It opens on the tab you looked a
 - **Show hidden files**: the same as ⇧⌘.
 - **Use Bamboo Files instead of Finder**: see [Bamboo Files instead of Finder](instead-of-finder.md).
 - **Open in Terminal uses**: the terminal app for ⇧⌘T. See [Open in Terminal](terminal.md).
-- **Highlight colour**: the colour of selected rows and other highlights in the window. By default it follows the folder colour from System Settings.
+- **Highlight colour**: the colour of selected rows and other highlights in the window. By default it follows the folder colour from System Settings. The whole app uses it: selections, controls in every window, sidebar icons and folder icons, which are recoloured when it differs from the folder colour of macOS. Menus, the default button in dialogs and text selection keep the accent colour from System Settings, because macOS draws them.
 - **Icon size in Details** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.
 - **Show recent dates as Today and Yesterday**: off writes every date the same way, so dates line up.
 - **Android phones**: open phones plugged in over USB as a disk, also while Bamboo Files is closed, and the optional macFUSE setup. Without it, phones open in Bamboo Files. See [Android phones](phones.md).

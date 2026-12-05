@@ -17,7 +17,7 @@ enum InfoWindows {
             ? String(localized: "\(items[0].name) Info", comment: "Get Info window title; %@ is a file name")
             : String(localized: "\(items.count) Items Info", comment: "Get Info window title for several items")
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: InfoView(items: items))
+        window.contentView = NSHostingView(rootView: InfoView(items: items).bambooTinted())
         // Each new one a little lower and to the right, like Finder's stack of info windows.
         if let last = open.last {
             window.setFrameTopLeftPoint(NSPoint(x: last.frame.minX + 24, y: last.frame.maxY - 24))

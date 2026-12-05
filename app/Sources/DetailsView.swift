@@ -114,9 +114,14 @@ struct DetailsView: NSViewRepresentable {
             tab.$sortOrder.receive(on: RunLoop.main).sink { [weak self] order in self?.showSort(order) }.store(in: &bag)
             Settings.shared.$columns.merge(with: Settings.shared.$columnsRight)
                 .receive(on: RunLoop.main).sink { [weak self] _ in self?.showColumns() }.store(in: &bag)
-            IconTint.shared.$color.receive(on: RunLoop.main).sink { [weak self] _ in
-                self?.table?.enumerateAvailableRowViews { row, _ in row.needsDisplay = true }
-            }.store(in: &bag)
+            IconTint.shared.$color.combineLatest(IconTint.shared.$folderColor).dropFirst()
+                .receive(on: RunLoop.main).sink { [weak self] _ in
+                    guard let self, let table = self.table else { return }
+                    table.enumerateAvailableRowViews { row, _ in row.needsDisplay = true }
+                    // Folder icons are drawn in the colour too (FolderIcon).
+                    table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<table.numberOfRows),
+                                     columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
+                }.store(in: &bag)
             Settings.shared.$relativeDates.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in self?.table?.reloadData() }.store(in: &bag)
             Settings.shared.$listIconSize.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] size in self?.resizeIcons(size) }.store(in: &bag)
             if let clip = table.enclosingScrollView?.contentView {

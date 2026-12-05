@@ -10,6 +10,8 @@ import SwiftUI
 final class IconTint: ObservableObject {
     static let shared = IconTint()
     @Published private(set) var color: NSColor = .controlAccentColor
+    /// macOS's folder colour, which folder icons are recoloured from (FolderIcon).
+    @Published private(set) var folderColor: NSColor = IconTint.folderColor()
 
     private init() {
         refresh()
@@ -50,6 +52,8 @@ final class IconTint: ObservableObject {
     }
 
     func refresh() {
+        let folder = Self.folderColor()
+        if folder != folderColor { folderColor = folder }
         let picked = AppColor(rawValue: Settings.shared.appColor) ?? .folder
         if picked != .folder {
             let new = picked.color
@@ -168,3 +172,129 @@ final class TintedRowView: NSTableRowView {
     }
 }
 
+
+// MARK: One colour everywhere
+
+extension View {
+    /// Bamboo's highlight colour for every control in the view, followed as it changes. Each
+    /// window's root view gets it; windows do not inherit it from one another.
+    func bambooTinted() -> some View { modifier(BambooTinted()) }
+}
+
+private struct BambooTinted: ViewModifier {
+    @ObservedObject private var tint = IconTint.shared
+    func body(content: Content) -> some View { content.tint(Color(nsColor: tint.color)) }
+}
+
+/// Folder icons in Bamboo's highlight colour. macOS draws them in the folder colour of System
+/// Settings; when Settings in Bamboo picks another colour, the icons are recoloured to match:
+/// the tinted pixels take the new hue, their saturation and brightness scaled by how the two
+/// colours differ, so the shading and the engraved glyphs stay. Grey to colour and colour to
+/// grey (Graphite) are handled too.
+@MainActor
+enum FolderIcon {
+    /// The icon to show for a folder: the same image when no recolouring is needed.
+    static func themed(_ icon: NSImage) -> NSImage {
+        guard let shift = currentShift() else { return icon }
+        return NSImage(size: icon.size, flipped: false) { rect in
+            guard let context = NSGraphicsContext.current else { return false }
+            let scale = context.cgContext.userSpaceToDeviceSpaceTransform.a
+            var proposed = rect
+            guard let source = icon.cgImage(forProposedRect: &proposed, context: context,
+                                            hints: [.ctm: AffineTransform(scale: max(scale, 1))]),
+                  let recoloured = recolour(source, shift) else {
+                icon.draw(in: rect)
+                return true
+            }
+            context.cgContext.draw(recoloured, in: rect)
+            return true
+        }
+    }
+
+    /// The icon of a folder at `url`, themed; other items (apps, packages, files) unchanged.
+    static func icon(forFile path: String, isFolder: Bool) -> NSImage {
+        let icon = NSWorkspace.shared.icon(forFile: path)
+        return isFolder ? themed(icon) : icon
+    }
+
+    struct Shift: Equatable {
+        var hue: CGFloat
+        var saturation: CGFloat   // target saturation
+        var saturationScale: CGFloat
+        var brightnessScale: CGFloat
+        var fromGrey: Bool
+        var toGrey: Bool
+    }
+
+    private static func hsb(_ color: NSColor) -> (CGFloat, CGFloat, CGFloat) {
+        let c = color.usingColorSpace(.sRGB) ?? color
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        return (h, s, b)
+    }
+
+    /// Nil when the folders already have Bamboo's colour.
+    static func currentShift() -> Shift? {
+        let picked = AppColor(rawValue: Settings.shared.appColor) ?? .folder
+        guard picked != .folder else { return nil }
+        let (sh, ss, sb) = hsb(IconTint.folderColor())
+        let (th, ts, tb) = hsb(IconTint.shared.color)
+        let fromGrey = ss < 0.15, toGrey = ts < 0.15
+        if fromGrey && toGrey { return nil }
+        if !fromGrey && !toGrey && abs(sh - th) < 0.02 && abs(ss - ts) < 0.05 && abs(sb - tb) < 0.05 { return nil }
+        return Shift(hue: th, saturation: ts,
+                     saturationScale: fromGrey ? 1 : ts / max(ss, 0.01),
+                     brightnessScale: tb / max(sb, 0.01),
+                     fromGrey: fromGrey, toGrey: toGrey)
+    }
+
+    private static func recolour(_ image: CGImage, _ shift: Shift) -> CGImage? {
+        let w = image.width, h = image.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let data = ctx.data else { return nil }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+        for i in stride(from: 0, to: w * h * 4, by: 4) {
+            let a = CGFloat(px[i + 3]) / 255
+            guard a > 0 else { continue }
+            var r = CGFloat(px[i]) / 255 / a, g = CGFloat(px[i + 1]) / 255 / a, b = CGFloat(px[i + 2]) / 255 / a
+            let maxC = max(r, g, b), minC = min(r, g, b)
+            let v = maxC, s = maxC > 0 ? (maxC - minC) / maxC : 0
+            let newS: CGFloat, newV: CGFloat
+            if shift.toGrey {
+                // Graphite keeps the grey's own faint cool cast, never more.
+                newS = min(s, shift.saturation)
+                newV = v
+            } else if shift.fromGrey {
+                // A grey folder has no tinted pixels to find: colour all of it by its lightness.
+                newS = shift.saturation * 0.85 * (1 - s) + s
+                newV = min(1, v * (0.75 + 0.25 * shift.brightnessScale))
+            } else {
+                // Only the tinted pixels; white paper, shadows and grey parts keep their colour.
+                guard s > 0.12 else { continue }
+                newS = min(1, s * shift.saturationScale)
+                newV = min(1, v * shift.brightnessScale)
+            }
+            (r, g, b) = rgb(shift.hue, newS, newV)
+            px[i] = UInt8(max(0, min(255, (r * a * 255).rounded())))
+            px[i + 1] = UInt8(max(0, min(255, (g * a * 255).rounded())))
+            px[i + 2] = UInt8(max(0, min(255, (b * a * 255).rounded())))
+        }
+        return ctx.makeImage()
+    }
+
+    private static func rgb(_ h: CGFloat, _ s: CGFloat, _ v: CGFloat) -> (CGFloat, CGFloat, CGFloat) {
+        let i = Int(h * 6) % 6, f = h * 6 - floor(h * 6)
+        let p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s)
+        switch i {
+        case 0: return (v, t, p)
+        case 1: return (q, v, p)
+        case 2: return (p, v, t)
+        case 3: return (p, q, v)
+        case 4: return (t, p, v)
+        default: return (v, p, q)
+        }
+    }
+}

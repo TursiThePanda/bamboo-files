@@ -136,7 +136,7 @@ enum HelpWindow {
                              backing: .buffered, defer: false)
             w.title = String(localized: "Bamboo Files Help")
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: HelpView())
+            w.contentView = NSHostingView(rootView: HelpView().bambooTinted())
             w.setFrameAutosaveName("BambooHelp")
             if !w.setFrameUsingName("BambooHelp") { w.center() }
             window = w

@@ -9,7 +9,7 @@ Okno Bamboo Files > Ustawienia… (⌘,) ma sześć kart. Otwiera się na karcie
 - **Pokazuj ukryte pliki**: to samo co ⇧⌘.
 - **Używaj Bamboo Files zamiast Findera**: zobacz [Bamboo Files zamiast Findera](instead-of-finder.md).
 - **Polecenie Otwórz w Terminalu używa**: aplikacja terminala dla ⇧⌘T. Zobacz [Otwórz w Terminalu](terminal.md).
-- **Kolor wyróżnienia**: kolor zaznaczonych wierszy i innych wyróżnień w oknie. Domyślnie jest to kolor folderów z Ustawień systemowych.
+- **Kolor wyróżnienia**: kolor zaznaczonych wierszy i innych wyróżnień w oknie. Domyślnie jest to kolor folderów z Ustawień systemowych. Używa go cała aplikacja: zaznaczenia, kontrolki we wszystkich oknach, ikony na pasku bocznym i ikony folderów, przekolorowywane, gdy różni się od koloru folderów w macOS. Menu, domyślny przycisk w oknach dialogowych i zaznaczony tekst zachowują kolor akcentu z Ustawień systemowych, bo rysuje je macOS.
 - **Wielkość ikon w widoku szczegółów** i **Wielkość ikon w widoku ikon**: to samo co zsunięcie palców lub ⌘+ i ⌘−.
 - **Pokazuj ostatnie daty jako Dzisiaj i Wczoraj**: gdy opcja jest wyłączona, każda data jest zapisana tak samo, więc daty układają się równo.
 - **Telefony z Androidem**: otwieranie telefonów podłączonych przez USB jako dysk, także gdy Bamboo Files nie działa, oraz opcjonalna konfiguracja macFUSE. Bez niego telefony otwierają się w Bamboo Files. Zobacz [Telefony z Androidem](phones.md).

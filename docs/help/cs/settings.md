@@ -9,7 +9,7 @@ Okno Bamboo Files > Nastavení… (⌘,) má šest karet. Otevře se na té, kte
 - **Zobrazovat skryté soubory**: totéž co ⇧⌘.
 - **Používat Bamboo Files místo Finderu**: viz [Bamboo Files místo Finderu](instead-of-finder.md).
 - **Příkaz Otevřít v Terminálu používá**: aplikace terminálu pro ⇧⌘T. Viz [Otevřít v Terminálu](terminal.md).
-- **Barva zvýraznění**: barva vybraných řádků a dalšího zvýraznění v okně. Ve výchozím stavu se řídí barvou složek z Nastavení systému.
+- **Barva zvýraznění**: barva vybraných řádků a dalšího zvýraznění v okně. Ve výchozím stavu se řídí barvou složek z Nastavení systému. Používá ji celá aplikace: výběr, ovládací prvky ve všech oknech, ikony v postranním panelu i ikony složek, které se přebarví, když se liší od barvy složek v macOS. Nabídky, výchozí tlačítko v dialozích a výběr textu si nechávají barvu zvýraznění z Nastavení systému, protože je kreslí macOS.
 - **Velikost ikon v zobrazení podrobností** a **Velikost ikon v zobrazení ikon**: totéž co sevření prstů nebo ⌘+ a ⌘−.
 - **Zobrazovat nedávná data jako Dnes a Včera**: když je volba vypnutá, mají všechna data stejný tvar a jsou pod sebou zarovnaná.
 - **Telefony s Androidem**: otevírání telefonů připojených přes USB jako disk, i když Bamboo Files neběží, a volitelná příprava macFUSE. Bez něj se telefony otevírají v Bamboo Files. Viz [Telefony s Androidem](phones.md).

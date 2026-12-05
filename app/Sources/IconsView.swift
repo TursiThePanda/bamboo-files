@@ -13,6 +13,7 @@ struct IconsView: View {
     @State private var gridWidth: CGFloat = 0
     @FocusState private var focused: Bool
     @ObservedObject private var settings = Settings.shared
+    @ObservedObject private var tint = IconTint.shared
     @StateObject private var dragger = IconDragger()
     /// The item whose name is being edited in place.
     @State private var renaming: URL?

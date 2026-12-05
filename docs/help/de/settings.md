@@ -9,7 +9,7 @@
 - **Unsichtbare Dateien einblenden**: dasselbe wie ⇧⌘.
 - **Bamboo Files statt Finder verwenden**: siehe [Bamboo Files statt Finder](instead-of-finder.md).
 - **„Im Terminal öffnen“ nutzt**: die Terminal-App für ⇧⌘T. Siehe [Im Terminal öffnen](terminal.md).
-- **Hervorhebungsfarbe**: die Farbe ausgewählter Zeilen und anderer Hervorhebungen im Fenster. Standardmäßig folgt sie der Ordnerfarbe aus den Systemeinstellungen.
+- **Hervorhebungsfarbe**: die Farbe ausgewählter Zeilen und anderer Hervorhebungen im Fenster. Standardmäßig folgt sie der Ordnerfarbe aus den Systemeinstellungen. Die ganze App verwendet sie: Auswahl, Bedienelemente in allen Fenstern, Symbole in der Seitenleiste und Ordnersymbole, die umgefärbt werden, wenn sie von der Ordnerfarbe von macOS abweicht. Menüs, die Standardtaste in Dialogen und markierter Text behalten die Akzentfarbe aus den Systemeinstellungen, weil macOS sie zeichnet.
 - **Symbolgröße in Details** und **Symbolgröße in Symbolen**: dasselbe wie Zusammenziehen und Aufziehen oder ⌘+ und ⌘−.
 - **Aktuelle Daten als „Heute“ und „Gestern“ zeigen**: Ausgeschaltet wird jedes Datum gleich geschrieben, sodass die Daten untereinander stehen.
 - **Android-Telefone**: per USB angeschlossene Telefone als Volume öffnen, auch wenn Bamboo Files geschlossen ist, und die optionale Einrichtung von macFUSE. Ohne macFUSE öffnen sich Telefone in Bamboo Files. Siehe [Android-Telefone](phones.md).

@@ -46,6 +46,7 @@ struct TabStrip: View {
 
 private struct TabButton: View {
     @ObservedObject var tab: TabModel
+    @ObservedObject private var tint = IconTint.shared
     let active: Bool
     let canClose: Bool
     /// Shown after the name when another tab has the same name ("funny  NAS").
@@ -61,7 +62,7 @@ private struct TabButton: View {
             if let place = VirtualLocation(tab.url) {
                 Image(systemName: place.symbol).font(.system(size: 11)).frame(width: 14, height: 14)
             } else {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: tab.url.path))
+                Image(nsImage: FolderIcon.icon(forFile: tab.url.path, isFolder: !NSWorkspace.shared.isFilePackage(atPath: tab.url.path)))
                     .resizable().frame(width: 14, height: 14)
             }
             Text(tab.title).lineLimit(1).truncationMode(.middle).font(.callout)

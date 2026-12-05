@@ -402,7 +402,8 @@ struct Sidebar: View {
     private func favoriteIcon(_ path: String) -> NSImage {
         let onShare = volumes.network.contains { path == $0.url.path || path.hasPrefix($0.url.path + "/") }
         let unmounted = path.hasPrefix("/Volumes/") && !MountTable.isAvailable(path)
-        return onShare || unmounted ? NSWorkspace.shared.icon(for: .folder) : NSWorkspace.shared.icon(forFile: path)
+        if onShare || unmounted { return FolderIcon.themed(NSWorkspace.shared.icon(for: .folder)) }
+        return FolderIcon.icon(forFile: path, isFolder: !NSWorkspace.shared.isFilePackage(atPath: path))
     }
 
     private func openFavorite(_ fav: Favorite) {

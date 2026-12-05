@@ -9,7 +9,7 @@ Bamboo Files > Réglages… (⌘,) comporte six onglets. La fenêtre s’ouvre s
 - **Afficher les fichiers masqués** : identique à ⇧⌘.
 - **Utiliser Bamboo Files à la place du Finder** : voir [Bamboo Files à la place du Finder](instead-of-finder.md).
 - **« Ouvrir dans Terminal » utilise** : l’app de terminal pour ⇧⌘T. Voir [Ouvrir dans Terminal](terminal.md).
-- **Couleur de surlignage** : la couleur des lignes sélectionnées et des autres surlignages de la fenêtre. Par défaut, elle suit la couleur des dossiers définie dans Réglages Système.
+- **Couleur de surlignage** : la couleur des lignes sélectionnées et des autres surlignages de la fenêtre. Par défaut, elle suit la couleur des dossiers définie dans Réglages Système. Toute l’app l’utilise : sélections, commandes dans toutes les fenêtres, icônes de la barre latérale et icônes de dossier, recolorées quand elle diffère de la couleur des dossiers de macOS. Les menus, le bouton par défaut des dialogues et le texte sélectionné gardent la couleur d’accentuation des Réglages Système, car macOS les dessine.
 - **Taille des icônes en Détails** et **Taille des icônes en Icônes** : identique à un pincement ou à ⌘+ et ⌘−.
 - **Afficher les dates récentes sous la forme Aujourd’hui et Hier** : désactivé, toutes les dates s’écrivent de la même façon et restent alignées.
 - **Téléphones Android** : ouvrir comme disque les téléphones branchés en USB, aussi quand Bamboo Files est fermé, et la configuration facultative de macFUSE. Sans lui, les téléphones s’ouvrent dans Bamboo Files. Voir [Téléphones Android](phones.md).
