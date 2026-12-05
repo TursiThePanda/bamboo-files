@@ -31,8 +31,8 @@ struct MainView: View {
     @State private var showPreview = false
     /// Width of the area right of the sidebar; the header's address bar is sized from it.
     @State private var detailWidth: CGFloat = 900
-    /// Width of the left pane with two panes; the header puts its address bar above it.
-    @State private var firstPaneWidth: CGFloat = 450
+    /// Where the divider between two panes is, in window coordinates; the header lines up with it.
+    @State private var dividerX: CGFloat = 0
     @SceneStorage("dualPane") private var storedDualPane = false
 
     var body: some View {
@@ -42,7 +42,7 @@ struct MainView: View {
         } detail: {
             VStack(spacing: 0) {
                 HSplitView {
-                    PaneSplit(window: window) { firstPaneWidth = $0 }
+                    PaneSplit(window: window) { dividerX = $0 }
                         .frame(minWidth: window.dualPane ? 641 : 320)
                     if showPreview {
                         PreviewPane(tab: window.activeTab)
@@ -66,7 +66,7 @@ struct MainView: View {
                 Group {
                     if window.dualPane {
                         // Two panes: an address bar above each pane, the buttons in one menu.
-                        DualHeaderBar(window: window, firstWidth: firstPaneWidth) {
+                        DualHeaderBar(window: window, dividerX: dividerX) {
                             HStack(spacing: 0) {
                                 HeaderMenu(window: window, tab: window.activeTab, showPreview: $showPreview,
                                            connect: openConnect)

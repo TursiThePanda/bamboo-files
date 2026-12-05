@@ -199,8 +199,10 @@ struct BrowserTabShape: Shape {
 /// and one menu at the end holds what the one-pane header shows as buttons.
 struct DualHeaderBar<Trailing: View>: View {
     @ObservedObject var window: WindowModel
-    /// Width of the left pane, so its address bar ends where the pane ends.
-    let firstWidth: CGFloat
+    /// The panes' divider in window coordinates. The header does not start exactly where the
+    /// panes start (it was 4 pt off), so both are measured in the window and compared.
+    let dividerX: CGFloat
+    @State private var originX: CGFloat = 0
     @ViewBuilder var trailing: () -> Trailing
 
     private var gap: CGFloat { HeaderBar<EmptyView>.gap }
@@ -210,7 +212,7 @@ struct DualHeaderBar<Trailing: View>: View {
             if window.panes.count == 2 {
                 PaneAddress(pane: window.panes[0], window: window)
                     .padding(.horizontal, gap)
-                    .frame(width: max(firstWidth, 0))
+                    .frame(width: max(dividerX - originX, 0))
                 // The panes' divider carried up through the header, so each address bar
                 // clearly belongs to the pane below it. Taller than the row (negative padding
                 // keeps the row's height), so it reaches the top and bottom of the header.
@@ -225,6 +227,7 @@ struct DualHeaderBar<Trailing: View>: View {
                 .padding(.leading, gap)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { originX = $0 }
     }
 }
 

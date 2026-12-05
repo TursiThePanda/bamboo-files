@@ -6,8 +6,9 @@ import SwiftUI
 /// puts it back there. (HSplitView picked its own widths, so the panes came out uneven.)
 struct PaneSplit: View {
     @ObservedObject var window: WindowModel
-    /// Reports the left pane's width, which the header uses to put its address bar above it.
-    let firstWidth: (CGFloat) -> Void
+    /// Reports where the divider is, in window coordinates, so the header can put its own
+    /// line exactly above it.
+    let dividerX: (CGFloat) -> Void
     @State private var ratio: CGFloat = 0.5
     @State private var dragStart: CGFloat?
 
@@ -23,10 +24,9 @@ struct PaneSplit: View {
                     pane(0).frame(width: left)
                     // Above both panes, or the right one would cover half of the grip.
                     handle(total: total).zIndex(1)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { dividerX($0) }
                     pane(1).frame(maxWidth: .infinity)
                 }
-                .onAppear { firstWidth(left) }
-                .onChange(of: left) { _, now in firstWidth(now) }
             } else {
                 pane(0)
             }
