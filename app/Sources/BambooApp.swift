@@ -14,7 +14,7 @@ struct BambooApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        WindowGroup("Bamboo", id: "browser") {
+        WindowGroup("Bamboo Files", id: "browser") {
             MainView()
         }
         .defaultSize(width: 1100, height: 700)
@@ -108,7 +108,7 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: .togglePreview)) { _ in showPreview.toggle() }
         .onAppear {
             window.dualPane = storedDualPane
-            // `open Bamboo.app --args -open sftp://host/~` (or a path) opens it in the first window.
+            // `open "Bamboo Files.app" --args -open sftp://host/~` (or a path) opens it in the first window.
             if let address = UserDefaults.standard.string(forKey: "open"), !MainView.openedLaunchAddress {
                 MainView.openedLaunchAddress = true
                 window.open(address.contains("://") ? URL(string: address)! : URL(fileURLWithPath: (address as NSString).expandingTildeInPath))

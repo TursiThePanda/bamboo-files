@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>Bamboo</string>
-    <key>CFBundleDisplayName</key><string>Bamboo</string>
+    <key>CFBundleName</key><string>Bamboo Files</string>
+    <key>CFBundleDisplayName</key><string>Bamboo Files</string>
     <key>CFBundleIdentifier</key><string>cz.red-panda.bamboo</string>
     <key>CFBundleExecutable</key><string>Bamboo</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -16,7 +16,7 @@
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSSupportsAutomaticTermination</key><false/>
     <!-- Finding servers on the local network (Bonjour), like Finder's Network section. -->
-    <key>NSLocalNetworkUsageDescription</key><string>Bamboo lists file servers on your local network so you can connect to them.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Bamboo Files lists file servers on your local network so you can connect to them.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_smb._tcp</string>

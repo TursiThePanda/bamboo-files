@@ -118,7 +118,7 @@ macOS has no built-in way to mount SFTP as a disk, so Bamboo browses SFTP server
 
 **Saved SFTP servers:** host can be an alias from ~/.ssh/config; an empty folder opens the home folder (`sftp://host/~`, resolved with realpath). There is no "connect at start" for SFTP: connecting is cheap and happens on first use. A password typed in the Connect dialog and not remembered is put in the Keychain for that one connection and removed after it.
 
-**Launch argument:** `open Bamboo.app --args -open <path or URL>` opens the address in the first window; used for testing and scripting.
+**Launch argument:** `open "Bamboo Files.app" --args -open <path or URL>` opens the address in the first window; used for testing and scripting.
 
 **Later:** edit a remote file in a local app and upload it back on save, resume of broken transfers, thumbnails from the cache, symlinks shown as links.
 
@@ -215,6 +215,9 @@ Bamboo > Settings… (⌘,) with three tabs. General: the view new folders open 
 
 ### App icon (David 2026-12-05)
 Chosen: draft 3A, a folder made only of vertical bamboo stalks (darker green) with a sprout on the tab, on a light green background (dark green in dark mode). Built as an Icon Composer document app/AppIcon.icon with a fill and two layers (folder, sprout), compiled by actool like Droidmount's icon; macOS 26 draws light, dark, clear and tinted versions from it. The first icon was a flat picture with its own cream rounded square, which macOS 26 put on a white plate. Rejected on the way (icon-drafts/round2 to round5): two panes split by a stalk, a plain folder with a big leaf, a diagonal stalk on orange, a grid of stalk cross-sections, the old folder with horizontal stalks turned vertical, and folders with light front stalks in front of the bamboo back (they read as a fence).
+
+### Name (David 2026-12-05)
+The app is called Bamboo Files (menu bar, Dock, Finder, "build/Bamboo Files.app"). Bamboo stays as the short name in text and inside: the project folder, the executable, the bundle id cz.red-panda.bamboo and its settings and Keychain entries, so nothing saved is lost.
 
 ## Open questions
 

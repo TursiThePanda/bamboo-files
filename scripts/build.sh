@@ -1,9 +1,9 @@
 #!/bin/sh
-# Builds build/Bamboo.app (arm64, ad-hoc signed). Usage: scripts/build.sh [--debug]
+# Builds "build/Bamboo Files.app" (arm64, ad-hoc signed). Usage: scripts/build.sh [--debug]
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUILD="$ROOT/build"
-APP="$BUILD/Bamboo.app"
+APP="$BUILD/Bamboo Files.app"
 VERSION=$(cat "$ROOT/VERSION")
 BUILDNUM=$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 0)
 OPT="-O"
