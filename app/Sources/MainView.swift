@@ -63,6 +63,10 @@ struct MainView: View {
             // the address bars change with the window width. (System toolbar groups keep their
             // own spacing and would not line up with it.)
             ToolbarItem(placement: .navigation) {
+                // One container for all the header's glass capsules: SwiftUI draws them in one
+                // pass. Each capsule drawing its own glass made the header flicker while the
+                // window was resized.
+                GlassEffectContainer(spacing: HeaderBar<EmptyView>.gap) {
                 Group {
                     if window.dualPane {
                         // Two panes: an address bar above each pane, the buttons in one menu.
@@ -79,14 +83,14 @@ struct MainView: View {
                     } else {
                         let pane = window.activePane
                         HeaderBar(tab: window.activeTab,
-                                  newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) }) {
-                            actionButtons()
+                                  newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) },
+                                  buttonCount: settings.headerButtons.count, width: headerWidth) { shown in
+                            actionButtons(shown: shown)
                         }
                     }
                 }
-                .frame(width: max(560, detailWidth - BambooHeader.reserved
-                                   - (sidebarVisibility == .detailOnly ? BambooHeader.sidebarHiddenInset : 0)),
-                       alignment: .leading)
+                }
+                .frame(width: headerWidth, alignment: .leading)
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -135,13 +139,20 @@ struct MainView: View {
 
 extension MainView {
     /// The one-pane header's buttons: the ones chosen in Settings in one capsule, then the ≡ menu
-    /// with everything in a capsule of its own (David 2026-12-05).
+    /// with everything in a capsule of its own (David 2026-12-05). Only the first `shown` buttons
+    /// are drawn: the header drops the rest when the window is narrow.
+    /// The header row's width: the area right of the sidebar, less the header's margins.
+    var headerWidth: CGFloat {
+        max(560, detailWidth - BambooHeader.reserved
+            - (sidebarVisibility == .detailOnly ? BambooHeader.sidebarHiddenInset : 0))
+    }
+
     @ViewBuilder
-    func actionButtons() -> some View {
+    func actionButtons(shown: Int) -> some View {
         HStack(spacing: HeaderBar<EmptyView>.gap) {
-            if !settings.headerButtons.isEmpty {
+            if shown > 0 {
                 HStack(spacing: 0) {
-                    ForEach(settings.headerButtons) { button in headerButton(button) }
+                    ForEach(settings.headerButtons.prefix(shown)) { button in headerButton(button) }
                 }
                 .headerCapsule()
             }
@@ -209,3 +220,4 @@ private struct WindowTitle: View {
     @ObservedObject var tab: TabModel
     var body: some View { Color.clear.navigationTitle(tab.title).navigationSubtitle(tab.url.displayPath) }
 }
+

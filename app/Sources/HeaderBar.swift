@@ -330,10 +330,21 @@ struct HeaderViewControls: View {
 
 /// The window header with one pane: arrows, path, and sort / new tab / view switch,
 /// each in its own glass capsule.
+///
+/// The path keeps at least `minPathWidth`. When the window is too narrow for that, the chosen
+/// buttons leave the header from the right, then the sort / new tab / view capsule. Everything
+/// that leaves is still in the ≡ menu, which always stays.
 struct HeaderBar<Actions: View>: View {
     @ObservedObject var tab: TabModel
     var newTab: (() -> Void)?
-    @ViewBuilder var actions: () -> Actions
+    /// How many buttons the actions can show at most.
+    var buttonCount: Int = 0
+    /// The header's width, from the window (MainView sets the same width on the header). Not
+    /// measured here: a measured width arrives a frame late and the header flickered between
+    /// two layouts.
+    var width: CGFloat
+    /// The buttons and the ≡ menu, given how many of the buttons fit.
+    @ViewBuilder var actions: (Int) -> Actions
 
     /// One gap for everything: between capsules, and (via BambooHeader) at the window edges.
     static var gap: CGFloat { 8 }
@@ -341,18 +352,48 @@ struct HeaderBar<Actions: View>: View {
     static var height: CGFloat { 32 }
     /// Point size of every header icon.
     static var iconSize: CGFloat { 13 }
+    /// The narrowest the path gets before buttons make room for it.
+    static var minPathWidth: CGFloat { 320 }
+
 
     var body: some View {
+        let (buttons, viewControls) = fit(in: width)
+        row(buttons: buttons, viewControls: viewControls)
+    }
+
+    /// How many buttons, and whether the sort / view capsule, fit beside a path of at least
+    /// `minPathWidth`. Plain arithmetic over the fixed slot widths: measuring every variant
+    /// (ViewThatFits) on each step of a window resize made the resize stutter.
+    private func fit(in width: CGFloat) -> (buttons: Int, viewControls: Bool) {
+        guard width > 0 else { return (buttonCount, true) }
+        let slot = HeaderIconButtonStyle.slot, gap = Self.gap
+        func capsule(_ slots: Int, spacing: CGFloat = 0) -> CGFloat {
+            CGFloat(slots) * slot + CGFloat(max(slots - 1, 0)) * spacing + 8
+        }
+        // Leading margin, back / forward / up, the path's gap, and the ≡ menu with its gap.
+        let base = gap + capsule(3, spacing: 2) + gap + gap + capsule(1)
+        let viewControls = gap + capsule(newTab == nil ? 3 : 4)
+        for shown in stride(from: buttonCount, through: 0, by: -1) {
+            let buttons = shown > 0 ? gap + capsule(shown) : 0
+            if width - base - viewControls - buttons >= Self.minPathWidth { return (shown, true) }
+        }
+        return (0, false)
+    }
+
+    private func row(buttons: Int, viewControls: Bool) -> some View {
         HStack(spacing: Self.gap) {
             HeaderNavButtons(tab: tab)
                 .headerCapsule()
             PathBar(tab: tab, inToolbar: true)
+                .frame(maxWidth: .infinity)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: Capsule())
-            HeaderViewControls(tab: tab, newTab: newTab)
-                .headerCapsule()
+            if viewControls {
+                HeaderViewControls(tab: tab, newTab: newTab)
+                    .headerCapsule()
+            }
             // The actions bring their own capsules (the chosen buttons, then the ≡ menu).
-            actions()
+            actions(buttons)
         }
         // Space from the sidebar edge, the same as between the capsules.
         .padding(.leading, Self.gap)
@@ -429,3 +470,4 @@ struct SearchField: View {
         String(localized: "Search in \(tab.searchScope?.displayName ?? tab.url.displayName)", comment: "Search field placeholder; the placeholder is a folder name.")
     }
 }
+

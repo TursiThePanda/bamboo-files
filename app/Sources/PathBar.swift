@@ -42,34 +42,75 @@ struct PathBar: View {
     }
 
     /// Linux-style breadcrumbs (Nautilus, Dolphin): a home button, then one button per folder,
-    /// the current one highlighted. Left-aligned; when too long, scrolled so the end stays visible.
+    /// the current one highlighted. When the path is too long, the folders after the first one
+    /// fold into a "…" menu, nearest the start first, so the first step and the folders around
+    /// the current one stay readable. If even that is too long, the row scrolls so the end shows.
     private var crumbs: some View {
         let parts = components(of: tab.url)
         return GeometryReader { geo in
             ScrollView(.horizontal, showsIndicators: false) {
-                // Arrow segments: each folder points into the next one, overlapping by the tip.
-                HStack(spacing: -ArrowSegment.tip + 2) {
-                    ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                        Crumb(part: part, isFirst: index == 0, isCurrent: index == parts.count - 1) { tab.go(to: part.url) }
-                            .zIndex(Double(parts.count - index))
-                    }
-                    Spacer(minLength: 24)
-                }
-
-                .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: startEditing)
-                .help("Click to type a path or copy the full path")
-            }
-            .contextMenu {
-                Button("Copy Path") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(fullPath, forType: .string)
-                }
-                Button("Edit Path", action: startEditing)
+                crumbRow(parts, folded: Self.folded(parts, in: geo.size.width))
+                    .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: startEditing)
+                    .help("Click to type a path or copy the full path")
             }
             .defaultScrollAnchor(.trailing)
         }
+        .contextMenu {
+            Button("Copy Path") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(fullPath, forType: .string)
+            }
+            Button("Edit Path", action: startEditing)
+        }
+    }
+
+    /// How many folders after the first one must fold into "…" for the crumbs to fit `width`.
+    /// Worked out from the text widths, not by laying out every variant, so resizing the window
+    /// stays smooth. When even the most folded row is too wide, the row scrolls.
+    private static func folded(_ parts: [CrumbPart], in width: CGFloat) -> Int {
+        guard parts.count > 2, width > 0 else { return 0 }
+        let overlap = ArrowSegment.tip - 2
+        func crumb(_ index: Int) -> CGFloat {
+            let part = parts[index]
+            let font = NSFont.systemFont(ofSize: NSFont.systemFontSize,
+                                         weight: index == parts.count - 1 ? .semibold : .regular)
+            let text = (part.name as NSString).size(withAttributes: [.font: font]).width
+            let lead: CGFloat = index == 0 ? 14 : ArrowSegment.tip + 7
+            return ceil(text) + lead + ArrowSegment.tip + 6 + (part.symbol == nil ? 0 : 18)
+        }
+        let widths = parts.indices.map(crumb)
+        let more = ("…" as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
+            + 2 * ArrowSegment.tip + 13
+        // Room for the space the row leaves after the last segment.
+        let room = width - 24
+        var total = widths.reduce(0, +) - overlap * CGFloat(parts.count - 1)
+        if total <= room { return 0 }
+        total += more - overlap
+        for folded in 1..<(parts.count - 1) {
+            total -= widths[folded] - overlap
+            if total <= room { return folded }
+        }
+        return parts.count - 2
+    }
+
+    /// The crumbs with `folded` folders after the first one replaced by "…".
+    private func crumbRow(_ parts: [CrumbPart], folded: Int) -> some View {
+        let hidden = folded > 0 ? Array(parts[1...folded]) : []
+        let shown = Array(parts.enumerated()).filter { $0.offset == 0 || $0.offset > folded }
+        // Arrow segments: each folder points into the next one, overlapping by the tip.
+        return HStack(spacing: -ArrowSegment.tip + 2) {
+            ForEach(shown, id: \.offset) { index, part in
+                Crumb(part: part, isFirst: index == 0, isCurrent: index == parts.count - 1) { tab.go(to: part.url) }
+                    .zIndex(Double(parts.count - index))
+                if index == 0 && !hidden.isEmpty {
+                    FoldedCrumbs(parts: hidden) { tab.go(to: $0.url) }
+                        .zIndex(Double(parts.count - 1))
+                }
+            }
+        }
+        .frame(maxHeight: .infinity)
     }
 
     /// The full path, ready to copy: /Users/david/Downloads, not ~/Downloads.
@@ -222,6 +263,36 @@ private struct Crumb: View {
     private var fill: Color {
         if isCurrent { return Color.bambooTint.opacity(hover ? 0.36 : 0.28) }
         return Color.primary.opacity(hover ? 0.13 : 0.06)
+    }
+}
+
+/// The folders a long path folds away, as a "…" segment that lists them in a menu.
+private struct FoldedCrumbs: View {
+    let parts: [CrumbPart]
+    let go: (CrumbPart) -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Menu {
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                Button { go(part) } label: { Label(part.name, systemImage: part.symbol ?? "folder") }
+            }
+        } label: {
+            Text(verbatim: "…")
+                .padding(.leading, ArrowSegment.tip + 7)
+                .padding(.trailing, ArrowSegment.tip + 6)
+                .frame(maxHeight: .infinity)
+                .background { ArrowSegment().fill(Color.primary.opacity(hover ? 0.13 : 0.06)) }
+                .foregroundStyle(.secondary)
+                .contentShape(ArrowSegment())
+        }
+        .menuIndicator(.hidden)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .fixedSize(horizontal: true, vertical: false)
+        .onHover { hover = $0 }
+        .help(String(localized: "Folders in between: \(parts.map(\.name).joined(separator: " › "))"))
+        .accessibilityLabel(String(localized: "Folders in between"))
     }
 }
 

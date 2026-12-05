@@ -10469,28 +10469,28 @@
             "value" : "Dateien und Anfragen werden unverschlüsselt übertragen. Jeder im Netzwerk kann sie lesen und eine Anfrage 15 Minuten lang wiederholen. Der geheime Schlüssel selbst wird nie gesendet."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les fichiers et les requêtes circulent sans chiffrement. Toute personne sur le réseau peut les lire et répéter une requête pendant 15 minutes. La clé secrète elle-même n’est jamais envoyée."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pliki i żądania są przesyłane bez szyfrowania. Każdy w sieci może je odczytać i powtórzyć żądanie przez 15 minut. Sam klucz tajny nigdy nie jest wysyłany."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los archivos y las solicitudes viajan sin cifrar. Cualquiera en la red puede leerlos y repetir una solicitud durante 15 minutos. La clave secreta nunca se envía."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers et les requêtes circulent sans chiffrement. Toute personne sur le réseau peut les lire et répéter une requête pendant 15 minutes. La clé secrète elle-même n’est jamais envoyée."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "File e richieste viaggiano senza crittografia. Chiunque sulla rete può leggerli e ripetere una richiesta per 15 minuti. La chiave segreta non viene mai inviata."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki i żądania są przesyłane bez szyfrowania. Każdy w sieci może je odczytać i powtórzyć żądanie przez 15 minut. Sam klucz tajny nigdy nie jest wysyłany."
           }
         }
       }
@@ -10773,6 +10773,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folder na serwerze"
+          }
+        }
+      }
+    },
+    "Folders in between" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složky mezi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner dazwischen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers intermédiaires"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery pośrednie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas intermedias"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartelle intermedie"
+          }
+        }
+      }
+    },
+    "Folders in between: %@" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složky mezi: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner dazwischen: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers intermédiaires : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery pośrednie: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas intermedias: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartelle intermedie: %@"
           }
         }
       }
