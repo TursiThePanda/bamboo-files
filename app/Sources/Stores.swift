@@ -43,6 +43,8 @@ final class Settings: ObservableObject {
     /// Last part size chosen in Compress… (MB).
     @Published var archiveSplitMB: Double { didSet { defaults.set(archiveSplitMB, forKey: "archiveSplitMB") } }
     /// Part size of S3 multipart uploads (MB); files larger than one part are sent in parts.
+    /// Server files opened in an app go back to the server whenever they are saved.
+    @Published var uploadEditedFiles: Bool { didSet { defaults.set(uploadEditedFiles, forKey: "uploadEditedFiles") } }
     @Published var s3PartMB: Int { didSet { defaults.set(s3PartMB, forKey: "s3PartMB") } }
     /// Storage class of files uploaded to S3 ("STANDARD", "STANDARD_IA", ...).
     @Published var s3StorageClass: String { didSet { defaults.set(s3StorageClass, forKey: "s3StorageClass") } }
@@ -92,6 +94,7 @@ final class Settings: ObservableObject {
         rememberArchivePasswords = defaults.bool(forKey: "rememberArchivePasswords")
         archiveSplitMB = defaults.object(forKey: "archiveSplitMB") as? Double ?? 100
         s3PartMB = defaults.object(forKey: "s3PartMB") as? Int ?? 64
+        uploadEditedFiles = defaults.object(forKey: "uploadEditedFiles") as? Bool ?? true
         s3StorageClass = defaults.string(forKey: "s3StorageClass") ?? "STANDARD"
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])

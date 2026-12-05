@@ -188,7 +188,12 @@ enum RemoteFiles {
     }
 
     static func open(_ items: [FileItem]) {
-        withLocalCopies(items) { urls in for url in urls { NSWorkspace.shared.open(url) } }
+        withLocalCopies(items) { urls in
+            for (item, url) in zip(items.filter { !$0.isDirectory }, urls) {
+                RemoteEdits.shared.watch(url, remote: item.url, serverModified: item.modified)
+                NSWorkspace.shared.open(url)
+            }
+        }
     }
 
     static func quickLook(_ items: [FileItem]) {

@@ -154,6 +154,15 @@ David asked for it after SFTP and S3 ("I need FTP"), for servers that offer noth
 
 Not built: active mode (PORT), which only matters for servers that cannot do passive; TLS session reuse on the data connection, which vsftpd demands with `require_ssl_reuse=YES` (that server then refuses the data connection).
 
+### Editing server files (built 2026-12-05)
+
+David asked for it as the WinSCP feature he misses ("Edit remote files"). A server file opened from Bamboo (SFTP, FTP, S3) is edited in its local copy in the cache (~/Library/Caches/cz.red-panda.bamboo/<scheme>/<server>/<path>). Bamboo checks the copies it opened once a second; when one has a new date or size and has been quiet for 0.8 s, it goes back over the server file through the copy queue, so the upload shows in the operations bar. The queue skips its conflict dialog for these (FileJob.overwrite).
+
+- Polling, not a file watcher: editors save by writing a new file and renaming it over the old one, which a watcher on the file loses.
+- Before uploading, Bamboo compares the server file's date with the one it had when it was opened (or last uploaded). If someone else changed it, Bamboo asks: Upload Mine or Don't Upload. After its own upload it reads the server's new date, so the next save is not taken for a foreign change.
+- Settings > Network > Server files turns it off.
+- Tested 2026-12-05 against pyftpdlib: open from the FTP pane, an atomic save of the cache copy reached the server; a change made on the server first brought the question; Upload Mine sent the local version; the next save went up without a question.
+
 ### Layout that is remembered (David 2026-12-05)
 
 - Details columns: each side of two panes has its own set of columns (Settings `columns` for the left or only pane, `columnsRight` for the right one) and its own saved widths and order (table autosave `BambooDetails` / `BambooDetailsRight`). View > Columns and the header menu change the active pane.

@@ -19,6 +19,8 @@ final class FileJob: ObservableObject, Identifiable {
     var encryptNames = true
     /// Split the archive into parts of this many bytes, or into this many parts.
     var split: ArchiveSplit = .none
+    /// Write over an item of the same name without asking (an edited server file going back).
+    nonisolated(unsafe) var overwrite = false
     @Published var state: State = .waiting
     @Published var totalBytes: Int64 = 0
     @Published var doneBytes: Int64 = 0
@@ -71,6 +73,12 @@ final class FileQueue: ObservableObject {
 
     func copy(_ urls: [URL], to folder: URL, then: (@MainActor (Bool) -> Void)? = nil) { enqueue(.copy, urls, folder, then) }
     func move(_ urls: [URL], to folder: URL) { enqueue(.move, urls, folder, nil) }
+
+    /// Sends an edited local copy back over the server file of the same name, without the
+    /// conflict dialog.
+    func uploadReplacing(_ local: URL, toFolder folder: URL, then: (@MainActor (Bool) -> Void)? = nil) {
+        enqueue(.copy, [local], folder, then, overwrite: true)
+    }
     func compress(_ urls: [URL], in folder: URL, format: ArchiveFormat? = nil, password: String? = nil,
                   split: ArchiveSplit = .none) {
         enqueue(.compress, urls, folder, nil, format: format ?? ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip,
@@ -94,7 +102,8 @@ final class FileQueue: ObservableObject {
     }
 
     private func enqueue(_ kind: FileJob.Kind, _ urls: [URL], _ folder: URL, _ then: (@MainActor (Bool) -> Void)?,
-                         format: ArchiveFormat = .zip, password: String? = nil, split: ArchiveSplit = .none) {
+                         format: ArchiveFormat = .zip, password: String? = nil, split: ArchiveSplit = .none,
+                         overwrite: Bool = false) {
         let dest = folder.normalized
         let sources = urls.filter { src in
             // Never copy a folder into itself (also on a server: same address prefix).
@@ -105,6 +114,7 @@ final class FileQueue: ObservableObject {
         job.format = format
         job.password = password
         job.split = split
+        job.overwrite = overwrite
         job.encryptNames = Settings.shared.encryptArchiveNames
         job.onFinish = then
         jobs.append(job)
@@ -671,7 +681,7 @@ extension JobWorker {
             if target == src.normalized {
                 if kind == .move { continue }
                 target = uniqueTarget(target, client: try? client(target))
-            } else if exists(target) {
+            } else if !job.overwrite, exists(target) {
                 switch resolveConflict(target) {
                 case .skip: continue
                 case .cancel: return .cancelled

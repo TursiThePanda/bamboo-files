@@ -91,6 +91,11 @@ private struct NetworkSettings: View {
 
     var body: some View {
         Form {
+            Section("Server files") {
+                Toggle("Upload a server file again each time it is saved", isOn: $settings.uploadEditedFiles)
+                Text("A file opened from SFTP, FTP or S3 is edited in a local copy. When the app you edit it in saves it, Bamboo sends it back to the server. If the file changed on the server since you opened it, Bamboo asks first.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
             Section("S3") {
                 Picker("Upload in parts of", selection: $settings.s3PartMB) {
                     ForEach([8, 16, 32, 64, 128, 256, 512], id: \.self) { Text("\($0) MB").tag($0) }
