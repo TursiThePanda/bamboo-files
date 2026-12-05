@@ -68,6 +68,7 @@ final class TabModel: ObservableObject, Identifiable {
     private var settingsObserver: AnyCancellable?
     private var remoteObserver: AnyCancellable?
     private var tagObserver: AnyCancellable?
+    private var unmountObserver: AnyCancellable?
 
     var canGoBack: Bool { !back.isEmpty }
     var canGoForward: Bool { !forward.isEmpty }
@@ -97,6 +98,20 @@ final class TabModel: ObservableObject, Identifiable {
                 if same { self.reload() }
             }
         }
+        // A disk or phone that is ejected or unplugged takes its folders with it: go home
+        // instead of showing a folder that is gone.
+        unmountObserver = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)
+            .sink { [weak self] note in
+                guard let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
+                MainActor.assumeIsolated {
+                    guard let self, self.url.isFileURL else { return }
+                    let root = volume.standardizedFileURL.path
+                    let path = self.url.standardizedFileURL.path
+                    if path == root || path.hasPrefix(root + "/") {
+                        self.go(to: FileManager.default.homeDirectoryForCurrentUser, recordHistory: false)
+                    }
+                }
+            }
         // A tag change does not touch the folder, so its watcher stays quiet.
         tagObserver = NotificationCenter.default.publisher(for: .tagsChanged).sink { [weak self] note in
             let folders = note.object as? Set<URL> ?? []
