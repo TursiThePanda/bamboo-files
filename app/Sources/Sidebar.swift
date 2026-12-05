@@ -12,6 +12,7 @@ struct Sidebar: View {
     @ObservedObject private var trash = TrashStore.shared
     @ObservedObject private var clouds = CloudDrives.shared
     @ObservedObject private var tags = TagStore.shared
+    @ObservedObject private var iconTint = IconTint.shared
     @ObservedObject private var network = NetworkBrowser.shared
     @ObservedObject private var phones = PhoneDetector.shared
     @ObservedObject private var names = SidebarNames.shared
@@ -29,13 +30,13 @@ struct Sidebar: View {
             Section("Favourites", isExpanded: settings.expanded(.favourites)) {
                 if settings.shows(.recents) {
                     symbolRow(String(localized: "Recents"), symbol: "clock")
-                        .tag(Row.recents)
+                        .sidebarTag(Row.recents, tab: window.activeTab) { currentRow }
                         .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
                 }
                 ForEach(favorites.items) { fav in
                     row(fav.name, icon: favoriteIcon(fav.path),
                         rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
-                        .tag(Row.favorite(fav.id))
+                        .sidebarTag(Row.favorite(fav.id), tab: window.activeTab) { currentRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(fav.url) }
                             Button("Rename") { startRename("favorite:\(fav.id)", fav.name) }
@@ -60,7 +61,7 @@ struct Sidebar: View {
                         row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
                         if vol.isEjectable { ejectButton(vol.url) }
                     }
-                    .tag(Row.folder(vol.url))
+                    .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { currentRow }
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
                         if vol.isEjectable { Button("Eject") { volumes.eject(vol.url) } }
@@ -79,7 +80,7 @@ struct Sidebar: View {
                             symbolRow(vol.name, symbol: "smartphone")
                             ejectButton(vol.url)
                         }
-                        .tag(Row.folder(vol.url))
+                        .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { currentRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(vol.url) }
                             Button("Eject") { volumes.eject(vol.url) }
@@ -92,9 +93,9 @@ struct Sidebar: View {
                             return true
                         }
                     case .waiting(let phone):
-                        symbolRow(phone.name, symbol: "smartphone")
+                        symbolRow(phone.name, symbol: "smartphone", tinted: false)
                             .foregroundStyle(.secondary)
-                            .tag(Row.phone(phone.key))
+                            .sidebarTag(Row.phone(phone.key), tab: window.activeTab) { currentRow }
                             .help("\(phone.name) is opening as a disk. Click to see why it takes long, or to browse it here.")
                     case .browse(let phone):
                         HStack {
@@ -108,7 +109,7 @@ struct Sidebar: View {
                                 .foregroundStyle(.secondary)
                             }
                         }
-                        .tag(Row.phone(phone.key))
+                        .sidebarTag(Row.phone(phone.key), tab: window.activeTab) { currentRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(phone.rootURL) }
                             Button("Eject") { closePhone(phone) }.disabled(!phones.sessions.contains(phone.key))
@@ -116,7 +117,7 @@ struct Sidebar: View {
                     }
                 }
                 row(String(localized: "Trash"), icon: trash.icon)
-                    .tag(Row.folder(trash.url))
+                    .sidebarTag(Row.folder(trash.url), tab: window.activeTab) { currentRow }
                     .contextMenu {
                         Button("Open") { window.open(trash.url) }
                         Divider()
@@ -133,7 +134,7 @@ struct Sidebar: View {
             Section("Cloud", isExpanded: settings.expanded(.cloud)) {
                 ForEach(clouds.drives) { drive in
                     row(drive.name, icon: drive.icon)
-                        .tag(Row.folder(drive.url))
+                        .sidebarTag(Row.folder(drive.url), tab: window.activeTab) { currentRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(drive.url) }
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([drive.url]) }
@@ -156,7 +157,7 @@ struct Sidebar: View {
                             if !name.isEmpty { servers.add(renamed, password: nil) }
                         }
                     }
-                        .tag(Row.server(server.id))
+                        .sidebarTag(Row.server(server.id), tab: window.activeTab) { currentRow }
                         .contextMenu {
                             Button("Connect and Open") { openServer(server) }
                             Button("Open in New Tab") { openServer(server, newTab: true) }
@@ -179,7 +180,7 @@ struct Sidebar: View {
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
-                    .tag(Row.folder(vol.url))
+                    .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { currentRow }
                     .contextMenu {
                         Button("Rename") {
                             let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
@@ -201,7 +202,7 @@ struct Sidebar: View {
                         }
                         .contentShape(Rectangle())
                             .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
-                            .tag(Row.host(host.name))
+                            .sidebarTag(Row.host(host.name), tab: window.activeTab) { currentRow }
                             .contextMenu {
                                 Button("Connect…") { connectHost(host) }
                                 Button("Rename") { startRename("host:\(host.name)", names.name("host:\(host.name)", default: host.name)) }
@@ -238,7 +239,7 @@ struct Sidebar: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
-                    .tag(Row.tag(tag.name))
+                    .sidebarTag(Row.tag(tag.name), tab: window.activeTab) { currentRow }
                     .dropDestination(for: URL.self) { urls, _ in
                         TagStore.toggle(tag.name, on: urls.filter { !TagStore.tags(of: $0).contains(tag.name) })
                         return true
@@ -250,6 +251,7 @@ struct Sidebar: View {
         }
         .onAppear { NetworkBrowser.shared.start() }
         .listStyle(.sidebar)
+        .background(SourceListSelectionOff())
     }
 
     /// One sidebar row, as the list's selection sees it.
@@ -334,9 +336,13 @@ struct Sidebar: View {
         commit(draft.trimmingCharacters(in: .whitespaces))
     }
 
-    private func symbolRow(_ title: String, symbol: String, rename key: String? = nil,
+    /// A sidebar list paints symbols in the system accent colour; they take Bamboo's highlight
+    /// colour instead, like the folder icons. A greyed row keeps them grey.
+    private func symbolRow(_ title: String, symbol: String, rename key: String? = nil, tinted: Bool = true,
                            commit: @escaping (String) -> Void = { _ in }) -> some View {
-        Label { editableName(title, key: key, commit: commit) } icon: { Image(systemName: symbol) }
+        Label { editableName(title, key: key, commit: commit) } icon: {
+            Image(systemName: symbol).foregroundStyle(tinted ? AnyShapeStyle(Color(nsColor: iconTint.color)) : AnyShapeStyle(.secondary))
+        }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
     }
@@ -462,12 +468,13 @@ private struct ServerRow<Name: View>: View {
     let server: Server
     let state: ServerState
     @ViewBuilder let name: () -> Name
+    @ObservedObject private var tint = IconTint.shared
 
     var body: some View {
         HStack(spacing: 6) {
             // A Label like the other sidebar rows, so names start in the same column.
             Label { name() } icon: {
-                Image(systemName: server.proto.symbol)
+                Image(systemName: server.proto.symbol).foregroundStyle(Color(nsColor: tint.color))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ProtocolBadge(text: server.proto.title)
@@ -510,5 +517,59 @@ extension Settings {
                 set: { open in
                     if open { self.collapsedSections.remove(section.rawValue) } else { self.collapsedSections.insert(section.rawValue) }
                 })
+    }
+}
+
+/// The sidebar's selected row in Bamboo's highlight colour, like the file lists (TintedRowView):
+/// a sidebar list draws its selection in the system accent colour, which ignores Settings.
+private struct SidebarSelection: ViewModifier {
+    let row: Sidebar.Row
+    /// Observed so the band follows the folder the active tab shows: the sidebar itself is not
+    /// redrawn when only that changes.
+    @ObservedObject var tab: TabModel
+    let current: () -> Sidebar.Row?
+    @Environment(\.controlActiveState) private var active
+    @ObservedObject private var tint = IconTint.shared
+
+    func body(content: Content) -> some View {
+        let selected = current() == row
+        return content.listRowBackground(
+            RoundedRectangle(cornerRadius: TintedRowView.radius)
+                .fill(Color(nsColor: tint.color).opacity(selected ? (active == .inactive ? 0.22 : 0.42) : 0))
+                .padding(.horizontal, TintedRowView.inset)
+        )
+    }
+}
+
+extension View {
+    /// The row's identity for the sidebar's selection, with its selection band.
+    func sidebarTag(_ row: Sidebar.Row, tab: TabModel, current: @escaping () -> Sidebar.Row?) -> some View {
+        tag(row).modifier(SidebarSelection(row: row, tab: tab, current: current))
+    }
+}
+
+/// Turns off the system's own selection drawing in the window's sidebar list (the one table in
+/// source-list style), so only SidebarSelection's band shows. Selection and arrow keys stay.
+private struct SourceListSelectionOff: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ view: NSView, context: Context) { (view as? Probe)?.apply() }
+
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            DispatchQueue.main.async { [weak self] in self?.apply() }
+        }
+
+        func apply() {
+            guard let root = window?.contentView else { return }
+            var stack = [root]
+            while let view = stack.popLast() {
+                if let table = view as? NSTableView, table.style == .sourceList {
+                    if table.selectionHighlightStyle != .none { table.selectionHighlightStyle = .none }
+                    return
+                }
+                stack.append(contentsOf: view.subviews)
+            }
+        }
     }
 }
