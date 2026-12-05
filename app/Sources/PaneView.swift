@@ -211,6 +211,13 @@ struct DualHeaderBar<Trailing: View>: View {
                 PaneAddress(pane: window.panes[0], window: window)
                     .padding(.horizontal, gap)
                     .frame(width: max(firstWidth, 0))
+                // The panes' divider carried up through the header, so each address bar
+                // clearly belongs to the pane below it. Taller than the row (negative padding
+                // keeps the row's height), so it reaches the top and bottom of the header.
+                Rectangle()
+                    .fill(Color(nsColor: .separatorColor))
+                    .frame(width: 1, height: 64)
+                    .padding(.vertical, -16)
                 HStack(spacing: gap) {
                     PaneAddress(pane: window.panes[1], window: window)
                     trailing().headerCapsule()
