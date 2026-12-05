@@ -20,6 +20,8 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @ObservedObject private var settings = Settings.shared
+    @State private var replacesFinder = DefaultFileViewer.isOn
+    @State private var viewerProblem: String?
     @ObservedObject private var tint = IconTint.shared
 
     /// A round colour sample for the menu (menus show images, not SwiftUI shapes).
@@ -37,6 +39,13 @@ private struct GeneralSettings: View {
                 ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
             }
             Toggle("Show hidden files", isOn: $settings.showHidden)
+            Toggle("Use Bamboo Files instead of Finder", isOn: $replacesFinder)
+                .onChange(of: replacesFinder) { _, on in
+                    guard on != DefaultFileViewer.isOn else { return }
+                    DefaultFileViewer.set(on) { problem in viewerProblem = problem }
+                }
+            Text(viewerProblem ?? "“Show in Finder” in other apps and folders opened from other apps come to Bamboo. Apps that are already open switch after they restart. The desktop and the Trash stay in Finder.")
+                .font(.callout).foregroundStyle(viewerProblem == nil ? .secondary : Color.red)
             Picker("Open in Terminal uses", selection: $settings.terminalApp) {
                 ForEach(Terminals.installed) { app in
                     Label { Text(app.name) } icon: { Image(nsImage: app.icon) }.tag(app.id)

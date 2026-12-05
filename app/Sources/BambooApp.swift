@@ -18,6 +18,9 @@ struct BambooApp: App {
             MainView()
         }
         .defaultSize(width: 1100, height: 700)
+        // Folders and reveals from other apps open as tabs in a window that is already there
+        // (ExternalOpen); SwiftUI would otherwise open a new window for every one of them.
+        .handlesExternalEvents(matching: [])
         .commands {
             BambooCommands()
             // Show Sidebar / Hide Sidebar (⌃⌘S) in the View menu.
@@ -33,6 +36,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Bamboo has its own tabs in each pane. The system's window tabs added a second set of
         // tab commands to the View and Window menus (Show Tab Bar, Merge All Windows...).
         NSWindow.allowsAutomaticWindowTabbing = false
+        MainActor.assumeIsolated { ExternalOpen.shared.installHandlers() }
+    }
+
+    /// A folder opened with Bamboo from another app (`open -a "Bamboo Files" ~/x`, Open With, or
+    /// any folder once Bamboo is the default for folders). A file is shown selected in its folder.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated {
+            for url in urls where url.isFileURL {
+                let isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                ExternalOpen.shared.add(isFolder ? .folder(url) : .reveal([url]))
+            }
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -45,6 +60,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct MainView: View {
     @MainActor static var openedLaunchAddress = false
+
+    /// Folders and reveals from other apps: each opens in a new tab of this window.
+    private func takeExternalOpens() {
+        for request in ExternalOpen.shared.take() {
+            switch request {
+            case .folder(let url):
+                window.activePane.newTab(url)
+            case .reveal(let urls):
+                // Apps send folders with a trailing slash; the list holds normalized addresses.
+                let items = urls.map(\.normalized)
+                let folder = items[0].deletingLastPathComponent().normalized
+                window.activePane.newTab(folder)
+                window.activeTab.selection = Set(items.filter { $0.deletingLastPathComponent().normalized == folder })
+            }
+        }
+    }
     @StateObject private var window = WindowModel()
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var iconTint = IconTint.shared
@@ -125,8 +156,12 @@ struct MainView: View {
             window.showConnectSheet = true
         }
         .onReceive(NotificationCenter.default.publisher(for: .togglePreview)) { _ in showPreview.toggle() }
+        .onReceive(NotificationCenter.default.publisher(for: .externalOpen)) { _ in takeExternalOpens() }
+        .onDisappear { ExternalOpen.shared.openWindows -= 1 }
         .onAppear {
+            ExternalOpen.shared.openWindows += 1
             window.dualPane = storedDualPane
+            takeExternalOpens()
             // `open "Bamboo Files.app" --args -open sftp://host/~` (or a path) opens it in the first window.
             if let address = UserDefaults.standard.string(forKey: "open"), !MainView.openedLaunchAddress {
                 MainView.openedLaunchAddress = true

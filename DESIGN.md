@@ -163,6 +163,14 @@ David asked for it as the WinSCP feature he misses ("Edit remote files"). A serv
 - Settings > Network > Server files turns it off.
 - Tested 2026-12-05 against pyftpdlib: open from the FTP pane, an atomic save of the cache copy reached the server; a change made on the server first brought the question; Upload Mine sent the local version; the next save went up without a question.
 
+### Bamboo instead of Finder (built 2026-12-05)
+
+David asked whether Bamboo can be the default file browser. macOS keeps the desktop, the Trash in the Dock and some system dialogs for Finder; what other apps can take over is "Show in Finder" and the opening of folders. Settings > General > "Use Bamboo Files instead of Finder" sets both:
+- NSFileViewer in the global defaults (CFPreferences, any application, current user), the app NSWorkspace sends "reveal" to. Apps read it when they start, so open apps switch after a restart. Off removes the key.
+- The default app for public.folder (NSWorkspace.setDefaultApplication(at:toOpen: .folder)); Info.plist declares public.folder (role Viewer, rank Alternate), which also puts Bamboo in Open With for folders. Off gives folders back to Finder.
+Bamboo answers the Finder's reveal Apple Event (misc/mvis) and the open-documents event: a folder opens in a new tab of the front window, revealed items open their folder in a new tab with the items selected, and with no window open one is opened first (ExternalOpen). The WindowGroup has handlesExternalEvents(matching: []), so SwiftUI does not add a window for every event.
+How Path Finder and ForkLift do it is not documented (Path Finder's support page was not readable; a 2021 St. Clair Software post and a Catalina-era ForkLift thread describe the same two settings, with mixed results). Tested 2026-12-05 without changing system settings: `open -a` with a folder, a raw misc/mvis event from osascript, and both with no window open. Not tested yet: the toggle itself (it changes David's system defaults; for David to try), and whether every app's "Show in Finder" really arrives as misc/mvis.
+
 ### Security (audit 2026-12-05)
 
 A read-only audit of the code (full report: side-session notes, bamboo-security-audit.md) found 16 issues. David reviewed them and approved the fixes below; the shared checks are in Security.swift.
