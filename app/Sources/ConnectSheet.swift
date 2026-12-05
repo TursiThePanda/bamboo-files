@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// "Connect to Network Folder": SMB, NFS, WebDAV, SFTP, FTP and S3.
@@ -178,5 +179,12 @@ struct ConnectSheet: View {
                 dismiss()
             }
         }
+    }
+}
+
+/// Opens the connect dialog with an address typed into the path bar.
+enum ConnectRequest {
+    static func open(address: String) {
+        NotificationCenter.default.post(name: .connectAddress, object: address)
     }
 }

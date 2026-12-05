@@ -1,0 +1,16 @@
+import Foundation
+
+/// Every notification Bamboo posts to itself, in one place.
+extension Notification.Name {
+    static let togglePreview = Notification.Name("BambooTogglePreview")
+    static let editPath = Notification.Name("BambooEditPath")
+    static let connectAddress = Notification.Name("BambooConnectAddress")
+    /// Tags of files changed (object: Set<URL> of their folders); tabs showing them reload.
+    static let tagsChanged = Notification.Name("BambooTagsChanged")
+    /// Puts the keyboard in the search field of a tab (object: the TabModel).
+    static let focusSearch = Notification.Name("BambooFocusSearch")
+    /// A folder to open or files to reveal arrived from another app; a window should take it.
+    static let externalOpen = Notification.Name("BambooExternalOpen")
+    /// Bamboo changed something in this server folder (object: the folder URL); tabs showing it reload.
+    static let remoteFolderChanged = Notification.Name("BambooRemoteFolderChanged")
+}

@@ -1,0 +1,76 @@
+import AppKit
+import SwiftUI
+
+/// Jobs in the copy queue, shown at the bottom of the window while they run.
+struct OperationsBar: View {
+    @ObservedObject private var queue = FileQueue.shared
+
+    var body: some View {
+        let jobs = queue.jobs
+        if !jobs.isEmpty {
+            VStack(spacing: 0) {
+                Divider()
+                ForEach(jobs) { job in JobRow(job: job) }
+            }
+            .background(.bar)
+        }
+    }
+}
+
+private struct JobRow: View {
+    @ObservedObject var job: FileJob
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(job.title).font(.callout).lineLimit(1)
+                switch job.state {
+                case .waiting: Text("Waiting").font(.caption).foregroundStyle(.secondary)
+                case .done: Text("Done").font(.caption).foregroundStyle(.green)
+                case .cancelled: Text("Cancelled").font(.caption).foregroundStyle(.secondary)
+                case .failed(let message): Text(message).font(.caption).foregroundStyle(.red).lineLimit(2)
+                case .running, .paused:
+                    ProgressView(value: job.fraction)
+                    Text(detail).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            Spacer()
+            if !job.isFinished {
+                Button { FileQueue.shared.setPaused(job, job.state != .paused) } label: { Image(systemName: job.state == .paused ? "play.fill" : "pause.fill") }
+                    .help(job.state == .paused ? "Resume" : "Pause")
+                Button { FileQueue.shared.cancel(job) } label: { Image(systemName: "xmark.circle.fill") }
+                    .help("Cancel")
+            } else {
+                Button { FileQueue.shared.clearFinished() } label: { Image(systemName: "xmark") }.help("Remove from the list")
+            }
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private var detail: String {
+        var parts: [String] = []
+        if job.totalBytes > 0 {
+            let done = Format.size.string(fromByteCount: job.doneBytes)
+            let total = Format.size.string(fromByteCount: job.totalBytes)
+            parts.append(String(localized: "\(done) of \(total)", comment: "Copy progress: bytes done of bytes in total, e.g. 1.2 GB of 4 GB."))
+        }
+        if job.bytesPerSecond > 0 { parts.append(String(localized: "\(Format.size.string(fromByteCount: Int64(job.bytesPerSecond)))/s", comment: "Copy speed, e.g. 50 MB/s.")) }
+        if job.bytesPerSecond > 0, job.totalBytes > job.doneBytes {
+            let seconds = Double(job.totalBytes - job.doneBytes) / job.bytesPerSecond
+            parts.append(String(localized: "about \(Self.duration.string(from: seconds) ?? "") left", comment: "Time left for a copy, e.g. about 2m 10s left."))
+        }
+        if job.state == .paused { parts.append(String(localized: "paused", comment: "A copy job's state in its progress line.")) }
+        if !job.currentName.isEmpty { parts.append(job.currentName) }
+        return parts.joined(separator: " · ")
+    }
+
+    private static let duration: DateComponentsFormatter = {
+        let f = DateComponentsFormatter()
+        f.unitsStyle = .abbreviated
+        f.allowedUnits = [.hour, .minute, .second]
+        f.maximumUnitCount = 2
+        return f
+    }()
+}

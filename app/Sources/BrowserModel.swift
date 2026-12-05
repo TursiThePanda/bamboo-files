@@ -415,9 +415,3 @@ final class DirectoryWatcher {
         timer?.cancel()
     }
 }
-
-extension Notification.Name {
-    /// Puts the keyboard in the search field of a tab (object: the TabModel).
-    static let focusSearch = Notification.Name("BambooFocusSearch")
-}
-

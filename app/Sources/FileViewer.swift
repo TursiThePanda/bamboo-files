@@ -35,11 +35,6 @@ enum DefaultFileViewer {
     }
 }
 
-extension Notification.Name {
-    /// A folder to open or files to reveal arrived from another app; a window should take it.
-    static let externalOpen = Notification.Name("BambooExternalOpen")
-}
-
 /// Folders and reveals sent to Bamboo by other apps, waiting for a window to show them.
 @MainActor
 final class ExternalOpen {

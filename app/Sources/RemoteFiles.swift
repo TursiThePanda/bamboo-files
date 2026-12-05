@@ -2,11 +2,6 @@ import CryptoKit
 import AppKit
 import UniformTypeIdentifiers
 
-extension Notification.Name {
-    /// Bamboo changed something in this server folder (object: the folder URL); tabs showing it reload.
-    static let remoteFolderChanged = Notification.Name("BambooRemoteFolderChanged")
-}
-
 /// File work on SFTP servers that is not a transfer in the queue: new folder, rename, delete,
 /// permissions, and opening files through a local cache.
 @MainActor
