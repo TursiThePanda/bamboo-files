@@ -87,7 +87,7 @@ enum RemoteFiles {
         alert.messageText = urls.count == 1
             ? String(localized: "Delete “\(name)” permanently?", comment: "%@ is a file name")
             : String(localized: "Delete \(urls.count) items permanently?")
-        alert.informativeText = first.host.map {
+        alert.informativeText = (first.isMTP ? first.host.map(MTPPhones.name) : first.host).map {
             String(localized: "\($0) has no Trash. Deleted items cannot be restored.", comment: "%@ is a server name")
         } ?? String(localized: "The server has no Trash. Deleted items cannot be restored.")
         alert.addButton(withTitle: String(localized: "Delete"))

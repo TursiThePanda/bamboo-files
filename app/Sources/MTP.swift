@@ -226,7 +226,8 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
         var a = RemoteAttributes()
         a.permissions = f[1] == "d" ? 0o040755 : 0o100644
         a.size = UInt64(f[2])
-        a.modifyTime = UInt32(clamping: Int64(f[3]) ?? 0)
+        // A storage has no date (0): show none rather than 1 January 1970.
+        if let t = Int64(f[3]), t > 0 { a.modifyTime = UInt32(clamping: t) }
         return RemoteEntry(name: f[0], longName: "", attributes: a)
     }
 
@@ -323,6 +324,18 @@ enum MTPHousekeeping {
         PhoneDetector.shared.sessions.remove(key)
     }
 
+    /// The same folder on the phone's disk. Droidmount's file system shows the storages as top
+    /// folders, except a phone with one storage, whose contents are the top level; whichever
+    /// of the two exists is the one.
+    private static func onVolume(_ path: String, _ volume: URL) -> URL {
+        let parts = path.split(separator: "/").map(String.init)
+        let withStorage = parts.reduce(volume) { $0.appendingPathComponent($1) }
+        let withoutStorage = parts.dropFirst().reduce(volume) { $0.appendingPathComponent($1) }
+        if FileManager.default.fileExists(atPath: withStorage.path) { return withStorage }
+        if FileManager.default.fileExists(atPath: withoutStorage.path) { return withoutStorage }
+        return volume
+    }
+
     static func tick() {
         let plugged = Set(PhoneDetector.shared.phones.map(\.key))
         browsedByChoice.formIntersection(plugged)
@@ -334,9 +347,7 @@ enum MTPHousekeeping {
             if !plugged.contains(key) {
                 tab.go(to: FileManager.default.homeDirectoryForCurrentUser, recordHistory: false)
             } else if let volume = volumes.first(where: { $0.name == MTPPhones.name(key) }) {
-                // The same folder on the disk; the storages are the volume's top folders.
-                let parts = tab.url.path.split(separator: "/").map(String.init)
-                tab.go(to: parts.reduce(volume.url) { $0.appendingPathComponent($1) }, recordHistory: false)
+                tab.go(to: onVolume(tab.url.path, volume.url), recordHistory: false)
             }
         }
 
