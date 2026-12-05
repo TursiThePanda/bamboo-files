@@ -114,6 +114,7 @@ struct DetailsView: NSViewRepresentable {
             IconTint.shared.$color.receive(on: RunLoop.main).sink { [weak self] _ in
                 self?.table?.enumerateAvailableRowViews { row, _ in row.needsDisplay = true }
             }.store(in: &bag)
+            Settings.shared.$relativeDates.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in self?.table?.reloadData() }.store(in: &bag)
             Settings.shared.$listIconSize.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] size in self?.resizeIcons(size) }.store(in: &bag)
             if let clip = table.enclosingScrollView?.contentView {
                 NotificationCenter.default.publisher(for: NSView.frameDidChangeNotification, object: clip)
@@ -274,13 +275,13 @@ struct DetailsView: NSViewRepresentable {
                 }
                 if tab.isVirtual { cell.toolTip = item.url.deletingLastPathComponent().displayPath }
             case "modified":
-                cell.textField?.stringValue = item.modified.map { Format.date.string(from: $0) } ?? ""
+                cell.textField?.stringValue = Format.listDate(item.modified)
             case "created":
-                cell.textField?.stringValue = item.created.map { Format.date.string(from: $0) } ?? ""
+                cell.textField?.stringValue = Format.listDate(item.created)
             case "added":
-                cell.textField?.stringValue = item.added.map { Format.date.string(from: $0) } ?? ""
+                cell.textField?.stringValue = Format.listDate(item.added)
             case "lastOpened":
-                cell.textField?.stringValue = item.lastOpened.map { Format.date.string(from: $0) } ?? ""
+                cell.textField?.stringValue = Format.listDate(item.lastOpened)
             case "size":
                 cell.textField?.stringValue = item.size.map { Format.size.string(fromByteCount: $0) } ?? "--"
             case "permissions":
@@ -329,6 +330,10 @@ struct DetailsView: NSViewRepresentable {
             text.delegate = self
             cell.addSubview(text)
             cell.textField = text
+            if ["modified", "created", "added", "lastOpened"].contains(id.rawValue) {
+                // Digits of equal width, so the dates line up under each other.
+                text.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+            }
             if id.rawValue == "name" {
                 let image = NSImageView()
                 image.translatesAutoresizingMaskIntoConstraints = false

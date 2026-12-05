@@ -26,6 +26,8 @@ final class Settings: ObservableObject {
     @Published var listIconSize: CGFloat { didSet { defaults.set(Double(listIconSize), forKey: "listIconSize") } }
     /// Icon size in the icons grid.
     @Published var gridIconSize: CGFloat { didSet { defaults.set(Double(gridIconSize), forKey: "gridIconSize") } }
+    /// Dates in the details list as "Today at 15:25" (on) or always as digits that line up (off).
+    @Published var relativeDates: Bool { didSet { defaults.set(relativeDates, forKey: "relativeDates") } }
     /// Highlight colour: an AppColor raw value ("folder" follows the macOS folder colour).
     @Published var appColor: String { didSet { defaults.set(appColor, forKey: "appColor") } }
     /// Format of File > Compress: an ArchiveFormat raw value.
@@ -82,6 +84,7 @@ final class Settings: ObservableObject {
         folderViews = defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:]
         listIconSize = CGFloat(defaults.object(forKey: "listIconSize") as? Double ?? 16).clamped(to: Self.listIconRange)
         gridIconSize = CGFloat(defaults.object(forKey: "gridIconSize") as? Double ?? 64).clamped(to: Self.gridIconRange)
+        relativeDates = defaults.bool(forKey: "relativeDates")
         archiveFormat = defaults.string(forKey: "archiveFormat") ?? "zip"
         trashArchiveAfterExtract = defaults.bool(forKey: "trashArchiveAfterExtract")
         extractOnOpen = defaults.bool(forKey: "extractOnOpen")

@@ -52,6 +52,9 @@ private struct GeneralSettings: View {
             }
             Text("Pinch on the trackpad or press ⌘+ and ⌘− to change the icon size of the view you are in.")
                 .font(.callout).foregroundStyle(.secondary)
+            Toggle("Show recent dates as Today and Yesterday", isOn: $settings.relativeDates)
+            Text("Off: every date in the list is written the same way, so the dates line up.")
+                .font(.callout).foregroundStyle(.secondary)
         }
         .formStyle(.grouped)
     }

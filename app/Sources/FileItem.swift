@@ -160,6 +160,21 @@ enum Format {
         f.doesRelativeDateFormatting = true
         return f
     }()
+
+    /// Day and month always with two digits and a 24-hour time, in the order of the system's
+    /// region ("06. 11. 2026 10:55"): with digits of equal width the column lines up.
+    static let fixedDate: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("ddMMyyyyHHmm")
+        return f
+    }()
+
+    /// A date in the details list, as Settings asks for.
+    @MainActor
+    static func listDate(_ date: Date?) -> String {
+        guard let date else { return "" }
+        return (Settings.shared.relativeDates ? Format.date : fixedDate).string(from: date)
+    }
 }
 
 extension URL {
