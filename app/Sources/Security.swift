@@ -37,6 +37,23 @@ enum Quarantine {
         set(value, on: url)
     }
 
+    /// Takes the mark off Bamboo's own bundle. Bamboo is not signed with a Developer ID, so on a
+    /// copy downloaded in a browser or installed by Homebrew, Gatekeeper kills Sparkle's ad-hoc
+    /// signed Autoupdate helper when an update starts ("An error occurred while running the
+    /// updater"). The user has already allowed the app with Open Anyway, or it would not be
+    /// running. Only for an installed copy: a translocated copy is read-only, and a copy on a
+    /// disk image or in Downloads is not the one that gets updated.
+    static func clearOwnBundle() {
+        guard PhoneService.isInstalledCopy else { return }
+        let bundle = Bundle.main.bundleURL
+        guard get(bundle) != nil else { return }
+        removexattr(bundle.path, name, XATTR_NOFOLLOW)
+        guard let walk = FileManager.default.enumerator(at: bundle, includingPropertiesForKeys: nil) else { return }
+        for case let child as URL in walk {
+            removexattr(child.path, name, XATTR_NOFOLLOW)
+        }
+    }
+
     static func get(_ url: URL) -> String? {
         let size = getxattr(url.path, name, nil, 0, 0, XATTR_NOFOLLOW)
         guard size > 0 else { return nil }

@@ -68,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             _ = VolumesStore.shared
+            Quarantine.clearOwnBundle()
             _ = Updater.shared
             NSApp.registerUserInterfaceItemSearchHandler(HelpSearch.shared)
             MountKeeper.shared.start()
