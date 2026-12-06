@@ -6,6 +6,12 @@ import SwiftUI
 /// The details view: an AppKit table, because it stays fast with tens of thousands of rows.
 struct DetailsView: NSViewRepresentable {
     static func rowHeight(_ iconSize: CGFloat) -> CGFloat { max(22, iconSize + 6) }
+    /// Starting width of each column, and the width a squeezed column grows back to when the
+    /// user never set one.
+    static let defaultWidths: [String: CGFloat] = [
+        "name": 320, "modified": 170, "created": 170, "added": 170, "lastOpened": 170,
+        "size": 90, "kind": 150, "permissions": 100, "owner": 90, "group": 90,
+    ]
 
     @ObservedObject var tab: TabModel
     let window: WindowModel
@@ -34,18 +40,15 @@ struct DetailsView: NSViewRepresentable {
         table.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
 
         // Headers carry the sort key's (localized) title.
-        let columns: [(String, CGFloat, SortKey)] = [
-            ("name", 320, .name), ("modified", 170, .modified),
-            ("created", 170, .created), ("added", 170, .added),
-            ("lastOpened", 170, .lastOpened),
-            ("size", 90, .size), ("kind", 150, .kind),
-            ("permissions", 100, .permissions), ("owner", 90, .owner),
-            ("group", 90, .group),
+        let columns: [(String, SortKey)] = [
+            ("name", .name), ("modified", .modified), ("created", .created), ("added", .added),
+            ("lastOpened", .lastOpened), ("size", .size), ("kind", .kind),
+            ("permissions", .permissions), ("owner", .owner), ("group", .group),
         ]
-        for (id, width, key) in columns {
+        for (id, key) in columns {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
             column.title = key.title
-            column.width = width
+            column.width = DetailsView.defaultWidths[id] ?? 100
             // rwxr-xr-x must fit whole: a cut "drw…---" says nothing.
             column.minWidth = id == "permissions" ? 96 : id == "name" ? 110 : 44
             if id == "permissions" { column.width = max(column.width, 96) }
@@ -133,9 +136,25 @@ struct DetailsView: NSViewRepresentable {
 
         private var fitting = false
 
+        /// Widths the user gave the columns by dragging, per pane side. A column squeezed by a
+        /// narrow pane grows back to this width when the pane gets wider again. The table's own
+        /// autosave keeps only the current, possibly squeezed width.
+        private var wantedKey: String { side == 1 ? "detailsWantedWidthsRight" : "detailsWantedWidths" }
+        private var wanted: [String: Double] {
+            get { UserDefaults.standard.dictionary(forKey: wantedKey) as? [String: Double] ?? [:] }
+            set { UserDefaults.standard.set(newValue, forKey: wantedKey) }
+        }
+
+        private func wantedWidth(_ column: NSTableColumn) -> CGFloat {
+            let id = column.identifier.rawValue
+            if let width = wanted[id] { return max(column.minWidth, CGFloat(width)) }
+            return max(column.minWidth, DetailsView.defaultWidths[id] ?? column.width)
+        }
+
         /// Keeps the columns exactly as wide as the pane. Name takes or gives the difference
         /// (Finder does the same); when Name is at its minimum, the columns to the right of
-        /// `keeping` (the one being dragged) give way, last first.
+        /// `keeping` (the one being dragged) give way, last first. Room that comes back goes
+        /// first to the columns that gave way, up to the width the user wants, then to Name.
         func fitName(keeping: NSTableColumn? = nil) {
             guard !fitting, let table, let clip = table.enclosingScrollView?.contentView,
                   let name = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("name")) else { return }
@@ -147,6 +166,16 @@ struct DetailsView: NSViewRepresentable {
             // The inset style leaves the same margin on both sides of the columns.
             let used = table.rect(ofColumn: last).maxX + table.rect(ofColumn: first).minX
             var free = (clip.bounds.width - used).rounded(.down)
+            if free > 0, keeping == nil {
+                for index in visible where free > 0 {
+                    let column = table.tableColumns[index]
+                    guard column !== name else { continue }
+                    let grow = min(free, wantedWidth(column) - column.width)
+                    guard grow > 0 else { continue }
+                    column.width += grow
+                    free -= grow
+                }
+            }
             if name !== keeping {
                 let target = max(name.minWidth, name.width + free)
                 free -= target - name.width
@@ -166,6 +195,10 @@ struct DetailsView: NSViewRepresentable {
         /// Dragging a divider: the other columns make room, so everything still fits.
         func tableViewColumnDidResize(_ notification: Notification) {
             guard !fitting, let column = notification.userInfo?["NSTableColumn"] as? NSTableColumn else { return }
+            // Only a drag by the user sets the wanted width, not the saved widths being read back.
+            if !restoring, column.identifier.rawValue != "name" {
+                wanted[column.identifier.rawValue] = Double(column.width)
+            }
             fitName(keeping: column)
         }
 
