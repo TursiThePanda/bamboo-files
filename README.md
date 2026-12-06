@@ -57,7 +57,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - A viewer of its own for the pictures in a folder: arrow keys, zoom, a strip of thumbnails, full screen
 - Rotate, rename, move to a folder or to the Trash without leaving it
 
-![The picture viewer: the strip of thumbnails at the bottom and the facts of the picture on the right](docs/screenshots/image-viewer.png)
+![The picture viewer stepping through a folder: the background takes the colours of each picture, the strip of thumbnails is at the bottom and the facts of the picture are on the right](docs/screenshots/image-viewer.gif)
 
 **Servers**
 - SMB, NFS and WebDAV, mounted like Finder does it, reconnected after sleep or a network change

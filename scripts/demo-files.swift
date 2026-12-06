@@ -21,20 +21,22 @@ func gradient(_ c: CGContext, _ w: CGFloat, _ h: CGFloat, _ a: NSColor, _ b: NSC
     let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [a.cgColor, b.cgColor] as CFArray, locations: [0, 1])!
     c.drawLinearGradient(g, start: CGPoint(x: 0, y: h), end: CGPoint(x: 0, y: 0), options: [])
 }
-// Landscapes: sky gradient, sun, layered hills.
+// Landscapes: sky gradient, sun, layered hills. In the order of their names they follow one day:
+// the sun rises on the left, stands highest at noon and sets on the right.
 let scenes: [(String, NSColor, NSColor, [NSColor])] = [
-    ("Photos/Sunset over the hills.jpg", .systemOrange, .systemPink, [NSColor(red: 0.35, green: 0.2, blue: 0.35, alpha: 1), NSColor(red: 0.2, green: 0.1, blue: 0.25, alpha: 1)]),
-    ("Photos/Morning lake.jpg", NSColor(red: 0.55, green: 0.8, blue: 0.95, alpha: 1), NSColor(red: 0.95, green: 0.9, blue: 0.75, alpha: 1), [NSColor(red: 0.3, green: 0.55, blue: 0.4, alpha: 1), NSColor(red: 0.25, green: 0.45, blue: 0.65, alpha: 1)]),
-    ("Photos/Bamboo forest.jpg", NSColor(red: 0.75, green: 0.9, blue: 0.7, alpha: 1), NSColor(red: 0.3, green: 0.55, blue: 0.3, alpha: 1), [NSColor(red: 0.2, green: 0.45, blue: 0.2, alpha: 1), NSColor(red: 0.1, green: 0.3, blue: 0.15, alpha: 1)]),
-    ("Photos/Night city.jpg", NSColor(red: 0.1, green: 0.1, blue: 0.3, alpha: 1), NSColor(red: 0.4, green: 0.2, blue: 0.5, alpha: 1), [NSColor(red: 0.08, green: 0.08, blue: 0.15, alpha: 1), NSColor(red: 0.05, green: 0.05, blue: 0.1, alpha: 1)]),
-    ("Photos/Desert road.jpg", NSColor(red: 0.95, green: 0.75, blue: 0.5, alpha: 1), NSColor(red: 0.85, green: 0.5, blue: 0.3, alpha: 1), [NSColor(red: 0.7, green: 0.4, blue: 0.25, alpha: 1), NSColor(red: 0.5, green: 0.28, blue: 0.18, alpha: 1)]),
+    ("Photos/Dawn at the lake.jpg", NSColor(red: 0.55, green: 0.8, blue: 0.95, alpha: 1), NSColor(red: 0.95, green: 0.9, blue: 0.75, alpha: 1), [NSColor(red: 0.3, green: 0.55, blue: 0.4, alpha: 1), NSColor(red: 0.25, green: 0.45, blue: 0.65, alpha: 1)]),
+    ("Photos/Forest in the morning.jpg", NSColor(red: 0.75, green: 0.9, blue: 0.7, alpha: 1), NSColor(red: 0.3, green: 0.55, blue: 0.3, alpha: 1), [NSColor(red: 0.2, green: 0.45, blue: 0.2, alpha: 1), NSColor(red: 0.1, green: 0.3, blue: 0.15, alpha: 1)]),
+    ("Photos/Midday desert.jpg", NSColor(red: 0.95, green: 0.75, blue: 0.5, alpha: 1), NSColor(red: 0.85, green: 0.5, blue: 0.3, alpha: 1), [NSColor(red: 0.7, green: 0.4, blue: 0.25, alpha: 1), NSColor(red: 0.5, green: 0.28, blue: 0.18, alpha: 1)]),
     ("Photos/Snowy peaks.jpg", NSColor(red: 0.6, green: 0.75, blue: 0.95, alpha: 1), NSColor(red: 0.9, green: 0.95, blue: 1, alpha: 1), [NSColor(red: 0.85, green: 0.9, blue: 0.95, alpha: 1), NSColor(red: 0.45, green: 0.55, blue: 0.7, alpha: 1)]),
+    ("Photos/Sunset over the hills.jpg", .systemOrange, .systemPink, [NSColor(red: 0.35, green: 0.2, blue: 0.35, alpha: 1), NSColor(red: 0.2, green: 0.1, blue: 0.25, alpha: 1)]),
+    ("Photos/Twilight city.jpg", NSColor(red: 0.1, green: 0.1, blue: 0.3, alpha: 1), NSColor(red: 0.4, green: 0.2, blue: 0.5, alpha: 1), [NSColor(red: 0.08, green: 0.08, blue: 0.15, alpha: 1), NSColor(red: 0.05, green: 0.05, blue: 0.1, alpha: 1)]),
 ]
 for (i, s) in scenes.enumerated() {
     png(s.0, 1600, 1066) { c, w, h in
         gradient(c, w, h, s.1, s.2)
         c.setFillColor(NSColor.white.withAlphaComponent(0.8).cgColor)
-        c.fillEllipse(in: CGRect(x: w * (0.2 + 0.1 * CGFloat(i % 5)), y: h * 0.55, width: 160, height: 160))
+        let t = CGFloat(i) / CGFloat(scenes.count - 1)
+        c.fillEllipse(in: CGRect(x: w * (0.1 + 0.8 * t) - 80, y: h * (0.5 + 0.3 * sin(.pi * t)), width: 160, height: 160))
         for (j, color) in s.3.enumerated() {
             c.setFillColor(color.cgColor)
             c.move(to: CGPoint(x: 0, y: 0))
