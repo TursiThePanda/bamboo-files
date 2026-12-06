@@ -175,6 +175,12 @@ private struct FileCommands: View {
     private var none: Bool { urls.isEmpty }
     private var local: Bool { tab?.url.isFileURL ?? false }
 
+    /// Batch rename for the selection (File > Rename…).
+    private func batchRename() {
+        guard let window, let tab, tab.url.isFileURL, !tab.selectedItems.isEmpty else { return }
+        window.batchRename = BatchRenameRequest(tab: tab, items: tab.selectedItems)
+    }
+
     var body: some View {
         Button { tab?.openSelection() } label: { Label("Open", systemImage: "arrow.up.forward.app") }
             .keyboardShortcut("o")
@@ -219,10 +225,16 @@ private struct FileCommands: View {
             .disabled(none)
         Button {
             if TextEditing.editor != nil { return }
-            if let url = urls.first { tab?.renameRequest = url }
+            if urls.count > 1 { batchRename() } else if let url = urls.first { tab?.renameRequest = url }
         } label: { Label("Rename", systemImage: "pencil") }
             .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF2FunctionKey)!)), modifiers: [])
-            .disabled(urls.count != 1)
+            .disabled(none || (urls.count > 1 && !local))
+        Button {
+            if TextEditing.editor != nil { return }
+            batchRename()
+        } label: { Label("Rename…", systemImage: "pencil") }
+            .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF2FunctionKey)!)), modifiers: .shift)
+            .disabled(none || !local)
         Button { FileQueue.duplicate(urls) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
             .keyboardShortcut("d", modifiers: [.command, .shift])
             .disabled(none || !local)

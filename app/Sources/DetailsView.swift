@@ -556,6 +556,9 @@ final class BambooTableView: NSTableView {
             case 126 where cmd: tab.goUp(); return true                         // ⌘↑
             case 51 where cmd, 117 where cmd: FileQueue.trash(c.selectedURLs); return true // ⌘⌫, ⌘ forward delete
             case 51: tab.goUp(); return true                                    // ⌫ goes up, like Explorer
+            case 120 where event.modifierFlags.contains(.shift) || c.selectedURLs.count > 1: // ⇧F2, F2 with several
+                if tab.url.isFileURL, !tab.selectedItems.isEmpty { c.window.batchRename = BatchRenameRequest(tab: tab, items: tab.selectedItems) }
+                return true
             case 120: if let u = c.selectedURLs.first { tab.renameRequest = u }; return true // F2
             case 49: // Space
                 QuickLook.shared.keyTarget = self

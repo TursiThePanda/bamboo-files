@@ -97,6 +97,9 @@ struct MainView: View {
         .sheet(isPresented: $window.showConnectSheet) {
             ConnectSheet(window: window, address: connectAddress)
         }
+        .sheet(item: $window.batchRename) { request in
+            BatchRenameSheet(request: request) { window.batchRename = nil }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .connectAddress)) { note in
             guard let address = note.object as? String else { return }
             window.editingServer = nil

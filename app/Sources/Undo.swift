@@ -64,6 +64,44 @@ enum FileUndo {
         manager.setActionName(action)
     }
 
+    /// A batch rename. Undo and Redo run through `moveAll`, so swapped names go back as well.
+    static func renamed(_ steps: [Step], action: String, in given: UndoManager? = nil) {
+        guard !steps.isEmpty, let manager = given ?? current else { return }
+        manager.registerUndo(withTarget: target) { _ in
+            MainActor.assumeIsolated {
+                let back = moveAll(steps.map { Step(from: $0.to, to: $0.from) })
+                if back.count < steps.count {
+                    Alerts.error(String(localized: "Some items could not be put back"),
+                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                }
+                renamed(back, action: action, in: manager)
+            }
+        }
+        manager.setActionName(action)
+    }
+
+    /// Moves every item to a temporary name in its folder first and then to its target, so items
+    /// can take each other's names (a→b, b→a) and a name can change only in case. An item whose
+    /// target is taken by something outside the batch goes back to its old name. Returns the
+    /// steps that were done.
+    static func moveAll(_ steps: [Step]) -> [Step] {
+        let fm = FileManager.default
+        var parked: [(step: Step, temp: URL)] = []
+        for step in steps {
+            let temp = step.from.deletingLastPathComponent().appendingPathComponent(".bamboo-rename-\(UUID().uuidString)")
+            if (try? fm.moveItem(at: step.from, to: temp)) != nil { parked.append((step, temp)) }
+        }
+        var done: [Step] = []
+        for (step, temp) in parked {
+            if !fm.fileExists(atPath: step.to.path), (try? fm.moveItem(at: temp, to: step.to)) != nil {
+                done.append(step)
+            } else {
+                try? fm.moveItem(at: temp, to: step.from)
+            }
+        }
+        return done
+    }
+
     private static func move(_ source: URL, to target: URL) -> Bool {
         let fm = FileManager.default
         guard fm.fileExists(atPath: source.path), !fm.fileExists(atPath: target.path) else { return false }

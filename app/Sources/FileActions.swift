@@ -53,6 +53,7 @@ enum FileActions {
             String(localized: "Show in Enclosing Folder"): "folder",
             String(localized: "Open in Terminal"): "terminal",
             String(localized: "Rename"): "pencil",
+            String(localized: "Rename…"): "pencil",
             String(localized: "Duplicate"): "plus.square.on.square",
             String(localized: "Get Info"): "info.circle",
             String(localized: "Extract Here"): "arrow.up.bin",
@@ -130,6 +131,9 @@ enum FileActions {
         list.append(.separator)
         if items.count == 1 {
             list.append(FileAction(title: String(localized: "Rename")) { tab.renameRequest = urls[0] })
+        }
+        if items.count > 1 {
+            list.append(FileAction(title: String(localized: "Rename…")) { window.batchRename = BatchRenameRequest(tab: tab, items: items) })
         }
         list.append(FileAction(title: String(localized: "Duplicate")) { FileQueue.duplicate(urls) })
         list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show(items) })

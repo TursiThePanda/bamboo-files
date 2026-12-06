@@ -332,6 +332,7 @@ final class WindowModel: ObservableObject {
         }
     }
     @Published var showConnectSheet = false
+    @Published var batchRename: BatchRenameRequest?
     @Published var editingServer: Server?
 
     private var paneObservers: [AnyCancellable] = []

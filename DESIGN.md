@@ -500,6 +500,25 @@ ImageViewer.swift. One window that steps through the pictures of a local folder 
 - Trash, move (favourites or a chosen folder), rotate and rename register with the browser window's undo manager, so Edit > Undo works from the viewer.
 - Not yet: server and phone folders (local only), saving other formats rotated, the strip after an undo of trash or rename (the viewer's list is not refreshed).
 
+## Batch rename (built 2026-12-06)
+
+BatchRename.swift. A sheet over the browser window for the selected items of one local folder.
+
+- Opening: File > Rename… (⇧F2) for any selection; F2 with several items selected; "Rename…" in the context menu when several items are selected. F2 on one item still renames in place.
+- Steps applied in order, any number of them: find and replace (match case, regular expression with $1), number (start, step, digits, before / after / instead of the name, separator), date (taken from EXIF, else modified; modified; created; four fixed formats with dots for the time, since a colon shows as "/" in Finder), letter case, add text at the start or end.
+- The extension is left alone unless "Change extensions too" is on, and that is off again every time the sheet opens (David: the viewer's rename keeps the extension too; renaming does not convert a file).
+- Numbering follows the tab's current sort order.
+- The preview marks the part of each name that changes in the theme colour. Empty names, "/" or ":", names over 255 bytes, two items getting one name and names already in the folder are red and keep Rename off. Names are compared without regard to case.
+- One Edit > Undo step. FileUndo.moveAll gives every item a temporary name first, so names can swap (a→b, b→a) and change only in case; an item whose target is taken by something outside the batch keeps its old name.
+- The last steps are kept in UserDefaults (batchRenameSteps).
+- Not yet: servers and phones.
+
+## Drag selection (David 2026-12-06)
+
+- List: as in Finder, a drag that starts on an item's icon or name drags files; from anywhere else in the row, or from empty space, it selects rows (BambooTableView.pressOnItem; pasteboardWriterForRow returns nil otherwise).
+- Icons: a drag from empty space draws a rectangle in the theme colour and selects the icons it touches; ⇧ adds to the selection, ⌘ toggles. Icon frames come from onGeometryChange into IconDragger.frames.
+- Hover in the icon view uses the same shapes as the selection (a box round the icon, a pill round the name), only fainter. Before, hover washed the whole cell, which David found inconsistent.
+
 ## What 0.1.0 has (2026-12-05)
 
 Built and tried on David's Mac: sidebar (favourites with defaults, rename, reorder, drop to add; disks with eject; servers incl. shares mounted by Finder), tabs, two panes, editable path bar (also takes smb://, nfs://, https:// addresses), details view (sortable columns, rename with F2, type to select), icons view with Quick Look thumbnails, preview pane, Quick Look on Space, swipe and mouse back/forward, copy/move queue with progress, pause, cancel and conflict dialog, Trash with a fallback for shares without one, clipboard copy/cut/paste, Compress to ZIP, Connect dialog for SMB/NFS/WebDAV with Keychain passwords and auto-reconnect (launch, wake, network change, every 60 s).
