@@ -45,43 +45,82 @@ final class JobWorker: @unchecked Sendable {
         }
         startTime = Date()
         var errors: [String] = []
+        // The destination and every folder above it, as the disk knows them: a folder must not
+        // go into itself by a path that only looks different (through a link, in other letter case).
+        let above = FileIdentity.chain(destination)
 
         for src in sources {
             if job.cancelRequested { return .cancelled }
-            var target = destination.appendingPathComponent(src.lastPathComponent)
-            if target.standardizedFileURL == src.standardizedFileURL {
-                // Copy onto itself (same folder): make a copy next to it, like Finder.
+            let name = src.lastPathComponent
+            if let id = FileIdentity(src), above.contains(id) {
+                errors.append("\(name): " + String(localized: "A folder cannot be copied or moved into itself."))
+                continue
+            }
+            var target = destination.appendingPathComponent(name)
+            var replacing = false
+            if target.standardizedFileURL == src.standardizedFileURL || FileIdentity.same(target, src) {
+                // Copy onto itself (same folder, by whatever path): make a copy next to it, like Finder.
                 if kind == .move { continue }
                 target = FileQueue.uniqueURL(target)
-            } else if fm.fileExists(atPath: target.path) {
+            } else if FileUndo.exists(target) {
+                // (Not fileExists: a link that points nowhere has the name too.)
                 switch resolveConflict(target) {
                 case .skip: continue
                 case .cancel: return .cancelled
                 case .keepBoth: target = FileQueue.uniqueURL(target)
                 case .replace:
-                    do { try removeForReplace(target) } catch { errors.append("\(target.lastPathComponent): \(error.localizedDescription)"); continue }
+                    // Removing a folder to put something from inside it in its place would remove
+                    // the source with it.
+                    if let id = FileIdentity(target), FileIdentity.chain(src.deletingLastPathComponent()).contains(id) {
+                        errors.append(String(localized: "“\(name)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name"))
+                        continue
+                    }
+                    replacing = true
                 }
             }
-            publish { $0.currentName = src.lastPathComponent }
+            publish { $0.currentName = name }
+            // Replace: the new item is written under a temporary name beside the old one, and the
+            // old one goes only when the new one is complete. A failed or cancelled copy loses nothing.
+            let landing = replacing ? Self.temporaryName(beside: target) : target
             do {
                 if kind == .move && src.volumeURL == destVolume {
-                    try fm.moveItem(at: src, to: target)
+                    try fm.moveItem(at: src, to: landing)
+                    if replacing {
+                        do { try swapIn(landing, for: target) } catch {
+                            try? fm.moveItem(at: landing, to: src)
+                            throw error
+                        }
+                    }
                     job.transfers.append(FileUndo.Step(from: src, to: target))
                 } else {
                     let size = Self.size(of: src)
-                    try copy(src, to: target)
+                    do { try copy(src, to: landing) } catch {
+                        // What arrived so far must not stay under the final name, looking complete.
+                        // (If the name was taken meanwhile, the item there is not ours to remove.)
+                        let nsError = error as NSError
+                        if !(nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(EEXIST)) { try? fm.removeItem(at: landing) }
+                        throw error
+                    }
                     if job.cancelRequested {
-                        try? fm.removeItem(at: target)
+                        try? fm.removeItem(at: landing)
                         return .cancelled
                     }
+                    if replacing {
+                        do { try swapIn(landing, for: target) } catch {
+                            try? fm.removeItem(at: landing)
+                            throw error
+                        }
+                    }
+                    // Only now, with everything copied: copy() throws when a single file failed.
                     if kind == .move { try fm.removeItem(at: src) }
                     job.transfers.append(FileUndo.Step(from: src, to: target))
+                    if kind == .copy { job.marks[target] = FileUndo.mark(target) }
                     finishedBytes += size
                     currentBytes = 0
                     report(force: true)
                 }
             } catch {
-                errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
+                errors.append("\(name): \(error.localizedDescription)")
             }
         }
         return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
@@ -89,39 +128,103 @@ final class JobWorker: @unchecked Sendable {
 
     // MARK: Copy with progress (copyfile clones on APFS and keeps all metadata)
 
+    /// Copies `src` to `dst`, which must not exist yet. Throws when anything in it could not be
+    /// copied: the caller removes the source of a move only after a copy that did not throw.
     func copy(_ src: URL, to dst: URL) throws {
         let state = copyfile_state_alloc()
         defer { copyfile_state_free(state) }
         let context = Unmanaged.passUnretained(self).toOpaque()
         copyfile_state_set(state, UInt32(COPYFILE_STATE_STATUS_CTX), context)
-        let callback: copyfile_callback_t = { what, stage, state, _, _, ctx in
-            guard let ctx else { return COPYFILE_CONTINUE }
+        let callback: copyfile_callback_t = { what, stage, state, source, target, ctx in
+            guard let ctx else { return stage == COPYFILE_ERR ? COPYFILE_QUIT : COPYFILE_CONTINUE }
             let worker = Unmanaged<JobWorker>.fromOpaque(ctx).takeUnretainedValue()
-            return worker.progress(what: what, stage: stage, state: state)
+            return worker.progress(what: what, stage: stage, state: state, source: source, target: target)
         }
         copyfile_state_set(state, UInt32(COPYFILE_STATE_STATUS_CB), unsafeBitCast(callback, to: UnsafeRawPointer.self))
         // A phone (MTP) keeps file contents only. Droidmount's file system accepts permissions
         // and extended attributes and drops them, so copies to a phone send the data alone, and
         // copies from it take the data and dates (there is nothing else to read).
+        // COPYFILE_CLONE brings "never follow a link" and "never write over a file" with it; the
+        // phone copies ask for both by name. Without them a link inside a folder arrived as a
+        // copy of whatever it points to, a large folder included.
         let flags: copyfile_flags_t
+        var from = src
+        copyFailure = nil
+        skipLinks = false
+        unlocked = [:]
         if Phones.contains(dst) {
-            flags = copyfile_flags_t(COPYFILE_DATA | COPYFILE_RECURSIVE)
+            flags = copyfile_flags_t(COPYFILE_DATA | COPYFILE_RECURSIVE | COPYFILE_NOFOLLOW_SRC | COPYFILE_EXCL)
+            // A phone has no links: the ones inside a folder are left out, and a link picked on
+            // its own is meant and sends what it points to (the same rule as for servers).
+            skipLinks = true
+            if Self.isLink(src.path) { from = src.resolvingSymlinksInPath() }
         } else if Phones.contains(src) {
-            flags = copyfile_flags_t(COPYFILE_DATA | COPYFILE_STAT | COPYFILE_RECURSIVE)
+            flags = copyfile_flags_t(COPYFILE_DATA | COPYFILE_STAT | COPYFILE_RECURSIVE | COPYFILE_NOFOLLOW_SRC | COPYFILE_EXCL)
         } else {
             flags = copyfile_flags_t(COPYFILE_ALL | COPYFILE_RECURSIVE | COPYFILE_CLONE)
         }
-        let rc = copyfile(src.path, dst.path, state, flags)
-        if rc != 0 && !job.cancelRequested {
-            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+        let rc = copyfile(from.path, dst.path, state, flags)
+        let code = errno
+        // The caller sees the cancel and removes what was written.
+        if job.cancelRequested { return }
+        if let failure = copyFailure {
+            // Name the file inside a folder that failed, not only the folder.
+            var text = NSError(domain: NSPOSIXErrorDomain, code: Int(failure.code)).localizedDescription
+            if let path = failure.path, path != from.path {
+                let inside = path.hasPrefix(from.path + "/") ? String(path.dropFirst(from.path.count + 1)) : (path as NSString).lastPathComponent
+                text = "\(inside): \(text)"
+            }
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(failure.code), userInfo: [NSLocalizedDescriptionKey: text])
         }
+        if rc != 0 { throw NSError(domain: NSPOSIXErrorDomain, code: Int(code == 0 ? EIO : code)) }
     }
 
     private var fileStartBytes: Int64 = 0
+    /// The first error copyfile reported for the copy that is running, with the file it was on.
+    private var copyFailure: (code: Int32, path: String?)?
+    /// Leave links inside a folder out (copies to a phone).
+    private var skipLinks = false
+    /// Copied folders whose lock was taken off while their contents arrive, with their flags.
+    private var unlocked: [String: UInt32] = [:]
 
-    fileprivate func progress(what: Int32, stage: Int32, state: copyfile_state_t?) -> Int32 {
+    private static func isLink(_ path: UnsafePointer<CChar>) -> Bool {
+        var info = stat()
+        return lstat(path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFLNK
+    }
+
+    fileprivate func progress(what: Int32, stage: Int32, state: copyfile_state_t?, source: UnsafePointer<CChar>?, target: UnsafePointer<CChar>?) -> Int32 {
+        // Read first: after anything else here, or after copyfile returns, errno may belong to another call.
+        let code = errno
+        // A locked folder: copyfile locks the new folder as soon as it has made it, and then
+        // nothing can be put into it. The lock comes off until the folder is full. (copyfile
+        // sets it again on the way out of the folder; the line below is for when it does not.)
+        if stage == COPYFILE_FINISH, let target {
+            if what == COPYFILE_RECURSE_DIR {
+                var info = stat()
+                let locks = UInt32(UF_IMMUTABLE | UF_APPEND)
+                if lstat(target, &info) == 0, info.st_flags & locks != 0, chflags(target, info.st_flags & ~locks) == 0 {
+                    unlocked[String(cString: target)] = info.st_flags
+                }
+            } else if what == COPYFILE_RECURSE_DIR_CLEANUP, let flags = unlocked.removeValue(forKey: String(cString: target)) {
+                chflags(target, flags)
+            }
+        }
+        if stage == COPYFILE_ERR {
+            // An attribute the target disk cannot hold is dropped, as Finder does: the contents
+            // still arrive. (If copyfile counts it as a failure of the file, that comes as an
+            // error of its own.)
+            if what == COPYFILE_COPY_XATTR { return COPYFILE_CONTINUE }
+            // Anything else ends this copy. "Continue" here made copyfile carry on and report
+            // success, so a move then deleted source files that had never arrived, and on a full
+            // disk it tried the same file again for ever.
+            if copyFailure == nil { copyFailure = (code == 0 ? EIO : code, source.map { String(cString: $0) }) }
+            return COPYFILE_QUIT
+        }
         while job.pauseRequested && !job.cancelRequested { Thread.sleep(forTimeInterval: 0.2) }
         if job.cancelRequested { return COPYFILE_QUIT }
+        if skipLinks, what == COPYFILE_RECURSE_FILE, stage == COPYFILE_START, let source, Self.isLink(source) {
+            return COPYFILE_SKIP
+        }
         if what == COPYFILE_COPY_DATA && stage == COPYFILE_PROGRESS, let state {
             var copied: off_t = 0
             copyfile_state_get(state, UInt32(COPYFILE_STATE_COPIED), &copied)
@@ -185,8 +288,30 @@ final class JobWorker: @unchecked Sendable {
             try FileManager.default.trashItem(at: url, resultingItemURL: &result)
             // Undo of the copy or move puts the replaced item back.
             if let result, url.isFileURL { job.replaced.append(FileUndo.Step(from: url, to: result as URL)) }
-        } catch {
+        } catch let error as CocoaError where error.code == .featureUnsupported {
+            // The volume has no Trash (most network shares). Any other error (no permission, a
+            // locked file) is reported instead: deleting for good is not what was asked.
             try FileManager.default.removeItem(at: url)
+        }
+    }
+
+    /// A hidden name in the folder of `url`, for an item that takes `url`'s place when it is complete.
+    static func temporaryName(beside url: URL) -> URL {
+        url.deletingLastPathComponent().appendingPathComponent(".bamboo-replace-\(UUID().uuidString)")
+    }
+
+    /// Replace, the last step: the old item goes to the Trash and the new one, complete under its
+    /// temporary name, takes its place. If it cannot, the old item comes back.
+    func swapIn(_ new: URL, for old: URL) throws {
+        let fm = FileManager.default
+        let trashedBefore = job.replaced.count
+        try removeForReplace(old)
+        do { try fm.moveItem(at: new, to: old) } catch {
+            if job.replaced.count > trashedBefore, let step = job.replaced.last,
+               (try? fm.moveItem(at: step.to, to: step.from)) != nil {
+                job.replaced.removeLast()
+            }
+            throw error
         }
     }
 
@@ -314,9 +439,18 @@ final class JobWorker: @unchecked Sendable {
             let kind: ArchiveFormat = format.canEncrypt ? format : .sevenZip
             let fm = FileManager.default
             // A split archive is name.7z.001, .002…: the first part must not clash with anything either.
+            // Every part: 7-Zip and `cut` write over a part that is already there, and a failed
+            // job removes all parts of that name, so a stale name.7z.002 must count as taken too.
+            let present = ((try? fm.contentsOfDirectory(atPath: destination.path)) ?? []).map { $0.lowercased() }
+            func taken(_ url: URL) -> Bool {
+                let prefix = url.lastPathComponent.lowercased() + "."
+                return FileUndo.exists(url) || present.contains {
+                    $0.hasPrefix(prefix) && $0.count == prefix.count + 3 && $0.dropFirst(prefix.count).allSatisfy(\.isNumber)
+                }
+            }
             var out = destination.appendingPathComponent(name + "." + kind.fileExtension)
             var n = 2
-            while fm.fileExists(atPath: out.path) || fm.fileExists(atPath: out.path + ".001") {
+            while taken(out) {
                 out = destination.appendingPathComponent("\(name) \(n)." + kind.fileExtension)
                 n += 1
             }
@@ -424,6 +558,50 @@ final class JobWorker: @unchecked Sendable {
             }
         }
         return total
+    }
+}
+
+// MARK: Which file a path leads to
+
+/// A file as the disk knows it: the disk and the file's number on it. Two paths to one item
+/// (through a linked folder, or typed in other letter case) give the same identity, which
+/// comparing the paths as text does not see.
+struct FileIdentity: Equatable, Sendable {
+    let device: dev_t
+    let inode: ino_t
+
+    /// The item at `url`. A link at the end of the path is taken as the link itself unless
+    /// `followLink` is set; links in the folders before it are always followed.
+    init?(_ url: URL, followLink: Bool = false) {
+        var info = stat()
+        guard url.isFileURL, (followLink ? stat(url.path, &info) : lstat(url.path, &info)) == 0 else { return nil }
+        device = info.st_dev
+        inode = info.st_ino
+    }
+
+    /// Both exist and are one item.
+    static func same(_ a: URL, _ b: URL) -> Bool {
+        guard let first = FileIdentity(a), let second = FileIdentity(b) else { return false }
+        return first == second
+    }
+
+    /// `folder` and every folder above it, up to the root.
+    static func chain(_ folder: URL) -> [FileIdentity] {
+        guard folder.isFileURL else { return [] }
+        var path = folder.path
+        // The real path: the folder above a linked folder is not the one its path names.
+        if let real = realpath(path, nil) {
+            path = String(cString: real)
+            free(real)
+        }
+        var url = URL(fileURLWithPath: path)
+        var all: [FileIdentity] = []
+        while true {
+            if let id = FileIdentity(url, followLink: true) { all.append(id) }
+            if url.path == "/" || url.path.isEmpty { break }
+            url.deleteLastPathComponent()
+        }
+        return all
     }
 }
 

@@ -6,7 +6,7 @@ Po lewej stronie jest pasek boczny. Po prawej jest folder, w którym jesteś, a 
 
 ## Pasek boczny
 
-- **Ulubione**: Twoje foldery. Przeciągnij tu folder albo kliknij go prawym przyciskiem i wybierz Dodaj do Ulubionych (⌘D). Kolejność zmienisz przeciąganiem. Prawy przycisk > Zmień nazwę zmienia tylko nazwę na pasku bocznym, nigdy sam folder.
+- **Ulubione**: Twoje foldery. Przeciągnij tu folder albo kliknij go prawym przyciskiem i wybierz Dodaj do Ulubionych (⌃⌘T). Kolejność zmienisz przeciąganiem. Prawy przycisk > Zmień nazwę zmienia tylko nazwę na pasku bocznym, nigdy sam folder.
 - **Ostatnie**: pliki otwierane w ciągu ostatnich 30 dni, od najnowszych.
 - **Ten Mac**: dyski, pendrive’y i Kosz. Przycisk wysuwania odłącza dysk.
 - **Chmura**: iCloud Drive oraz dyski aplikacji takich jak Google Drive czy Dropbox. Zobacz [Dyski w chmurze](cloud.md).
@@ -21,7 +21,7 @@ Każdy panel ma karty. ⌘T otwiera nową kartę, ⌘W ją zamyka, ⌃Tab i ⌃�
 
 ⌥⌘2 (lub przycisk Dwa panele) pokazuje drugi panel obok pierwszego, tak jak w Total Commanderze i innych menedżerach dwupanelowych. ⌃\` przełącza między panelami. F5 kopiuje zaznaczenie do drugiego panelu, a F6 je tam przenosi. Przeciągnij separator, aby zmienić szerokość paneli. Dwukrotne kliknięcie separatora wyrównuje ich szerokość.
 
-⌥⌘P pokazuje po prawej panel podglądu: podgląd zaznaczonego pliku, a pod nim jego szczegóły. W części Ogólne jest folder, dokładna wielkość, daty oraz przełączniki Ukryty i Ukryj rozszerzenie. W części Uprawnienia jest odczyt, zapis i wykonywanie dla właściciela, grupy i wszystkich, to samo jako liczba (wpisz 644 i naciśnij Return), grupa i blokada. Zdjęcie pokazuje też aparat, obiektyw, ekspozycję i miejsce wykonania (kliknięcie otwiera je w Mapach), wideo lub utwór czas trwania, wymiary i kodeki, PDF strony i autora, aplikacja wersję, a plik tekstowy wiersze i kodowanie. Każdą część zwija się jej strzałką.
+⌥⌘P pokazuje po prawej panel podglądu: podgląd zaznaczonego pliku, a pod nim inspektor ze szczegółami, uprawnieniami, sumami kontrolnymi i starszymi wersjami z Time Machine. Zobacz [Inspektor](inspector.md).
 
 ## Pasek ścieżki
 
@@ -41,7 +41,8 @@ Menu sortowania w nagłówku oraz Widok > Sortuj według sortują według nazwy,
 - Return otwiera zaznaczoną rzecz. Backspace przechodzi do folderu nadrzędnego (tak samo ⌘↑).
 - ⌘[ i ⌘] przechodzą wstecz i dalej. To samo robi przesunięcie dwoma palcami na gładziku i boczne przyciski myszy.
 - Zacznij pisać nazwę, aby zaznaczyć pierwszą pasującą rzecz.
-- Spacja pokazuje Szybki przegląd (tak samo ⌘Y).
+- Przeciągnij po pustym miejscu, aby zaznaczać prostokątem.
+- Spacja pokazuje Szybki przegląd (tak samo ⌘Y). Dwukrotne kliknięcie obrazu otwiera przeglądarkę; zobacz [Obrazy](pictures.md).
 - ⇧⌘. pokazuje lub ukrywa ukryte pliki.
 
 Wszystkie skróty znajdziesz na stronie [Skróty klawiszowe](shortcuts.md).

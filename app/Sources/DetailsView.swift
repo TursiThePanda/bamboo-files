@@ -50,7 +50,9 @@ struct DetailsView: NSViewRepresentable {
             column.title = key.title
             column.width = DetailsView.defaultWidths[id] ?? 100
             // rwxr-xr-x must fit whole: a cut "drw…---" says nothing.
-            column.minWidth = id == "permissions" ? 96 : id == "name" ? 110 : 44
+            // Name keeps room for about twenty letters: at 110 pt the other columns kept their
+            // full widths while every name was cut in the middle (Recents, with its extra column).
+            column.minWidth = id == "permissions" ? 96 : id == "name" ? 150 : 44
             if id == "permissions" { column.width = max(column.width, 96) }
             column.sortDescriptorPrototype = NSSortDescriptor(key: key.rawValue, ascending: true)
             if id == "size" { column.headerCell.alignment = .right }
@@ -131,10 +133,46 @@ struct DetailsView: NSViewRepresentable {
                 NotificationCenter.default.publisher(for: NSView.frameDidChangeNotification, object: clip)
                     .sink { [weak self] _ in self?.fitName() }.store(in: &bag)
             }
+            // Switch Pane (Tab, ⌃`) and a click on the other pane's tabs or address only changed
+            // which pane is active: the arrow keys stayed in the old pane while ⌘⌫, F5 and the
+            // menus acted on the new one. The list follows the active pane.
+            window.$activePaneIndex.removeDuplicates().dropFirst().receive(on: RunLoop.main)
+                .sink { [weak self] index in self?.takeKeys(ifActive: index) }.store(in: &bag)
             DispatchQueue.main.async { [weak self] in self?.fitName() }
         }
 
+        /// Makes the table first responder when its pane became the active one, unless it is
+        /// already, or a name, path or search text is being typed.
+        private func takeKeys(ifActive index: Int) {
+            guard let table, let host = table.window, window.dualPane,
+                  window.panes.indices.contains(index), window.panes[index] === pane,
+                  host.firstResponder !== table, !(host.firstResponder is NSText) else { return }
+            host.makeFirstResponder(table)
+        }
+
         private var fitting = false
+        /// Columns chosen in Settings but hidden because the pane is too narrow to read them.
+        private var squeezedOut: Set<String> = []
+
+        /// The narrowest a column can be and still be read ("0…:28" says nothing). Below it
+        /// the column is hidden until there is room again.
+        private static func readable(_ id: String) -> CGFloat {
+            switch id {
+            case "modified", "created", "added", "lastOpened": return 112
+            case "size": return 62
+            // "JPEG image" whole; at 72 the most common kinds were cut ("JPEG ima…").
+            case "kind": return 100
+            case "permissions": return 96
+            default: return 60
+            }
+        }
+        /// The same for a column, and never narrower than its header ("Date Last Opened" was cut).
+        private func readable(_ column: NSTableColumn) -> CGFloat {
+            max(Self.readable(column.identifier.rawValue), ceil(column.headerCell.cellSize.width) + 12)
+        }
+        /// Name keeps at least this much before a hidden column comes back, so a column does
+        /// not flip on and off at one width.
+        private static let nameRoomToShowColumn: CGFloat = 180
 
         /// Widths the user gave the columns by dragging, per pane side. A column squeezed by a
         /// narrow pane grows back to this width when the pane gets wider again. The table's own
@@ -156,6 +194,61 @@ struct DetailsView: NSViewRepresentable {
         /// `keeping` (the one being dragged) give way, last first. Room that comes back goes
         /// first to the columns that gave way, up to the width the user wants, then to Name.
         func fitName(keeping: NSTableColumn? = nil) {
+            guard !fitting else { return }
+            for _ in 0..<12 {
+                fitOnce(keeping: keeping)
+                guard updateSqueezed(keeping: keeping) else { return }
+            }
+        }
+
+        /// Hides the rightmost column that is narrower than it can be read, or brings back a
+        /// hidden one when Name has room to spare. True when a column changed.
+        private func updateSqueezed(keeping: NSTableColumn? = nil) -> Bool {
+            guard let table, let name = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("name")) else { return false }
+            // The widths set here are Bamboo's, not the user's: without the flag the table's
+            // resize callback stored each of them as the width the user wants, so a column that
+            // had been hidden came back narrow for good.
+            fitting = true
+            defer { fitting = false }
+            let visible = table.tableColumns.filter { !$0.isHidden && $0 !== name }
+            // Not the column being dragged: it would vanish under the pointer.
+            if name.width <= name.minWidth + 0.5,
+               let column = visible.last(where: { $0 !== keeping && $0.width < readable($0) - 0.5 }) {
+                squeezedOut.insert(column.identifier.rawValue)
+                column.isHidden = true
+                return true
+            }
+            // A column the table stretched past the width the user wants (it gives the last
+            // column what is left over) hands the extra to Name.
+            for column in visible where column.width > wantedWidth(column) + 0.5 {
+                name.width += column.width - wantedWidth(column)
+                column.width = wantedWidth(column)
+                return true
+            }
+            // A column left narrower than the user wants (saved while the pane was narrow) takes
+            // its width back from Name, as long as Name keeps room to read.
+            for column in visible where column.width < wantedWidth(column) - 0.5 {
+                let grow = min(wantedWidth(column) - column.width, name.width - Self.nameRoomToShowColumn)
+                if grow >= 1 {
+                    column.width += grow
+                    name.width -= grow
+                    return true
+                }
+            }
+            let candidates = table.tableColumns.filter { $0.isHidden && squeezedOut.contains($0.identifier.rawValue) }
+            if let column = candidates.first {
+                let need = max(readable(column), min(wantedWidth(column), readable(column) + 20))
+                if name.width - need - table.intercellSpacing.width >= Self.nameRoomToShowColumn {
+                    squeezedOut.remove(column.identifier.rawValue)
+                    column.isHidden = false
+                    column.width = need
+                    return true
+                }
+            }
+            return false
+        }
+
+        private func fitOnce(keeping: NSTableColumn? = nil) {
             guard !fitting, let table, let clip = table.enclosingScrollView?.contentView,
                   let name = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("name")) else { return }
             let visible = table.tableColumns.indices.filter { !table.tableColumns[$0].isHidden }
@@ -205,6 +298,9 @@ struct DetailsView: NSViewRepresentable {
         /// Double-click on a divider: the column gets as wide as its widest text (Finder does the same).
         func tableView(_ tableView: NSTableView, sizeToFitWidthOfColumn column: Int) -> CGFloat {
             let col = tableView.tableColumns[column]
+            // The cells are only measured: no thumbnails for up to 3,000 rows.
+            measuring = true
+            defer { measuring = false }
             var width = col.headerCell.cellSize.width + 12
             for row in 0..<min(items.count, 3000) {
                 guard let cell = self.tableView(tableView, viewFor: col, row: row) as? NSTableCellView,
@@ -216,6 +312,9 @@ struct DetailsView: NSViewRepresentable {
             return max(col.minWidth, ceil(width))
         }
 
+        /// True while cells are made only to measure their text (sizeToFitWidthOfColumn).
+        private var measuring = false
+
         /// Shows the columns chosen in Settings; Date Last Opened only in Recents.
         private func showColumns() {
             guard let table else { return }
@@ -224,7 +323,9 @@ struct DetailsView: NSViewRepresentable {
             let shown = Settings.shared.columns(pane: side)
             for column in table.tableColumns {
                 let id = column.identifier.rawValue
-                let visible = id == "name" || (id == "lastOpened" ? isRecents : shown.contains(id))
+                let chosen = id == "name" || (id == "lastOpened" ? isRecents : shown.contains(id))
+                if !chosen { squeezedOut.remove(id) }
+                let visible = chosen && !squeezedOut.contains(id)
                 if column.isHidden == visible { column.isHidden = !visible }
             }
             // Name first, so it is the column that gives up or takes the width.
@@ -305,17 +406,22 @@ struct DetailsView: NSViewRepresentable {
                 cell.textField?.attributedStringValue = nameWithTags(item)
                 // VoiceOver reads the name and the tag names, not the dots drawn before the name.
                 let tags = item.url.isFileURL ? TagStore.tags(of: item.url) : []
-                cell.textField?.setAccessibilityLabel(tags.isEmpty ? item.name
-                    : String(localized: "\(item.name), tags: \(tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
+                cell.textField?.setAccessibilityLabel(tags.isEmpty ? item.displayName
+                    : String(localized: "\(item.displayName), tags: \(tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
                 let size = Settings.shared.listIconSize
                 cell.imageView?.image = item.icon
                 for c in cell.imageView?.constraints ?? [] where c.firstAttribute == .width || c.firstAttribute == .height { c.constant = size }
                 // From 32 points a picture shows what is in the file, like Finder's list.
-                if size >= 32, item.url.isFileURL, !item.isDirectory, let imageView = cell.imageView {
-                    let url = item.url
+                if size >= 32, !measuring, item.url.isFileURL, !item.isDirectory, let imageView = cell.imageView {
+                    let url = item.url, modified = item.modified
                     Task { @MainActor in
-                        if let thumb = await Thumbnails.image(for: url, size: size),
-                           row < self.items.count, self.items[row].url == url { imageView.image = thumb }
+                        // Only while this cell still shows that row: a cell that scrolled away
+                        // is used again for another file, which then got this file's picture.
+                        if let thumb = await Thumbnails.image(for: url, size: size, modified: modified),
+                           row < self.items.count, self.items[row].url == url,
+                           tableView.view(atColumn: tableView.column(withIdentifier: id), row: row, makeIfNecessary: false) === cell {
+                            imageView.image = thumb
+                        }
                     }
                 }
                 if tab.isVirtual { cell.toolTip = item.url.deletingLastPathComponent().displayPath }
@@ -357,7 +463,7 @@ struct DetailsView: NSViewRepresentable {
                 if i < colors.count - 1 { text.append(NSAttributedString(string: "\u{2009}")) }
             }
             if !colors.isEmpty { text.append(NSAttributedString(string: " ")) }
-            text.append(NSAttributedString(string: item.name))
+            text.append(NSAttributedString(string: item.displayName))
             text.addAttributes([
                 .foregroundColor: item.isHidden ? NSColor.secondaryLabelColor : NSColor.labelColor,
                 .font: NSFont.systemFont(ofSize: NSFont.systemFontSize),
@@ -370,7 +476,9 @@ struct DetailsView: NSViewRepresentable {
             let cell = NSTableCellView()
             cell.identifier = id
             let text = NSTextField(labelWithString: "")
-            text.lineBreakMode = .byTruncatingMiddle
+            // Names keep their start and their extension; for everything else the start says the
+            // most ("JPEG im…", not "JP…age").
+            text.lineBreakMode = id.rawValue == "name" ? .byTruncatingMiddle : .byTruncatingTail
             text.translatesAutoresizingMaskIntoConstraints = false
             text.delegate = self
             cell.addSubview(text)
@@ -406,7 +514,7 @@ struct DetailsView: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
-            tableColumn?.identifier.rawValue == "name" ? items[row].name : nil
+            tableColumn?.identifier.rawValue == "name" ? items[row].displayName : nil
         }
 
         /// True while the table reads its saved columns; the sort it saved is not the folder's.
@@ -480,22 +588,32 @@ struct DetailsView: NSViewRepresentable {
             field.isSelectable = false
             let movement = obj.userInfo?["NSTextMovement"] as? Int
             if movement == NSTextMovement.cancel.rawValue {
-                field.stringValue = url.lastPathComponent
+                showName(in: field, of: url)
             } else if let renamed = FileQueue.rename(url, to: field.stringValue) {
                 tab.selection = [renamed]
             } else {
-                field.stringValue = url.lastPathComponent
+                showName(in: field, of: url)
             }
             table?.window?.makeFirstResponder(table)
         }
 
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
             if selector == #selector(NSResponder.cancelOperation(_:)) {
-                if let url = renaming { (control as? NSTextField)?.stringValue = url.lastPathComponent }
+                if let url = renaming, let field = control as? NSTextField { showName(in: field, of: url) }
                 table?.window?.makeFirstResponder(table)
                 return true
             }
             return false
+        }
+
+        /// After an edit that renamed nothing: the row's own text again, with its tag dots and,
+        /// for a folder, its localized name (the field held the name on disk while editing).
+        private func showName(in field: NSTextField, of url: URL) {
+            if let item = items.first(where: { $0.url == url }) {
+                field.attributedStringValue = nameWithTags(item)
+            } else {
+                field.stringValue = url.lastPathComponent
+            }
         }
 
         // MARK: Drag and drop
@@ -579,10 +697,11 @@ final class BambooTableView: NSTableView {
             case 126 where cmd: tab.goUp(); return true                         // ⌘↑
             case 51 where cmd, 117 where cmd: FileQueue.trash(c.selectedURLs); return true // ⌘⌫, ⌘ forward delete
             case 51: tab.goUp(); return true                                    // ⌫ goes up, like Explorer
-            case 120 where event.modifierFlags.contains(.shift) || c.selectedURLs.count > 1: // ⇧F2, F2 with several
-                if tab.url.isFileURL, !tab.selectedItems.isEmpty { c.window.batchRename = BatchRenameRequest(tab: tab, items: tab.selectedItems) }
+            case 120 where event.modifierFlags.contains(.shift): // ⇧F2: the batch rename sheet, for one item too
+                if tab.url.isFileURL, !tab.isVirtual, !tab.selectedItems.isEmpty { c.window.batchRename = BatchRenameRequest(tab: tab, items: tab.selectedItems) }
                 return true
-            case 120: if let u = c.selectedURLs.first { tab.renameRequest = u }; return true // F2
+            // Plain F2 is File > Rename's key and only arrives here with nothing selected.
+            case 120: return true
             case 49: // Space
                 QuickLook.shared.keyTarget = self
                 if tab.url.isRemote { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(c.selectedURLs) }

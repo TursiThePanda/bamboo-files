@@ -8,18 +8,41 @@ Kopírování a přesouvání se řadí do fronty v dolní části okna. Fronta 
 
 Když už v cíli soubor se stejným názvem je, Bamboo se zeptá: Nahradit, Přeskočit, nebo Ponechat obě. Zaškrtávacím políčkem použijete stejnou volbu i pro všechny další soubory.
 
+Když se některý soubor ve složce nepodaří zkopírovat, kopírování té složky se zastaví a Bamboo odstraní, co už zapsal, takže nikde nezůstane napůl zkopírovaná složka. Při přesunu se originál nikdy nesmaže dřív, než dorazí celá kopie.
+
+## Výběr
+
+Kliknutím položku vyberete. Kliknutí s ⇧ vybere všechno až po ni, kliknutí s ⌘ přidá nebo odebere jednu položku, ⌘A vybere vše. Vybírat můžete i tažením obdélníku: v zobrazení Ikony začněte na prázdném místě, v zobrazení Podrobnosti kdekoli v řádku mimo ikonu a název. Tažení, které začne na ikoně nebo názvu, soubory přesouvá.
+
 ## Vytvoření, přejmenování, duplikování
 
 - Nová složka: ⇧⌘N. Nový textový soubor: Soubor > Nový textový soubor.
 - Přejmenování: F2, nebo pravé kliknutí > Přejmenovat.
-- Duplikování: ⇧⌘D.
+- Duplikování: ⌘D.
+- Nová složka s výběrem: ⌃⌘N vytvoří vedle vybraných položek složku a přesune je do ní.
 - Kopírovat cestu: ⌥⌘C zkopíruje celou cestu k vybraným položkám, případně ke složce, ve které jste.
+
+## Přejmenování více souborů najednou
+
+Vyberte několik položek a stiskněte F2 (Soubor > Přejmenovat 3 položky…). ⇧F2 otevře stejný list i pro jedinou položku. V listu jsou vlevo kroky a vpravo všechny staré a nové názvy. Část názvu, která se mění, je barevně vyznačená.
+
+Kroků přidejte, kolik potřebujete. Provádějí se odshora a můžete je posouvat výš a níž:
+
+- **Najít a nahradit**: s rozlišováním velkých a malých písmen, nebo bez něj. Když zapnete Regulární výraz, `$1` v náhradě zastupuje první skupinu v závorkách.
+- **Číslování**: od kolika začít, o kolik pokaždé přičíst, kolik číslic, a jestli má číslo být před názvem, za ním, nebo místo něj. Čísla se řídí pořadím, ve kterém je složka seřazená.
+- **Datum**: den, kdy byla fotka pořízena, nebo datum změny či vytvoření souboru, v jednom ze čtyř formátů.
+- **Velikost písmen**.
+- **Přidat text** na začátek nebo na konec.
+
+Přípona zůstává, jak je, dokud nezapnete Měnit i příponu. Název, který použít nejde, je červený a vedle něj je důvod: prázdný název, název, který by měly dvě položky, nebo název, který už ve složce je. Tlačítko Přejmenovat je vypnuté, dokud nejsou všechny názvy v pořádku.
+
+Celé přejmenování je jeden krok pro Úpravy > Zpět. Funguje ve složkách na tomto Macu a na připojených discích, ne na serverech SFTP, FTP a S3 ani v telefonech, a ne v Posledních, ve štítcích a ve výsledcích hledání.
 
 ## Koš
 
 ⌘⌫ přesune výběr do koše, odkud ho můžete vrátit zpět. Na síťové sdílené složce, která koš nemá, se Bamboo nejdřív zeptá, protože soubory by se smazaly natrvalo.
 
-Koš otevřete kliknutím na Koš v postranním panelu. macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku, a proto Bamboo zobrazí tlačítko, které otevře správnou stránku Nastavení systému. Tam Bamboo Files zapněte a koš otevřete znovu. Příkaz Vysypat koš se před smazáním čehokoli zeptá.
+Koš otevřete kliknutím na Koš v postranním panelu. macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku, a proto Bamboo zobrazí tlačítko, které otevře správnou stránku Nastavení systému. Tam Bamboo Files zapněte a koš otevřete znovu. Příkaz Vysypat koš se před smazáním čehokoli zeptá. Vysype i koše ostatních připojených disků a v dotazu to uvede.
 
 Soubory na serverech SFTP, FTP a S3 koš nemají. Jejich smazání je trvalé a Bamboo vás na to před smazáním upozorní.
 
@@ -29,12 +52,12 @@ Bamboo používá štítky Finderu, které jsou uložené přímo u souborů. So
 
 ## Informace
 
-⌘I otevře okno s informacemi o výběru: velikost, data, umístění a oprávnění: čtení, zápis a spouštění, totéž jako číslo, vlastník, skupina a zámek. Na serverech SFTP a FTP v něm můžete oprávnění také měnit, pokud to server dovolí.
+⌘I otevře samostatné okno s informacemi o výběru: velikost, data, umístění a oprávnění: čtení, zápis a spouštění, totéž jako číslo, vlastník, skupina a zámek. Stejné údaje a další najdete v [inspektoru](inspector.md) přímo vedle souborů. Na serverech SFTP a FTP v něm můžete oprávnění také měnit, pokud to server dovolí.
 
 ## Vrácení akcí
 
-Úpravy > Zpět (⌘Z) vrátí poslední přesun do koše, přejmenování, přesun, kopírování, duplikování, novou složku nebo nový textový soubor, stejně jako ve Finderu. Úpravy > Znovu (⇧⌘Z) akci provede znovu. Vrácení kopírování přesune vytvořené kopie do koše. Operace na serverech SFTP, FTP a S3 vrátit nelze, protože server nemá koš.
+Úpravy > Zpět (⌘Z) vrátí poslední přesun do koše, přejmenování, přesun, kopírování, duplikování, novou složku nebo nový textový soubor, stejně jako ve Finderu. Vrátí také přejmenování více souborů, změnu oprávnění a otočení obrázku v prohlížeči. Úpravy > Znovu (⇧⌘Z) akci provede znovu. Vrácení kopírování přesune vytvořené kopie do koše. Operace na serverech SFTP, FTP a S3 vrátit nelze, protože server nemá koš.
 
 ## Otevírání souborů
 
-Return nebo dvojité kliknutí otevře soubor ve výchozí aplikaci. Pravým kliknutím > Otevřít v aplikaci zvolíte jinou aplikaci. Soubor na serveru se nejdřív stáhne. Jak se úpravy dostanou zpět na server, popisuje stránka [Servery a síťové složky](servers.md).
+Return nebo dvojité kliknutí otevře soubor ve výchozí aplikaci. Pravým kliknutím > Otevřít v aplikaci zvolíte jinou aplikaci. Obrázky se otevírají v prohlížeči Bamboo Files, viz [Obrázky](pictures.md). Soubor na serveru se nejdřív stáhne. Jak se úpravy dostanou zpět na server, popisuje stránka [Servery a síťové složky](servers.md).

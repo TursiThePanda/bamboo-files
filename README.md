@@ -4,7 +4,7 @@ A file manager for macOS that works like a cross between Windows Explorer and Fi
 
 David designs, decides and tests Bamboo Files. The code is written by an AI (Claude).
 
-![Bamboo Files with icons and the preview pane](docs/screenshots/icons-preview.png)
+![Bamboo Files with icons and the inspector beside them](docs/screenshots/icons-preview.png)
 
 ## Why not just Finder
 
@@ -15,6 +15,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Two panes side by side, with F5 to copy and F6 to move to the other one, as in Total Commander.
 - A path bar you can type into, like Explorer's address bar: paths, `~`, `smb://` and `sftp://` addresses.
 - Windows keys work: Return opens, Backspace goes up, F2 renames.
+- Finder's preview column shows a few facts. Bamboo Files has an inspector there: permissions you can change, checksums, the size of a folder, EXIF data and older versions from Time Machine.
 - Finder makes ZIP files only. Bamboo Files also makes 7z and tar archives, encrypts them with AES-256, splits them into parts, and opens RAR.
 - Finder cannot open an Android phone at all. Bamboo Files shows a phone plugged in over USB under This Mac, like a USB stick, with no macFUSE or other system extension to install.
 
@@ -23,7 +24,8 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 **Browsing**
 - One or two panes, each with tabs
 - Details view with columns you choose (dates, size, kind, permissions, owner, group) and an icons view with thumbnails
-- Preview pane, Quick Look on Space, pinch or ⌘+ and ⌘− for icon size
+- Preview pane with an inspector, Quick Look on Space, pinch or ⌘+ and ⌘− for icon size
+- Select by dragging a rectangle over icons or rows
 - Sidebar with favourites, recent files, disks, the Trash, cloud drives, servers and Finder tags
 - Back and forward with a two-finger swipe or the side buttons of a mouse
 - Search by name: Spotlight on your disks, its own walk on network shares
@@ -31,10 +33,29 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 **Files**
 - Copy and move through a queue with progress, pause, stop and a choice when a name already exists
 - Instant copies on APFS (clones)
+- Rename many files at once (⇧F2): find and replace, numbering, dates, added text, upper and lower case, in steps you combine, with every new name shown before anything is renamed
+- Undo and Redo for copies, moves, renames, the Trash and changed permissions
 - Finder tags, Get Info with permissions and owner, Copy Path, Open With
+- Duplicate (⌘D), New Folder with Selection (⌃⌘N), Go to Folder (⇧⌘G)
 - Open in Terminal (⇧⌘T) in your terminal of choice; on an SFTP server it opens ssh in that folder
 
-![Two panes: details on the left, icons on the right](docs/screenshots/two-panes.png)
+![Two panes: icons on the left, details on the right](docs/screenshots/two-panes.png)
+
+**Inspector**
+- In the preview pane, under the preview: where the file is, sizes and dates, in sections that fold
+- Permissions as checkboxes or as a number, group, Locked, Hidden and Hide extension, all with Undo
+- What a folder holds and how much room it takes
+- For pictures the camera, lens, exposure and place; for video and sound the length and format; for PDF the pages; for text the lines, words, encoding and line endings
+- Checksums: SHA-256, SHA-512, SHA-1 and MD5, with a field to compare against one you were given
+- Time Machine: the older versions of a file or folder, to look at, restore beside the file or put back in its place
+
+**Pictures**
+- A viewer of its own for the pictures in a folder: arrow keys, zoom, a strip of thumbnails, full screen
+- Rotate, rename, move to a folder or to the Trash without leaving it
+
+![The image viewer with its strip of thumbnails](docs/screenshots/image-viewer.png)
+
+![Renaming six files at once, with the new names shown first](docs/screenshots/batch-rename.png)
 
 **Servers**
 - SMB, NFS and WebDAV, mounted like Finder does it, reconnected after sleep or a network change

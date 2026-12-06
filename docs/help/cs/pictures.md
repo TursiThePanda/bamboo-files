@@ -1,0 +1,26 @@
+# Obrázky
+
+Bamboo Files má vlastní prohlížeč obrázků. Obrázek v něm otevřete dvojitým kliknutím, klávesou Return nebo příkazem Soubor > Otevřít v prohlížeči obrázků. Prohlížeč prochází všechny obrázky ve složce v pořadí, v jakém je složka ukazuje. Když vyberete několik obrázků a otevřete je najednou, prochází jen ty vybrané.
+
+Pokud chcete obrázky otevírat v jiné aplikaci, zvolte ji v Nastavení > Obecné > Prohlížeč obrázků.
+
+Prohlížeč funguje ve složkách na tomto Macu a na připojených discích. Obrázky na serverech SFTP, FTP a S3 a v telefonech se otevírají ve výchozí aplikaci.
+
+## Prohlížení
+
+- ← a →, případně mezerník, přejdou na předchozí a další obrázek. Home a End přejdou na první a poslední. Totéž udělá přejetí dvěma prsty do strany.
+- ⌘+ a ⌘− obrázek zvětší a zmenší, stejně jako gesto sevření a rozevření prstů. ⌘0 obrázek přizpůsobí oknu, ⌘1 ho zobrazí ve skutečné velikosti. Dvojité kliknutí mezi nimi přepíná. Zvětšený obrázek posunete tažením.
+- Pás dole ukazuje malé náhledy všech obrázků; kliknutím na náhled na obrázek přejdete. Tlačítkem v záhlaví pás skryjete.
+- ⌘I zobrazí sloupec s údaji o obrázku: velikost, data, fotoaparát, expozice a místo.
+- Zelené tlačítko okna nebo Zobrazení > Přejít do režimu celé obrazovky roztáhne prohlížeč přes celou obrazovku. Esc režim celé obrazovky opustí, a pokud prohlížeč na celé obrazovce není, zavře ho.
+
+Pozadí přebírá barvy obrázku. V Nastavení > Obecné je přepínač, kterým ho změníte na černé.
+
+## Úpravy
+
+- **Otočení**: ⌘L otočí obrázek doleva, ⌘R doprava. Bamboo Files zapíše do souboru nový směr a samotný obraz nemění, takže se nic neztratí. Funguje to pro JPEG, HEIC, PNG a TIFF. Jiné formáty, například GIF, WebP a RAW, otočit nelze.
+- **Přejmenování**: klikněte na název v záhlaví nebo stiskněte F2. Přípona zůstane stejná.
+- **Přesun**: tlačítko se složkou v záhlaví přesune obrázek do některé z oblíbených složek nebo do složky, kterou vyberete.
+- **Koš**: ⌘⌫ přesune obrázek do koše a zobrazí další.
+
+Všechny čtyři akce můžete vrátit pomocí ⌘Z, i po zavření prohlížeče. Stejné příkazy najdete v nabídce Obrázek.

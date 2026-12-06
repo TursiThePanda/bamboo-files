@@ -1,11 +1,12 @@
 import AppKit
+import CoreImage
 import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// The built-in image viewer (David 2026-12-06): one window that steps through the pictures of a
-/// folder in the order the tab shows them. Return on a picture opens it; a double click still
-/// opens the default app.
+/// folder in the order the tab shows them. A double click or Return on a picture opens it, unless
+/// Settings picks another app for pictures.
 ///
 /// Rotating writes the turn into the file. JPEG, HEIC, PNG, TIFF and PSD keep the pixels and only
 /// get a new orientation tag (CGImageDestinationCopyImageSource), so nothing is re-compressed.
@@ -14,6 +15,56 @@ import UniformTypeIdentifiers
 enum ImageViewer {
     private static var window: ViewerWindow?
     private static var model: ViewerModel?
+
+    private final class UndoTarget {}
+    /// Rotation undo needs a target that lives as long as the app: the undo manager does not keep
+    /// its target, and the viewer may be closed by the time ⌘Z is pressed in the browser.
+    private static let undoTarget = UndoTarget()
+
+    /// Registers Edit > Undo for a rotation (and, while undoing, the redo) and shows the file again.
+    static func rotated(_ url: URL, clockwise: Bool, in given: UndoManager? = nil) {
+        model?.refresh(url)
+        guard let manager = given ?? FileUndo.current else { return }
+        manager.registerUndo(withTarget: undoTarget) { _ in
+            MainActor.assumeIsolated {
+                // The redo must be registered while the undo runs, so it is registered first and
+                // the file is turned after.
+                registerOnly(url, clockwise: !clockwise, in: manager)
+                turnBack(url, clockwise: !clockwise)
+            }
+        }
+        manager.setActionName(String(localized: "Rotate"))
+    }
+
+    private static func registerOnly(_ url: URL, clockwise: Bool, in manager: UndoManager) {
+        manager.registerUndo(withTarget: undoTarget) { _ in
+            MainActor.assumeIsolated {
+                registerOnly(url, clockwise: !clockwise, in: manager)
+                turnBack(url, clockwise: !clockwise)
+            }
+        }
+        manager.setActionName(String(localized: "Rotate"))
+    }
+
+    /// The turn of an undo or redo, off the main thread. A large picture on a share takes
+    /// seconds, and an earlier rotation may still be writing: the window must not freeze for it.
+    /// Most turns take a few milliseconds, so the main thread gives it a moment: then the next
+    /// undo step (say the rename before it) finds the file already turned.
+    private static func turnBack(_ url: URL, clockwise: Bool) {
+        let done = DispatchSemaphore(value: 0)
+        let work = Task.detached(priority: .userInitiated) { () -> Error? in
+            defer { done.signal() }
+            do { try ImageFile.rotate(url, clockwise: clockwise); return nil } catch { return error }
+        }
+        _ = done.wait(timeout: .now() + 0.25)
+        Task {
+            let error = await work.value
+            model?.refresh(url)
+            if let error {
+                Alerts.error(String(localized: "Could not rotate “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
+            }
+        }
+    }
 
     static func isImage(_ item: FileItem) -> Bool {
         guard item.url.isFileURL, !item.isDirectory,
@@ -65,7 +116,9 @@ enum ImageViewer {
         let model = ViewerModel(urls: urls.isEmpty ? [item.url] : urls, index: start)
         if let window {
             self.model = model
+            model.window = window
             window.model = model
+            if window.isKeyWindow { ViewerFocus.shared.model = model }
             window.contentView = host(model)
             window.makeKeyAndOrderFront(nil)
             return
@@ -90,9 +143,10 @@ enum ImageViewer {
         if !w.setFrameUsingName("ImageViewer") { w.center() }
         window = w
         self.model = model
+        model.window = w
         let token = ObserverToken()
         token.value = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
-            MainActor.assumeIsolated { window = nil; self.model = nil }
+            MainActor.assumeIsolated { window = nil; self.model = nil; ViewerFocus.shared.model = nil }
             if let value = token.value { NotificationCenter.default.removeObserver(value) }
             token.value = nil
         }
@@ -102,30 +156,68 @@ enum ImageViewer {
 
 // MARK: - Model
 
+/// The viewer that is in front, for the Picture menu (nil while another window is key).
+@MainActor
+final class ViewerFocus: ObservableObject {
+    static let shared = ViewerFocus()
+    @Published var model: ViewerModel?
+}
+
 @MainActor
 final class ViewerModel: ObservableObject {
     @Published private(set) var urls: [URL]
     @Published private(set) var index: Int
     @Published private(set) var image: NSImage?
-    /// A small copy of the picture, blurred behind it in full screen (there is no desktop to frost).
+    /// A small copy of the picture, blurred behind it.
     @Published private(set) var backdrop: NSImage?
     @Published var fullScreen = false
     @Published private(set) var details: DetailGroup?
+    /// Size and modification date of the current file, read off the main thread.
+    @Published private(set) var fileSize: Int64?
+    @Published private(set) var fileModified: Date?
+    /// Whether the current file's kind can be turned without re-saving it, read off the main thread.
+    @Published private(set) var rotatable = false
     @Published private(set) var failed = false
-    @Published var message: String?
+    /// The name in the header is being edited (a click on it, or Picture > Rename…).
+    @Published var renaming = false {
+        didSet { if oldValue, !renaming { renameEnded = Date() } }
+    }
+    /// When the last rename ended. The Esc that ends a rename also reaches the window afterwards,
+    /// and must not close it.
+    private(set) var renameEnded = Date.distantPast
+    @Published var message: String? {
+        // VoiceOver says what happened (renamed, moved, an error); the text is only on screen.
+        didSet { if let message { AccessibilityNotification.Announcement(message).post() } }
+    }
     @Published var showInfo = UserDefaults.standard.bool(forKey: "viewerShowInfo") {
         didSet { UserDefaults.standard.set(showInfo, forKey: "viewerShowInfo") }
     }
     @Published var showStrip = UserDefaults.standard.object(forKey: "viewerShowStrip") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showStrip, forKey: "viewerShowStrip") }
     }
+    /// What the thumbnails and info commands are called now, in the header and the Picture menu.
+    var stripTitle: LocalizedStringKey { showStrip ? "Hide Thumbnails" : "Show Thumbnails" }
+    var infoTitle: LocalizedStringKey { showInfo ? "Hide Info" : "Show Info" }
     /// Commands for the canvas (fit, actual size, zoom); the counter makes each one a change.
     @Published var zoom = ZoomCommand(kind: .fit, serial: 0)
-    var thumbnails: [URL: NSImage] = [:]
+    /// Thumbnails for the strip. A cache with a limit: a folder of thousands of photos must not
+    /// keep every one of them.
+    let thumbnails: NSCache<NSURL, NSImage> = {
+        let cache = NSCache<NSURL, NSImage>()
+        cache.countLimit = 400
+        return cache
+    }()
     /// Bumped when a file changes (rotated), so its thumbnail is made again.
     @Published private(set) var revisions: [URL: Int] = [:]
+    weak var window: NSWindow?
+    /// Screen-sized decodes of the current picture and its neighbours.
     private var cache: [URL: NSImage] = [:]
+    /// The picture whose full-size decode was asked for (zoomed past the fitted size).
+    private var sharp: URL?
     private var loadTask: Task<Void, Never>?
+    private var infoTask: Task<Void, Never>?
+    private var backdropTask: Task<Void, Never>?
+    private var sharpTask: Task<Void, Never>?
 
     struct ZoomCommand: Equatable { enum Kind { case fit, actual, zoomIn, zoomOut }; var kind: Kind; var serial: Int }
 
@@ -136,7 +228,6 @@ final class ViewerModel: ObservableObject {
     }
 
     var current: URL? { urls.indices.contains(index) ? urls[index] : nil }
-    var canRotate: Bool { current.map(ImageFile.canRotate) ?? false }
 
     func step(_ delta: Int) { go(to: index + delta) }
 
@@ -145,28 +236,36 @@ final class ViewerModel: ObservableObject {
         let clamped = min(max(newIndex, 0), urls.count - 1)
         guard clamped != index else { return }
         index = clamped
+        renaming = false
         load()
     }
 
     func command(_ kind: ZoomCommand.Kind) { zoom = ZoomCommand(kind: kind, serial: zoom.serial + 1) }
 
-    /// Decodes the picture off the main thread; the neighbours are decoded too, so stepping is instant.
+    /// The longest side of the largest screen in pixels: pictures are decoded at most this big,
+    /// so a 100-megapixel panorama does not take gigabytes. Zooming past the fitted size asks
+    /// for the full size (`wantFullSize`).
+    private static var screenPixels: Int {
+        Int(NSScreen.screens.map { max($0.frame.width, $0.frame.height) * $0.backingScaleFactor }.max() ?? 3000)
+    }
+
+    /// Decodes the picture off the main thread; the neighbours are decoded too, so stepping is
+    /// instant. Stepping on cancels what is no longer wanted.
     func load(fresh: Bool = false) {
         guard let url = current else { image = nil; return }
         message = nil
         failed = false
-        if fresh { cache[url] = nil; thumbnails[url] = nil; revisions[url, default: 0] += 1 }
-        if let cached = cache[url] {
-            image = cached
-        } else {
-            image = nil
-        }
+        sharp = nil
+        sharpTask?.cancel()
+        if fresh { cache[url] = nil; thumbnails.removeObject(forKey: url as NSURL); revisions[url, default: 0] += 1 }
+        image = cache[url]
         command(.fit)
         loadTask?.cancel()
+        let limit = Self.screenPixels
         let wanted = [index, index + 1, index - 1].filter(urls.indices.contains).map { urls[$0] }
         loadTask = Task {
             for target in wanted where cache[target] == nil {
-                let decoded = await Task.detached(priority: .userInitiated) { ImageFile.decode(target) }.value
+                let decoded = (try? await offMain { ImageFile.decode(target, maxPixels: limit) }) ?? nil
                 if Task.isCancelled { return }
                 if let decoded { cache[target] = decoded }
                 if target == current {
@@ -175,70 +274,110 @@ final class ViewerModel: ObservableObject {
                     command(.fit)
                 }
             }
-            // Keep a few pictures only; full-size photos are large.
             let keep = Set(wanted)
             cache = cache.filter { keep.contains($0.key) }
         }
-        Task {
-            let small = await Task.detached(priority: .utility) { ImageFile.thumbnail(url, size: 96) }.value
-            if url == current { backdrop = small }
+        backdropTask?.cancel()
+        backdropTask = Task {
+            let small = (try? await offMain(priority: .utility) { ImageFile.thumbnail(url, size: 96).flatMap(ImageFile.blurred) }) ?? nil
+            if !Task.isCancelled, url == current { backdrop = small }
         }
         details = nil
-        Task {
-            let found = await Task.detached(priority: .utility) { await FileDetails.load(url, isPackage: false) }.value
-            if url == current { details = found }
+        fileSize = nil
+        fileModified = nil
+        rotatable = false
+        infoTask?.cancel()
+        infoTask = Task {
+            let facts = try? await offMain(priority: .utility) { () -> (Bool, Int64?, Date?, String?) in
+                var fresh = url
+                fresh.removeAllCachedResourceValues()
+                let v = try? fresh.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+                return (ImageFile.canRotate(url), v?.fileSize.map(Int64.init), v?.contentModificationDate, ImageFile.turnedDimensions(url))
+            }
+            guard !Task.isCancelled, url == current, let facts else { return }
+            rotatable = facts.0
+            fileSize = facts.1
+            fileModified = facts.2
+            var found = await FileDetails.loadOffMain(url)
+            // The details give the size as stored. Beside a picture shown turned (after Rotate, or
+            // a phone photo taken upright) the viewer says the size as shown.
+            if let turned = facts.3, let i = found?.rows.firstIndex(where: { $0.label == String(localized: "Dimensions") }) {
+                found?.rows[i].value = turned
+            }
+            if !Task.isCancelled, url == current { details = found }
         }
+    }
+
+    /// Zoomed past the fitted size: the current picture at its full size, so it stays sharp.
+    func wantFullSize() {
+        guard let url = current, sharp != url, let shown = image, !failed,
+              let rep = shown.representations.first,
+              rep.pixelsWide < Int(shown.size.width.rounded()) || rep.pixelsHigh < Int(shown.size.height.rounded()) else { return }
+        sharp = url
+        sharpTask = Task {
+            let full = (try? await offMain { ImageFile.decode(url, maxPixels: ImageFile.largestDecode) }) ?? nil
+            if !Task.isCancelled, url == current, let full { image = full }
+        }
+    }
+
+    /// A file changed on disk (rotated): show it again.
+    func refresh(_ url: URL) {
+        if url == current { load(fresh: true); return }
+        cache[url] = nil
+        thumbnails.removeObject(forKey: url as NSURL)
+        revisions[url, default: 0] += 1
     }
 
     // MARK: Changes
 
+    /// Rotation runs off the main thread: a large TIFF or a picture on a share takes a while.
+    /// Two quick presses each start one; ImageFile.rotate lets one write at a time, so the second
+    /// reads what the first wrote (turns commute, so their order does not matter).
     func rotate(clockwise: Bool) {
-        guard let url = current else { return }
-        do {
-            try ImageFile.rotate(url, clockwise: clockwise)
-            load(fresh: true)
-            let manager = FileUndo.current
-            let action = String(localized: "Rotate")
-            // Undo turns it back the other way (and redo turns it again).
-            manager?.registerUndo(withTarget: self) { model in
-                MainActor.assumeIsolated { model.undoRotation(url, clockwise: !clockwise, manager: manager, action: action) }
+        guard let url = current, rotatable else { return }
+        Task {
+            do {
+                try await offMain { try ImageFile.rotate(url, clockwise: clockwise) }
+                ImageViewer.rotated(url, clockwise: clockwise)
+            } catch {
+                message = error.localizedDescription
             }
-            manager?.setActionName(action)
-        } catch {
-            message = error.localizedDescription
         }
-    }
-
-    private func undoRotation(_ url: URL, clockwise: Bool, manager: UndoManager?, action: String) {
-        guard (try? ImageFile.rotate(url, clockwise: clockwise)) != nil else { return }
-        if url == current { load(fresh: true) } else { cache[url] = nil; thumbnails[url] = nil; revisions[url, default: 0] += 1 }
-        manager?.registerUndo(withTarget: self) { model in
-            MainActor.assumeIsolated { model.undoRotation(url, clockwise: !clockwise, manager: manager, action: action) }
-        }
-        manager?.setActionName(action)
     }
 
     func trash() {
         guard let url = current else { return }
         FileQueue.trash([url])
-        if !FileManager.default.fileExists(atPath: url.path) { removeCurrent() }
+        if !FileManager.default.fileExists(atPath: url.path) { remove(url); return }
+        // A share without a Trash asks first and deletes in the background: look again later.
+        Task {
+            for wait in [1, 4] {
+                try? await Task.sleep(for: .seconds(wait))
+                if !FileManager.default.fileExists(atPath: url.path) { remove(url); return }
+            }
+        }
     }
 
     func move(to folder: URL) {
         guard let url = current else { return }
-        let target = folder.appendingPathComponent(url.lastPathComponent)
         if folder.standardizedFileURL == url.deletingLastPathComponent().standardizedFileURL { return }
-        do {
-            if FileManager.default.fileExists(atPath: target.path) {
-                throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: target.path])
+        let target = folder.appendingPathComponent(url.lastPathComponent)
+        // To another disk this is a copy: off the main thread.
+        Task {
+            do {
+                try await offMain {
+                    if FileManager.default.fileExists(atPath: target.path) {
+                        throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: target.path])
+                    }
+                    try FileManager.default.moveItem(at: url, to: target)
+                }
+                FileUndo.moved([FileUndo.Step(from: url, to: target)],
+                               action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"))
+                remove(url)
+                message = String(localized: "Moved to “\(folder.lastPathComponent)”.")
+            } catch {
+                message = error.localizedDescription
             }
-            try FileManager.default.moveItem(at: url, to: target)
-            FileUndo.moved([FileUndo.Step(from: url, to: target)],
-                           action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"))
-            removeCurrent()
-            message = String(localized: "Moved to “\(folder.lastPathComponent)”.")
-        } catch {
-            message = error.localizedDescription
         }
     }
 
@@ -276,6 +415,7 @@ final class ViewerModel: ObservableObject {
             FileUndo.moved([FileUndo.Step(from: url, to: target)],
                            action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"))
             replace(url, with: target)
+            message = String(localized: "Renamed to “\(file)”.")
         } catch {
             message = error.localizedDescription
         }
@@ -285,18 +425,23 @@ final class ViewerModel: ObservableObject {
         guard let i = urls.firstIndex(of: old) else { return }
         urls[i] = new
         cache[new] = cache.removeValue(forKey: old)
-        thumbnails[new] = thumbnails.removeValue(forKey: old)
-        if i == index { message = nil }
+        if let thumb = thumbnails.object(forKey: old as NSURL) { thumbnails.setObject(thumb, forKey: new as NSURL) }
+        thumbnails.removeObject(forKey: old as NSURL)
     }
 
-    private func removeCurrent() {
-        guard let url = current else { return }
+    /// Takes a picture that was trashed or moved out of the list; the window closes with the last one.
+    private func remove(_ url: URL) {
+        guard let i = urls.firstIndex(of: url) else { return }
         cache[url] = nil
-        thumbnails[url] = nil
-        urls.remove(at: index)
-        if urls.isEmpty { NSApp.keyWindow?.close(); return }
-        index = min(index, urls.count - 1)
-        load()
+        thumbnails.removeObject(forKey: url as NSURL)
+        urls.remove(at: i)
+        if urls.isEmpty { window?.close(); return }
+        if i < index {
+            index -= 1
+        } else if i == index {
+            index = min(index, urls.count - 1)
+            load()
+        }
     }
 }
 
@@ -307,27 +452,66 @@ enum ImageFile {
     private static let rotatable: Set<String> = ["public.jpeg", "public.heic", "public.heif", "public.png",
                                                  "public.tiff", "com.adobe.photoshop-image"]
 
-    static func canRotate(_ url: URL) -> Bool {
+    /// "height × width" for a picture whose orientation tag turns it on its side (5 to 8), in the
+    /// form the details use; nil for one stored the way it is shown.
+    nonisolated static func turnedDimensions(_ url: URL) -> String? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let orientation = p[kCGImagePropertyOrientation] as? Int, (5...8).contains(orientation),
+              let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        return "\(h) × \(w)"
+    }
+
+    nonisolated static func canRotate(_ url: URL) -> Bool {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let type = CGImageSourceGetType(source) as String? else { return false }
         return rotatable.contains(type) && CGImageSourceGetCount(source) == 1
     }
 
-    /// The picture upright (its orientation tag applied) at full size; GIFs keep their animation.
-    nonisolated static func decode(_ url: URL) -> NSImage? {
+    /// The largest picture decoded at all (16384 pixels on the long side, about 1 GB): beyond
+    /// that a crafted or huge file would take the Mac's memory.
+    static let largestDecode = 16384
+
+    /// The picture upright (its orientation tag applied), at most `maxPixels` on its long side.
+    /// The image keeps the picture's real size in points, so actual size stays one pixel per
+    /// point whatever was decoded. GIFs keep their animation.
+    nonisolated static func decode(_ url: URL, maxPixels: Int) -> NSImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        if CGImageSourceGetCount(source) > 1 { return NSImage(contentsOf: url) }
         let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         let w = p?[kCGImagePropertyPixelWidth] as? Int ?? 0, h = p?[kCGImagePropertyPixelHeight] as? Int ?? 0
-        guard w > 0, h > 0 else { return NSImage(contentsOf: url) }
+        if CGImageSourceGetCount(source) > 1 {
+            // Animated pictures go through NSImage; refuse ones too large to hold, and ones that
+            // do not say their size until NSImage has read them and shows how large they are.
+            guard w <= largestDecode, h <= largestDecode, let image = NSImage(contentsOf: url) else { return nil }
+            if let rep = image.representations.first, rep.pixelsWide > 0, rep.pixelsHigh > 0 {
+                guard rep.pixelsWide <= largestDecode, rep.pixelsHigh <= largestDecode else { return nil }
+                image.size = NSSize(width: rep.pixelsWide, height: rep.pixelsHigh)
+            }
+            return image
+        }
+        if w <= 0 || h <= 0 {
+            // A still picture that does not say its size: decoded capped like any other, at the
+            // size it comes out at (there is no real size to keep).
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: min(maxPixels, largestDecode),
+                kCGImageSourceShouldCacheImmediately: true,
+            ]
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+            return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        }
+        let longest = max(w, h)
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: max(w, h),
+            kCGImageSourceThumbnailMaxPixelSize: min(longest, maxPixels, largestDecode),
             kCGImageSourceShouldCacheImmediately: true,
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        let scale = CGFloat(longest) / CGFloat(max(image.width, image.height))
+        return NSImage(cgImage: image, size: NSSize(width: (CGFloat(image.width) * scale).rounded(),
+                                                   height: (CGFloat(image.height) * scale).rounded()))
     }
 
     nonisolated static func thumbnail(_ url: URL, size: Int) -> NSImage? {
@@ -341,13 +525,42 @@ enum ImageFile {
         return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
     }
 
+    /// The backdrop: a small thumbnail blurred once here. A live SwiftUI blur over the whole
+    /// window was redone on every step of a window resize and made the resize jerky.
+    nonisolated static func blurred(_ image: NSImage) -> NSImage? {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let input = CIImage(cgImage: cg)
+        guard let filter = CIFilter(name: "CIGaussianBlur") else { return nil }
+        filter.setValue(input.clampedToExtent(), forKey: kCIInputImageKey)
+        filter.setValue(7, forKey: kCIInputRadiusKey)
+        guard let output = filter.outputImage?.cropped(to: input.extent),
+              let result = CIContext().createCGImage(output, from: input.extent) else { return nil }
+        return NSImage(cgImage: result, size: NSSize(width: result.width, height: result.height))
+    }
+
     /// EXIF orientation after a quarter turn. 1, 6, 3, 8 are the plain ones going clockwise;
     /// 2, 7, 4, 5 the mirrored ones in the same order.
-    static func turned(_ orientation: Int, clockwise: Bool) -> Int {
+    nonisolated static func turned(_ orientation: Int, clockwise: Bool) -> Int {
         let plain = [1, 6, 3, 8], mirrored = [2, 7, 4, 5]
         let ring = mirrored.contains(orientation) ? mirrored : plain
         let i = ring.firstIndex(of: orientation) ?? 0
         return ring[(i + (clockwise ? 1 : 3)) % 4]
+    }
+
+    /// Copies every extended attribute the turned copy does not have yet.
+    nonisolated private static func copyAttributes(from source: URL, to target: URL) {
+        let size = listxattr(source.path, nil, 0, XATTR_NOFOLLOW)
+        guard size > 0 else { return }
+        var names = [CChar](repeating: 0, count: size)
+        guard listxattr(source.path, &names, size, XATTR_NOFOLLOW) == size else { return }
+        for name in names.split(separator: 0).map({ String(cString: Array($0) + [0]) }) {
+            guard getxattr(target.path, name, nil, 0, 0, XATTR_NOFOLLOW) < 0 else { continue }
+            let length = getxattr(source.path, name, nil, 0, 0, XATTR_NOFOLLOW)
+            guard length >= 0 else { continue }
+            var value = [UInt8](repeating: 0, count: length)
+            guard getxattr(source.path, name, &value, length, 0, XATTR_NOFOLLOW) == length else { continue }
+            setxattr(target.path, name, value, length, 0, XATTR_NOFOLLOW)
+        }
     }
 
     enum Failure: LocalizedError {
@@ -355,10 +568,19 @@ enum ImageFile {
         var errorDescription: String? { String(localized: "This kind of picture cannot be rotated without re-saving it.") }
     }
 
+    /// One rotation writes at a time: two at once would both read the old orientation, and the
+    /// second would overwrite the first (or find its temporary file gone).
+    private nonisolated static let rotating = NSLock()
+
     /// Writes the turned orientation into the file. The new file is written aside and swapped in,
     /// so a failure leaves the picture as it was.
-    static func rotate(_ url: URL, clockwise: Bool) throws {
-        guard canRotate(url), let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+    nonisolated static func rotate(_ given: URL, clockwise: Bool) throws {
+        rotating.lock()
+        defer { rotating.unlock() }
+        // Through a link the file itself is turned (replacing the link would fail).
+        let url = given.resolvingSymlinksInPath()
+        let identity = FileIdentity(url)
+        guard identity != nil, canRotate(url), let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let type = CGImageSourceGetType(source) else { throw Failure.unsupported }
         let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         let now = (p?[kCGImagePropertyOrientation] as? Int) ?? 1
@@ -371,10 +593,16 @@ enum ImageFile {
             throw error?.takeRetainedValue() ?? Failure.unsupported
         }
         let folder = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
         let temporary = folder.appendingPathComponent(url.lastPathComponent)
         try data.write(to: temporary, options: .atomic)
+        // The turned copy gets the original's extended attributes (quarantine, where it came
+        // from, tags); replaceItemAt keeps only some of them.
+        copyAttributes(from: url, to: temporary)
+        // Renamed, moved or trashed while this was being written (rotations run off the main
+        // thread): replaceItemAt would put the turned copy under the old name as a second file.
+        guard FileIdentity(url) == identity else { throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path]) }
         _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
-        try? FileManager.default.removeItem(at: folder)
     }
 }
 
@@ -383,7 +611,6 @@ enum ImageFile {
 final class ViewerWindow: NSWindow, NSWindowDelegate {
     var model: ViewerModel?
 
-    /// Edit > Undo in the viewer undoes in the browser, where trash, move and rotate were registered.
     // Full screen: the empty toolbar would cover the header with a dark band, so it goes away
     // while the window fills the screen.
     func windowWillEnterFullScreen(_ notification: Notification) {
@@ -394,50 +621,111 @@ final class ViewerWindow: NSWindow, NSWindowDelegate {
         MainActor.assumeIsolated { toolbar?.isVisible = true; model?.fullScreen = false }
     }
 
+    /// The Picture menu works on the viewer in front.
+    func windowDidBecomeKey(_ notification: Notification) {
+        MainActor.assumeIsolated { ViewerFocus.shared.model = model }
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        MainActor.assumeIsolated { if ViewerFocus.shared.model === model { ViewerFocus.shared.model = nil } }
+    }
+
+    /// Edit > Undo in the viewer undoes in the browser, where trash, move and rotate were registered.
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
         MainActor.assumeIsolated { FileUndo.current }
     }
 
+    /// The viewer's ⌘ keys. The window sees them before the menu bar, where the browser's own
+    /// items with the same keys (⌘I Get Info, ⌘⌫ Move to Trash, ⌘L, ⌘R...) come first and would
+    /// take them even while disabled. So the key goes to the Picture menu first: macOS adapts its
+    /// shortcuts to the keyboard layout (on a Czech keyboard Actual Size reads ⌘+, the "1" key),
+    /// and asking the menu keeps the keys and what the menu shows the same.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if MainActor.assumeIsolated({ handle(event) }) { return true }
+        if MainActor.assumeIsolated({ command(event) }) { return true }
+        // ⌥⌘⌫ must not reach File > Delete Permanently…, which works on the browser's selection:
+        // with the viewer in front that is not the picture on screen.
+        let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        if flags == [.command, .option], event.keyCode == 51 || event.keyCode == 117 { return true }
         return super.performKeyEquivalent(with: event)
     }
 
-    override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown, !event.modifierFlags.contains(.command),
-           MainActor.assumeIsolated({ handle(event) }) { return }
-        super.sendEvent(event)
+    @MainActor private var pictureMenu: NSMenu? {
+        NSApp.mainMenu?.items.first { $0.title == String(localized: "Picture") }?.submenu
     }
 
-    @MainActor private func handle(_ event: NSEvent) -> Bool {
-        // While a name is typed the keys belong to the text field.
+    @MainActor private func command(_ event: NSEvent) -> Bool {
         guard let model, attachedSheet == nil, !(firstResponder is NSText) else { return false }
         let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
-        let key = event.charactersIgnoringModifiers ?? ""
-        if flags == .command || flags == [.command, .shift] {
+        guard flags == .command || flags == [.command, .shift] else { return false }
+        let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        if key == "w" { close(); return true }
+        if let menu = pictureMenu {
+            if menu.performKeyEquivalent(with: event) { return true }
+            // Extra keys the menu does not show.
             switch key {
-            case "+", "=": model.command(.zoomIn)
-            case "-": model.command(.zoomOut)
-            case "0": model.command(.fit)
-            case "1": model.command(.actual)
-            case "r", "R": if model.canRotate { model.rotate(clockwise: true) }
-            case "l", "L": if model.canRotate { model.rotate(clockwise: false) }
-            case "i": model.showInfo.toggle()
-            case "w": close()
+            case "=": model.command(.zoomIn)
             default:
-                if event.keyCode == 51 || event.keyCode == 117 { model.trash(); return true }   // ⌘⌫
-                return false
+                guard event.keyCode == 117 else { return false }   // ⌘⌦
+                model.trash()
             }
             return true
         }
+        // No Picture menu (should not happen): the keys by character.
+        switch key {
+        case "+", "=": model.command(.zoomIn)
+        case "-": model.command(.zoomOut)
+        case "0": model.command(.fit)
+        case "1": model.command(.actual)
+        case "r": if model.rotatable { model.rotate(clockwise: true) }
+        case "l": if model.rotatable { model.rotate(clockwise: false) }
+        case "i": model.showInfo.toggle()
+        default:
+            guard event.keyCode == 51 || event.keyCode == 117 else { return false }
+            model.trash()
+        }
+        return true
+    }
+
+    /// Keys without ⌘ reach the window only when nothing in it took them: with Full Keyboard
+    /// Access a focused button gets Space, and a name being typed gets every key.
+    override func keyDown(with event: NSEvent) {
+        if MainActor.assumeIsolated({ handle(event) }) { return }
+        super.keyDown(with: event)
+    }
+
+    // The same keys when they arrive as commands from the text system.
+    override func moveLeft(_ sender: Any?) { MainActor.assumeIsolated { model?.step(-1) } }
+    override func moveUp(_ sender: Any?) { MainActor.assumeIsolated { model?.step(-1) } }
+    override func moveRight(_ sender: Any?) { MainActor.assumeIsolated { model?.step(1) } }
+    override func moveDown(_ sender: Any?) { MainActor.assumeIsolated { model?.step(1) } }
+    override func cancelOperation(_ sender: Any?) {
+        MainActor.assumeIsolated { leave() }
+    }
+
+    @MainActor private func leave() {
+        // Esc in the name field reaches the window too, sometimes after the field has already
+        // ended the rename: then it only ends the rename.
+        if let model, model.renaming || Date().timeIntervalSince(model.renameEnded) < 0.3 {
+            model.renaming = false
+            makeFirstResponder(contentView)
+            return
+        }
+        // Esc leaves full screen first, then closes.
+        if styleMask.contains(.fullScreen) { toggleFullScreen(nil) } else { close() }
+    }
+
+    @MainActor private func handle(_ event: NSEvent) -> Bool {
+        guard let model, attachedSheet == nil, !(firstResponder is NSText) else { return false }
+        let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
         guard flags.isEmpty || flags == .shift else { return false }
         switch event.keyCode {
         case 123, 126, 116: model.step(-1)          // ←, ↑, Page Up
         case 124, 125, 121, 49: model.step(1)       // →, ↓, Page Down, Space
         case 115: model.go(to: 0)                   // Home
         case 119: model.go(to: model.urls.count - 1) // End
-        case 53:                                    // Esc: leave full screen first, then close
-            if styleMask.contains(.fullScreen) { toggleFullScreen(nil) } else { close() }
+        case 53: leave()                            // Esc
+        case 120, 36, 76:                           // F2, Return, Enter: rename, as in the browser
+            if model.current != nil { model.renaming = true }
         default: return false
         }
         return true
@@ -449,14 +737,19 @@ final class ViewerWindow: NSWindow, NSWindowDelegate {
 private struct ViewerView: View {
     @ObservedObject var model: ViewerModel
     @ObservedObject private var settings = Settings.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var headerWidth: CGFloat = 0
 
     var body: some View {
+        // The thumbnails run the full width of the window, under the picture and the info.
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 ZStack {
                     if !settings.viewerGlass { Color.black }
                     if let image = model.image {
-                        ImageCanvas(image: image, zoom: model.zoom, glass: settings.viewerGlass) { model.step($0) }
+                        ImageCanvas(image: image, zoom: model.zoom, glass: settings.viewerGlass,
+                                    name: model.current?.lastPathComponent ?? "",
+                                    step: { model.step($0) }, zoomedIn: { model.wantFullSize() })
                     } else if model.failed {
                         Text("This picture cannot be shown.").foregroundStyle(.secondary)
                     } else {
@@ -473,6 +766,9 @@ private struct ViewerView: View {
                     }
                 }
                 if model.showInfo {
+                    // No box of its own (David, 2026-12-06: the dark column looked like a foreign
+                    // frame). The backdrop's dimming keeps white text readable even over a pure
+                    // white picture: the brightest backdrop is a mid grey.
                     InfoPanel(model: model).frame(width: 260)
                 }
             }
@@ -491,15 +787,38 @@ private struct ViewerView: View {
                 GlassEffectContainer(spacing: HeaderBar<EmptyView>.gap) {
                     HStack(spacing: HeaderBar<EmptyView>.gap) {
                         ViewerNavigation(model: model)
-                        ViewerActions(model: model)
+                        ViewerActions(folded: headerFolded, model: model)
                     }
                 }
                 .padding(.leading, model.fullScreen ? 12 : 86)
                 .padding(.trailing, 12)
                 .frame(height: 52)
             }
+            // Empty header spots act as the title bar: double click (Fill / Zoom / Minimize), drag.
+            .background(TitleBarClicks())
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { headerWidth = $0 }
         }
         .ignoresSafeArea(.container, edges: .top)
+    }
+
+    /// How many capsules fold into the ≡ menu, by plain arithmetic over the fixed slot widths
+    /// (as in the browser header: measuring variants on every resize step stutters). Without
+    /// this a narrow window pushed the header over the window buttons (David, 2026-12-06).
+    private var headerFolded: Int {
+        guard headerWidth > 0 else { return 0 }
+        let slot = HeaderIconButtonStyle.slot, gap = HeaderBar<EmptyView>.gap
+        func capsule(_ n: Int) -> CGFloat { gap + CGFloat(n) * slot + 8 }
+        let edges: CGFloat = (model.fullScreen ? 12 : 86) + 12
+        // Back / forward, and the count with a name of readable length (about 100 pt).
+        let base = edges + capsule(2) - gap + gap + 170
+        // Capsules in folding order: rotate, move and trash, thumbnails and info, zoom.
+        let groups = [capsule(2), capsule(2), capsule(2), capsule(4)]
+        for folded in 0...ViewerActions.foldable {
+            let shown = groups[folded...].reduce(0, +)
+            let menu = folded > 0 ? capsule(1) : 0
+            if base + shown + menu <= headerWidth { return folded }
+        }
+        return ViewerActions.foldable
     }
 
     /// The picture's own colours, blurred and darkened, fill the window and the screen (David
@@ -514,12 +833,12 @@ private struct ViewerView: View {
                 if let picture = model.backdrop {
                     Image(nsImage: picture)
                         .resizable()
+                        .interpolation(.medium)
                         .scaledToFill()
-                        .blur(radius: 80, opaque: true)
                         .opacity(0.7)
-                        .animation(.easeInOut(duration: 0.3), value: model.backdrop)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: model.backdrop)
                 }
-                Color.black.opacity(0.35)
+                Color.black.opacity(0.45)
             }
             .clipped()
             .allowsHitTesting(false)
@@ -541,17 +860,20 @@ private struct ViewerNavigation: View {
             }
             .buttonStyle(HeaderIconButtonStyle())
             .headerCapsule()
-            // The name takes the room left between the arrows and the tools, cut in the middle
-            // when it does not fit; the count stays whole.
+            // The capsule is as wide as the name (David, 2026-12-06: a full-width bar for a short
+            // name looked empty). A name longer than the room left before the tools is cut in the
+            // middle; the count stays whole. While renaming, the field takes all the room.
             HStack(spacing: 8) {
-                Text("\(model.index + 1) / \(model.urls.count)").monospacedDigit().foregroundStyle(.secondary)
+                Text(verbatim: "\(model.index + 1) / \(model.urls.count)").monospacedDigit().foregroundStyle(.secondary)
                     .fixedSize()
+                    .accessibilityLabel(String(localized: "Picture \(model.index + 1) of \(model.urls.count)"))
                 NameField(model: model)
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: model.renaming ? .infinity : nil, alignment: .leading)
             .headerCapsule()
+            .layoutPriority(1)
+            Spacer(minLength: 0)
         }
     }
 }
@@ -560,22 +882,20 @@ private struct ViewerNavigation: View {
 /// Esc or clicking elsewhere leaves it as it was.
 private struct NameField: View {
     @ObservedObject var model: ViewerModel
-    @State private var editing = false
     @State private var text = ""
     @FocusState private var focused: Bool
 
     var body: some View {
         let url = model.current
         let ext = url?.pathExtension ?? ""
-        if editing, let url {
+        if model.renaming, let url {
             HStack(spacing: 0) {
                 TextField("", text: $text)
                     .textFieldStyle(.plain)
                     .focused($focused)
-                    .onSubmit { model.rename(to: text); editing = false }
-                    .onExitCommand { editing = false }
-                    .onChange(of: focused) { _, now in if !now { editing = false } }
-                    .onChange(of: model.index) { editing = false }
+                    .onSubmit { model.rename(to: text); model.renaming = false }
+                    .onExitCommand { model.renaming = false }
+                    .onChange(of: focused) { _, now in if !now { model.renaming = false } }
                     .accessibilityLabel("Name")
                 if !ext.isEmpty { Text(".\(ext)").foregroundStyle(.secondary).fixedSize() }
             }
@@ -584,68 +904,122 @@ private struct NameField: View {
                 focused = true
             }
         } else {
-            Button { if url != nil { editing = true } } label: {
+            Button { if url != nil { model.renaming = true } } label: {
                 Text(url?.lastPathComponent ?? "")
                     .lineLimit(1).truncationMode(.middle)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Click to rename")
-            .accessibilityHint("Click to rename")
+            // A hint says what happens, not which gesture does it.
+            .accessibilityHint("Renames the picture")
         }
     }
 }
 
 /// Zoom, rotate, move, trash and what is shown, at the right of the header.
 private struct ViewerActions: View {
+    /// How many capsules have gone into the ≡ menu: rotate first, then move and trash, then
+    /// thumbnails and info, then zoom (David, 2026-12-06: in a narrow window the controls fold
+    /// into a menu in the right corner, like the browser header).
+    var folded = 0
     @ObservedObject var model: ViewerModel
     @ObservedObject private var favorites = FavoritesStore.shared
 
+    static let foldable = 4
+
     var body: some View {
         HStack(spacing: HeaderBar<EmptyView>.gap) {
-            HStack(spacing: 0) {
-                Button { model.command(.zoomOut) } label: { ViewerIcon("minus.magnifyingglass", "Zoom Out") }.help("Zoom Out")
-                Button { model.command(.fit) } label: { ViewerIcon("arrow.up.left.and.down.right.magnifyingglass", "Zoom to Fit") }.help("Zoom to Fit")
-                Button { model.command(.actual) } label: {
-                    Text("1:1").font(.system(size: HeaderBar<EmptyView>.iconSize - 1).monospacedDigit())
-                        .accessibilityLabel("Actual Size")
-                }.help("Actual Size")
-                Button { model.command(.zoomIn) } label: { ViewerIcon("plus.magnifyingglass", "Zoom In") }.help("Zoom In")
+            if folded < 4 {
+                HStack(spacing: 0) {
+                    Button { model.command(.zoomOut) } label: { ViewerIcon("minus.magnifyingglass", "Zoom Out") }.help("Zoom Out")
+                    Button { model.command(.fit) } label: { ViewerIcon("arrow.up.left.and.down.right.magnifyingglass", "Zoom to Fit") }.help("Zoom to Fit")
+                    Button { model.command(.actual) } label: {
+                        Text("1:1").font(.system(size: HeaderBar<EmptyView>.iconSize - 1).monospacedDigit())
+                            .accessibilityLabel("Actual Size")
+                    }.help("Actual Size")
+                    Button { model.command(.zoomIn) } label: { ViewerIcon("plus.magnifyingglass", "Zoom In") }.help("Zoom In")
+                }
+                .headerCapsule()
             }
-            .headerCapsule()
-            HStack(spacing: 0) {
-                Button { model.rotate(clockwise: false) } label: { ViewerIcon("rotate.left", "Rotate Left") }
-                    .help(model.canRotate ? String(localized: "Rotate Left") : String(localized: "This kind of picture cannot be rotated without re-saving it."))
-                    .disabled(!model.canRotate)
-                Button { model.rotate(clockwise: true) } label: { ViewerIcon("rotate.right", "Rotate Right") }
-                    .help(model.canRotate ? String(localized: "Rotate Right") : String(localized: "This kind of picture cannot be rotated without re-saving it."))
-                    .disabled(!model.canRotate)
+            if folded < 1 {
+                HStack(spacing: 0) {
+                    Button { model.rotate(clockwise: false) } label: { ViewerIcon("rotate.left", "Rotate Left") }
+                        .help(model.rotatable ? String(localized: "Rotate Left") : String(localized: "This kind of picture cannot be rotated without re-saving it."))
+                        .disabled(!model.rotatable)
+                    Button { model.rotate(clockwise: true) } label: { ViewerIcon("rotate.right", "Rotate Right") }
+                        .help(model.rotatable ? String(localized: "Rotate Right") : String(localized: "This kind of picture cannot be rotated without re-saving it."))
+                        .disabled(!model.rotatable)
+                }
+                .headerCapsule()
             }
-            .headerCapsule()
-            HStack(spacing: 0) {
+            if folded < 2 {
+                HStack(spacing: 0) {
+                    HeaderIcon {
+                        Menu { moveItems } label: { ViewerIcon("folder", "Move to Folder") }
+                            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+                    }
+                    .help("Move to Folder")
+                    Button { model.trash() } label: { ViewerIcon("trash", "Move to Trash") }.help("Move to Trash")
+                }
+                .headerCapsule()
+            }
+            if folded < 3 {
+                HStack(spacing: 0) {
+                    // The name says what a click does: "Hide" while the thing is shown.
+                    Button { model.showStrip.toggle() } label: { ViewerIcon("rectangle.bottomthird.inset.filled", model.stripTitle) }
+                        .buttonStyle(HeaderIconButtonStyle(selected: model.showStrip)).help(model.stripTitle)
+                    Button { model.showInfo.toggle() } label: { ViewerIcon("info.circle", model.infoTitle) }
+                        .buttonStyle(HeaderIconButtonStyle(selected: model.showInfo)).help(model.infoTitle)
+                }
+                .headerCapsule()
+            }
+            if folded > 0 {
                 HeaderIcon {
-                    Menu {
-                        ForEach(favorites.items) { favorite in
-                            Button(favorite.name) { model.move(to: favorite.url) }
-                        }
-                        Divider()
-                        Button("Choose Folder…") { model.chooseFolderAndMove() }
-                    } label: { ViewerIcon("folder", "Move to Folder") }
+                    Menu { foldedItems } label: { ViewerIcon("line.3.horizontal", "More") }
                         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 }
-                .help("Move to Folder")
-                Button { model.trash() } label: { ViewerIcon("trash", "Move to Trash") }.help("Move to Trash")
+                .help("More")
+                .headerCapsule()
             }
-            .headerCapsule()
-            HStack(spacing: 0) {
-                Button { model.showStrip.toggle() } label: { ViewerIcon("rectangle.bottomthird.inset.filled", "Show Thumbnails") }
-                    .buttonStyle(HeaderIconButtonStyle(selected: model.showStrip)).help("Show Thumbnails")
-                Button { model.showInfo.toggle() } label: { ViewerIcon("info.circle", "Show Info") }
-                    .buttonStyle(HeaderIconButtonStyle(selected: model.showInfo)).help("Show Info")
-            }
-            .headerCapsule()
         }
         .buttonStyle(HeaderIconButtonStyle())
+    }
+
+    @ViewBuilder private var moveItems: some View {
+        ForEach(favorites.items) { favorite in
+            Button(favorite.name) { model.move(to: favorite.url) }
+        }
+        Divider()
+        Button("Choose Folder…") { model.chooseFolderAndMove() }
+    }
+
+    /// What the hidden capsules did, in their order in the header.
+    @ViewBuilder private var foldedItems: some View {
+        if folded >= 4 {
+            Button { model.command(.zoomIn) } label: { Label("Zoom In", systemImage: "plus.magnifyingglass") }
+            Button { model.command(.zoomOut) } label: { Label("Zoom Out", systemImage: "minus.magnifyingglass") }
+            Button { model.command(.fit) } label: { Label("Zoom to Fit", systemImage: "arrow.up.left.and.down.right.magnifyingglass") }
+            Button { model.command(.actual) } label: { Label("Actual Size", systemImage: "1.magnifyingglass") }
+            Divider()
+        }
+        if folded >= 1 {
+            Button { model.rotate(clockwise: false) } label: { Label("Rotate Left", systemImage: "rotate.left") }
+                .disabled(!model.rotatable)
+            Button { model.rotate(clockwise: true) } label: { Label("Rotate Right", systemImage: "rotate.right") }
+                .disabled(!model.rotatable)
+        }
+        if folded >= 2 {
+            Divider()
+            Menu { moveItems } label: { Label("Move to Folder", systemImage: "folder") }
+            Button { model.trash() } label: { Label("Move to Trash", systemImage: "trash") }
+        }
+        if folded >= 3 {
+            Divider()
+            Button { model.showStrip.toggle() } label: { Label(model.stripTitle, systemImage: "rectangle.bottomthird.inset.filled") }
+                .disabled(model.urls.count < 2)
+            Button { model.showInfo.toggle() } label: { Label(model.infoTitle, systemImage: "info.circle") }
+        }
     }
 }
 
@@ -663,22 +1037,26 @@ private struct ViewerIcon: View {
 
 private struct ThumbnailStrip: View {
     @ObservedObject var model: ViewerModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 6) {
                     ForEach(Array(model.urls.enumerated()), id: \.element) { i, url in
-                        Thumb(model: model, url: url, selected: i == model.index)
+                        Button { model.go(to: i) } label: { Thumb(model: model, url: url, selected: i == model.index) }
+                            .buttonStyle(.plain)
                             .id(url)
-                            .onTapGesture { model.go(to: i) }
+                            .accessibilityLabel(url.lastPathComponent)
+                            .accessibilityAddTraits(i == model.index ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal, 8).padding(.vertical, 6)
             }
             .frame(height: 80)
             .onChange(of: model.index, initial: true) {
-                if let url = model.current { withAnimation { proxy.scrollTo(url, anchor: .center) } }
+                guard let url = model.current else { return }
+                if reduceMotion { proxy.scrollTo(url, anchor: .center) } else { withAnimation { proxy.scrollTo(url, anchor: .center) } }
             }
         }
     }
@@ -701,9 +1079,11 @@ private struct ThumbnailStrip: View {
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(selected ? Color.accentColor : .clear, lineWidth: 2))
             .task(id: "\(url.path)#\(model.revisions[url] ?? 0)") {
-                if let cached = model.thumbnails[url] { image = cached; return }
-                let made = await Task.detached(priority: .utility) { ImageFile.thumbnail(url, size: 128) }.value
-                model.thumbnails[url] = made
+                if let cached = model.thumbnails.object(forKey: url as NSURL) { image = cached; return }
+                let made = (try? await offMain(priority: .utility) { ImageFile.thumbnail(url, size: 128) }) ?? nil
+                // A thumbnail made before a rotation must not replace the new one.
+                guard !Task.isCancelled, let made else { return }
+                model.thumbnails.setObject(made, forKey: url as NSURL)
                 image = made
             }
         }
@@ -712,15 +1092,15 @@ private struct ThumbnailStrip: View {
 
 private struct InfoPanel: View {
     @ObservedObject var model: ViewerModel
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 if let url = model.current {
                     Text(url.lastPathComponent).font(.headline).lineLimit(3).textSelection(.enabled)
-                    let v = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-                    if let size = v?.fileSize { row(String(localized: "Size"), Format.size.string(fromByteCount: Int64(size))) }
-                    if let d = v?.contentModificationDate { row(String(localized: "Modified"), Format.date.string(from: d)) }
+                    if let size = model.fileSize { row(String(localized: "Size"), Format.size.string(fromByteCount: size)) }
+                    if let d = model.fileModified { row(String(localized: "Modified"), Format.date.string(from: d)) }
                     row(String(localized: "Where"), (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
                 }
                 if let details = model.details {
@@ -728,7 +1108,7 @@ private struct InfoPanel: View {
                     ForEach(details.rows, id: \.self) { r in
                         if let link = r.link {
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(r.label).font(.caption).foregroundStyle(.secondary)
+                                Text(r.label).font(.caption).foregroundStyle(labelStyle)
                                 Link(r.value, destination: link)
                             }
                         } else {
@@ -743,9 +1123,12 @@ private struct InfoPanel: View {
         .scrollContentBackground(.hidden)
     }
 
+    /// Labels a step lighter than the values; full white with Increase Contrast.
+    private var labelStyle: Color { contrast == .increased ? .white : .white.opacity(0.78) }
+
     private func row(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).font(.caption).foregroundStyle(labelStyle)
             Text(value).textSelection(.enabled)
         }
     }
@@ -771,7 +1154,10 @@ private struct ImageCanvas: NSViewRepresentable {
     let image: NSImage
     let zoom: ViewerModel.ZoomCommand
     let glass: Bool
+    let name: String
     let step: (Int) -> Void
+    /// Zoomed past the fitted size: the full-size picture is wanted.
+    let zoomedIn: () -> Void
 
     func makeNSView(context: Context) -> CanvasScrollView {
         let scroll = CanvasScrollView()
@@ -795,15 +1181,16 @@ private struct ImageCanvas: NSViewRepresentable {
 
     func updateNSView(_ scroll: CanvasScrollView, context: Context) {
         scroll.onStep = step
+        scroll.onZoomedIn = zoomedIn
         scroll.drawsBackground = !glass
         scroll.contentView.drawsBackground = !glass
         guard let view = scroll.documentView as? PictureView else { return }
         if view.image !== image {
             view.image = image
-            // Actual size = one picture pixel per point, as Preview shows it.
-            let pixels = image.representations.first.map { NSSize(width: $0.pixelsWide, height: $0.pixelsHigh) } ?? image.size
-            let size = pixels.width > 0 ? pixels : image.size
-            view.frame = NSRect(origin: .zero, size: size)
+            view.setAccessibilityLabel(name)
+            // Actual size = one picture pixel per point, as Preview shows it. The image's size is
+            // the picture's own pixel size even when a smaller copy was decoded.
+            if view.frame.size != image.size { view.frame = NSRect(origin: .zero, size: image.size) }
         }
         if scroll.lastSerial != zoom.serial {
             scroll.lastSerial = zoom.serial
@@ -817,6 +1204,7 @@ final class CanvasScrollView: NSScrollView {
     private(set) var fitting = true
     /// -1 previous picture, +1 next: a sideways swipe when the picture has no room to scroll sideways.
     var onStep: ((Int) -> Void)?
+    var onZoomedIn: (() -> Void)?
     private var swipeX: CGFloat = 0
     private var swipeUsed = false
 
@@ -862,6 +1250,12 @@ final class CanvasScrollView: NSScrollView {
         case .zoomIn: fitting = false; setMagnification(min(magnification * 1.25, maxMagnification), centeredAt: centre)
         case .zoomOut: fitting = false; setMagnification(max(magnification / 1.25, minMagnification), centeredAt: centre)
         }
+        checkZoom()
+    }
+
+    /// Past the fitted size the screen-sized copy would look soft: ask for the full picture.
+    @MainActor private func checkZoom() {
+        if !fitting, magnification > fitMagnification * 1.01 { onZoomedIn?() }
     }
 
     @MainActor func toggleFit() { apply(fitting ? .actual : .fit) }
@@ -871,6 +1265,7 @@ final class CanvasScrollView: NSScrollView {
     override func magnify(with event: NSEvent) {
         fitting = false
         super.magnify(with: event)
+        MainActor.assumeIsolated { checkZoom() }
     }
 
     override func setFrameSize(_ newSize: NSSize) {
@@ -919,5 +1314,78 @@ final class PictureView: NSImageView {
     override func mouseUp(with event: NSEvent) {
         if dragStart != nil { NSCursor.pop() }
         dragStart = nil
+    }
+}
+
+// MARK: - Picture menu
+
+/// The viewer's commands in the menu bar, so they can be found and used without the toolbar
+/// (Apple's guidelines: every command in a menu). Dimmed unless a viewer is in front. The keys
+/// are handled by ViewerWindow first; here they are shown.
+struct PictureCommands: Commands {
+    @ObservedObject private var focus = ViewerFocus.shared
+
+    var body: some Commands {
+        CommandMenu("Picture") {
+            PictureMenu(model: focus.model)
+        }
+    }
+}
+
+private struct PictureMenu: View {
+    let model: ViewerModel?
+
+    var body: some View {
+        if let model {
+            Items(model: model)
+        } else {
+            // The same items, dimmed: the menu keeps its shape with no viewer in front.
+            Group {
+                Button("Previous Picture") {}
+                Button("Next Picture") {}
+                Divider()
+                Button("Zoom In") {}.keyboardShortcut("+")
+                Button("Zoom Out") {}.keyboardShortcut("-")
+                Button("Zoom to Fit") {}.keyboardShortcut("0")
+                Button("Actual Size") {}.keyboardShortcut("1")
+                Divider()
+                Button("Rotate Left") {}.keyboardShortcut("l")
+                Button("Rotate Right") {}.keyboardShortcut("r")
+                Divider()
+                Button("Rename…") {}
+                Button("Move to Folder…") {}
+                Button("Move to Trash") {}.keyboardShortcut(.delete, modifiers: .command)
+                Divider()
+                Button("Show Info") {}.keyboardShortcut("i")
+                Button("Show Thumbnails") {}
+            }
+            .disabled(true)
+        }
+    }
+
+    private struct Items: View {
+        @ObservedObject var model: ViewerModel
+
+        var body: some View {
+            Button("Previous Picture") { model.step(-1) }.disabled(model.index <= 0)
+            Button("Next Picture") { model.step(1) }.disabled(model.index >= model.urls.count - 1)
+            Divider()
+            Button("Zoom In") { model.command(.zoomIn) }.keyboardShortcut("+")
+            Button("Zoom Out") { model.command(.zoomOut) }.keyboardShortcut("-")
+            Button("Zoom to Fit") { model.command(.fit) }.keyboardShortcut("0")
+            Button("Actual Size") { model.command(.actual) }.keyboardShortcut("1")
+            Divider()
+            Button("Rotate Left") { model.rotate(clockwise: false) }.keyboardShortcut("l").disabled(!model.rotatable)
+            Button("Rotate Right") { model.rotate(clockwise: true) }.keyboardShortcut("r").disabled(!model.rotatable)
+            Divider()
+            Button("Rename…") { model.renaming = true }.disabled(model.current == nil)
+            Button("Move to Folder…") { model.chooseFolderAndMove() }.disabled(model.current == nil)
+            Button("Move to Trash") { model.trash() }.keyboardShortcut(.delete, modifiers: .command)
+                .disabled(model.current == nil)
+            Divider()
+            // "Hide" while shown, as the View menu does, instead of a tick beside "Show".
+            Button(model.infoTitle) { model.showInfo.toggle() }.keyboardShortcut("i")
+            Button(model.stripTitle) { model.showStrip.toggle() }.disabled(model.urls.count < 2)
+        }
     }
 }

@@ -9,19 +9,29 @@ enum NavigationGestures {
     private static var models: [ObjectIdentifier: WeakModel] = [:]
     private static var installed = false
 
-    private struct WeakModel { weak var model: WindowModel? }
+    /// The window is kept beside its model: an identifier is a memory address, and a later
+    /// window (Get Info, the viewer) can get the address of a closed browser window.
+    private struct WeakModel { weak var window: NSWindow?; weak var model: WindowModel? }
 
     static func register(_ window: NSWindow, model: WindowModel) {
-        models[ObjectIdentifier(window)] = WeakModel(model: model)
+        // Closed windows leave nothing behind.
+        models = models.filter { $0.value.window != nil && $0.value.model != nil }
+        models[ObjectIdentifier(window)] = WeakModel(window: window, model: model)
         install()
     }
 
     /// True for a browser window (not Settings, Get Info, Help or a panel).
-    static func isBrowser(_ window: NSWindow) -> Bool { models[ObjectIdentifier(window)]?.model != nil }
+    static func isBrowser(_ window: NSWindow) -> Bool { windowModel(for: window) != nil }
+
+    /// The model of a browser window, nil for any other window.
+    static func windowModel(for window: NSWindow) -> WindowModel? {
+        guard let entry = models[ObjectIdentifier(window)], entry.window === window else { return nil }
+        return entry.model
+    }
 
     private static func model(for event: NSEvent) -> WindowModel? {
         guard let window = event.window else { return nil }
-        return models[ObjectIdentifier(window)]?.model
+        return windowModel(for: window)
     }
 
     private static func install() {

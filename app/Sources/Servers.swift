@@ -30,7 +30,9 @@ enum NetProtocol: String, Codable, CaseIterable, Identifiable {
     }
     var shareLabel: String {
         switch self {
-        case .smb: return String(localized: "Share", comment: "Noun: an SMB share name field")
+        // Its own key: "Share" alone is the verb of the share button, a different word in every
+        // other language.
+        case .smb: return String(localized: "share.smb.field", defaultValue: "Share", comment: "Noun: the name of an SMB share (shared folder) on a server; label of a text field")
         case .nfs: return String(localized: "Export path", comment: "NFS exported path field")
         case .webdav: return String(localized: "Path")
         case .sftp, .ftp: return String(localized: "Folder")

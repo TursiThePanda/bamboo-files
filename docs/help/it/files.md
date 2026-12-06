@@ -8,18 +8,41 @@ Copie e spostamenti entrano in una coda in fondo alla finestra. La coda mostra a
 
 Quando esiste già un file con lo stesso nome, Bamboo chiede: Sostituisci, Salta o Mantieni entrambi, con una casella per fare lo stesso con i restanti.
 
+Quando un file dentro una cartella non può essere copiato, la copia di quella cartella si ferma e Bamboo rimuove ciò che ha scritto, così non resta una cartella copiata a metà. Uno spostamento non elimina mai l’originale prima che sia arrivata l’intera copia.
+
+## Selezionare
+
+Fai clic su un elemento per selezionarlo. ⇧-clic seleziona tutto fino a quell’elemento, ⌘-clic aggiunge o toglie un elemento, ⌘A seleziona tutto. Puoi anche trascinare un rettangolo: nella vista Icone parti da uno spazio vuoto, nella vista Dettagli parti da un punto qualsiasi di una riga, tranne l’icona o il nome. Un trascinamento che parte dall’icona o dal nome sposta i file.
+
 ## Nuovo, rinomina, duplica
 
 - Nuova cartella: ⇧⌘N. Nuovo file di testo: File > Nuovo file di testo.
 - Rinomina: F2, oppure clic destro > Rinomina.
-- Duplica: ⇧⌘D.
+- Duplica: ⌘D.
+- Nuova cartella con la selezione: ⌃⌘N crea una cartella accanto agli elementi selezionati e li sposta al suo interno.
 - Copia percorso: ⌥⌘C copia il percorso completo degli elementi selezionati, o della cartella in cui ti trovi.
+
+## Rinominare molti file insieme
+
+Seleziona più elementi e premi F2 (File > Rinomina 3 elementi…). ⇧F2 apre la stessa finestra anche per un solo elemento. Si apre una finestra con i passaggi a sinistra e, a destra, ogni nome vecchio e nuovo. La parte del nome che cambia è colorata.
+
+Aggiungi tutti i passaggi che ti servono. Vengono eseguiti dall’alto e puoi spostarli su e giù:
+
+- **Trova e sostituisci**: con o senza distinzione tra maiuscole e minuscole. Con Espressione regolare attiva, `$1` nella sostituzione indica il primo gruppo tra parentesi.
+- **Numero**: da dove iniziare, quanto aggiungere ogni volta, quante cifre, e se il numero va prima del nome, dopo o al suo posto. I numeri seguono l’ordinamento della cartella.
+- **Data**: il giorno in cui è stata scattata una foto, oppure la data di modifica o di creazione del file, in uno di quattro formati.
+- **Maiuscole e minuscole**.
+- **Aggiungi testo** all’inizio o alla fine.
+
+L’estensione non viene toccata, a meno che tu non attivi Cambia anche le estensioni. Un nome che non si può usare è rosso, con il motivo accanto: un nome vuoto, un nome che due elementi avrebbero in comune, un nome che esiste già nella cartella. Rinomina resta disattivato finché tutti i nomi non sono a posto.
+
+L’intera rinomina è un solo passaggio per Composizione > Annulla. Funziona nelle cartelle su questo Mac e sui dischi montati, non sui server SFTP, FTP e S3 né sui telefoni, e nemmeno in Recenti, nei tag o nei risultati di ricerca.
 
 ## Il Cestino
 
 ⌘⌫ sposta la selezione nel Cestino, da cui può essere ripristinata. Su una condivisione di rete senza Cestino, Bamboo prima chiede, perché i file verrebbero eliminati definitivamente.
 
-Il Cestino nella barra laterale lo apre. macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco, quindi Bamboo mostra un pulsante che apre la pagina giusta di Impostazioni di Sistema. Attiva lì Bamboo Files e riapri il Cestino. Svuota il Cestino chiede conferma prima di eliminare qualsiasi cosa.
+Il Cestino nella barra laterale lo apre. macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco, quindi Bamboo mostra un pulsante che apre la pagina giusta di Impostazioni di Sistema. Attiva lì Bamboo Files e riapri il Cestino. Svuota il Cestino chiede conferma prima di eliminare qualsiasi cosa. Svuota anche il Cestino degli altri dischi collegati, e lo dice nella domanda.
 
 I file sui server SFTP, FTP e S3 non hanno un Cestino: eliminarli è definitivo, e Bamboo lo dice prima di eliminarli.
 
@@ -29,12 +52,12 @@ Bamboo usa i tag del Finder, salvati insieme ai file. I file con tag mostrano de
 
 ## Ottieni informazioni
 
-⌘I apre Ottieni informazioni per la selezione: dimensione, date, posizione e permessi: lettura, scrittura ed esecuzione, lo stesso come numero, proprietario, gruppo e blocco. Sui server SFTP e FTP, Ottieni informazioni modifica anche i permessi, se il server lo consente.
+⌘I apre Ottieni informazioni in una finestra a parte per la selezione: dimensione, date, posizione e permessi: lettura, scrittura ed esecuzione, lo stesso come numero, proprietario, gruppo e blocco. Gli stessi dati, e altri ancora, sono nell’[ispettore](inspector.md), accanto ai file. Sui server SFTP e FTP, Ottieni informazioni modifica anche i permessi, se il server lo consente.
 
 ## Annulla
 
-Composizione > Annulla (⌘Z) annulla l’ultimo spostamento nel Cestino, cambio di nome, spostamento, copia, duplicato, nuova cartella o nuovo file di testo, come nel Finder. Composizione > Ripeti (⇧⌘Z) lo rifà. Annullare una copia sposta le copie nel Cestino. Le operazioni sui server SFTP, FTP e S3 non si possono annullare, perché un server non ha un Cestino.
+Composizione > Annulla (⌘Z) annulla l’ultimo spostamento nel Cestino, cambio di nome, spostamento, copia, duplicato, nuova cartella o nuovo file di testo, come nel Finder. Lo stesso vale per la rinomina di molti file, per i permessi modificati e per un’immagine ruotata nel visore. Composizione > Ripeti (⇧⌘Z) lo rifà. Annullare una copia sposta le copie nel Cestino. Le operazioni sui server SFTP, FTP e S3 non si possono annullare, perché un server non ha un Cestino.
 
 ## Aprire i file
 
-Invio o un doppio clic apre un file nella sua app predefinita. Clic destro > Apri con sceglie un’altra app. Un file su un server viene prima scaricato; vedi [Server e cartelle di rete](servers.md) per come le modifiche tornano sul server.
+Invio o un doppio clic apre un file nella sua app predefinita. Clic destro > Apri con sceglie un’altra app. Le immagini si aprono nel visore di Bamboo Files; vedi [Immagini](pictures.md). Un file su un server viene prima scaricato; vedi [Server e cartelle di rete](servers.md) per come le modifiche tornano sul server.

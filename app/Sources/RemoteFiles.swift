@@ -104,7 +104,9 @@ enum RemoteFiles {
 
     static func changePermissions(_ items: [FileItem]) {
         guard let first = items.first else { return }
-        let current = first.permissions.isEmpty ? "644" : octal(first.permissions)
+        // The editor's own reading of "drwxrwSr-x": the letters s, S, t and T are setuid, setgid
+        // and sticky, not execute bits, and they must be offered back as they are.
+        let current = first.permissions.count == 10 ? String(format: "%03o", PermissionsEditor.bits(first.permissions)) : "644"
         let question = items.count == 1
             ? String(localized: "Permissions for “\(first.name)” (octal, e.g. 644 or 755)", comment: "%@ is a file name")
             : String(localized: "Permissions for \(items.count) items (octal, e.g. 644 or 755)")
@@ -114,21 +116,6 @@ enum RemoteFiles {
         perform(String(localized: "Could not change the permissions"), in: folder) { client in
             for item in items { try client.setPermissions(item.url.path, mode) }
         }
-    }
-
-    /// "drwxr-xr-x" -> "755"
-    private static func octal(_ symbolic: String) -> String {
-        let bits = Array(symbolic.dropFirst())
-        guard bits.count == 9 else { return "644" }
-        var digits = ""
-        for group in 0..<3 {
-            var value = 0
-            if bits[group * 3] != "-" { value += 4 }
-            if bits[group * 3 + 1] != "-" { value += 2 }
-            if bits[group * 3 + 2] != "-" { value += 1 }
-            digits += String(value)
-        }
-        return digits
     }
 
     nonisolated static func uniquePath(_ client: RemoteClient, _ folder: String, _ name: String) -> String {

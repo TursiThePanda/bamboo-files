@@ -8,6 +8,8 @@ Bamboo Files > Ajustes… (⌘,) tiene seis pestañas. Se abre en la última pes
 - **Las carpetas nuevas se abren en**: la vista de las carpetas que no has abierto antes.
 - **Mostrar archivos ocultos**: lo mismo que ⇧⌘.
 - **Usar Bamboo Files en lugar del Finder**: consulta [Bamboo Files en lugar del Finder](instead-of-finder.md).
+- **Visor de imágenes**: qué abre las imágenes: Bamboo Files, la app por omisión de macOS u otra app. Consulta [Imágenes](pictures.md).
+- **Fondo del visor de imágenes con los colores de la imagen**: desactivado deja negro el fondo del visor.
 - **“Abrir en Terminal” usa**: la app de terminal para ⇧⌘T. Consulta [Abrir en Terminal](terminal.md).
 - **Color de resalte**: el color de las filas seleccionadas y de otros resaltes de la ventana. Por omisión sigue el color de carpeta de Ajustes del Sistema. La usa toda la app: selecciones, controles en todas las ventanas, iconos de la barra lateral e iconos de carpeta, que se recolorean cuando difiere del color de carpetas de macOS. Los menús, el botón predeterminado de los diálogos y el texto seleccionado conservan el color de acento de Ajustes del Sistema, porque los dibuja macOS.
 - **Tamaño de icono en Detalles** y **Tamaño de icono en Iconos**: lo mismo que pellizcar o ⌘+ y ⌘−.

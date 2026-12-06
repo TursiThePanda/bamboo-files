@@ -50,6 +50,8 @@ struct PathBar: View {
         return GeometryReader { geo in
             ScrollView(.horizontal, showsIndicators: false) {
                 crumbRow(parts, folded: Self.folded(parts, in: geo.size.width))
+                    // The last arrow keeps clear of the capsule's round end, also when scrolled.
+                    .padding(.trailing, 12)
                     .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: startEditing)
@@ -67,10 +69,11 @@ struct PathBar: View {
     }
 
     /// How many folders after the first one must fold into "…" for the crumbs to fit `width`.
-    /// Worked out from the text widths, not by laying out every variant, so resizing the window
-    /// stays smooth. When even the most folded row is too wide, the row scrolls.
+    /// `parts.count - 1` folds the first one too, leaving "…" and the current folder (a narrow
+    /// pane). Worked out from the text widths, not by laying out every variant, so resizing the
+    /// window stays smooth. When even that is too wide, the row scrolls.
     private static func folded(_ parts: [CrumbPart], in width: CGFloat) -> Int {
-        guard parts.count > 2, width > 0 else { return 0 }
+        guard parts.count > 1, width > 0 else { return 0 }
         let overlap = ArrowSegment.tip - 2
         func crumb(_ index: Int) -> CGFloat {
             let part = parts[index]
@@ -92,19 +95,27 @@ struct PathBar: View {
             total -= widths[folded] - overlap
             if total <= room { return folded }
         }
-        return parts.count - 2
+        // Only "…" (now holding the first step as well) and the current folder.
+        return parts.count - 1
     }
 
     /// The crumbs with `folded` folders after the first one replaced by "…".
     private func crumbRow(_ parts: [CrumbPart], folded: Int) -> some View {
-        let hidden = folded > 0 ? Array(parts[1...folded]) : []
-        let shown = Array(parts.enumerated()).filter { $0.offset == 0 || $0.offset > folded }
+        // Folding everything but the current folder takes the first step into "…" as well.
+        // Never for a path of one step (home, a cloud drive): there is nothing to fold.
+        let all = parts.count > 1 && folded >= parts.count - 1
+        let hidden = all ? Array(parts[0..<(parts.count - 1)]) : folded > 0 ? Array(parts[1...folded]) : []
+        let shown = Array(parts.enumerated()).filter { all ? $0.offset == parts.count - 1 : $0.offset == 0 || $0.offset > folded }
         // Arrow segments: each folder points into the next one, overlapping by the tip.
         return HStack(spacing: -ArrowSegment.tip + 2) {
+            if all {
+                FoldedCrumbs(parts: hidden, isFirst: true) { tab.go(to: $0.url) }
+                    .zIndex(Double(parts.count))
+            }
             ForEach(shown, id: \.offset) { index, part in
                 Crumb(part: part, isFirst: index == 0, isCurrent: index == parts.count - 1) { tab.go(to: part.url) }
                     .zIndex(Double(parts.count - index))
-                if index == 0 && !hidden.isEmpty {
+                if index == 0 && !hidden.isEmpty && !all {
                     FoldedCrumbs(parts: hidden) { tab.go(to: $0.url) }
                         .zIndex(Double(parts.count - 1))
                 }
@@ -197,14 +208,25 @@ struct PathBar: View {
             }
             return list
         }
+        // Local folders: worked out once per folder. This runs on every redraw of the bar (each
+        // step of a drag selection), and every folder on the way up is asked for its disk and
+        // its localized name, which waits on a slow share.
+        let key = url.standardizedFileURL
+        if let known = Self.localParts[key] { return known }
         let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
+        let trash = TrashStore.shared.url.standardizedFileURL
         var list: [CrumbPart] = []
-        var current = url.standardizedFileURL
+        var current = key
         while true {
             if let drive = CloudDrives.shared.drive(at: current) {
                 // A cloud drive starts the path with its own name, like a disk:
                 // "iCloud Drive › Documents", not "Mobile Documents › com~apple~CloudDocs › Documents".
                 list.insert(CrumbPart(name: drive.name, url: current, symbol: "icloud.fill"), at: 0)
+                break
+            }
+            if current == trash {
+                // The Trash is a place of its own, as in the sidebar: "Trash", not "david › .Trash".
+                list.insert(CrumbPart(name: String(localized: "Trash"), url: current, symbol: "trash.fill"), at: 0)
                 break
             }
             if current == home {
@@ -215,13 +237,19 @@ struct PathBar: View {
             let isRoot = current.path == "/"
             let isVolume = current.volumeURL?.standardizedFileURL == current
             let symbol = isRoot ? "internaldrive.fill" : (isVolume ? "externaldrive.fill" : nil)
-            list.insert(CrumbPart(name: isRoot ? current.displayName : current.lastPathComponent, url: current, symbol: symbol), at: 0)
+            // Folders show the name Finder and the sidebar show (Plocha for Desktop); a disk its own.
+            let name = isRoot ? current.displayName : isVolume ? current.lastPathComponent : current.localizedFolderName
+            list.insert(CrumbPart(name: name, url: current, symbol: symbol), at: 0)
             // Stop at a disk: /Volumes/home shows as "home", not "Macintosh HD › Volumes › home".
             if isRoot || isVolume { break }
             current = current.deletingLastPathComponent()
         }
+        if Self.localParts.count > 200 { Self.localParts = [:] }
+        Self.localParts[key] = list
         return list
     }
+
+    private static var localParts: [URL: [CrumbPart]] = [:]
 }
 
 struct CrumbPart {
@@ -236,6 +264,7 @@ private struct Crumb: View {
     let isCurrent: Bool
     let action: () -> Void
     @State private var hover = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Button(action: action) {
@@ -243,7 +272,9 @@ private struct Crumb: View {
                 if let symbol = part.symbol { Image(systemName: symbol).font(.caption) }
                 // Every step shows its name, home too ("house david › Downloads"), so the path reads
                 // the same as on disk. (A bare house for home looked like the path was cut short.)
-                Text(part.name).lineLimit(1)
+                // Never cut short: the home folder showed as "da…" with the bar two thirds empty.
+                // A path too long for the bar folds into "…" and scrolls instead.
+                Text(part.name).lineLimit(1).fixedSize()
             }
             .padding(.leading, isFirst ? 14 : ArrowSegment.tip + 7)
             .padding(.trailing, ArrowSegment.tip + 6)
@@ -270,15 +301,18 @@ private struct Crumb: View {
 
     private var fill: Color {
         if isCurrent { return Color.bambooTint.opacity(hover ? 0.36 : 0.28) }
-        return Color.primary.opacity(hover ? 0.13 : 0.06)
+        return ArrowSegment.pieceFill(scheme, hover: hover)
     }
 }
 
 /// The folders a long path folds away, as a "…" segment that lists them in a menu.
 private struct FoldedCrumbs: View {
     let parts: [CrumbPart]
+    /// At the start of the row (a narrow pane): a rounded left end, like the first folder.
+    var isFirst = false
     let go: (CrumbPart) -> Void
     @State private var hover = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Menu {
@@ -287,12 +321,12 @@ private struct FoldedCrumbs: View {
             }
         } label: {
             Text(verbatim: "…")
-                .padding(.leading, ArrowSegment.tip + 7)
+                .padding(.leading, isFirst ? 14 : ArrowSegment.tip + 7)
                 .padding(.trailing, ArrowSegment.tip + 6)
                 .frame(maxHeight: .infinity)
-                .background { ArrowSegment().fill(Color.primary.opacity(hover ? 0.13 : 0.06)) }
+                .background { ArrowSegment(notched: !isFirst).fill(ArrowSegment.pieceFill(scheme, hover: hover)) }
                 .foregroundStyle(.secondary)
-                .contentShape(ArrowSegment())
+                .contentShape(ArrowSegment(notched: !isFirst))
         }
         .menuIndicator(.hidden)
         .menuStyle(.button)
@@ -308,6 +342,14 @@ private struct FoldedCrumbs: View {
 /// segment's tip fits in. The first segment has a rounded left end instead.
 struct ArrowSegment: Shape {
     static let tip: CGFloat = 9
+
+    /// Fill of a folder piece. The 2 pt gap between pieces is the only separator, so the
+    /// pieces must stand out from the toolbar glass: on light glass 6 % black barely showed
+    /// the gap (David, 2026-12-06), hence the stronger light value.
+    static func pieceFill(_ scheme: ColorScheme, hover: Bool) -> Color {
+        scheme == .dark ? Color.primary.opacity(hover ? 0.13 : 0.06)
+                        : Color.black.opacity(hover ? 0.17 : 0.11)
+    }
     var notched = true
 
     func path(in rect: CGRect) -> Path {

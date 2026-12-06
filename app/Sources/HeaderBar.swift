@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The two-pane header's menu: everything the one-pane header has as buttons, for the active pane.
+/// The ≡ menu at the end of the header, with one pane and with two: view, sort, columns and
+/// everything the header can show as buttons, for the active pane.
 struct HeaderMenu: View {
     @ObservedObject var window: WindowModel
     @ObservedObject var tab: TabModel
@@ -13,7 +14,7 @@ struct HeaderMenu: View {
         HeaderIcon {
             Menu {
                 Picker("View", selection: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) })) {
-                    ForEach(ViewMode.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                    ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.inline)
                 Menu("Sort By") {
@@ -32,23 +33,26 @@ struct HeaderMenu: View {
                 }
                 ColumnsMenu(pane: window.activePaneIndex)
                 Divider()
-                Button { tab.startSearch() } label: { Label("Search", systemImage: "magnifyingglass") }
+                // Titles only. macOS drew the symbols of some items (the view picker, Settings…)
+                // and not of the others, which looked like a mistake; a menu has icons on every
+                // item or on none.
+                Button("Search") { tab.startSearch() }
                     .disabled(!tab.canSearch)
-                Button { window.activePane.newTab() } label: { Label("New Tab", systemImage: "plus.square.on.square") }
-                Button { FileActions.newFolder(in: tab) } label: { Label("New Folder", systemImage: "folder.badge.plus") }
+                Button("New Tab") { window.activePane.newTab() }
+                Button("New Folder") { FileActions.newFolder(in: tab) }
                     .disabled(tab.isVirtual)
-                Button { FileActions.newTextFile(in: tab) } label: { Label("New Text File", systemImage: "doc.badge.plus") }
+                Button("New Text File") { FileActions.newTextFile(in: tab) }
                     .disabled(tab.isVirtual)
-                Button { tab.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
-                ShareLink(items: tab.selectedURLs) { Label("Share", systemImage: "square.and.arrow.up") }
+                Button("Reload") { tab.reload() }
+                ShareLink(items: tab.selectedURLs) { Text("Share") }
                     .disabled(tab.selectedURLs.isEmpty)
                 Divider()
-                Toggle(isOn: $showPreview) { Label("Preview", systemImage: "sidebar.right") }
-                Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: "eye") }
-                Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: "rectangle.split.2x1") }
+                Toggle("Preview", isOn: $showPreview)
+                Toggle("Hidden Files", isOn: $settings.showHidden)
+                Toggle("Two Panes", isOn: $window.dualPane)
                 Divider()
-                Button(action: connect) { Label("Connect to Server…", systemImage: "network") }
-                SettingsLink { Label("Settings…", systemImage: "gearshape") }
+                Button("Connect to Server…", action: connect)
+                SettingsLink { Text("Settings…") }
             } label: {
                 // The whole slot opens the menu, not only the small glyph in its middle.
                 HeaderSymbol("line.3.horizontal", label: String(localized: "Menu")).headerSlot()
@@ -57,6 +61,7 @@ struct HeaderMenu: View {
             .menuStyle(.button)
             .buttonStyle(.plain)
             .fixedSize()
+            .accessibilityLabel(String(localized: "Menu"))
         }
         .help(Tips.menu)
     }
@@ -67,11 +72,8 @@ struct HeaderMenu: View {
     }
 }
 
-/// Hover texts for the toolbar buttons. SwiftUI's .help does not reach the toolbar's
-/// glass container on macOS 26 and later, so the same texts are also set on the
-/// NSToolbarItems themselves, which AppKit shows reliably.
-@MainActor
 /// Hover texts for the header buttons. A toggle says what a click will do now.
+@MainActor
 enum Tips {
     static var newFolder: String { String(localized: "New folder in this folder") }
     static var newTextFile: String { String(localized: "New empty text file in this folder") }
@@ -97,6 +99,7 @@ struct ShareButton: View {
 
     var body: some View {
         ShareLink(items: tab.selectedURLs) { HeaderSymbol("square.and.arrow.up", label: String(localized: "Share")) }
+            .accessibilityLabel(String(localized: "Share"))
             .buttonStyle(HeaderIconButtonStyle())
             .help(tab.selectedURLs.isEmpty ? Tips.shareNothing : Tips.share)
             .disabled(tab.selectedURLs.isEmpty)
@@ -106,6 +109,9 @@ struct ShareButton: View {
 enum BambooHeader {
     /// The header's margins inside the area right of the sidebar (left and right together).
     static let reserved: CGFloat = 24
+    /// The narrowest the header gets: arrows without Forward, a path of about 160 pt and the ≡
+    /// menu. MainView's window minimum keeps at least this much room for it.
+    static let minWidth: CGFloat = 300
     /// Room taken in the header row by the window buttons and the sidebar button when the
     /// sidebar is hidden; without it the header does not fit and moves into the » menu.
     static let sidebarHiddenInset: CGFloat = 150
@@ -187,6 +193,8 @@ struct PaneAddress: View {
                     .headerCapsule()
             }
             PathBar(tab: tab, inToolbar: true)
+                // A new bar for another tab: its typed path or search text is that tab's own.
+                .id(tab.id)
                 .frame(minWidth: 140)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: Capsule())
@@ -216,6 +224,7 @@ struct SortMenu: View {
         }
         .menuIndicator(.hidden)
         .fixedSize()
+        .accessibilityLabel(String(localized: "Sort By"))
         .help(tab.sortOrder.ascending
               ? String(localized: "Sorting: \(tab.sortOrder.key.title), ascending", comment: "Tooltip; the placeholder is a sort key such as Name or Size.")
               : String(localized: "Sorting: \(tab.sortOrder.key.title), descending", comment: "Tooltip; the placeholder is a sort key such as Name or Size."))
@@ -227,7 +236,9 @@ struct SortMenu: View {
     }
 }
 
-/// Back, forward and up for the window header (one pane).
+/// Back, forward and up for the window header. Each button carries its own accessibility label:
+/// the toolbar item takes the first button's ("Back"), and once at launch every header button
+/// was announced with it.
 struct HeaderNavButtons: View {
     @ObservedObject var tab: TabModel
     var showForward = true
@@ -235,13 +246,13 @@ struct HeaderNavButtons: View {
     var body: some View {
         HStack(spacing: 2) {
             Button { tab.goBack() } label: { Label("Back", systemImage: "chevron.left") }
-                .disabled(!tab.canGoBack).help("Back")
+                .disabled(!tab.canGoBack).help("Back").accessibilityLabel(String(localized: "Back"))
             if showForward {
                 Button { tab.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
-                    .disabled(!tab.canGoForward).help("Forward")
+                    .disabled(!tab.canGoForward).help("Forward").accessibilityLabel(String(localized: "Forward"))
             }
             Button { tab.goUp() } label: { Label("Up", systemImage: "arrow.up") }
-                .disabled(!tab.canGoUp).help("Enclosing folder")
+                .disabled(!tab.canGoUp).help("Enclosing folder").accessibilityLabel(String(localized: "Up"))
         }
         .labelStyle(.iconOnly)
         .font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
@@ -390,6 +401,9 @@ struct HeaderBar<Actions: View>: View {
             HeaderNavButtons(tab: tab, showForward: forward)
                 .headerCapsule()
             PathBar(tab: tab, inToolbar: true)
+                // A new bar for another tab: the search field kept the first tab's text when
+                // two tabs were both searching.
+                .id(tab.id)
                 .frame(maxWidth: .infinity)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: Capsule())
@@ -435,6 +449,9 @@ extension View {
 struct SearchField: View {
     @ObservedObject var tab: TabModel
     @State private var text: String
+    /// The text Return last searched for, so the search that follows the typing does not run
+    /// the same one again.
+    @State private var submitted: String?
     @FocusState private var focused: Bool
 
     init(tab: TabModel) {
@@ -448,7 +465,7 @@ struct SearchField: View {
             TextField(prompt, text: $text)
                 .textFieldStyle(.plain)
                 .focused($focused)
-                .onSubmit { tab.runSearch(text) }
+                .onSubmit { submitted = text; tab.runSearch(text) }
                 .onExitCommand { tab.endSearch() }
             if tab.isLoading && tab.isSearch { ProgressView().controlSize(.mini) }
             Button { tab.endSearch() } label: {
@@ -464,10 +481,11 @@ struct SearchField: View {
         }
         // Results follow the typing after a short pause.
         .task(id: text) {
+            if submitted != text { submitted = nil }
             guard tab.searchText != text else { return }
             tab.searchText = text
             try? await Task.sleep(for: .milliseconds(350))
-            if !Task.isCancelled, tab.searchText != nil { tab.runSearch(text) }
+            if !Task.isCancelled, tab.searchText != nil, submitted != text { tab.runSearch(text) }
         }
     }
 
@@ -476,3 +494,65 @@ struct SearchField: View {
     }
 }
 
+
+/// Behind a header drawn as window content: a double click on an empty spot does what a double
+/// click on a title bar does (System Settings > Desktop & Dock: Fill, Zoom, Minimize or nothing),
+/// a drag moves the window. AppKit does this only for its own title bar, and the header covers it.
+/// The setting is the undocumented global default AppleActionOnDoubleClick, read the way other
+/// apps with their own title bar read it (Zed); a missing value means Zoom.
+struct TitleBarClicks: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { ClickView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class ClickView: NSView {
+        override var mouseDownCanMoveWindow: Bool { false }
+
+        override func mouseDown(with event: NSEvent) {
+            guard let window else { return }
+            if event.clickCount == 2 {
+                Self.titleBarDoubleClick(window)
+            } else {
+                window.performDrag(with: event)
+            }
+        }
+
+        static func titleBarDoubleClick(_ window: NSWindow) {
+            let action = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleActionOnDoubleClick"] as? String
+            switch action {
+            case "None":
+                return
+            case "Minimize":
+                if window.styleMask.contains(.miniaturizable) { window.miniaturize(nil) }
+            case "Fill":
+                guard window.styleMask.contains(.resizable), !restore(window) else { return }
+                remember(window)
+                // AppKit's own Fill (private, honours "Tiled windows have margins"); zoom if absent.
+                let fill = NSSelectorFromString("_zoomFill:")
+                if window.responds(to: fill) { window.perform(fill, with: nil) } else { window.zoom(nil) }
+            default:
+                guard window.styleMask.contains(.resizable), !restore(window) else { return }
+                remember(window)
+                window.zoom(nil)
+            }
+        }
+
+        /// The frame before the last fill or zoom, per window. AppKit's zoom: did not shrink the
+        /// window back when called from here (isZoomed stayed true), so the way back is kept here.
+        @MainActor private static var before: [ObjectIdentifier: NSRect] = [:]
+
+        private static func remember(_ window: NSWindow) {
+            before[ObjectIdentifier(window)] = window.frame
+        }
+
+        /// Back to the remembered frame when the window still fills its screen.
+        private static func restore(_ window: NSWindow) -> Bool {
+            let id = ObjectIdentifier(window)
+            guard let back = before[id], let screen = window.screen?.visibleFrame else { return false }
+            let filled = window.frame.width >= screen.width - 40 && window.frame.height >= screen.height - 40
+            before[id] = nil
+            guard filled else { return false }
+            window.setFrame(back, display: true, animate: true)
+            return true
+        }
+    }
+}

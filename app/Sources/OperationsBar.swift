@@ -46,7 +46,7 @@ private struct JobRow: View {
                 }
                     .help("Cancel")
             } else {
-                Button { FileQueue.shared.clearFinished() } label: {
+                Button { FileQueue.shared.remove(job) } label: {
                     Image(systemName: "xmark").accessibilityLabel(String(localized: "Remove from the list"))
                 }.help("Remove from the list")
             }

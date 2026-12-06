@@ -13,16 +13,22 @@ import AppKit
 /// when another app or another window is in front by then.
 @MainActor
 enum FileUndo {
-    struct Step { let from: URL; let to: URL }
+    struct Step: Sendable { let from: URL; let to: URL }
 
     private final class Target {}
     private static let target = Target()
 
     /// The front browser window's undo manager. Settings, Get Info and Help keep their own.
     static var current: UndoManager? {
-        let browser = NSApp.orderedWindows.first(where: NavigationGestures.isBrowser)
-        return (browser ?? NSApp.keyWindow ?? NSApp.mainWindow)?.undoManager
+        if let browser = NSApp.orderedWindows.first(where: NavigationGestures.isBrowser) { return browser.undoManager }
+        // The image viewer asks this for its own undo manager, so it must not be asked back:
+        // with the viewer as the only window that went round in circles until the stack ran out.
+        let other = [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0 }.first { !($0 is ViewerWindow) }
+        return other?.undoManager ?? spare
     }
+
+    /// For file changes made while no browser window is open (the image viewer on its own).
+    private static let spare = UndoManager()
 
     /// Items moved (or renamed, or trashed) from `from` to `to`. Undo puts them back.
     static func moved(_ steps: [Step], action: String, in given: UndoManager? = nil) {
@@ -44,21 +50,93 @@ enum FileUndo {
         manager.setActionName(action)
     }
 
-    /// Items that an operation made. Undo moves them to the Trash.
-    static func created(_ urls: [URL], action: String, in given: UndoManager? = nil) {
+    /// What an item looked like when it was made: which file it is and, for a folder, what was
+    /// in it. Undo trashes only an item that still fits its mark.
+    struct Mark: Sendable {
+        let identity: FileIdentity?
+        let children: Set<String>?
+    }
+
+    nonisolated static func mark(_ url: URL) -> Mark {
+        // A phone's file system makes its file numbers up, so they prove nothing there.
+        let identity = Phones.contains(url) ? nil : FileIdentity(url)
+        let isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        let children = isFolder ? (try? FileManager.default.contentsOfDirectory(atPath: url.path)).map(Set.init) : nil
+        return Mark(identity: identity, children: children)
+    }
+
+    /// The item at `url` is still the one the mark was taken of, and nothing new was put into it.
+    private nonisolated static func fits(_ url: URL, _ mark: Mark) -> Bool {
+        if let identity = mark.identity, FileIdentity(url) != identity { return false }
+        guard let had = mark.children else { return true }
+        let has = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+        return has.allSatisfy { had.contains($0) || $0 == ".DS_Store" }
+    }
+
+    /// Items that an operation made. Undo moves them to the Trash, unless something else has the
+    /// name by then or a folder got new items since (each window has its own undo list, and other
+    /// apps change folders too): those stay, and an alert says so.
+    /// `marks` are taken here when not given; a job with many items takes them on its own thread.
+    static func created(_ urls: [URL], action: String, in given: UndoManager? = nil, marks taken: [URL: Mark]? = nil) {
         let urls = urls.filter(\.isFileURL)
         guard !urls.isEmpty, let manager = given ?? current else { return }
+        var marks = taken ?? [:]
+        for url in urls where marks[url] == nil { marks[url] = mark(url) }
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
                 var trashed: [Step] = []
+                var kept = false
                 for url in urls {
+                    if let mark = marks[url], !fits(url, mark) {
+                        // Gone or renamed is nothing to tell; something else under the name is.
+                        if exists(url) { kept = true }
+                        continue
+                    }
                     var result: NSURL?
                     if (try? FileManager.default.trashItem(at: url, resultingItemURL: &result)) != nil, let result {
                         trashed.append(Step(from: url, to: result as URL))
                     }
                 }
-                // Redo takes them out of the Trash again.
-                moved(trashed, action: action, in: manager)
+                if kept {
+                    Alerts.error(String(localized: "Some items were left where they are"),
+                                 detail: String(localized: "Something else has their name now, or new items were put into them since."))
+                }
+                uncreated(trashed, action: action, in: manager)
+            }
+        }
+        manager.setActionName(action)
+    }
+
+    /// The redo of `created`: takes the items out of the Trash again. They are then created items
+    /// once more, so the next undo checks them like the first one did.
+    private static func uncreated(_ steps: [Step], action: String, in manager: UndoManager) {
+        guard !steps.isEmpty else { return }
+        manager.registerUndo(withTarget: target) { _ in
+            MainActor.assumeIsolated {
+                let back = steps.filter { move($0.to, to: $0.from) }
+                if back.count < steps.count {
+                    Alerts.error(String(localized: "Some items could not be put back"),
+                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                }
+                created(back.map(\.from), action: action, in: manager)
+            }
+        }
+        manager.setActionName(action)
+    }
+
+    /// A change made in place (permissions, a flag). `back` undoes it and `forth` does it again;
+    /// each returns whether it worked.
+    static func changed(action: String, in given: UndoManager? = nil,
+                        back: @escaping @MainActor () -> Bool, forth: @escaping @MainActor () -> Bool) {
+        guard let manager = given ?? current else { return }
+        manager.registerUndo(withTarget: target) { _ in
+            MainActor.assumeIsolated {
+                if back() {
+                    changed(action: action, in: manager, back: forth, forth: back)
+                } else {
+                    Alerts.error(String(localized: "The change could not be undone"),
+                                 detail: String(localized: "The item was moved or deleted since, or you may not change it."))
+                }
             }
         }
         manager.setActionName(action)
@@ -69,7 +147,9 @@ enum FileUndo {
         guard !steps.isEmpty, let manager = given ?? current else { return }
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let back = moveAll(steps.map { Step(from: $0.to, to: $0.from) })
+                let result = moveAll(steps.map { Step(from: $0.to, to: $0.from) })
+                let back = result.done + result.elsewhere
+                if !result.elsewhere.isEmpty { reportElsewhere(result.elsewhere) }
                 if back.count < steps.count {
                     Alerts.error(String(localized: "Some items could not be put back"),
                                  detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
@@ -80,31 +160,112 @@ enum FileUndo {
         manager.setActionName(action)
     }
 
-    /// Moves every item to a temporary name in its folder first and then to its target, so items
-    /// can take each other's names (a→b, b→a) and a name can change only in case. An item whose
-    /// target is taken by something outside the batch goes back to its old name. Returns the
-    /// steps that were done.
-    static func moveAll(_ steps: [Step]) -> [Step] {
+    struct MoveResult: Sendable {
+        /// Steps done as asked.
+        var done: [Step] = []
+        /// Items that could take neither their new name nor their old one (something took the old
+        /// name meanwhile) and got a free name beside it instead.
+        var elsewhere: [Step] = []
+    }
+
+    /// Renames a batch in which items may take each other's names (a→b, b→a). Only an item whose
+    /// new name another item of the batch still has steps aside to a temporary name first; every
+    /// other item is renamed in one go, so a crash, a kill or a share that drops in the middle
+    /// leaves as few items as possible under a hidden name. An item whose target is taken by
+    /// something outside the batch keeps its old name, or gets a free visible name when that is
+    /// gone too: it must never stay under the hidden temporary name.
+    /// Runs on any thread: a long batch on a share is done off the main one.
+    nonisolated static func moveAll(_ steps: [Step]) -> MoveResult {
         let fm = FileManager.default
+        // The path as it is written: standardizing gives another text for a name that is gone
+        // than for one that is there, and names go while this runs.
+        func key(_ url: URL) -> String { url.path.lowercased() }
+        var holders: [String: Int] = [:]
+        for step in steps { holders[key(step.from), default: 0] += 1 }
         var parked: [(step: Step, temp: URL)] = []
+        var direct: [Step] = []
         for step in steps {
+            // Its own old name does not count: a change of case only is one item, not two.
+            let others = holders[key(step.to), default: 0] - (key(step.to) == key(step.from) ? 1 : 0)
+            guard others > 0 else { direct.append(step); continue }
             let temp = step.from.deletingLastPathComponent().appendingPathComponent(".bamboo-rename-\(UUID().uuidString)")
             if (try? fm.moveItem(at: step.from, to: temp)) != nil { parked.append((step, temp)) }
         }
-        var done: [Step] = []
-        for (step, temp) in parked {
-            if !fm.fileExists(atPath: step.to.path), (try? fm.moveItem(at: temp, to: step.to)) != nil {
-                done.append(step)
-            } else {
-                try? fm.moveItem(at: temp, to: step.from)
+        var result = MoveResult()
+        for step in direct {
+            // moveItem never writes over anything. A new name that differs only in case "exists"
+            // on most disks, as the item itself.
+            if !exists(step.to) || FileIdentity.same(step.from, step.to), (try? fm.moveItem(at: step.from, to: step.to)) != nil {
+                result.done.append(step)
             }
         }
-        return done
+        for (step, temp) in parked {
+            if !exists(step.to), (try? fm.moveItem(at: temp, to: step.to)) != nil {
+                result.done.append(step)
+            } else if !exists(step.from), (try? fm.moveItem(at: temp, to: step.from)) != nil {
+                continue
+            } else {
+                // "name 2" ... "name 999", then a name no one else can have taken.
+                let tries = (2...999).map { numbered(step.from, $0) }
+                    + [numbered(step.from, String(UUID().uuidString.prefix(8)))]
+                let free = tries.first { !exists($0) && (try? fm.moveItem(at: temp, to: $0)) != nil }
+                // If even that failed, the item is still under the hidden name: say where it is
+                // rather than leave it there without a word.
+                result.elsewhere.append(Step(from: step.from, to: free ?? temp))
+            }
+        }
+        return result
+    }
+
+    /// Tells which items ended up under another name than asked.
+    static func reportElsewhere(_ steps: [Step]) {
+        let names = steps.map { "\($0.from.lastPathComponent) → \($0.to.lastPathComponent)" }.joined(separator: "\n")
+        Alerts.error(String(localized: "Some items got another name"),
+                     detail: String(localized: "Their names were taken meanwhile, so they were given these names:") + "\n" + names)
+    }
+
+    /// "name 2.ext" beside `url`.
+    nonisolated static func numbered(_ url: URL, _ n: some CustomStringConvertible) -> URL {
+        let ext = url.pathExtension
+        let base = url.deletingPathExtension().lastPathComponent
+        return url.deletingLastPathComponent().appendingPathComponent("\(base) \(n)" + (ext.isEmpty ? "" : ".\(ext)"))
+    }
+
+    /// Something has this name, a link that points nowhere included (fileExists follows links).
+    nonisolated static func exists(_ url: URL) -> Bool {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)) != nil
+    }
+
+    /// A file replaced by another one: the old file went to the Trash (`trashed`) and the new one
+    /// took its name. Undo trashes the new file and puts the old one back; Redo the other way.
+    static func replaced(_ url: URL, trashed: URL, action: String, in given: UndoManager? = nil) {
+        guard let manager = given ?? current else { return }
+        manager.registerUndo(withTarget: target) { _ in
+            MainActor.assumeIsolated {
+                var result: NSURL?
+                guard exists(trashed), (try? FileManager.default.trashItem(at: url, resultingItemURL: &result)) != nil,
+                      let result else {
+                    Alerts.error(String(localized: "Some items could not be put back"),
+                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                    return
+                }
+                guard move(trashed, to: url) else {
+                    // Leave the newer file in place rather than an empty name.
+                    _ = move(result as URL, to: url)
+                    Alerts.error(String(localized: "Some items could not be put back"),
+                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                    return
+                }
+                replaced(url, trashed: result as URL, action: action, in: manager)
+            }
+        }
+        manager.setActionName(action)
     }
 
     private static func move(_ source: URL, to target: URL) -> Bool {
         let fm = FileManager.default
-        guard fm.fileExists(atPath: source.path), !fm.fileExists(atPath: target.path) else { return false }
+        // Not fileExists, which follows links: a link that points nowhere is an item too.
+        guard exists(source), !exists(target) else { return false }
         do {
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try fm.moveItem(at: source, to: target)

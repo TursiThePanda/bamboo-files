@@ -1,0 +1,26 @@
+# Immagini
+
+Bamboo Files ha un proprio visore per le immagini. Un doppio clic o Invio su un’immagine la apre, e lo stesso fa File > Apri nel visore di immagini. Il visore passa in rassegna tutte le immagini della cartella, nell’ordine in cui la cartella le mostra. Quando selezioni più immagini e le apri insieme, passa in rassegna solo quelle.
+
+Per aprire invece le immagini in un’altra app, sceglila in Impostazioni > Generali > Visore di immagini.
+
+Il visore funziona nelle cartelle su questo Mac e sui dischi montati. Le immagini sui server SFTP, FTP e S3 e sui telefoni si aprono nell’app predefinita.
+
+## Guardare
+
+- ← e →, oppure Spazio, vanno all’immagine precedente e alla successiva. Home e Fine vanno alla prima e all’ultima. Uno scorrimento laterale con due dita fa lo stesso.
+- ⌘+ e ⌘− ingrandiscono e riducono, e lo stesso fa un pizzico. ⌘0 adatta l’immagine alla finestra, ⌘1 la mostra nelle dimensioni reali. Un doppio clic passa dall’una all’altra. Trascina un’immagine ingrandita per spostarla.
+- La striscia in basso mostra le miniature di tutte le immagini; fai clic su una per passare a quell’immagine. Il pulsante nell’intestazione nasconde la striscia.
+- ⌘I mostra una colonna con i dati dell’immagine: dimensioni, date, fotocamera, esposizione e luogo.
+- Il pulsante verde della finestra, o Vista > Attiva modalità a tutto schermo, riempie lo schermo. Esc esce dal tutto schermo, e chiude il visore quando non è a tutto schermo.
+
+Lo sfondo prende i colori dell’immagine. In Impostazioni > Generali c’è un’opzione per uno sfondo nero uniforme.
+
+## Modificare
+
+- **Ruota**: ⌘L gira l’immagine a sinistra, ⌘R a destra. Bamboo Files scrive il nuovo orientamento nel file e non tocca l’immagine stessa, quindi non si perde nulla. Funziona con JPEG, HEIC, PNG e TIFF. Altri formati, come GIF, WebP e RAW, non si possono ruotare.
+- **Rinomina**: fai clic sul nome nell’intestazione, oppure premi F2. L’estensione resta com’è.
+- **Sposta**: il pulsante con la cartella nell’intestazione sposta l’immagine in uno dei tuoi Preferiti o in una cartella a tua scelta.
+- **Cestino**: ⌘⌫ sposta l’immagine nel Cestino e mostra la successiva.
+
+Tutte e quattro le operazioni si possono annullare con ⌘Z, anche dopo aver chiuso il visore. Gli stessi comandi sono nel menu Immagine.

@@ -92,7 +92,9 @@ final class Settings: ObservableObject {
     private init() {
         showHidden = defaults.bool(forKey: "showHidden")
         defaultViewMode = ViewMode(rawValue: defaults.string(forKey: "defaultViewMode") ?? "") ?? .details
-        folderViews = defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:]
+        // Search results never ask for a remembered view; older versions stored one per search.
+        folderViews = (defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:])
+            .filter { !$0.key.hasPrefix("bamboo://search") }
         listIconSize = CGFloat(defaults.object(forKey: "listIconSize") as? Double ?? 16).clamped(to: Self.listIconRange)
         gridIconSize = CGFloat(defaults.object(forKey: "gridIconSize") as? Double ?? 64).clamped(to: Self.gridIconRange)
         relativeDates = defaults.bool(forKey: "relativeDates")
@@ -133,6 +135,13 @@ final class Settings: ObservableObject {
     }
 
     func setViewMode(_ mode: ViewMode, for url: URL) {
+        // A search shows its folder's view (TabModel.go), so nothing is kept for its address.
+        if case .search = VirtualLocation(url) { return }
+        // The list is written whole on every change and grew by one folder each time, for good.
+        // Past 2000 folders the ones set to the default view go: they read the same without an entry.
+        if folderViews.count >= 2000 {
+            folderViews = folderViews.filter { $0.value != defaultViewMode.rawValue }
+        }
         folderViews[url.absoluteString] = mode.rawValue
         defaults.set(folderViews, forKey: "folderViews")
     }

@@ -54,9 +54,7 @@ struct PaneSplit: View {
                 Color.clear
                     .frame(width: 9)
                     .contentShape(Rectangle())
-                    .onHover { inside in
-                        if inside { NSCursor.columnResize.push() } else { NSCursor.pop() }
-                    }
+                    .modifier(ResizeCursor(dragging: dragStart != nil))
                     .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
                         .onChanged { value in
                             let usable = total - divider
@@ -68,6 +66,28 @@ struct PaneSplit: View {
                     .onTapGesture(count: 2) { ratio = 0.5 }
             }
             .help("Drag to resize the panes; double-click for equal widths")
+    }
+}
+
+/// The resize cursor over a split handle. It stays while the handle is dragged (the pointer
+/// leaves the 9 pt grip at once), and it is taken back when the handle goes away under the
+/// pointer (⌥⌘2, ⌥⌘P), where no hover-out comes and the cursor stayed on the stack.
+private struct ResizeCursor: ViewModifier {
+    let dragging: Bool
+    @State private var hovering = false
+    @State private var pushed = false
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { hovering = $0; show($0 || dragging) }
+            .onChange(of: dragging) { _, now in show(hovering || now) }
+            .onDisappear { show(false) }
+    }
+
+    private func show(_ on: Bool) {
+        guard on != pushed else { return }
+        pushed = on
+        if on { NSCursor.columnResize.push() } else { NSCursor.pop() }
     }
 }
 
@@ -83,7 +103,8 @@ struct PreviewSplit<Main: View, Preview: View>: View {
     @ViewBuilder let preview: () -> Preview
     @State private var dragStart: CGFloat?
 
-    private let minWidth: CGFloat = 200
+    /// The pane's own minimum: at 200 here the pane (240) overlapped the divider and the list.
+    private var minWidth: CGFloat { PreviewPane.minWidth }
     private let divider: CGFloat = 1
 
     var body: some View {
@@ -114,9 +135,7 @@ struct PreviewSplit<Main: View, Preview: View>: View {
                 Color.clear
                     .frame(width: 9)
                     .contentShape(Rectangle())
-                    .onHover { inside in
-                        if inside { NSCursor.columnResize.push() } else { NSCursor.pop() }
-                    }
+                    .modifier(ResizeCursor(dragging: dragStart != nil))
                     .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
                         .onChanged { value in
                             let start = dragStart ?? clamped(CGFloat(width), total: total)

@@ -5,8 +5,11 @@
 - Return: otwórz zaznaczoną rzecz
 - Backspace lub ⌘↑: folder nadrzędny
 - ⌘[ i ⌘]: wstecz i dalej
-- ⌘L: wpisz ścieżkę lub adres
+- ⌘L lub ⇧⌘G: wpisz ścieżkę lub adres
 - ⇧⌘H: folder domowy
+- ⇧⌘D: Biurko
+- ⇧⌘O: Dokumenty
+- ⇧⌘I: iCloud Drive
 - ⌥⌘L: Pobrane rzeczy
 - ⇧⌘A: Aplikacje
 - ⇧⌘F: Ostatnie
@@ -31,8 +34,11 @@
 - ⌘O: otwórz
 - Spacja lub ⌘Y: Szybki przegląd
 - F2: zmień nazwę
+- ⇧F2: zmień nazwy wielu plików naraz
 - ⇧⌘N: nowy folder
-- ⇧⌘D: powiel
+- ⌃⌘N: nowy folder z zaznaczonymi rzeczami
+- ⌘D: powiel
+- ⌘A: zaznacz wszystko
 - ⌘C, ⌘X, ⌘V: kopiuj, wytnij, wklej
 - ⌥⌘V: przenieś tutaj
 - ⌥⌘C: kopiuj ścieżkę
@@ -41,7 +47,21 @@
 - ⌘⌫: przenieś do Kosza
 - ⌘Z i ⇧⌘Z: cofnij i powtórz
 - ⌘I: Pokaż informacje
-- ⌘D: dodaj do Ulubionych
+- ⌘E: wysuń zaznaczony dysk lub dysk, na którym jest folder
+- ⌃⌘T: dodaj do Ulubionych
+
+## Przeglądarka obrazów
+
+- ← i →, Spacja: poprzedni i następny obraz
+- Home i End: pierwszy i ostatni obraz
+- ⌘+ i ⌘−: powiększ i pomniejsz
+- ⌘0: dopasuj do okna
+- ⌘1: rzeczywisty rozmiar
+- ⌘L i ⌘R: obróć w lewo i w prawo
+- F2: zmień nazwę
+- ⌘⌫: przenieś do Kosza
+- ⌘I: pokaż lub ukryj informacje
+- Esc: wyłącz pełny ekran lub zamknij przeglądarkę
 
 ## Inne
 

@@ -5,7 +5,9 @@ Bamboo Files è un file manager per macOS. Funziona come un incrocio tra Esplora
 Le stesse pagine si trovano nell’app, in Aiuto > Aiuto Bamboo Files.
 
 - [Primi passi](getting-started.md): la finestra, i pannelli, le schede, la barra del percorso e le viste
-- [Lavorare con i file](files.md): copia, spostamento, il Cestino, tag, Ottieni informazioni
+- [Lavorare con i file](files.md): copia, spostamento, rinomina, il Cestino, tag, Ottieni informazioni
+- [L’ispettore](inspector.md): dettagli, permessi, dimensioni delle cartelle, checksum e versioni di Time Machine
+- [Immagini](pictures.md): il visore di immagini integrato
 - [Server e cartelle di rete](servers.md): SMB, NFS, WebDAV, SFTP, FTP e S3
 - [Telefoni Android](phones.md): un telefono via USB
 - [Unità cloud](cloud.md): iCloud Drive, Google Drive, Dropbox e altre

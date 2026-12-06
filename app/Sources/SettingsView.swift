@@ -23,6 +23,11 @@ private struct GeneralSettings: View {
     @State private var replacesFinder = DefaultFileViewer.isOn
     @State private var viewerProblem: String?
     @ObservedObject private var tint = IconTint.shared
+    /// Looked up once when Settings opens. As computed values they ran on every redraw (each
+    /// step of the icon size sliders): LaunchServices queries and every terminal's Info.plist.
+    @State private var systemPictureApp = ImageViewer.systemPictureApp
+    @State private var pictureApps = ImageViewer.pictureApps
+    @State private var terminals = Terminals.installed
 
     /// A round colour sample for the menu (menus show images, not SwiftUI shapes).
     static func swatch(_ color: NSColor) -> NSImage {
@@ -47,17 +52,19 @@ private struct GeneralSettings: View {
                 }
             Text(viewerProblem ?? String(localized: "“Show in Finder” in other apps and folders opened from other apps come to Bamboo. Apps that are already open switch after they restart. The desktop and the Trash stay in Finder."))
                 .font(.callout).foregroundStyle(viewerProblem == nil ? .secondary : Color.red)
-            Picker("Open pictures in", selection: $settings.imageApp) {
-                Text("Bamboo Files image viewer").tag("bamboo")
-                Text("Default app (\(ImageViewer.systemPictureApp))").tag("system")
+            // A noun label with nominative values: "Open pictures in" + an option made a sentence
+            // that only worked in English.
+            Picker("Picture viewer", selection: $settings.imageApp) {
+                Text(verbatim: "Bamboo Files").tag("bamboo")
+                Text("Default app (\(systemPictureApp))").tag("system")
                 Divider()
-                ForEach(ImageViewer.pictureApps, id: \.path) { app in
+                ForEach(pictureApps, id: \.path) { app in
                     Label { Text(app.displayName) } icon: { Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)) }.tag(app.path)
                 }
             }
             Toggle("Image viewer background in the colours of the picture", isOn: $settings.viewerGlass)
             Picker("Open in Terminal uses", selection: $settings.terminalApp) {
-                ForEach(Terminals.installed) { app in
+                ForEach(terminals) { app in
                     Label { Text(app.name) } icon: { Image(nsImage: app.icon) }.tag(app.id)
                 }
             }
@@ -229,15 +236,19 @@ private struct HeaderSettings: View {
             set: { now in
                 if now { settings.headerButtons.append(button) } else { settings.headerButtons.removeAll { $0 == button } }
             })) {
-            HStack {
-                Label(button.title, systemImage: button.symbol)
+            // The same row for ticked and unticked buttons, and a fixed slot for the symbol: the
+            // symbols differ in width, so the titles started at four different places.
+            HStack(spacing: 8) {
+                Image(systemName: button.symbol).frame(width: 22).accessibilityHidden(true)
+                Text(button.title)
                 Spacer()
                 // Ticked buttons can be dragged into another order.
-                if on {
-                    Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
-                        .help("Drag to move this button")
-                }
+                Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
+                    .opacity(on ? 1 : 0)
+                    .help(on ? String(localized: "Drag to move this button") : "")
+                    .accessibilityHidden(true)
             }
+            .frame(height: 22)
         }
     }
 }

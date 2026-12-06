@@ -502,48 +502,6 @@
         }
       }
     },
-    "%@ is not open" : {
-      "comment" : "The placeholder is a phone's name, e.g. Pixel 9 Pro.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ není otevřený"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ist nicht geöffnet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ no está abierto"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ n’est pas ouvert"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ non è aperto"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nie jest otwarty"
-          }
-        }
-      }
-    },
     "%@ is not open as a disk yet" : {
       "comment" : "The placeholder is a phone's name, e.g. Pixel 9 Pro.",
       "localizations" : {
@@ -662,47 +620,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ otwiera się jako dysk. Kliknij, aby zobaczyć, dlaczego to trwa, albo przeglądaj go tutaj."
-          }
-        }
-      }
-    },
-    "%@ is plugged in but not open. Click to see why." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ je připojený, ale není otevřený. Klikněte a zjistěte proč."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ist angeschlossen, aber nicht geöffnet. Klicken Sie für Details."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ está conectado pero no abierto. Haz clic para ver por qué."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ est branché mais pas ouvert. Cliquez pour savoir pourquoi."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ è collegato ma non aperto. Fai clic per scoprire perché."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ jest podłączony, ale nie jest otwarty. Kliknij, aby zobaczyć dlaczego."
           }
         }
       }
@@ -883,6 +800,46 @@
         }
       }
     },
+    "%@ shows that the file is not damaged, but not that nobody changed it. Use SHA-256 when the website gives it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ukáže, že soubor není poškozený, ale ne, že ho nikdo nezměnil. Pokud ho web uvádí, použijte SHA-256."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ zeigt, dass die Datei nicht beschädigt ist, aber nicht, dass niemand sie verändert hat. Verwenden Sie SHA-256, wenn die Website es angibt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ muestra que el archivo no está dañado, pero no que nadie lo haya cambiado. Usa SHA-256 si la web lo indica."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ montre que le fichier n’est pas endommagé, mais pas que personne ne l’a modifié. Utilisez SHA-256 si le site le fournit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mostra che il file non è danneggiato, ma non che nessuno lo abbia modificato. Usa SHA-256 se il sito lo indica."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pokazuje, że plik nie jest uszkodzony, ale nie to, że nikt go nie zmienił. Użyj SHA-256, jeśli strona go podaje."
+          }
+        }
+      }
+    },
     "%@ was not copied to the phone" : {
       "comment" : "Notification title; the placeholder is a file name.",
       "localizations" : {
@@ -1019,6 +976,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@/s"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
           }
         }
       }
@@ -2399,47 +2396,6 @@
         }
       }
     },
-    "A Mac cannot open an Android phone’s files by itself. Android shares them over MTP, which macOS does not understand. Bamboo Files includes Droidmount, which turns the phone into a disk, so you browse and copy its files like on a USB stick." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac sám soubory v telefonu s Androidem neotevře. Android je sdílí přes MTP, kterému macOS nerozumí. Bamboo Files obsahuje Droidmount, který z telefonu udělá disk, takže jeho soubory procházíte a kopírujete jako na USB disku."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Mac kann die Dateien eines Android-Telefons nicht von sich aus öffnen. Android teilt sie über MTP, das macOS nicht versteht. Bamboo Files enthält Droidmount, das das Telefon zu einem Volume macht, sodass Sie seine Dateien wie auf einem USB-Stick durchsuchen und kopieren."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un Mac no puede abrir por sí solo los archivos de un teléfono Android. Android los comparte mediante MTP, que macOS no entiende. Bamboo Files incluye Droidmount, que convierte el teléfono en un disco para que explores y copies sus archivos como en una memoria USB."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un Mac ne peut pas ouvrir seul les fichiers d’un téléphone Android. Android les partage via MTP, que macOS ne comprend pas. Bamboo Files inclut Droidmount, qui transforme le téléphone en disque : vous parcourez et copiez ses fichiers comme sur une clé USB."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un Mac non può aprire da solo i file di un telefono Android. Android li condivide tramite MTP, che macOS non comprende. Bamboo Files include Droidmount, che trasforma il telefono in un disco, così puoi sfogliare e copiare i file come su una chiavetta USB."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac nie otworzy sam plików z telefonu z Androidem. Android udostępnia je przez MTP, którego macOS nie rozumie. Bamboo Files zawiera Droidmount, który zamienia telefon w dysk, więc przeglądasz i kopiujesz jego pliki jak na pendrivie."
-          }
-        }
-      }
-    },
     "A bucket cannot be renamed." : {
       "localizations" : {
         "cs" : {
@@ -2556,6 +2512,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plik otwarty z SFTP, FTP lub S3 jest edytowany w lokalnej kopii. Gdy aplikacja, w której go edytujesz, go zachowa, Bamboo wyśle go z powrotem na serwer. Jeśli od otwarcia plik zmienił się na serwerze, Bamboo najpierw zapyta."
+          }
+        }
+      }
+    },
+    "A folder cannot be copied or moved into itself." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složku nelze zkopírovat ani přesunout do ní samotné."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Ordner kann nicht in sich selbst kopiert oder bewegt werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una carpeta no se puede copiar ni trasladar dentro de sí misma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un dossier ne peut pas être copié ni déplacé dans lui-même."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una cartella non può essere copiata né spostata in se stessa."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folderu nie można skopiować ani przenieść do niego samego."
           }
         }
       }
@@ -2694,10 +2690,22 @@
             "value" : "Ein Name darf weder „/“ noch „:“ enthalten."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nombre no puede contener «/» ni «:»."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un nom ne peut pas contenir « / » ni « : »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nome non può contenere “/” né “:”."
           }
         },
         "pl" : {
@@ -2705,17 +2713,45 @@
             "state" : "translated",
             "value" : "Nazwa nie może zawierać „/” ani „:”."
           }
+        }
+      }
+    },
+    "A name that starts with “.” hides the item." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Název začínající tečkou „.“ položku skryje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Name, der mit „.“ beginnt, blendet das Objekt aus."
+          }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un nombre no puede contener «/» ni «:»."
+            "value" : "Un nombre que empieza por «.» oculta el ítem."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nom qui commence par « . » masque l’élément."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un nome non può contenere “/” né “:”."
+            "value" : "Un nome che inizia con «.» nasconde l’elemento."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa zaczynająca się od „.” ukrywa element."
           }
         }
       }
@@ -2876,47 +2912,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Telefon otwiera się jako dysk w sekcji Ten Mac i widzą go też Finder oraz inne aplikacje. Kopiowanie na niego przenosi tylko zawartość plików. Z drugim przełącznikiem telefony otwierają się nawet wtedy, gdy Bamboo Files nie działa, dzięki małemu elementowi działającemu w tle o nazwie Bamboo Phones. Bez macFUSE lub z wyłączonym pierwszym przełącznikiem Bamboo Files samo przegląda telefon."
-          }
-        }
-      }
-    },
-    "A phone opens as a disk under This Mac. Copies to it carry the file contents only. With the second switch, phones open even while Bamboo Files is closed, through a small background item called Bamboo Phones." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Telefon se otevře jako disk v sekci Tento Mac. Při kopírování do něj se přenáší jen obsah souborů. S druhým přepínačem se telefony otevírají, i když Bamboo Files neběží, a to pomocí malé položky na pozadí s názvem Bamboo Phones."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Telefon erscheint als Volume unter „Dieser Mac“. Beim Kopieren darauf wird nur der Dateiinhalt übertragen. Mit dem zweiten Schalter werden Telefone auch geöffnet, wenn Bamboo Files geschlossen ist – über ein kleines Hintergrundobjekt namens Bamboo Phones."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El teléfono se abre como un disco en Este Mac. Las copias al teléfono solo llevan el contenido de los archivos. Con el segundo interruptor, los teléfonos se abren aunque Bamboo Files esté cerrado, mediante un pequeño ítem en segundo plano llamado Bamboo Phones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un téléphone s’ouvre comme un disque sous Ce Mac. Les copies vers celui-ci ne transfèrent que le contenu des fichiers. Avec le second interrupteur, les téléphones s’ouvrent même quand Bamboo Files est fermé, grâce à un petit élément en arrière-plan appelé Bamboo Phones."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il telefono si apre come disco in Questo Mac. Le copie verso il telefono trasferiscono solo il contenuto dei file. Con il secondo interruttore, i telefoni si aprono anche quando Bamboo Files è chiuso, tramite un piccolo elemento in background chiamato Bamboo Phones."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Telefon otwiera się jako dysk w sekcji Ten Mac. Kopiowanie na niego przenosi tylko zawartość plików. Z drugim przełącznikiem telefony otwierają się nawet wtedy, gdy Bamboo Files nie działa, dzięki małemu elementowi działającemu w tle o nazwie Bamboo Phones."
           }
         }
       }
@@ -3417,28 +3412,28 @@
             "value" : "Schritt hinzufügen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter une étape"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj krok"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añadir paso"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une étape"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiungi passaggio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj krok"
           }
         }
       }
@@ -3457,28 +3452,28 @@
             "value" : "Text hinzufügen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter du texte"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj tekst"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Añadir texto"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter du texte"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiungi testo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj tekst"
           }
         }
       }
@@ -3617,28 +3612,28 @@
             "value" : "Nach dem Namen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Après le nom"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Po nazwie"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Después del nombre"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après le nom"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dopo il nome"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po nazwie"
           }
         }
       }
@@ -3679,6 +3674,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Album"
+          }
+        }
+      }
+    },
+    "Algorithm" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algoritmus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algorithmus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algoritmo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algorithme"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algoritmo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algorytm"
           }
         }
       }
@@ -3860,7 +3895,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ya existe un elemento con este nombre en el teléfono."
+            "value" : "Ya existe un ítem con este nombre en el teléfono."
           }
         },
         "fr" : {
@@ -3897,28 +3932,28 @@
             "value" : "Ein Objekt mit diesem Namen ist bereits im Ordner."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya hay un ítem con este nombre en la carpeta."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un élément portant ce nom se trouve déjà dans le dossier."
           }
         },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Element o tej nazwie jest już w folderze."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya hay un elemento con este nombre en la carpeta."
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nella cartella c’è già un elemento con questo nome."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Element o tej nazwie jest już w folderze."
           }
         }
       }
@@ -4098,28 +4133,28 @@
             "value" : "Ein anderes ausgewähltes Objekt erhält denselben Namen."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro ítem seleccionado recibe el mismo nombre."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un autre élément sélectionné reçoit le même nom."
           }
         },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inny zaznaczony element otrzyma tę samą nazwę."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otro elemento seleccionado recibe el mismo nombre."
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un altro elemento selezionato riceve lo stesso nome."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inny zaznaczony element otrzyma tę samą nazwę."
           }
         }
       }
@@ -4540,28 +4575,28 @@
             "value" : "Am Ende"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À la fin"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na końcu"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al final"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À la fin"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alla fine"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na końcu"
           }
         }
       }
@@ -4580,28 +4615,28 @@
             "value" : "Am Anfang"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Au début"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na początku"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al principio"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au début"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "All’inizio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na początku"
           }
         }
       }
@@ -5087,46 +5122,6 @@
         }
       }
     },
-    "Bamboo Files image viewer" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prohlížeči obrázků Bamboo Files"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bildbetrachter von Bamboo Files"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visor de imágenes de Bamboo Files"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visionneuse d’images de Bamboo Files"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visore di immagini di Bamboo Files"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przeglądarce obrazów Bamboo Files"
-          }
-        }
-      }
-    },
     "Bamboo Files is still copying to or from the phone. Eject it when the copy has finished." : {
       "localizations" : {
         "cs" : {
@@ -5203,88 +5198,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bamboo Files na GitHubie"
-          }
-        }
-      }
-    },
-    "Bamboo Files opens Android phones through Droidmount, a free app by the same author that shows the phone as a disk. Install it, then unlock the phone." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files otevírá telefony s Androidem pomocí bezplatné aplikace Droidmount od stejného autora, která telefon zobrazí jako disk. Nainstalujte ji a pak odemkněte telefon."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files öffnet Android-Telefone über Droidmount, eine kostenlose App desselben Entwicklers, die das Telefon als Volume anzeigt. Installieren Sie sie und entsperren Sie dann das Telefon."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files abre los teléfonos Android mediante Droidmount, una app gratuita del mismo autor que muestra el teléfono como un disco. Instálala y desbloquea el teléfono."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files ouvre les téléphones Android via Droidmount, une app gratuite du même auteur qui affiche le téléphone comme un disque. Installez-la, puis déverrouillez le téléphone."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files apre i telefoni Android tramite Droidmount, un’app gratuita dello stesso autore che mostra il telefono come un disco. Installala, poi sblocca il telefono."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files otwiera telefony z Androidem przez Droidmount, darmową aplikację tego samego autora, która pokazuje telefon jako dysk. Zainstaluj ją, a potem odblokuj telefon."
-          }
-        }
-      }
-    },
-    "Bamboo Files opens Android phones through Droidmount, which is installed but not running. Start it, then unlock the phone." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files otevírá telefony s Androidem pomocí aplikace Droidmount, která je nainstalovaná, ale neběží. Spusťte ji a pak odemkněte telefon."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files öffnet Android-Telefone über Droidmount, das installiert ist, aber nicht läuft. Starten Sie es und entsperren Sie dann das Telefon."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files abre los teléfonos Android mediante Droidmount, que está instalada pero no en ejecución. Ábrela y desbloquea el teléfono."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files ouvre les téléphones Android via Droidmount, qui est installé mais pas lancé. Lancez-le, puis déverrouillez le téléphone."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files apre i telefoni Android tramite Droidmount, che è installata ma non in esecuzione. Avviala, poi sblocca il telefono."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files otwiera telefony z Androidem przez aplikację Droidmount, która jest zainstalowana, ale nie działa. Uruchom ją, a potem odblokuj telefon."
           }
         }
       }
@@ -5504,28 +5417,28 @@
             "value" : "Vor dem Namen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avant le nom"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przed nazwą"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Antes del nombre"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant le nom"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prima del nome"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przed nazwą"
           }
         }
       }
@@ -5768,6 +5681,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przyciski w nagłówku"
+          }
+        }
+      }
+    },
+    "CR (classic Mac OS)" : {
+      "comment" : "Line endings of a text file: carriage return only, as Mac OS 9 and older wrote them",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CR (klasický Mac OS)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CR (klassisches Mac OS)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CR (Mac OS clásico)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CR (Mac OS classique)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CR (Mac OS classico)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CR (klasyczny Mac OS)"
           }
         }
       }
@@ -6106,28 +6060,28 @@
             "value" : "Groß-/Kleinschreibung"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Casse"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wielkość liter"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mayúsculas"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casse"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maiuscole"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wielkość liter"
           }
         }
       }
@@ -6227,28 +6181,28 @@
             "value" : "Auch Erweiterungen ändern"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier aussi les extensions"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zmieniaj też rozszerzenia"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambiar también las extensiones"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier aussi les extensions"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambia anche le estensioni"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmieniaj też rozszerzenia"
           }
         }
       }
@@ -6267,28 +6221,28 @@
             "value" : "Eine andere Erweiterung wandelt die Datei nicht um. Wird jedes Mal wieder ausgeschaltet."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changer l’extension ne convertit pas le fichier. Désactivé à chaque ouverture."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zmiana rozszerzenia nie konwertuje pliku. Za każdym razem znów wyłączone."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambiar la extensión no convierte el archivo. Se desactiva cada vez."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l’extension ne convertit pas le fichier. Désactivé à chaque ouverture."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambiare l’estensione non converte il file. Si disattiva ogni volta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmiana rozszerzenia nie konwertuje pliku. Za każdym razem znów wyłączone."
           }
         }
       }
@@ -6530,6 +6484,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suma kontrolna"
+          }
+        }
+      }
+    },
+    "Checksum calculated" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrolní součet je spočítaný"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfsumme berechnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suma de verificación calculada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somme de contrôle calculée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checksum calcolato"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suma kontrolna obliczona"
           }
         }
       }
@@ -7872,47 +7866,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Połącz i otwórz"
-          }
-        }
-      }
-    },
-    "Connect to Network Folder…" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Připojit síťovou složku…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Netzwerkordner verbinden …"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectarse a una carpeta de red…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se connecter à un dossier réseau…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connessione a una cartella di rete…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Połącz z folderem sieciowym…"
           }
         }
       }
@@ -9334,6 +9287,47 @@
         }
       }
     },
+    "Could not rotate “%@”" : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ nelze otočit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht gedreht werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido girar «%@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de faire pivoter « %@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile ruotare «%@»"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można obrócić „%@”"
+          }
+        }
+      }
+    },
     "Created" : {
       "localizations" : {
         "cs" : {
@@ -9468,25 +9462,25 @@
             "value" : "Datum"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fecha"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
         "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Data"
@@ -9659,7 +9653,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Výchozí aplikaci (%@)"
+            "value" : "Výchozí aplikace (%@)"
           }
         },
         "de" : {
@@ -9671,7 +9665,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App predeterminada (%@)"
+            "value" : "App por omisión (%@)"
           }
         },
         "fr" : {
@@ -9689,7 +9683,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Domyślnej aplikacji (%@)"
+            "value" : "Domyślna aplikacja (%@)"
           }
         }
       }
@@ -10358,6 +10352,46 @@
         }
       }
     },
+    "Desktop" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plocha"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibtisch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bureau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivania"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biurko"
+          }
+        }
+      }
+    },
     "Details" : {
       "comment" : "View mode: a list with columns",
       "localizations" : {
@@ -10524,7 +10558,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Číslic"
+            "value" : "Počet číslic"
           }
         },
         "de" : {
@@ -10533,28 +10567,28 @@
             "value" : "Stellen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiffres"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cyfry"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dígitos"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffres"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cifre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cyfry"
           }
         }
       }
@@ -10676,6 +10710,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dokument"
+          }
+        }
+      }
+    },
+    "Documents" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumenty"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documentos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documents"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documenti"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumenty"
           }
         }
       }
@@ -12251,7 +12325,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Každé Slovo Velkým"
+            "value" : "Každé Slovo Velkým Písmenem"
           }
         },
         "de" : {
@@ -12260,28 +12334,28 @@
             "value" : "Jedes Wort Groß"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque Mot En Majuscule"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Każde Słowo Wielką"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cada Palabra En Mayúscula"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque Mot En Majuscule"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ogni Parola Maiuscola"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każde Słowo Wielką Literą"
           }
         }
       }
@@ -13116,28 +13190,28 @@
             "value" : "Suchen und ersetzen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rechercher et remplacer"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Znajdź i zamień"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buscar y reemplazar"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher et remplacer"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trova e sostituisci"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź i zamień"
           }
         }
       }
@@ -13237,28 +13311,28 @@
             "value" : "Erster Buchstabe groß"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Première lettre en majuscule"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pierwsza litera wielka"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Primera letra en mayúscula"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Première lettre en majuscule"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prima lettera maiuscola"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pierwsza litera wielka"
           }
         }
       }
@@ -13871,47 +13945,6 @@
         }
       }
     },
-    "Get Droidmount" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Získat Droidmount"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Droidmount laden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtener Droidmount"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtenir Droidmount"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ottieni Droidmount"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pobierz Droidmount"
-          }
-        }
-      }
-    },
     "Get Info" : {
       "localizations" : {
         "cs" : {
@@ -14028,6 +14061,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Idź"
+          }
+        }
+      }
+    },
+    "Go to Folder…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejít do složky…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehe zum Ordner …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ir a la carpeta…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller au dossier…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai alla cartella…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idź do folderu…"
           }
         }
       }
@@ -14156,6 +14229,7 @@
       }
     },
     "Group" : {
+      "comment" : "Undo action name (Edit > Undo Group)",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -14209,28 +14283,28 @@
             "value" : "Gruppen aus dem Muster können im Ersatz als $1, $2 verwendet werden."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les groupes du motif s’utilisent dans le remplacement avec $1, $2."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grupy ze wzorca można użyć w zamianie jako $1, $2."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los grupos del patrón se pueden usar en el reemplazo como $1, $2."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les groupes du motif s’utilisent dans le remplacement avec $1, $2."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "I gruppi del modello si possono usare nella sostituzione come $1, $2."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupy ze wzorca można użyć w zamianie jako $1, $2."
           }
         }
       }
@@ -14276,6 +14350,7 @@
       }
     },
     "Hidden" : {
+      "comment" : "Undo action name (Edit > Undo Hidden)",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -14355,6 +14430,47 @@
         }
       }
     },
+    "Hide Extension" : {
+      "comment" : "Undo action name (Edit > Undo Hide Extension)",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt příponu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endung ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar extensión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer l’extension"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi estensione"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj rozszerzenie"
+          }
+        }
+      }
+    },
     "Hide Hidden Files" : {
       "localizations" : {
         "cs" : {
@@ -14391,6 +14507,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie pokazuj ukrytych plików"
+          }
+        }
+      }
+    },
+    "Hide Info" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt informace"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Infos ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar información"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les infos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi informazioni"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj informacje"
+          }
+        }
+      }
+    },
+    "Hide Thumbnails" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt náhledy"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miniaturen ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar miniaturas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les vignettes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi miniature"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj miniatury"
           }
         }
       }
@@ -14956,6 +15152,46 @@
         }
       }
     },
+    "Increment" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přírůstek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrittweite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incremento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incrément"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incremento"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przyrost"
+          }
+        }
+      }
+    },
     "Install macFUSE" : {
       "localizations" : {
         "cs" : {
@@ -15076,47 +15312,6 @@
         }
       }
     },
-    "Installing it asks for your password once, as every installer does. It can be removed at any time with its own uninstaller. Without it, Bamboo Files works as before, just without phones." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instalace se jednou zeptá na heslo, jako každý instalátor. Kdykoli ho můžete odstranit jeho vlastním odinstalátorem. Bez něj Bamboo Files funguje jako dosud, jen bez telefonů."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bei der Installation werden Sie einmal nach Ihrem Passwort gefragt, wie bei jedem Installationsprogramm. Sie können macFUSE jederzeit mit seinem eigenen Deinstallationsprogramm entfernen. Ohne macFUSE funktioniert Bamboo Files wie bisher, nur ohne Telefone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al instalarlo se te pedirá la contraseña una vez, como en cualquier instalador. Se puede eliminar en cualquier momento con su propio desinstalador. Sin él, Bamboo Files funciona como antes, solo que sin teléfonos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’installation demande votre mot de passe une fois, comme tout programme d’installation. Vous pouvez le supprimer à tout moment avec son propre programme de désinstallation. Sans lui, Bamboo Files fonctionne comme avant, simplement sans les téléphones."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’installazione chiede la password una volta, come ogni programma di installazione. Puoi rimuoverlo in qualsiasi momento con il suo programma di disinstallazione. Senza di esso, Bamboo Files funziona come prima, solo senza telefoni."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instalacja raz zapyta o hasło, jak każdy instalator. W każdej chwili możesz go usunąć jego własnym deinstalatorem. Bez niego Bamboo Files działa jak dotąd, tylko bez telefonów."
-          }
-        }
-      }
-    },
     "Instead of the name" : {
       "localizations" : {
         "cs" : {
@@ -15131,28 +15326,28 @@
             "value" : "Statt des Namens"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À la place du nom"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zamiast nazwy"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "En lugar del nombre"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À la place du nom"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al posto del nome"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamiast nazwy"
           }
         }
       }
@@ -15502,28 +15697,28 @@
             "value" : "Nicht umbenannte Objekte: %lld"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Éléments non renommés : %lld"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie udało się zmienić nazwy elementów: %lld"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elementos que no se pudieron renombrar: %lld"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éléments non renommés : %lld"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elementi non rinominati: %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zmienić nazwy elementów: %lld"
           }
         }
       }
@@ -15724,6 +15919,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rodzaj"
+          }
+        }
+      }
+    },
+    "Kind of Step" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Druh kroku"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Art des Schritts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo de paso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type d’étape"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo di passaggio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodzaj kroku"
           }
         }
       }
@@ -15943,28 +16178,28 @@
             "value" : "Groß-/Kleinschreibung"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Casse"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wielkość liter"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mayúsculas y minúsculas"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casse"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maiuscole e minuscole"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wielkość liter"
           }
         }
       }
@@ -16090,6 +16325,7 @@
       }
     },
     "Locked" : {
+      "comment" : "Undo action name (Edit > Undo Locked)",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -16215,7 +16451,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rozlišovat velikost"
+            "value" : "Rozlišovat velká a malá písmena"
           }
         },
         "de" : {
@@ -16224,28 +16460,28 @@
             "value" : "Groß-/Kleinschreibung beachten"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Respecter la casse"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uwzględniaj wielkość liter"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Distinguir mayúsculas"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respecter la casse"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maiuscole/minuscole"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uwzględniaj wielkość liter"
           }
         }
       }
@@ -16286,6 +16522,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menu"
+          }
+        }
+      }
+    },
+    "Mixed" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smíšené"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemischt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixtos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixtes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misti"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mieszane"
           }
         }
       }
@@ -16366,6 +16642,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zmodyfikowano %@"
+          }
+        }
+      }
+    },
+    "More" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Další"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altro"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Więcej"
           }
         }
       }
@@ -16491,6 +16807,86 @@
         }
       }
     },
+    "Move Step Down" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout krok níž"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt nach unten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajar paso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descendre l’étape"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta passaggio giù"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przesuń krok w dół"
+          }
+        }
+      }
+    },
+    "Move Step Up" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posunout krok výš"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt nach oben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subir paso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monter l’étape"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta passaggio su"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przesuń krok w górę"
+          }
+        }
+      }
+    },
     "Move the archive to the Trash after extracting" : {
       "localizations" : {
         "cs" : {
@@ -16567,6 +16963,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przenieś do folderu"
+          }
+        }
+      }
+    },
+    "Move to Folder…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přesunout do složky…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Ordner bewegen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a carpeta…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer vers un dossier…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta nella cartella…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś do folderu…"
           }
         }
       }
@@ -16970,28 +17406,28 @@
             "value" : "Geänderte Namen: %lld von %lld"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noms modifiés : %lld sur %lld"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zmienione nazwy: %lld z %lld"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombres que cambian: %lld de %lld"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noms modifiés : %lld sur %lld"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nomi che cambiano: %lld di %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmienione nazwy: %lld z %lld"
           }
         }
       }
@@ -17117,6 +17553,88 @@
         }
       }
     },
+    "New Folder With Items" : {
+      "comment" : "Name of a folder made from selected items",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nová složka s položkami"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Ordner mit Objekten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta nueva con ítems"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau dossier avec éléments"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova cartella con elementi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowy folder z rzeczami"
+          }
+        }
+      }
+    },
+    "New Folder with Selection" : {
+      "comment" : "Undo action name and File menu item",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nová složka s výběrem"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Ordner mit Auswahl"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta nueva con la selección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau dossier avec la sélection"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova cartella con la selezione"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowy folder z zaznaczonymi"
+          }
+        }
+      }
+    },
     "New Name" : {
       "localizations" : {
         "cs" : {
@@ -17131,28 +17649,28 @@
             "value" : "Neuer Name"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveau nom"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nowa nazwa"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre nuevo"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau nom"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuovo nome"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowa nazwa"
           }
         }
       }
@@ -17274,6 +17792,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nowy plik tekstowy"
+          }
+        }
+      }
+    },
+    "New Window" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nové okno"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva ventana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle fenêtre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova finestra"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowe okno"
           }
         }
       }
@@ -17474,6 +18032,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nowy tag"
+          }
+        }
+      }
+    },
+    "Next Picture" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Další obrázek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes Bild"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagen siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image suivante"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immagine successiva"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następny obraz"
           }
         }
       }
@@ -18457,28 +19055,28 @@
             "value" : "Nummer"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numéro"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numeracja"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Número"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numéro"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Numero"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numeracja"
           }
         }
       }
@@ -18723,6 +19321,46 @@
         }
       }
     },
+    "Only a regular file has a checksum." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrolní součet má jen běžný soubor."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur eine normale Datei hat eine Prüfsumme."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo un archivo normal tiene suma de verificación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seul un fichier ordinaire a une somme de contrôle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo un file normale ha un checksum."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko zwykły plik ma sumę kontrolną."
+          }
+        }
+      }
+    },
     "Open" : {
       "comment" : "Context menu: open the selected items",
       "localizations" : {
@@ -18800,129 +19438,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwieraj telefony z Androidem jako dysk"
-          }
-        }
-      }
-    },
-    "Open Android phones in Bamboo Files" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevírat telefony s Androidem v Bamboo Files"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Android-Telefone in Bamboo Files öffnen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir teléfonos Android en Bamboo Files"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir les téléphones Android dans Bamboo Files"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri i telefoni Android in Bamboo Files"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwieraj telefony z Androidem w Bamboo Files"
-          }
-        }
-      }
-    },
-    "Open Android phones plugged in over USB" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevírat telefony s Androidem připojené přes USB"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per USB angeschlossene Android-Telefone öffnen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir los teléfonos Android conectados por USB"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir les téléphones Android branchés en USB"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri i telefoni Android collegati via USB"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwieraj telefony z Androidem podłączone przez USB"
-          }
-        }
-      }
-    },
-    "Open Droidmount" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevřít Droidmount"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Droidmount öffnen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Droidmount"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir Droidmount"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri Droidmount"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwórz Droidmount"
           }
         }
       }
@@ -19287,42 +19802,42 @@
         }
       }
     },
-    "Open pictures in" : {
+    "Open the version from %@" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otevírat obrázky v"
+            "value" : "Otevřít verzi z %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bilder öffnen mit"
+            "value" : "Version vom %@ öffnen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir imágenes con"
+            "value" : "Abrir la versión del %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir les images avec"
+            "value" : "Ouvrir la version du %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri le immagini con"
+            "value" : "Apri la versione del %@"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwieraj obrazy w"
+            "value" : "Otwórz wersję z %@"
           }
         }
       }
@@ -19403,47 +19918,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwórz za pomocą: %@"
-          }
-        }
-      }
-    },
-    "Opening Android phones is turned off in Settings > General." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevírání telefonů s Androidem je vypnuté v Nastavení > Obecné."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Öffnen von Android-Telefonen ist in „Einstellungen > Allgemein“ ausgeschaltet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La apertura de teléfonos Android está desactivada en Ajustes > General."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’ouverture des téléphones Android est désactivée dans Réglages > Général."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’apertura dei telefoni Android è disattivata in Impostazioni > Generali."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwieranie telefonów z Androidem jest wyłączone w Ustawieniach > Ogólne."
           }
         }
       }
@@ -20131,6 +20605,7 @@
       }
     },
     "Permissions" : {
+      "comment" : "Undo action name (Edit > Undo Permissions)",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -20381,6 +20856,126 @@
         }
       }
     },
+    "Picture" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrázek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immagine"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz"
+          }
+        }
+      }
+    },
+    "Picture %lld of %lld" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrázek %lld z %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild %lld von %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagen %lld de %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image %lld sur %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immagine %lld di %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz %lld z %lld"
+          }
+        }
+      }
+    },
+    "Picture viewer" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prohlížeč obrázků"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildbetrachter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visor de imágenes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visionneuse d’images"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visore di immagini"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeglądarka obrazów"
+          }
+        }
+      }
+    },
     "Pictures without a date taken use the date modified." : {
       "localizations" : {
         "cs" : {
@@ -20395,28 +20990,28 @@
             "value" : "Bilder ohne Aufnahmedatum verwenden das Änderungsdatum."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les images sans date de prise de vue utilisent la date de modification."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zdjęcia bez daty wykonania używają daty modyfikacji."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las imágenes sin fecha de captura usan la fecha de modificación."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les images sans date de prise de vue utilisent la date de modification."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le immagini senza data di scatto usano la data di modifica."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdjęcia bez daty wykonania używają daty modyfikacji."
           }
         }
       }
@@ -20623,6 +21218,46 @@
         }
       }
     },
+    "Previous Picture" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předchozí obrázek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriges Bild"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagen anterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image précédente"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immagine precedente"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poprzedni obraz"
+          }
+        }
+      }
+    },
     "Previous Tab" : {
       "localizations" : {
         "cs" : {
@@ -20717,28 +21352,28 @@
             "value" : "Probleme: %lld. %@"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Problèmes : %lld. %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Problemy: %lld. %@"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Problemas: %lld. %@"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problèmes : %lld. %@"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Problemi: %lld. %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problemy: %lld. %@"
           }
         }
       }
@@ -20940,6 +21575,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odczyt kopii Time Machine wymaga pełnego dostępu do dysku."
+          }
+        }
+      }
+    },
+    "Reading when the pictures were taken…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zjišťuji, kdy byly obrázky pořízeny…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahmedaten der Bilder werden gelesen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo cuándo se tomaron las imágenes…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture des dates de prise de vue…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lettura delle date di scatto…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odczytywanie dat wykonania zdjęć…"
           }
         }
       }
@@ -21281,28 +21956,28 @@
             "value" : "Regulärer Ausdruck"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expression régulière"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wyrażenie regularne"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expresión regular"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expression régulière"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Espressione regolare"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyrażenie regularne"
           }
         }
       }
@@ -21682,28 +22357,28 @@
             "value" : "Schritt entfernen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer l’étape"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usuń krok"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar paso"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l’étape"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovi passaggio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń krok"
           }
         }
       }
@@ -21872,33 +22547,9 @@
     },
     "Rename %lld Items" : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Rename %lld Item"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Rename %lld Items"
-                }
-              }
-            }
-          }
-        },
         "cs" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Přejmenovat %lld položku"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -21909,6 +22560,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Přejmenovat %lld položky"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přejmenovat %lld položku"
                 }
               },
               "other" : {
@@ -21938,6 +22595,42 @@
             }
           }
         },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rename %lld Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rename %lld Items"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Renombrar %lld ítem"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Renombrar %lld ítems"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "variations" : {
             "plural" : {
@@ -21956,54 +22649,6 @@
             }
           }
         },
-        "pl" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zmień nazwę %lld elementu"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zmień nazwy %lld elementów"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zmień nazwy %lld elementów"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Zmień nazwy %lld elementu"
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Renombrar %lld elemento"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Renombrar %lld elementos"
-                }
-              }
-            }
-          }
-        },
         "it" : {
           "variations" : {
             "plural" : {
@@ -22017,6 +22662,190 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Rinomina %lld elementi"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zmień nazwy %lld elementów"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zmień nazwy %lld elementów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zmień nazwę %lld elementu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zmień nazwy %lld elementu"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Rename %lld Items…" : {
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přejmenovat %lld položky…"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přejmenovat %lld položky…"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přejmenovat %lld položku…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přejmenovat %lld položek…"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekt umbenennen…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Objekte umbenennen…"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rename %lld Item…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rename %lld Items…"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Renombrar %lld ítem…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Renombrar %lld ítems…"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Renommer %lld élément…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Renommer %lld éléments…"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rinomina %lld elemento…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rinomina %lld elementi…"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zmień nazwy %lld elementów…"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zmień nazwy %lld elementów…"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zmień nazwę %lld elementu…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zmień nazwy %lld elementu…"
                 }
               }
             }
@@ -22104,6 +22933,86 @@
         }
       }
     },
+    "Renamed to “%@”." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejmenováno na „%@“."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenannt in „%@“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renombrado como «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommé en « %@ »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinominato in «%@»."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmieniono nazwę na „%@”."
+          }
+        }
+      }
+    },
+    "Renames the picture" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejmenuje obrázek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benennt das Bild um"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia el nombre de la imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renomme l’image"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinomina l’immagine"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmienia nazwę obrazu"
+          }
+        }
+      }
+    },
     "Rename…" : {
       "localizations" : {
         "cs" : {
@@ -22118,28 +23027,28 @@
             "value" : "Umbenennen …"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar nombre…"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer…"
           }
         },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zmień nazwy…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renombrar…"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rinomina…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień nazwę…"
           }
         }
       }
@@ -22185,6 +23094,7 @@
       }
     },
     "Replace" : {
+      "comment" : "Undo action name (Edit > Undo Replace)",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -22220,6 +23130,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zastąp"
+          }
+        }
+      }
+    },
+    "Replace the file with the version from %@" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahradit soubor verzí z %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei durch die Version vom %@ ersetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sustituir el archivo por la versión del %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer le fichier par la version du %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sostituisci il file con la versione del %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastąp plik wersją z %@"
           }
         }
       }
@@ -22269,7 +23219,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nahradit čím"
+            "value" : "Nahradit za"
           }
         },
         "de" : {
@@ -22278,28 +23228,28 @@
             "value" : "Ersetzen durch"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remplacer par"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zamień na"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reemplazar con"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer par"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sostituisci con"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamień na"
           }
         }
       }
@@ -22544,6 +23494,47 @@
         }
       }
     },
+    "Restore" : {
+      "comment" : "Undo action name (Edit > Undo Restore)",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróć"
+          }
+        }
+      }
+    },
     "Restore Defaults" : {
       "localizations" : {
         "cs" : {
@@ -22624,6 +23615,46 @@
         }
       }
     },
+    "Restore the version from %@ as a copy" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovit verzi z %@ jako kopii"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version vom %@ als Kopie wiederherstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar la versión del %@ como copia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer la version du %@ comme copie"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina la versione del %@ come copia"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróć wersję z %@ jako kopię"
+          }
+        }
+      }
+    },
     "Restored as “%@”." : {
       "localizations" : {
         "cs" : {
@@ -22660,6 +23691,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywrócono jako „%@”."
+          }
+        }
+      }
+    },
+    "Restoring…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovuji…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird wiederhergestellt …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restauration…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristino…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywracanie…"
           }
         }
       }
@@ -22709,7 +23780,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otočení"
+            "value" : "Otočit"
           }
         },
         "de" : {
@@ -23519,28 +24590,28 @@
             "value" : "Trennzeichen"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Séparateur"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Separator"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Separador"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparateur"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Separatore"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separator"
           }
         }
       }
@@ -23746,42 +24817,42 @@
       }
     },
     "Share" : {
-      "comment" : "Noun: an SMB share name field",
+      "comment" : "Verb: the share button and menu item",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sdílená složka"
+            "value" : "Sdílet"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Freigabe"
+            "value" : "Teilen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recurso compartido"
+            "value" : "Compartir"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partage"
+            "value" : "Partager"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Condivisione"
+            "value" : "Condividi"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Udział"
+            "value" : "Udostępnij"
           }
         }
       }
@@ -24586,6 +25657,126 @@
         }
       }
     },
+    "Some items could not be duplicated" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky nelze duplikovat"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte konnten nicht dupliziert werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido duplicar algunos ítems"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments n’ont pas pu être dupliqués"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile duplicare alcuni elementi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można powielić niektórych rzeczy"
+          }
+        }
+      }
+    },
+    "Some items could not be moved into the new folder" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky se nepodařilo přesunout do nové složky"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte konnten nicht in den neuen Ordner bewegt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos ítems no se han podido trasladar a la carpeta nueva"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments n’ont pas pu être déplacés dans le nouveau dossier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile spostare alcuni elementi nella nuova cartella"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się przenieść niektórych rzeczy do nowego folderu"
+          }
+        }
+      }
+    },
+    "Some items could not be moved to the Trash" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky nelze přesunout do koše"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte konnten nicht in den Papierkorb gelegt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido trasladar algunos ítems a la Papelera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments n’ont pas pu être placés dans la corbeille"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile spostare alcuni elementi nel Cestino"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można przenieść niektórych rzeczy do Kosza"
+          }
+        }
+      }
+    },
     "Some items could not be put back" : {
       "localizations" : {
         "cs" : {
@@ -24622,6 +25813,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie można odłożyć z powrotem niektórych rzeczy"
+          }
+        }
+      }
+    },
+    "Some items got another name" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky dostaly jiný název"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte haben einen anderen Namen bekommen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos ítems han recibido otro nombre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments ont reçu un autre nom"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi hanno ricevuto un altro nome"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektóre elementy otrzymały inną nazwę"
+          }
+        }
+      }
+    },
+    "Some items were left where they are" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky zůstaly na místě"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte wurden an ihrem Ort belassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos ítems se han dejado donde están"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments ont été laissés en place"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi sono stati lasciati dove sono"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektóre rzeczy pozostały na miejscu"
           }
         }
       }
@@ -24703,6 +25974,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ktoś zmienił go na serwerze po jego otwarciu tutaj. Wysłanie Twojej wersji zastąpi tamtą."
+          }
+        }
+      }
+    },
+    "Something else has their name now, or new items were put into them since." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jejich název teď patří něčemu jinému, nebo do nich mezitím přibyly nové položky."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas anderes trägt jetzt ihren Namen, oder es wurden inzwischen neue Objekte hineingelegt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra cosa tiene ahora su nombre, o se han añadido ítems nuevos desde entonces."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre chose porte maintenant leur nom, ou de nouveaux éléments y ont été ajoutés depuis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualcos’altro ha ora il loro nome, oppure nel frattempo vi sono stati aggiunti nuovi elementi."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coś innego ma teraz ich nazwę albo od tego czasu dodano do nich nowe rzeczy."
           }
         }
       }
@@ -24994,7 +26305,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Začátek"
+            "value" : "Od"
           }
         },
         "de" : {
@@ -25003,28 +26314,28 @@
             "value" : "Start"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Début"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Początek"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inicio"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inizio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Początek"
           }
         }
       }
@@ -25044,28 +26355,28 @@
             "value" : "Schritt"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Krok"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paso"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krok"
           }
         }
       }
@@ -25106,6 +26417,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zatrzymaj"
+          }
+        }
+      }
+    },
+    "Stopped." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastaveno."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestoppt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrotto."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatrzymano."
           }
         }
       }
@@ -25953,6 +27304,46 @@
         }
       }
     },
+    "The change could not be undone" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změnu nelze vrátit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Änderung konnte nicht widerrufen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido deshacer el cambio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’annuler la modification"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile annullare la modifica"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można cofnąć zmiany"
+          }
+        }
+      }
+    },
     "The checksums are different" : {
       "localizations" : {
         "cs" : {
@@ -26274,6 +27665,128 @@
         }
       }
     },
+    "The file could not be moved to the Trash, so the old version was restored as “%@”." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor nešlo přesunout do koše, proto byla starší verze obnovena jako „%@“."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei konnte nicht in den Papierkorb gelegt werden, daher wurde die alte Version als „%@“ wiederhergestellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido mover el archivo a la papelera, así que la versión antigua se ha restaurado como «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier n’a pas pu être placé dans la corbeille ; l’ancienne version a donc été restaurée sous « %@ »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile spostare il file nel cestino, quindi la versione precedente è stata ripristinata come «%@»."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można przenieść pliku do kosza, więc starą wersję przywrócono jako „%@”."
+          }
+        }
+      }
+    },
+    "The file could not be replaced, so the old version was restored as “%@”." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor nešlo nahradit, proto byla starší verze obnovena jako „%@“."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei konnte nicht ersetzt werden, daher wurde die alte Version als „%@“ wiederhergestellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido reemplazar el archivo, así que la versión antigua se ha restaurado como «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier n’a pas pu être remplacé ; l’ancienne version a donc été restaurée sous « %@ »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile sostituire il file, quindi la versione precedente è stata ripristinata come «%@»."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można zastąpić pliku, więc starą wersję przywrócono jako „%@”."
+          }
+        }
+      }
+    },
+    "The file could not be replaced. The old version was restored as “%@”, and the file that was in its place is in the Trash." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor nešlo nahradit. Starší verze byla obnovena jako „%@“ a soubor, který byl na jejím místě, je v koši."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei konnte nicht ersetzt werden. Die alte Version wurde als „%@“ wiederhergestellt, und die bisherige Datei liegt im Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido reemplazar el archivo. La versión antigua se ha restaurado como «%@» y el archivo que estaba en su lugar está en la Papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier n’a pas pu être remplacé. L’ancienne version a été restaurée sous « %@ », et le fichier qui se trouvait à sa place est dans la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile sostituire il file. La versione precedente è stata ripristinata come «%@» e il file che era al suo posto è nel Cestino."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można zastąpić pliku. Starą wersję przywrócono jako „%@”, a dotychczasowy plik jest w Koszu."
+          }
+        }
+      }
+    },
     "The file does not exist." : {
       "localizations" : {
         "cs" : {
@@ -26350,6 +27863,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obecny plik trafi do kosza."
+          }
+        }
+      }
+    },
+    "The item was moved or deleted since, or you may not change it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položka byla mezitím přesunuta nebo smazána, nebo ji nemůžete měnit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Objekt wurde inzwischen bewegt oder gelöscht, oder Sie dürfen es nicht ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ítem se ha movido o eliminado desde entonces, o no tienes permiso para cambiarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’élément a été déplacé ou supprimé depuis, ou vous n’avez pas le droit de le modifier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’elemento è stato spostato o eliminato nel frattempo, oppure non puoi modificarlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Element został w międzyczasie przeniesiony lub usunięty albo nie możesz go zmieniać."
           }
         }
       }
@@ -26488,28 +28041,28 @@
             "value" : "Der Name ist leer."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le nom est vide."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nazwa jest pusta."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "El nombre está vacío."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom est vide."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il nome è vuoto."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa jest pusta."
           }
         }
       }
@@ -26528,28 +28081,28 @@
             "value" : "Der Name ist zu lang."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le nom est trop long."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nazwa jest za długa."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "El nombre es demasiado largo."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom est trop long."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il nome è troppo lungo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa jest za długa."
           }
         }
       }
@@ -28333,6 +29886,87 @@
         }
       }
     },
+    "Their names were taken meanwhile, so they were given these names:" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jejich názvy mezitím obsadilo něco jiného, proto dostaly tyto názvy:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Namen wurden inzwischen vergeben, daher haben sie diese Namen bekommen:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus nombres se ocuparon mientras tanto, así que han recibido estos nombres:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leurs noms ont été pris entre-temps ; ils ont donc reçu ces noms :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I loro nomi sono stati occupati nel frattempo, quindi hanno ricevuto questi nomi:"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich nazwy zostały w międzyczasie zajęte, więc otrzymały te nazwy:"
+          }
+        }
+      }
+    },
+    "There is no group “%@” on this Mac." : {
+      "comment" : "%@ is a Unix group name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skupina „%@“ na tomto Macu neexistuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac gibt es keine Gruppe „%@“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún grupo «%@» en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas de groupe « %@ » sur ce Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su questo Mac non c’è nessun gruppo «%@»."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na tym Macu nie ma grupy „%@”."
+          }
+        }
+      }
+    },
     "They may be on a disk that cannot be written to." : {
       "localizations" : {
         "cs" : {
@@ -28387,28 +30021,28 @@
             "value" : "Sie wurden verschoben oder gelöscht, oder ein anderes Objekt hat den neuen Namen."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ils ont été déplacés ou supprimés, ou un autre élément porte déjà le nouveau nom."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zostały przeniesione lub usunięte albo coś innego ma już nową nazwę."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se movieron o eliminaron, o algo más ya tiene el nombre nuevo."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils ont été déplacés ou supprimés, ou un autre élément porte déjà le nouveau nom."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sono stati spostati o eliminati, oppure un altro elemento ha già il nuovo nome."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zostały przeniesione lub usunięte albo coś innego ma już nową nazwę."
           }
         }
       }
@@ -28654,6 +30288,46 @@
         }
       }
     },
+    "This includes items in the Trash of other disks." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počítají se i položky v koši na jiných discích."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dazu gehören Objekte im Papierkorb anderer Laufwerke."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto incluye los ítems de la Papelera de otros discos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela comprend les éléments de la corbeille d’autres disques."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono compresi gli elementi nel Cestino di altri dischi."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dotyczy to także rzeczy w Koszu na innych dyskach."
+          }
+        }
+      }
+    },
     "This is not a valid regular expression." : {
       "localizations" : {
         "cs" : {
@@ -28668,28 +30342,28 @@
             "value" : "Das ist kein gültiger regulärer Ausdruck."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce n’est pas une expression régulière valide."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To nie jest poprawne wyrażenie regularne."
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No es una expresión regular válida."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n’est pas une expression régulière valide."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non è un’espressione regolare valida."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To nie jest poprawne wyrażenie regularne."
           }
         }
       }
@@ -28977,47 +30651,6 @@
         }
       }
     },
-    "Turn On" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapnout"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivieren"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activer"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attiva"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Włącz"
-          }
-        }
-      }
-    },
     "Turn On…" : {
       "localizations" : {
         "cs" : {
@@ -29138,42 +30771,42 @@
         }
       }
     },
-    "Type three digits from 0 to 7, for example 644." : {
+    "Type three or four digits from 0 to 7, for example 644." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zadej tři číslice od 0 do 7, třeba 644."
+            "value" : "Zadejte tři nebo čtyři číslice od 0 do 7, třeba 644."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gib drei Ziffern von 0 bis 7 ein, zum Beispiel 644."
+            "value" : "Geben Sie drei oder vier Ziffern von 0 bis 7 ein, zum Beispiel 644."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribe tres dígitos del 0 al 7, por ejemplo 644."
+            "value" : "Escribe tres o cuatro dígitos del 0 al 7, por ejemplo 644."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saisissez trois chiffres de 0 à 7, par exemple 644."
+            "value" : "Saisissez trois ou quatre chiffres de 0 à 7, par exemple 644."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digita tre cifre da 0 a 7, per esempio 644."
+            "value" : "Digita tre o quattro cifre da 0 a 7, ad esempio 644."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wpisz trzy cyfry od 0 do 7, na przykład 644."
+            "value" : "Wpisz trzy lub cztery cyfry od 0 do 7, na przykład 644."
           }
         }
       }
@@ -29192,28 +30825,28 @@
             "value" : "GROSSBUCHSTABEN"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MAJUSCULES"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "WIELKIE LITERY"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "MAYÚSCULAS"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MAJUSCULES"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "MAIUSCOLO"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WIELKIE LITERY"
           }
         }
       }
@@ -29456,47 +31089,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odblokuj telefon i wybierz Przesyłanie plików w jego powiadomieniu USB, a potem podłącz go ponownie."
-          }
-        }
-      }
-    },
-    "Unlock the phone: Android shares its files only while it is unlocked. If you ejected it, unplug it and plug it in again." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odemkněte telefon: Android sdílí soubory, jen když je odemčený. Pokud jste ho vysunuli, odpojte ho a znovu připojte."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entsperren Sie das Telefon: Android teilt seine Dateien nur, solange es entsperrt ist. Wenn Sie es ausgeworfen haben, trennen Sie es und schließen Sie es erneut an."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desbloquea el teléfono: Android solo comparte sus archivos mientras está desbloqueado. Si lo has expulsado, desconéctalo y vuelve a conectarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déverrouillez le téléphone : Android ne partage ses fichiers que lorsqu’il est déverrouillé. Si vous l’avez éjecté, débranchez-le puis rebranchez-le."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sblocca il telefono: Android condivide i suoi file solo mentre è sbloccato. Se l’hai espulso, scollegalo e ricollegalo."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odblokuj telefon: Android udostępnia pliki tylko wtedy, gdy jest odblokowany. Jeśli telefon został wysunięty, odłącz go i podłącz ponownie."
           }
         }
       }
@@ -31093,6 +32685,46 @@
         }
       }
     },
+    "iCloud Drive" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive"
+          }
+        }
+      }
+    },
     "leave empty to keep the saved one" : {
       "comment" : "Password field placeholder",
       "localizations" : {
@@ -31148,28 +32780,28 @@
             "value" : "kleinbuchstaben"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "minuscules"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "małe litery"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "minúsculas"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minuscules"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "minuscolo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "małe litery"
           }
         }
       }
@@ -31509,28 +33141,28 @@
             "value" : "keins"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aucun"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "brak"
-          }
-        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ninguno"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "nessuno"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "brak"
           }
         }
       }
@@ -31692,6 +33324,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "s3.amazonaws.com lub Twój punkt końcowy"
+          }
+        }
+      }
+    },
+    "share.smb.field" : {
+      "comment" : "Noun: the name of an SMB share (shared folder) on a server; label of a text field",
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sdílená složka"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freigabe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recurso compartido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condivisione"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udział"
           }
         }
       }
@@ -32073,6 +33753,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@” już istnieje."
+          }
+        }
+      }
+    },
+    "“%@” cannot be replaced by an item it contains." : {
+      "comment" : "%@ is a file or folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položku „%@“ nelze nahradit položkou, kterou sama obsahuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ kann nicht durch ein Objekt ersetzt werden, das darin enthalten ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” no se puede reemplazar por un ítem que contiene."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » ne peut pas être remplacé par un élément qu’il contient."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile sostituire “%@” con un elemento che contiene."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można zastąpić „%@” rzeczą, którą zawiera."
           }
         }
       }

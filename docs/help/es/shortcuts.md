@@ -5,8 +5,11 @@
 - Retorno: abrir el ítem seleccionado
 - Retroceso o ⌘↑: carpeta contenedora
 - ⌘[ y ⌘]: atrás y adelante
-- ⌘L: escribir una ruta o una dirección
+- ⌘L o ⇧⌘G: escribir una ruta o una dirección
 - ⇧⌘H: carpeta de inicio
+- ⇧⌘D: Escritorio
+- ⇧⌘O: Documentos
+- ⇧⌘I: iCloud Drive
 - ⌥⌘L: Descargas
 - ⇧⌘A: Aplicaciones
 - ⇧⌘F: Recientes
@@ -31,8 +34,11 @@
 - ⌘O: abrir
 - Espacio o ⌘Y: Vista rápida
 - F2: renombrar
+- ⇧F2: renombrar muchos archivos a la vez
 - ⇧⌘N: carpeta nueva
-- ⇧⌘D: duplicar
+- ⌃⌘N: carpeta nueva con los ítems seleccionados
+- ⌘D: duplicar
+- ⌘A: seleccionar todo
 - ⌘C, ⌘X, ⌘V: copiar, cortar, pegar
 - ⌥⌘V: mover aquí
 - ⌥⌘C: copiar ruta
@@ -41,7 +47,21 @@
 - ⌘⌫: trasladar a la Papelera
 - ⌘Z y ⇧⌘Z: deshacer y rehacer
 - ⌘I: Obtener información
-- ⌘D: añadir a Favoritos
+- ⌘E: expulsar el disco seleccionado o el disco de la carpeta
+- ⌃⌘T: añadir a Favoritos
+
+## Visor de imágenes
+
+- ← y →, Espacio: imagen anterior y siguiente
+- Inicio y Fin: primera y última imagen
+- ⌘+ y ⌘−: ampliar y reducir
+- ⌘0: ajustar a la ventana
+- ⌘1: tamaño real
+- ⌘L y ⌘R: rotar a la izquierda y a la derecha
+- F2: renombrar
+- ⌘⌫: trasladar a la Papelera
+- ⌘I: mostrar u ocultar la información
+- Esc: salir de la pantalla completa o cerrar el visor
 
 ## Otros
 

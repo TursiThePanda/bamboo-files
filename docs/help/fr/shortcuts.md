@@ -5,8 +5,11 @@
 - Retour : ouvrir l’élément sélectionné
 - Supprimer (⌫) ou ⌘↑ : dossier parent
 - ⌘[ et ⌘] : précédent et suivant
-- ⌘L : saisir un chemin ou une adresse
+- ⌘L ou ⇧⌘G : saisir un chemin ou une adresse
 - ⇧⌘H : dossier de départ
+- ⇧⌘D : Bureau
+- ⇧⌘O : Documents
+- ⇧⌘I : iCloud Drive
 - ⌥⌘L : Téléchargements
 - ⇧⌘A : Applications
 - ⇧⌘F : Récents
@@ -31,8 +34,11 @@
 - ⌘O : ouvrir
 - Barre d’espace ou ⌘Y : Coup d’œil
 - F2 : renommer
+- ⇧F2 : renommer plusieurs fichiers à la fois
 - ⇧⌘N : nouveau dossier
-- ⇧⌘D : dupliquer
+- ⌃⌘N : nouveau dossier avec les éléments sélectionnés
+- ⌘D : dupliquer
+- ⌘A : tout sélectionner
 - ⌘C, ⌘X, ⌘V : copier, couper, coller
 - ⌥⌘V : déplacer ici
 - ⌥⌘C : copier le chemin
@@ -41,7 +47,21 @@
 - ⌘⌫ : placer dans la corbeille
 - ⌘Z et ⇧⌘Z : annuler et rétablir
 - ⌘I : lire les informations
-- ⌘D : ajouter aux favoris
+- ⌘E : éjecter le disque sélectionné, ou le disque du dossier
+- ⌃⌘T : ajouter aux favoris
+
+## Visionneuse d’images
+
+- ← et →, barre d’espace : image précédente et suivante
+- Début et Fin : première et dernière image
+- ⌘+ et ⌘− : zoom avant et arrière
+- ⌘0 : ajuster à la fenêtre
+- ⌘1 : taille réelle
+- ⌘L et ⌘R : faire pivoter à gauche et à droite
+- F2 : renommer
+- ⌘⌫ : placer dans la corbeille
+- ⌘I : afficher ou masquer les infos
+- Échap : quitter le plein écran, ou fermer la visionneuse
 
 ## Autres
 

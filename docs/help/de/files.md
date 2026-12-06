@@ -8,18 +8,41 @@ Kopier- und Bewegungsvorgänge kommen in eine Warteschlange unten im Fenster. Si
 
 Wenn dort schon eine Datei mit demselben Namen liegt, fragt Bamboo: „Ersetzen“, „Überspringen“ oder „Beide behalten“, mit einem Feld, um für den Rest dasselbe zu tun.
 
+Wenn sich eine Datei in einem Ordner nicht kopieren lässt, bricht das Kopieren dieses Ordners ab und Bamboo entfernt, was es geschrieben hat, damit kein halb kopierter Ordner zurückbleibt. Beim Bewegen wird das Original nie gelöscht, bevor die ganze Kopie angekommen ist.
+
+## Auswählen
+
+Klicken Sie auf ein Objekt, um es auszuwählen. Ein ⇧-Klick wählt alles bis dorthin aus, ein ⌘-Klick fügt ein Objekt hinzu oder entfernt es, ⌘A wählt alles aus. Sie können auch ein Rechteck aufziehen: In der Symbolansicht beginnen Sie auf einer leeren Fläche, in der Detailansicht irgendwo in einer Zeile, nur nicht auf dem Symbol oder dem Namen. Ein Ziehen, das auf dem Symbol oder dem Namen beginnt, bewegt die Dateien.
+
 ## Neu, umbenennen, duplizieren
 
 - Neuer Ordner: ⇧⌘N. Neue Textdatei: „Ablage > Neue Textdatei“.
 - Umbenennen: F2 oder Rechtsklick > „Umbenennen“.
-- Duplizieren: ⇧⌘D.
+- Duplizieren: ⌘D.
+- Neuer Ordner mit Auswahl: ⌃⌘N legt neben den ausgewählten Objekten einen Ordner an und bewegt sie hinein.
 - Pfad kopieren: ⌥⌘C kopiert den vollständigen Pfad der ausgewählten Objekte oder des Ordners, in dem Sie sich befinden.
+
+## Viele Dateien auf einmal umbenennen
+
+Wählen Sie mehrere Objekte aus und drücken Sie F2 („Ablage > 3 Objekte umbenennen…“). ⇧F2 öffnet dasselbe Dialogfenster auch für ein einzelnes Objekt. Es zeigt links die Schritte und rechts jeden alten und neuen Namen. Der Teil eines Namens, der sich ändert, ist farbig.
+
+Fügen Sie so viele Schritte hinzu, wie Sie brauchen. Sie laufen von oben nach unten ab, und Sie können sie nach oben und unten bewegen:
+
+- **Suchen und ersetzen**: mit oder ohne Beachtung der Groß-/Kleinschreibung. Ist „Regulärer Ausdruck“ eingeschaltet, steht `$1` im Ersatz für die erste Gruppe in Klammern.
+- **Nummer**: wo sie beginnt, um wie viel sie jedes Mal wächst, wie viele Stellen sie hat und ob sie vor dem Namen, nach ihm oder an seiner Stelle steht. Die Nummern folgen der Reihenfolge, in der der Ordner sortiert ist.
+- **Datum**: der Tag, an dem ein Foto aufgenommen wurde, oder das Änderungs- oder Erstellungsdatum der Datei, in einem von vier Formaten.
+- **Groß-/Kleinschreibung**.
+- **Text hinzufügen** am Anfang oder am Ende.
+
+Die Endung bleibt unverändert, solange Sie „Auch Erweiterungen ändern“ nicht einschalten. Ein Name, der nicht verwendet werden kann, ist rot, mit dem Grund daneben: ein leerer Name, ein Name, den zwei Objekte bekämen, einer, der schon im Ordner vorhanden ist. „Umbenennen“ bleibt deaktiviert, bis jeder Name in Ordnung ist.
+
+Das ganze Umbenennen ist ein Schritt für „Bearbeiten > Widerrufen“. Es funktioniert in Ordnern auf diesem Mac und auf aktivierten Volumes, nicht auf SFTP-, FTP- und S3-Servern oder Telefonen und nicht in „Zuletzt benutzt“, Tags oder Suchergebnissen.
 
 ## Der Papierkorb
 
 ⌘⌫ legt die Auswahl in den Papierkorb, aus dem sie zurückgelegt werden kann. Auf einer Netzwerkfreigabe ohne Papierkorb fragt Bamboo vorher, weil die Dateien endgültig gelöscht würden.
 
-Der Papierkorb in der Seitenleiste öffnet ihn. macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen, deshalb zeigt Bamboo eine Taste, die die richtige Seite der Systemeinstellungen öffnet. Aktivieren Sie dort Bamboo Files und öffnen Sie den Papierkorb erneut. „Papierkorb entleeren“ fragt nach, bevor etwas gelöscht wird.
+Der Papierkorb in der Seitenleiste öffnet ihn. macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen, deshalb zeigt Bamboo eine Taste, die die richtige Seite der Systemeinstellungen öffnet. Aktivieren Sie dort Bamboo Files und öffnen Sie den Papierkorb erneut. „Papierkorb entleeren“ fragt nach, bevor etwas gelöscht wird. Dabei wird auch der Papierkorb der anderen verbundenen Volumes entleert, und die Frage sagt das.
 
 Dateien auf SFTP-, FTP- und S3-Servern haben keinen Papierkorb: Sie werden endgültig gelöscht, und Bamboo sagt das vor dem Löschen.
 
@@ -29,12 +52,12 @@ Bamboo verwendet die Tags des Finder, die bei den Dateien gespeichert sind. Date
 
 ## Informationen
 
-⌘I öffnet die Informationen zur Auswahl: Größe, Daten, Ort und die Zugriffsrechte: Lesen, Schreiben und Ausführen, dasselbe als Zahl, Eigentümer, Gruppe und Schutz. Auf SFTP- und FTP-Servern ändert das Informationsfenster auch die Zugriffsrechte, wenn der Server es erlaubt.
+⌘I öffnet die Informationen zur Auswahl in einem eigenen Fenster: Größe, Daten, Ort und die Zugriffsrechte: Lesen, Schreiben und Ausführen, dasselbe als Zahl, Eigentümer, Gruppe und Schutz. Dieselben Angaben und mehr stehen im [Inspektor](inspector.md), neben den Dateien. Auf SFTP- und FTP-Servern ändert das Informationsfenster auch die Zugriffsrechte, wenn der Server es erlaubt.
 
 ## Widerrufen
 
-„Bearbeiten > Widerrufen“ (⌘Z) nimmt wie im Finder das letzte „In den Papierkorb legen“, Umbenennen, Bewegen, Kopieren, Duplizieren, den letzten neuen Ordner oder die letzte neue Textdatei zurück. „Bearbeiten > Wiederholen“ (⇧⌘Z) führt es erneut aus. Wird ein Kopiervorgang widerrufen, kommen die Kopien in den Papierkorb. Vorgänge auf SFTP-, FTP- und S3-Servern lassen sich nicht widerrufen, weil ein Server keinen Papierkorb hat.
+„Bearbeiten > Widerrufen“ (⌘Z) nimmt wie im Finder das letzte „In den Papierkorb legen“, Umbenennen, Bewegen, Kopieren, Duplizieren, den letzten neuen Ordner oder die letzte neue Textdatei zurück. Dasselbe gilt für das Umbenennen vieler Dateien, geänderte Zugriffsrechte und ein im Bildbetrachter gedrehtes Bild. „Bearbeiten > Wiederholen“ (⇧⌘Z) führt es erneut aus. Wird ein Kopiervorgang widerrufen, kommen die Kopien in den Papierkorb. Vorgänge auf SFTP-, FTP- und S3-Servern lassen sich nicht widerrufen, weil ein Server keinen Papierkorb hat.
 
 ## Dateien öffnen
 
-Der Zeilenschalter oder ein Doppelklick öffnet eine Datei in ihrer Standard-App. Rechtsklick > „Öffnen mit“ wählt eine andere App. Eine Datei auf einem Server wird zuerst geladen; unter [Server und Netzwerkordner](servers.md) steht, wie Änderungen zurück auf den Server kommen.
+Der Zeilenschalter oder ein Doppelklick öffnet eine Datei in ihrer Standard-App. Rechtsklick > „Öffnen mit“ wählt eine andere App. Bilder öffnen sich im Betrachter von Bamboo Files; siehe [Bilder](pictures.md). Eine Datei auf einem Server wird zuerst geladen; unter [Server und Netzwerkordner](servers.md) steht, wie Änderungen zurück auf den Server kommen.

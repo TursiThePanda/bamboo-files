@@ -10,6 +10,10 @@ enum Main {
         // EPIPE, not kill the whole app with SIGPIPE.
         signal(SIGPIPE, SIG_IGN)
         if Askpass.isAskpassRun { Askpass.run() }
+        // Tooltips after 0.5 s instead of the system's 1.5 s, in Bamboo only: most header
+        // buttons are icons, and their names should come up about as fast as Finder's.
+        // Registered defaults, so a value the user sets with `defaults write` still wins.
+        UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 500])
         BambooApp.main()
     }
 }
@@ -30,6 +34,7 @@ struct BambooApp: App {
         .commands {
             BambooCommands()
             UpdateCommands()
+            PictureCommands()
             HelpCommands()
             // Show Sidebar / Hide Sidebar (⌃⌘S) in the View menu.
             SidebarCommands()

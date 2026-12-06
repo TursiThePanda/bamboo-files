@@ -6,7 +6,7 @@ Vlevo je postranní panel. Vpravo je složka, ve které právě jste, a nad ní 
 
 ## Postranní panel
 
-- **Oblíbené**: vaše složky. Složku sem přetáhněte, nebo na ni klikněte pravým tlačítkem a zvolte Přidat do Oblíbených (⌘D). Pořadí změníte přetažením. Pravé kliknutí > Přejmenovat změní jen název v postranním panelu, nikdy samotnou složku.
+- **Oblíbené**: vaše složky. Složku sem přetáhněte, nebo na ni klikněte pravým tlačítkem a zvolte Přidat do Oblíbených (⌃⌘T). Pořadí změníte přetažením. Pravé kliknutí > Přejmenovat změní jen název v postranním panelu, nikdy samotnou složku.
 - **Nedávné**: soubory, které jste otevřeli za posledních 30 dní, od nejnovějších.
 - **Tento Mac**: disky, flash disky a koš. Tlačítkem pro vysunutí disk odpojíte.
 - **Cloud**: iCloud Drive a disky aplikací jako Google Drive nebo Dropbox. Viz [Cloudové disky](cloud.md).
@@ -21,7 +21,7 @@ Každé podokno má panely. ⌘T otevře nový panel, ⌘W ho zavře, ⌃Tab a �
 
 ⌥⌘2 (nebo tlačítko Dvě podokna) zobrazí vedle prvního podokna druhé, jak to znáte z Total Commanderu a dalších dvoupanelových správců. ⌃\` přepíná mezi podokny. F5 zkopíruje výběr do druhého podokna a F6 ho tam přesune. Šířku podoken změníte přetažením dělicí čáry. Dvojitým kliknutím na ni nastavíte obě podokna na stejnou šířku.
 
-⌥⌘P zobrazí vpravo podokno náhledu: náhled vybraného souboru a pod ním jeho podrobnosti. V části Obecné je složka, přesná velikost, data a přepínače Skrytý a Skrýt příponu. V části Oprávnění je čtení, zápis a spouštění pro vlastníka, skupinu a všechny ostatní, totéž jako číslo (napište 644 a stiskněte Enter), skupina a zámek. U fotky uvidíte i fotoaparát, objektiv, expozici a místo pořízení (kliknutím ho otevřete v Mapách), u videa nebo skladby délku, rozměry a kodeky, u PDF stránky a autora, u aplikace verzi a u textového souboru řádky a kódování. Každou část sbalíte šipkou.
+⌥⌘P zobrazí vpravo podokno náhledu: náhled vybraného souboru a pod ním inspektor s podrobnostmi, oprávněními, kontrolními součty a staršími verzemi z Time Machine. Viz [Inspektor](inspector.md).
 
 ## Řádek cesty
 
@@ -41,7 +41,8 @@ Nabídka řazení v záhlaví a Zobrazení > Řadit podle řadí podle názvu, d
 - Return otevře vybranou položku. Backspace přejde do nadřazené složky (stejně jako ⌘↑).
 - ⌘[ a ⌘] přejdou zpět a vpřed. Totéž udělá přejetí dvěma prsty po trackpadu a boční tlačítka myši.
 - Když začnete psát název, vybere se první položka, která mu odpovídá.
-- Mezerník zobrazí rychlý náhled (stejně jako ⌘Y).
+- Tažením přes prázdné místo vyberete položky obdélníkem.
+- Mezerník zobrazí rychlý náhled (stejně jako ⌘Y). Dvojité kliknutí na obrázek otevře prohlížeč, viz [Obrázky](pictures.md).
 - ⇧⌘. zobrazí nebo skryje skryté soubory.
 
 Všechny zkratky najdete na stránce [Klávesové zkratky](shortcuts.md).

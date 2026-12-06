@@ -1,0 +1,26 @@
+# Obrazy
+
+Bamboo Files ma własną przeglądarkę obrazów. Dwukrotne kliknięcie obrazu lub Return otwiera go, tak samo jak Plik > Otwórz w przeglądarce obrazów. Przeglądarka przechodzi przez wszystkie obrazy w folderze, w kolejności, w jakiej pokazuje je folder. Gdy zaznaczysz kilka obrazów i otworzysz je razem, przechodzi tylko przez nie.
+
+Jeśli wolisz otwierać obrazy w innej aplikacji, wybierz ją w Ustawieniach > Ogólne > Przeglądarka obrazów.
+
+Przeglądarka działa w folderach na tym Macu i na zamontowanych dyskach. Obrazy na serwerach SFTP, FTP i S3 oraz w telefonach otwierają się w domyślnej aplikacji.
+
+## Oglądanie
+
+- ← i → albo Spacja przechodzą do poprzedniego i następnego obrazu. Home i End przechodzą do pierwszego i ostatniego. To samo robi przesunięcie dwoma palcami w bok.
+- ⌘+ i ⌘− powiększają i pomniejszają, tak samo jak rozsunięcie lub zsunięcie palców. ⌘0 dopasowuje obraz do okna, ⌘1 pokazuje go w rzeczywistym rozmiarze. Dwukrotne kliknięcie przełącza między jednym a drugim. Powiększony obraz przesuniesz przeciąganiem.
+- Pasek na dole pokazuje miniatury wszystkich obrazów; kliknij którąś, aby do niej przejść. Przycisk w nagłówku ukrywa pasek.
+- ⌘I pokazuje kolumnę z informacjami o obrazie: wielkość, daty, aparat, czas naświetlania i miejsce.
+- Zielony przycisk okna albo Widok > Włącz pełny ekran wypełnia cały ekran. Esc wyłącza pełny ekran, a gdy przeglądarka nie jest na pełnym ekranie, zamyka ją.
+
+Tło przyjmuje kolory obrazu. W Ustawieniach > Ogólne jest przełącznik, którym można włączyć zwykłe czarne tło.
+
+## Zmienianie
+
+- **Obrót**: ⌘L obraca obraz w lewo, ⌘R w prawo. Bamboo Files zapisuje w pliku nowy kierunek i nie rusza samego obrazu, więc nic nie ginie. Działa to dla formatów JPEG, HEIC, PNG i TIFF. Innych formatów, takich jak GIF, WebP i RAW, nie można obracać.
+- **Zmiana nazwy**: kliknij nazwę w nagłówku albo naciśnij F2. Rozszerzenie zostaje bez zmian.
+- **Przenoszenie**: przycisk folderu w nagłówku przenosi obraz do jednego z Ulubionych albo do wybranego folderu.
+- **Kosz**: ⌘⌫ przenosi obraz do Kosza i pokazuje następny.
+
+Wszystkie cztery czynności można cofnąć za pomocą ⌘Z, także po zamknięciu przeglądarki. Te same polecenia są w menu Obraz.

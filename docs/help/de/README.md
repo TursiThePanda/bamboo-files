@@ -5,7 +5,9 @@ Bamboo Files ist ein Dateimanager für macOS. Er ist eine Mischung aus Windows E
 Dieselben Seiten finden Sie in der App unter „Hilfe > Bamboo Files-Hilfe“.
 
 - [Erste Schritte](getting-started.md): das Fenster, Bereiche, Tabs, die Pfadleiste und die Ansichten
-- [Mit Dateien arbeiten](files.md): Kopieren, Bewegen, der Papierkorb, Tags, Informationen
+- [Mit Dateien arbeiten](files.md): Kopieren, Bewegen, Umbenennen, der Papierkorb, Tags, Informationen
+- [Der Inspektor](inspector.md): Details, Zugriffsrechte, Ordnergrößen, Prüfsummen und Time Machine-Versionen
+- [Bilder](pictures.md): der integrierte Bildbetrachter
 - [Server und Netzwerkordner](servers.md): SMB, NFS, WebDAV, SFTP, FTP und S3
 - [Android-Telefone](phones.md): ein Telefon über USB
 - [Cloud-Laufwerke](cloud.md): iCloud Drive, Google Drive, Dropbox und andere

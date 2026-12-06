@@ -21,22 +21,25 @@ struct Sidebar: View {
     @State private var renaming: String?
     @State private var draft = ""
     @FocusState private var renameFocused: Bool
+    /// A row the arrow keys stopped on that would start a connection (a server that is not
+    /// connected, a computer on the network, a phone). It is only selected; Return opens it.
+    @State private var keyboardRow: Row?
 
     var body: some View {
         // A selectable list, as macOS sidebars are: the row of the folder the window shows is
         // selected, the arrow keys move through the rows, and choosing a row opens it.
-        List(selection: Binding(get: { currentRow }, set: { if let id = $0 { activate(id) } })) {
+        List(selection: Binding(get: { selectedRow }, set: { if let id = $0 { choose(id) } })) {
             if settings.shows(.favourites) {
             Section("Favourites", isExpanded: settings.expanded(.favourites)) {
                 if settings.shows(.recents) {
                     symbolRow(String(localized: "Recents"), symbol: "clock")
-                        .sidebarTag(Row.recents, tab: window.activeTab) { currentRow }
+                        .sidebarTag(Row.recents, tab: window.activeTab) { selectedRow }
                         .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
                 }
                 ForEach(favorites.items) { fav in
                     row(fav.name, icon: favoriteIcon(fav.path),
                         rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
-                        .sidebarTag(Row.favorite(fav.id), tab: window.activeTab) { currentRow }
+                        .sidebarTag(Row.favorite(fav.id), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(fav.url) }
                             Button("Rename") { startRename("favorite:\(fav.id)", fav.name) }
@@ -61,7 +64,7 @@ struct Sidebar: View {
                         row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
                         if vol.isEjectable { ejectButton(vol.url) }
                     }
-                    .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { currentRow }
+                    .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
                         if vol.isEjectable { Button("Eject") { volumes.eject(vol.url) } }
@@ -80,7 +83,7 @@ struct Sidebar: View {
                             symbolRow(vol.name, symbol: "smartphone")
                             ejectButton(vol.url)
                         }
-                        .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { currentRow }
+                        .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(vol.url) }
                             Button("Eject") { volumes.eject(vol.url) }
@@ -95,7 +98,7 @@ struct Sidebar: View {
                     case .waiting(let phone):
                         symbolRow(phone.name, symbol: "smartphone", tinted: false)
                             .foregroundStyle(.secondary)
-                            .sidebarTag(Row.phone(phone.key), tab: window.activeTab) { currentRow }
+                            .sidebarTag(Row.phone(phone.key), tab: window.activeTab) { selectedRow }
                             .help("\(phone.name) is opening as a disk. Click to see why it takes long, or to browse it here.")
                     case .browse(let phone):
                         HStack {
@@ -109,7 +112,7 @@ struct Sidebar: View {
                                 .foregroundStyle(.secondary)
                             }
                         }
-                        .sidebarTag(Row.phone(phone.key), tab: window.activeTab) { currentRow }
+                        .sidebarTag(Row.phone(phone.key), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(phone.rootURL) }
                             Button("Eject") { closePhone(phone) }.disabled(!phones.sessions.contains(phone.key))
@@ -117,7 +120,7 @@ struct Sidebar: View {
                     }
                 }
                 row(String(localized: "Trash"), icon: trash.icon)
-                    .sidebarTag(Row.folder(trash.url), tab: window.activeTab) { currentRow }
+                    .sidebarTag(Row.folder(trash.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Open") { window.open(trash.url) }
                         Divider()
@@ -134,7 +137,7 @@ struct Sidebar: View {
             Section("Cloud", isExpanded: settings.expanded(.cloud)) {
                 ForEach(clouds.drives) { drive in
                     row(drive.name, icon: drive.icon)
-                        .sidebarTag(Row.folder(drive.url), tab: window.activeTab) { currentRow }
+                        .sidebarTag(Row.folder(drive.url), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(drive.url) }
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([drive.url]) }
@@ -157,7 +160,7 @@ struct Sidebar: View {
                             if !name.isEmpty { servers.add(renamed, password: nil) }
                         }
                     }
-                        .sidebarTag(Row.server(server.id), tab: window.activeTab) { currentRow }
+                        .sidebarTag(Row.server(server.id), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Connect and Open") { openServer(server) }
                             Button("Open in New Tab") { openServer(server, newTab: true) }
@@ -180,7 +183,7 @@ struct Sidebar: View {
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
-                    .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { currentRow }
+                    .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Rename") {
                             let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
@@ -202,7 +205,7 @@ struct Sidebar: View {
                         }
                         .contentShape(Rectangle())
                             .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
-                            .sidebarTag(Row.host(host.name), tab: window.activeTab) { currentRow }
+                            .sidebarTag(Row.host(host.name), tab: window.activeTab) { selectedRow }
                             .contextMenu {
                                 Button("Connect…") { connectHost(host) }
                                 Button("Rename") { startRename("host:\(host.name)", names.name("host:\(host.name)", default: host.name)) }
@@ -239,7 +242,7 @@ struct Sidebar: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
-                    .sidebarTag(Row.tag(tag.name), tab: window.activeTab) { currentRow }
+                    .sidebarTag(Row.tag(tag.name), tab: window.activeTab) { selectedRow }
                     .dropDestination(for: URL.self) { urls, _ in
                         TagStore.toggle(tag.name, on: urls.filter { !TagStore.tags(of: $0).contains(tag.name) })
                         return true
@@ -250,6 +253,15 @@ struct Sidebar: View {
             }
         }
         .onAppear { NetworkBrowser.shared.start() }
+        .onKeyPress(.return) {
+            guard renaming == nil, let row = keyboardRow else { return .ignored }
+            keyboardRow = nil
+            activate(row)
+            return .handled
+        }
+        // Going anywhere drops a row that was only selected.
+        .onChange(of: window.activeTab.id) { _, _ in keyboardRow = nil }
+        .onReceive(window.activeTab.$url.dropFirst()) { _ in keyboardRow = nil }
         .listStyle(.sidebar)
         .background(SourceListSelectionOff())
     }
@@ -282,7 +294,32 @@ struct Sidebar: View {
         return folders.first { $0.standardizedFileURL.path == path }.map(Row.folder)
     }
 
-    /// Choosing a row: a click, or the arrow keys.
+    /// What the list shows as selected.
+    private var selectedRow: Row? { keyboardRow ?? currentRow }
+
+    /// A click opens the row. The arrow keys open it too, except a row that would start a
+    /// connection: going down through "Remote" started a mount for every saved server and a
+    /// connect dialog for every computer passed. Such a row is selected and waits for Return.
+    private func choose(_ row: Row) {
+        if NSApp.currentEvent?.type == .keyDown, connects(row) {
+            keyboardRow = row
+            return
+        }
+        keyboardRow = nil
+        activate(row)
+    }
+
+    /// True when opening the row has to connect to something first.
+    private func connects(_ row: Row) -> Bool {
+        switch row {
+        case .server(let id): return servers.servers.first { $0.id == id }.map { servers.state($0).mountURL == nil } ?? false
+        case .host, .phone: return true
+        case .favorite(let id): return favorites.items.first { $0.id == id }.map { !MountTable.isAvailable($0.path) } ?? false
+        case .recents, .folder, .tag: return false
+        }
+    }
+
+    /// Opens a row.
     private func activate(_ row: Row) {
         switch row {
         case .recents: window.open(VirtualLocation.recents.url)
@@ -525,20 +562,26 @@ extension Settings {
 /// a sidebar list draws its selection in the system accent colour, which ignores Settings.
 private struct SidebarSelection: ViewModifier {
     let row: Sidebar.Row
-    /// Observed so the band follows the folder the active tab shows: the sidebar itself is not
-    /// redrawn when only that changes.
-    @ObservedObject var tab: TabModel
+    /// The band follows the folder the active tab shows: the sidebar itself is not redrawn when
+    /// only that changes. Only the folder is watched, not the whole tab: as an observed object
+    /// every row worked out the current row again on each selection change in the file list.
+    let tab: TabModel
     let current: () -> Sidebar.Row?
     @Environment(\.controlActiveState) private var active
     @ObservedObject private var tint = IconTint.shared
+    @State private var shownURL: URL?
 
     func body(content: Content) -> some View {
+        // Read here on purpose: a state the body does not read does not redraw it, and the band
+        // stayed on the old row after going to another folder.
+        _ = shownURL
         let selected = current() == row
         return content.listRowBackground(
             RoundedRectangle(cornerRadius: TintedRowView.radius)
                 .fill(Color(nsColor: tint.color).opacity(selected ? (active == .inactive ? 0.22 : 0.42) : 0))
                 .padding(.horizontal, TintedRowView.inset)
         )
+        .onReceive(tab.$url) { if $0 != shownURL { shownURL = $0 } }
     }
 }
 

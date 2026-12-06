@@ -5,8 +5,11 @@
 - Zeilenschalter: ausgewähltes Objekt öffnen
 - Rückschritttaste oder ⌘↑: übergeordneter Ordner
 - ⌘[ und ⌘]: zurück und vorwärts
-- ⌘L: Pfad oder Adresse eingeben
+- ⌘L oder ⇧⌘G: Pfad oder Adresse eingeben
 - ⇧⌘H: Benutzerordner
+- ⇧⌘D: Schreibtisch
+- ⇧⌘O: Dokumente
+- ⇧⌘I: iCloud Drive
 - ⌥⌘L: Downloads
 - ⇧⌘A: Programme
 - ⇧⌘F: Zuletzt benutzt
@@ -31,8 +34,11 @@
 - ⌘O: öffnen
 - Leertaste oder ⌘Y: Übersicht
 - F2: umbenennen
+- ⇧F2: viele Dateien auf einmal umbenennen
 - ⇧⌘N: neuer Ordner
-- ⇧⌘D: duplizieren
+- ⌃⌘N: neuer Ordner mit den ausgewählten Objekten
+- ⌘D: duplizieren
+- ⌘A: alles auswählen
 - ⌘C, ⌘X, ⌘V: kopieren, ausschneiden, einsetzen
 - ⌥⌘V: hierher bewegen
 - ⌥⌘C: Pfad kopieren
@@ -41,7 +47,21 @@
 - ⌘⌫: in den Papierkorb legen
 - ⌘Z und ⇧⌘Z: widerrufen und wiederholen
 - ⌘I: Informationen
-- ⌘D: zu Favoriten hinzufügen
+- ⌘E: das ausgewählte Laufwerk auswerfen oder das Laufwerk des Ordners
+- ⌃⌘T: zu Favoriten hinzufügen
+
+## Bildbetrachter
+
+- ← und →, Leertaste: vorheriges und nächstes Bild
+- Home und End: erstes und letztes Bild
+- ⌘+ und ⌘−: vergrößern und verkleinern
+- ⌘0: an Fenster anpassen
+- ⌘1: Originalgröße
+- ⌘L und ⌘R: nach links und rechts drehen
+- F2: umbenennen
+- ⌘⌫: in den Papierkorb legen
+- ⌘I: Infos ein- oder ausblenden
+- Esc: Vollbildmodus verlassen oder den Betrachter schließen
 
 ## Sonstiges
 

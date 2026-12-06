@@ -72,7 +72,7 @@ final class Updater: NSObject, ObservableObject {
 /// Bamboo Files > Check for Updates…, under About as in other Mac apps.
 struct UpdateCommands: Commands {
     var body: some Commands {
-        CommandGroup(before: .systemServices) { CheckForUpdatesButton() }
+        CommandGroup(after: .appInfo) { CheckForUpdatesButton() }
     }
 }
 

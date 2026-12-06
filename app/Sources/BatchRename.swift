@@ -8,7 +8,7 @@ import SwiftUI
 /// The extension is left alone unless "Change extensions too" is on, which is off again every
 /// time the sheet opens: changing an extension does not convert a file. Numbering follows the
 /// folder's current sort order. The whole batch is one Edit > Undo step, and names may swap
-/// (a→b, b→a), because every file first gets a temporary name.
+/// (a→b, b→a): a file whose new name another one still has gets a temporary name first.
 
 /// One step of a batch rename. All kinds share one struct so the list can be saved as it is.
 struct RenameStep: Codable, Identifiable, Equatable {
@@ -44,17 +44,23 @@ struct RenameStep: Codable, Identifiable, Equatable {
         if kind == .date { place = .before }
     }
 
+    /// The step's regular expression, nil when it has none or it does not compile.
+    var expression: NSRegularExpression? {
+        guard kind == .replace, regex, !find.isEmpty else { return nil }
+        return try? NSRegularExpression(pattern: find, options: matchCase ? [] : .caseInsensitive)
+    }
+
     /// Why this step cannot run, for a regular expression that does not compile.
     var problem: String? {
         guard kind == .replace, regex, !find.isEmpty else { return nil }
-        return (try? NSRegularExpression(pattern: find)) == nil ? String(localized: "This is not a valid regular expression.") : nil
+        return expression == nil ? String(localized: "This is not a valid regular expression.") : nil
     }
 }
 
 enum BatchRename {
     /// What is wrong with a new name. Any of these keeps the Rename button off.
     enum Issue: Equatable {
-        case empty, slash, tooLong, duplicate, exists
+        case empty, slash, tooLong, duplicate, exists, hidden
 
         var message: String {
             switch self {
@@ -63,6 +69,7 @@ enum BatchRename {
             case .tooLong: String(localized: "The name is too long.")
             case .duplicate: String(localized: "Another selected item gets the same name.")
             case .exists: String(localized: "An item with this name is already in the folder.")
+            case .hidden: String(localized: "A name that starts with “.” hides the item.")
             }
         }
     }
@@ -77,29 +84,47 @@ enum BatchRename {
 
     // MARK: Names
 
-    static func newName(_ item: FileItem, index: Int, steps: [RenameStep], extensions: Bool, taken: Date?) -> String {
+    /// Steps ready to run: each regular expression compiled once for all the names, and steps
+    /// whose expression does not compile left out.
+    struct Prepared {
+        let steps: [(step: RenameStep, expression: NSRegularExpression?)]
+        init(_ steps: [RenameStep]) {
+            self.steps = steps.compactMap { step in
+                if step.kind == .replace, step.regex, !step.find.isEmpty {
+                    guard let re = step.expression else { return nil }
+                    return (step, re)
+                }
+                return (step, nil)
+            }
+        }
+    }
+
+    static func newName(_ item: FileItem, index: Int, prepared: Prepared, extensions: Bool, taken: Date?) -> String {
         let splits = !extensions && !item.isDirectory
         let ext = splits ? (item.name as NSString).pathExtension : ""
         var base = ext.isEmpty ? item.name : (item.name as NSString).deletingPathExtension
-        for step in steps where step.problem == nil {
-            base = apply(step, to: base, item: item, index: index, taken: taken)
+        for (step, expression) in prepared.steps {
+            base = apply(step, expression, to: base, item: item, index: index, taken: taken)
         }
         return ext.isEmpty ? base : base + "." + ext
     }
 
-    private static func apply(_ step: RenameStep, to base: String, item: FileItem, index: Int, taken: Date?) -> String {
+    private static func apply(_ step: RenameStep, _ expression: NSRegularExpression?, to base: String, item: FileItem,
+                              index: Int, taken: Date?) -> String {
         switch step.kind {
         case .replace:
             guard !step.find.isEmpty else { return base }
-            if step.regex {
-                guard let re = try? NSRegularExpression(pattern: step.find, options: step.matchCase ? [] : .caseInsensitive) else { return base }
-                return re.stringByReplacingMatches(in: base, range: NSRange(base.startIndex..., in: base), withTemplate: step.replacement)
+            if let expression {
+                return expression.stringByReplacingMatches(in: base, range: NSRange(base.startIndex..., in: base), withTemplate: step.replacement)
             }
             return base.replacingOccurrences(of: step.find, with: step.replacement, options: step.matchCase ? [] : .caseInsensitive)
         case .number:
-            let value = step.start + index * step.increment
-            let digits = String(abs(value))
-            let padded = String(repeating: "0", count: max(0, step.digits - digits.count)) + digits
+            // Any start and step can be typed: past Int's range the name is left as it is.
+            let (product, over1) = index.multipliedReportingOverflow(by: step.increment)
+            let (value, over2) = step.start.addingReportingOverflow(product)
+            guard !over1, !over2 else { return base }
+            let digits = String(value.magnitude)
+            let padded = String(repeating: "0", count: max(0, min(step.digits, 20) - digits.count)) + digits
             return place(value < 0 ? "-" + padded : padded, in: base, step)
         case .date:
             let date: Date? = switch step.dateSource {
@@ -134,22 +159,32 @@ enum BatchRename {
 
     /// Dates in names use dots for the time: a colon shows as “/” in Finder.
     static func format(_ date: Date, _ style: RenameStep.DateStyle) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = switch style {
-        case .day: "yyyy-MM-dd"
-        case .compact: "yyyyMMdd"
-        case .dayTime: "yyyy-MM-dd HH.mm.ss"
-        case .compactTime: "yyyyMMdd_HHmmss"
-        }
-        return f.string(from: date)
+        formatters[style]!.string(from: date)
     }
+
+    /// Made once: a formatter per name and per redraw made a long list slow to type in.
+    private static let formatters: [RenameStep.DateStyle: DateFormatter] = {
+        var all: [RenameStep.DateStyle: DateFormatter] = [:]
+        for style in RenameStep.DateStyle.allCases {
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.dateFormat = switch style {
+            case .day: "yyyy-MM-dd"
+            case .compact: "yyyyMMdd"
+            case .dayTime: "yyyy-MM-dd HH.mm.ss"
+            case .compactTime: "yyyyMMdd_HHmmss"
+            }
+            all[style] = f
+        }
+        return all
+    }()
 
     /// The new names with what is wrong with each. Names are compared without regard to case,
     /// as APFS and HFS+ do by default; a name only changing its case is fine.
     static func rows(_ items: [FileItem], steps: [RenameStep], extensions: Bool, taken: [URL: Date], others: Set<String>) -> [Row] {
+        let prepared = Prepared(steps)
         let names = items.enumerated().map { index, item in
-            newName(item, index: index, steps: steps, extensions: extensions, taken: taken[item.url])
+            newName(item, index: index, prepared: prepared, extensions: extensions, taken: taken[item.url])
         }
         var counts: [String: Int] = [:]
         for name in names { counts[name.lowercased(), default: 0] += 1 }
@@ -160,14 +195,16 @@ enum BatchRename {
                 : name.utf8.count > 255 ? .tooLong
                 : counts[name.lowercased(), default: 0] > 1 ? .duplicate
                 : others.contains(name.lowercased()) ? .exists
+                // A leading dot hides the item in Finder and here; a name that had one may keep it.
+                : name.hasPrefix(".") && !item.name.hasPrefix(".") ? .hidden
                 : nil
             return Row(item: item, newName: name, issue: issue)
         }
     }
 
     /// Names in the folder that are not being renamed, lower-cased.
-    static func otherNames(in folder: URL, except items: [FileItem]) -> Set<String> {
-        let mine = Set(items.map { $0.name.lowercased() })
+    nonisolated static func otherNames(in folder: URL, except names: [String]) -> Set<String> {
+        let mine = Set(names.map { $0.lowercased() })
         let all = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         return Set(all.map { $0.lowercased() }).subtracting(mine)
     }
@@ -192,13 +229,17 @@ enum BatchRename {
     // MARK: Renaming
 
     /// Renames the changed rows as one undo step and returns the new URLs of every row.
+    /// The renaming itself runs off the main thread: thousands of items on a share take a while,
+    /// and a frozen window is when people force-quit, in the middle of the batch.
     @MainActor
-    static func perform(_ rows: [Row]) -> [URL] {
+    static func perform(_ rows: [Row]) async -> [URL] {
         let steps = rows.filter(\.changes).map {
             FileUndo.Step(from: $0.item.url, to: $0.item.url.deletingLastPathComponent().appendingPathComponent($0.newName))
         }
-        let done = FileUndo.moveAll(steps)
+        let result = (try? await offMain { FileUndo.moveAll(steps) }) ?? FileUndo.MoveResult()
+        let done = result.done + result.elsewhere
         FileUndo.renamed(done, action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"))
+        if !result.elsewhere.isEmpty { FileUndo.reportElsewhere(result.elsewhere) }
         if done.count < steps.count {
             let failed = steps.count - done.count
             Alerts.error(String(localized: "Items that could not be renamed: \(failed)"),
@@ -238,6 +279,13 @@ struct BatchRenameSheet: View {
     @State private var extensions = false
     @State private var taken: [URL: Date] = [:]
     @State private var others: Set<String> = []
+    /// Dates taken are read when the sheet opens; until then a date step would use the wrong date.
+    @State private var datesRead = false
+    /// The folder's other names are read when the sheet opens too; until then a clash with one
+    /// of them would show only as an alert after renaming, not as the red mark.
+    @State private var othersRead = false
+    /// The files are being renamed.
+    @State private var working = false
     @ObservedObject private var tint = IconTint.shared
 
     private var rows: [BatchRename.Row] {
@@ -249,6 +297,8 @@ struct BatchRenameSheet: View {
         let problems = rows.compactMap(\.issue)
         let changing = rows.filter(\.changes).count
         let stepProblem = steps.contains { $0.problem != nil }
+        let readingDates = !datesRead && steps.contains { $0.kind == .date && $0.dateSource == .taken }
+        let waiting = readingDates || !othersRead
         VStack(alignment: .leading, spacing: 14) {
             Text("Rename \(request.items.count) Items").font(.headline)
             stepList
@@ -258,25 +308,35 @@ struct BatchRenameSheet: View {
             HStack {
                 summary(problems: problems, changing: changing)
                 Spacer()
+                if readingDates { ProgressView().controlSize(.small).help("Reading when the pictures were taken…") }
+                else if working { ProgressView().controlSize(.small) }
                 Button("Cancel", role: .cancel) { close() }
                     .keyboardShortcut(.cancelAction)
+                    .disabled(working)
                 Button("Rename") {
-                    let urls = BatchRename.perform(rows)
-                    let tab = request.tab
-                    close()
-                    tab.selection = Set(urls)
-                    tab.reload()
+                    working = true
+                    Task {
+                        let urls = await BatchRename.perform(rows)
+                        let tab = request.tab
+                        close()
+                        tab.selection = Set(urls)
+                        tab.reload()
+                    }
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(!problems.isEmpty || changing == 0 || stepProblem)
+                .disabled(!problems.isEmpty || changing == 0 || stepProblem || waiting || working)
             }
         }
         .padding(20)
-        .frame(width: 760, height: 600)
+        // Resizable, for long names and many steps.
+        .frame(minWidth: 900, idealWidth: 900, maxWidth: .infinity, minHeight: 560, idealHeight: 620, maxHeight: .infinity)
         .task {
-            others = BatchRename.otherNames(in: request.tab.url, except: request.items)
-            let pictures = request.items.filter { ImageViewer.isImage($0) }.map(\.url)
-            taken = await Task.detached(priority: .userInitiated) { BatchRename.takenDates(pictures) }.value
+            let folder = request.tab.url, items = request.items, names = items.map(\.name)
+            others = (try? await offMain { BatchRename.otherNames(in: folder, except: names) }) ?? []
+            othersRead = true
+            let pictures = items.filter { ImageViewer.isImage($0) }.map(\.url)
+            taken = (try? await offMain { BatchRename.takenDates(pictures) }) ?? [:]
+            datesRead = true
         }
         .onChange(of: steps) { _, new in BatchRename.savedSteps = new }
     }
@@ -288,7 +348,10 @@ struct BatchRenameSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach($steps) { $step in
-                        StepRow(step: $step, removable: steps.count > 1) {
+                        let i = steps.firstIndex { $0.id == step.id } ?? 0
+                        StepRow(step: $step, removable: steps.count > 1,
+                                moveUp: i > 0 ? { steps.swapAt(i, i - 1) } : nil,
+                                moveDown: i < steps.count - 1 ? { steps.swapAt(i, i + 1) } : nil) {
                             steps.removeAll { $0.id == step.id }
                         }
                     }
@@ -318,14 +381,20 @@ struct BatchRenameSheet: View {
             }
             TableColumn("New Name") { row in
                 HStack(spacing: 4) {
-                    if let issue = row.issue {
+                    if row.issue != nil {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                            .help(issue.message)
                     }
                     highlighted(row).lineLimit(1).truncationMode(.middle)
                         .foregroundStyle(row.issue == nil ? Color.primary : Color.red)
+                        .layoutPriority(1)
+                    // What is wrong, on the row itself and not only in a tooltip.
+                    if let issue = row.issue {
+                        Text(issue.message).font(.caption).foregroundStyle(.red).lineLimit(1)
+                    }
                 }
                 .help(row.issue?.message ?? row.newName)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(row.issue.map { "\(row.newName). \($0.message)" } ?? row.newName)
             }
         }
         .frame(maxHeight: .infinity)
@@ -363,6 +432,8 @@ struct BatchRenameSheet: View {
 private struct StepRow: View {
     @Binding var step: RenameStep
     let removable: Bool
+    let moveUp: (() -> Void)?
+    let moveDown: (() -> Void)?
     let remove: () -> Void
 
     static func title(_ kind: RenameStep.Kind) -> String {
@@ -377,14 +448,28 @@ private struct StepRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Picker("Step", selection: $step.kind) {
+            Picker("Kind of Step", selection: $step.kind) {
                 ForEach(RenameStep.Kind.allCases, id: \.self) { Text(Self.title($0)).tag($0) }
             }
             .labelsHidden()
-            .frame(width: 150)
+            // As wide as its longest title: a fixed 150 pt cut the German "Suchen und ersetzen".
+            .fixedSize()
+            .frame(minWidth: 150, alignment: .leading)
             controls
             Spacer(minLength: 0)
-            Button(action: remove) { Image(systemName: "minus.circle") }
+            // Steps run from the top down, so their order matters.
+            // The symbols alone are 12 × 7 pt, too small to hit: each button gets a square to click.
+            Button { moveUp?() } label: { Image(systemName: "chevron.up").frame(width: 22, height: 22).contentShape(Rectangle()) }
+                .buttonStyle(.borderless)
+                .help("Move Step Up")
+                .accessibilityLabel("Move Step Up")
+                .disabled(moveUp == nil)
+            Button { moveDown?() } label: { Image(systemName: "chevron.down").frame(width: 22, height: 22).contentShape(Rectangle()) }
+                .buttonStyle(.borderless)
+                .help("Move Step Down")
+                .accessibilityLabel("Move Step Down")
+                .disabled(moveDown == nil)
+            Button(action: remove) { Image(systemName: "minus.circle").frame(width: 22, height: 22).contentShape(Rectangle()) }
                 .buttonStyle(.borderless)
                 .help("Remove Step")
                 .accessibilityLabel("Remove Step")
@@ -398,21 +483,21 @@ private struct StepRow: View {
         case .replace:
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    TextField("Find", text: $step.find).frame(width: 170)
-                    TextField("Replace with", text: $step.replacement).frame(width: 170)
+                    TextField("Find", text: $step.find).frame(width: 170).accessibilityLabel("Find")
+                    TextField("Replace with", text: $step.replacement).frame(width: 170).accessibilityLabel("Replace with")
                 }
                 HStack(spacing: 14) {
-                    Toggle("Match case", isOn: $step.matchCase)
-                    Toggle("Regular expression", isOn: $step.regex)
+                    Toggle("Match case", isOn: $step.matchCase).fixedSize()
+                    Toggle("Regular expression", isOn: $step.regex).fixedSize()
                         .help("Groups in the pattern can be used as $1, $2 in the replacement.")
                 }
             }
         case .number:
             HStack {
                 Text("Start").fixedSize()
-                TextField("Start", value: $step.start, format: .number).labelsHidden().frame(width: 50)
+                TextField("Start", value: $step.start, format: .number).labelsHidden().frame(width: 50).accessibilityLabel("Start")
                 Text("Step", comment: "Batch rename: how much the number grows from one item to the next").fixedSize()
-                TextField("Step", value: $step.increment, format: .number).labelsHidden().frame(width: 40)
+                TextField("Increment", value: $step.increment, format: .number).labelsHidden().frame(width: 40).accessibilityLabel("Increment")
                 Picker("Digits", selection: $step.digits) {
                     ForEach(1...6, id: \.self) { Text(String(repeating: "0", count: $0 - 1) + "1").tag($0) }
                 }
@@ -447,7 +532,7 @@ private struct StepRow: View {
             .fixedSize()
         case .text:
             HStack {
-                TextField("Text", text: $step.text).frame(width: 200)
+                TextField("Text", text: $step.text).frame(width: 200).accessibilityLabel("Text")
                 Picker("Where", selection: $step.atStart) {
                     Text("At the end").tag(false)
                     Text("At the start").tag(true)
@@ -468,9 +553,13 @@ private struct StepRow: View {
             .labelsHidden()
             .fixedSize()
             if step.place != .instead {
+                // The usual separator is a space, which shows as an empty field: it needs its name beside it.
+                Text("Separator").fixedSize()
                 TextField("Separator", text: $step.separator, prompt: Text("none"))
+                    .labelsHidden()
                     .frame(width: 44)
                     .help("Separator")
+                    .accessibilityLabel("Separator")
             }
         }
     }

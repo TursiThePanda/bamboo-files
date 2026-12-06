@@ -23,6 +23,12 @@ enum FileDetails {
     /// Text files larger than this are not read for line counts.
     private static let textLimit = 8 << 20
 
+    /// `load` on a background thread; cancelling the caller (another file selected) cancels it.
+    static func loadOffMain(_ url: URL, isPackage: Bool = false) async -> DetailGroup? {
+        let task = Task.detached(priority: .utility) { await load(url, isPackage: isPackage) }
+        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+    }
+
     static func load(_ url: URL, isPackage: Bool) async -> DetailGroup? {
         guard url.isFileURL else { return nil }
         let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
@@ -44,7 +50,9 @@ enum FileDetails {
         func add(_ label: String, _ value: String?) { if let value, !value.isEmpty { rows.append(DetailRow(label: label, value: value)) } }
 
         if let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int {
-            add(String(localized: "Dimensions"), "\(w) × \(h)")
+            // Orientations 5 to 8 turn the picture by a quarter, so it is shown h wide and w high.
+            let turned = (5...8).contains((p[kCGImagePropertyOrientation] as? Int) ?? 1)
+            add(String(localized: "Dimensions"), turned ? "\(h) × \(w)" : "\(w) × \(h)")
         }
         if let dpi = p[kCGImagePropertyDPIWidth] as? Double { add(String(localized: "Resolution"), "\(Int(dpi.rounded())) dpi") }
         let model = p[kCGImagePropertyColorModel] as? String
@@ -233,19 +241,33 @@ enum FileDetails {
             string = converted as String
         }
         guard let string else { return nil }
-        var lines = 0, crlf = false
-        var previous: UInt8 = 0
-        for byte in data {
-            if byte == 0x0A { lines += 1; if previous == 0x0D { crlf = true } }
-            previous = byte
+        // Counted on the decoded text, not the bytes: in UTF-16 a 0x0A byte is not a line break.
+        // CR alone ended lines on classic Mac OS and still comes up in old files.
+        var lines = 0, lf = 0, crlf = 0, cr = 0
+        var afterCR = false, open = false
+        for scalar in string.unicodeScalars {
+            switch scalar {
+            case "\n":
+                if afterCR { crlf += 1; cr -= 1 } else { lf += 1; lines += 1 }
+                afterCR = false; open = false
+            case "\r":
+                cr += 1; lines += 1; afterCR = true; open = false
+            default:
+                afterCR = false; open = true
+            }
         }
-        if let last = data.last, last != 0x0A { lines += 1 }
+        if open { lines += 1 }
+        let kinds = [lf, crlf, cr].filter { $0 > 0 }.count
+        let endings = kinds > 1 ? String(localized: "Mixed")
+            : crlf > 0 ? "CRLF (Windows)"
+            : cr > 0 ? String(localized: "CR (classic Mac OS)", comment: "Line endings of a text file: carriage return only, as Mac OS 9 and older wrote them")
+            : "LF (macOS, Linux)"
         let words = string.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
         return DetailGroup(title: String(localized: "Text"), rows: [
             DetailRow(label: String(localized: "Lines"), value: lines.formatted()),
             DetailRow(label: String(localized: "Words"), value: words.formatted()),
             DetailRow(label: String(localized: "Encoding"), value: String.localizedName(of: encoding)),
-            DetailRow(label: String(localized: "Line endings"), value: crlf ? "CRLF (Windows)" : "LF (macOS, Linux)"),
+            DetailRow(label: String(localized: "Line endings"), value: endings),
         ])
     }
 }

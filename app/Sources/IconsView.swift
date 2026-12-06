@@ -9,6 +9,9 @@ struct IconsView: View {
     let window: WindowModel
     let pane: PaneModel
     @State private var anchor: URL?
+    /// What has been typed for type-select, and when the last key came.
+    @State private var typed = ""
+    @State private var typedAt = Date.distantPast
     /// Width of the grid, to know how many icons a row holds for ↑ and ↓.
     @State private var gridWidth: CGFloat = 0
     @FocusState private var focused: Bool
@@ -23,6 +26,15 @@ struct IconsView: View {
     @State private var band: CGRect?
     @State private var bandBase: Set<URL>?
     @State private var bandRefused = false
+    /// The items listed when the band started, and the band's moving corner in grid space.
+    @State private var bandItems: Set<URL> = []
+    @State private var bandStart: CGPoint = .zero
+    @State private var bandEnd: CGPoint = .zero
+    /// Scrolls while the band's corner is held at the top or bottom edge, as in Finder.
+    @State private var autoscroll: Task<Void, Never>?
+    @State private var scroll = ScrollPosition()
+    @State private var visible = CGRect.zero
+    @State private var contentHeight: CGFloat = 0
     /// Height of the visible area, so empty space below the icons can start a selection drag too.
     @State private var viewHeight: CGFloat = 0
     nonisolated private static let gridSpace = "iconGrid"
@@ -42,6 +54,10 @@ struct IconsView: View {
                                  })
                             .id(item.url)
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.gridSpace)) } action: { dragger.frames[item.url] = $0 }
+                            // A cell that left the grid (scrolled away, then sorted or resized
+                            // to somewhere else) must not keep its old place: the selection
+                            // rectangle also selected the icons that used to be under it.
+                            .onDisappear { dragger.frames[item.url] = nil }
                             .onTapGesture(count: 2) { tab.open(item) }
                             .simultaneousGesture(TapGesture().onEnded { select(item) })
                             .contextMenu {
@@ -72,6 +88,9 @@ struct IconsView: View {
                 }
                 .gesture(selectionDrag)
             }
+            .scrollPosition($scroll)
+            .onScrollGeometryChange(for: CGRect.self) { $0.visibleRect } action: { _, rect in visible = rect }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, h in contentHeight = h }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { gridWidth = $0.width; viewHeight = $0.height }
             .contentShape(Rectangle())
             .onTapGesture { tab.selection = []; focused = true }
@@ -87,12 +106,24 @@ struct IconsView: View {
             .focusEffectDisabled()
             .focused($focused)
             .onChange(of: focused) { _, now in if now { window.focus(pane) } }
+            // Switch Pane (Tab, ⌃`) or a click on this pane's tabs or address: the grid of the
+            // pane that became active takes the keys, as the list does (DetailsView.takeKeys).
+            .onReceive(window.$activePaneIndex.removeDuplicates().dropFirst()) { index in
+                guard renaming == nil, window.dualPane, window.panes.indices.contains(index),
+                      window.panes[index] === pane, !(NSApp.keyWindow?.firstResponder is NSText) else { return }
+                focused = true
+            }
             .onKeyPress(.return) {
                 guard renaming == nil else { return .ignored }
                 tab.openSelection(); return .handled
             }
             .onKeyPress(.space) {
                 guard renaming == nil else { return .ignored }
+                // A space inside a name being typed ("my f" for "my file"), as in Finder and the list.
+                if !typed.isEmpty, Date().timeIntervalSince(typedAt) <= 1 {
+                    typeSelect(" ", proxy: proxy)
+                    return .handled
+                }
                 if tab.url.isRemote { RemoteFiles.quickLook(tab.selectedItems) } else { QuickLook.shared.toggle(tab.selectedURLs) }
                 return .handled
             }
@@ -105,15 +136,29 @@ struct IconsView: View {
                 moveSelection(press.key, extend: press.modifiers.contains(.shift), proxy: proxy)
                 return .handled
             }
-            .onCommand(#selector(NSResponder.selectAll(_:))) { tab.selection = Set(tab.items.map(\.url)) }
-            .onCopyCommand { tab.selectedURLs.map { NSItemProvider(object: $0 as NSURL) } }
-            .onCutCommand {
-                Clipboard.cut(tab.selectedURLs)
-                return tab.selectedURLs.map { NSItemProvider(object: $0 as NSURL) }
+            // ⇧F2 opens the batch rename sheet, for one item too, as in the list (DetailsView's
+            // keyDown). Plain F2 is the File menu's Rename.
+            .onKeyPress(KeyEquivalent(Character(UnicodeScalar(NSF2FunctionKey)!)), phases: .down) { press in
+                guard renaming == nil, press.modifiers.contains(.shift) else { return .ignored }
+                if tab.url.isFileURL, !tab.isVirtual, !tab.selectedItems.isEmpty {
+                    window.batchRename = BatchRenameRequest(tab: tab, items: tab.selectedItems)
+                }
+                return .handled
             }
-            .onPasteCommand(of: [.fileURL]) { _ in Clipboard.paste(into: tab.url) }
+            // Typing a name selects the first item that starts with it, as in Finder and the list.
+            .onKeyPress(phases: .down) { press in
+                guard renaming == nil, press.modifiers.isDisjoint(with: [.command, .control, .option]),
+                      let typed = press.characters.first, !typed.isWhitespace, !typed.isNewline,
+                      // Arrows and F-keys arrive as private-use characters (U+F700...).
+                      typed.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) && !(0xF700...0xF8FF).contains($0.value) })
+                else { return .ignored }
+                typeSelect(press.characters, proxy: proxy)
+                return .handled
+            }
+            // ⌘A, ⌘C, ⌘X and ⌘V: the app delegate (EditResponder.swift).
             // A new folder shows up in the listing a moment after it is made.
-            .onChange(of: tab.items.map(\.url)) { _, _ in selectListed() }
+            // (The listing as it is published, not an array of every address compared on each redraw.)
+            .onReceive(tab.$items) { selectListed(in: $0) }
             .onChange(of: tab.renameRequest) { _, url in
                 // The name turns into a text field under the icon, as in Finder.
                 guard let url else { return }
@@ -133,30 +178,78 @@ struct IconsView: View {
             .onChanged { drag in
                 if bandRefused { return }
                 if bandBase == nil {
-                    let present = Set(tab.items.map(\.url))
-                    if dragger.frames.contains(where: { present.contains($0.key) && $0.value.contains(drag.startLocation) }) {
+                    // Built once per band, not on every mouse move.
+                    bandItems = Set(tab.items.map(\.url))
+                    if dragger.frames.contains(where: { bandItems.contains($0.key) && $0.value.contains(drag.startLocation) }) {
                         bandRefused = true
                         return
                     }
                     let flags = NSEvent.modifierFlags
                     bandBase = flags.contains(.command) || flags.contains(.shift) ? tab.selection : []
+                    bandStart = drag.startLocation
                     focused = true
                 }
-                guard let base = bandBase else { return }
-                let rect = CGRect(x: min(drag.startLocation.x, drag.location.x), y: min(drag.startLocation.y, drag.location.y),
-                                  width: abs(drag.location.x - drag.startLocation.x), height: abs(drag.location.y - drag.startLocation.y))
-                band = rect
-                let present = Set(tab.items.map(\.url))
-                let hit = Set(dragger.frames.filter { present.contains($0.key) && $0.value.intersects(rect) }.map(\.key))
-                let next = NSEvent.modifierFlags.contains(.command) ? base.symmetricDifference(hit) : base.union(hit)
-                if next != tab.selection { tab.selection = next }
+                bandEnd = drag.location
+                updateBand()
+                if edgeSpeed != 0, autoscroll == nil { startAutoscroll() }
             }
             .onEnded { _ in
                 if bandBase != nil { QuickLook.shared.update(tab.selectedURLs) }
+                autoscroll?.cancel()
+                autoscroll = nil
                 band = nil
                 bandBase = nil
                 bandRefused = false
+                bandItems = []
             }
+    }
+
+    private func updateBand() {
+        guard let base = bandBase else { return }
+        let rect = CGRect(x: min(bandStart.x, bandEnd.x), y: min(bandStart.y, bandEnd.y),
+                          width: abs(bandEnd.x - bandStart.x), height: abs(bandEnd.y - bandStart.y))
+        band = rect
+        let hit = Set(dragger.frames.filter { bandItems.contains($0.key) && $0.value.intersects(rect) }.map(\.key))
+        let next = NSEvent.modifierFlags.contains(.command) ? base.symmetricDifference(hit) : base.union(hit)
+        if next != tab.selection { tab.selection = next }
+    }
+
+    /// Points per frame to scroll: faster the further past the edge, nothing inside the view.
+    private var edgeSpeed: CGFloat {
+        guard band != nil, visible.height > 0 else { return 0 }
+        let margin: CGFloat = 24
+        if bandEnd.y < visible.minY + margin, visible.minY > 0 {
+            return -min(40, max(2, (visible.minY + margin - bandEnd.y) / 3))
+        }
+        if bandEnd.y > visible.maxY - margin, visible.maxY < contentHeight {
+            return min(40, max(2, (bandEnd.y - (visible.maxY - margin)) / 3))
+        }
+        return 0
+    }
+
+    /// The mouse may stay still at the edge, so no drag events come: a timer scrolls and moves
+    /// the band's corner with the content.
+    private func startAutoscroll() {
+        autoscroll = Task {
+            // The corner follows the offset the scroll view reports, not the one asked for: a
+            // request can be clamped, coalesced or not applied yet, and the corner would drift.
+            var shown = visible.minY
+            while !Task.isCancelled {
+                let moved = visible.minY - shown
+                if moved != 0 {
+                    shown = visible.minY
+                    bandEnd.y += moved
+                    updateBand()
+                }
+                let speed = edgeSpeed
+                if speed == 0 { break }
+                let top = min(max(0, visible.minY + speed), max(0, contentHeight - visible.height))
+                if top == visible.minY { break }
+                scroll.scrollTo(y: top)
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+            autoscroll = nil
+        }
     }
 
     private func select(_ item: FileItem) {
@@ -179,6 +272,21 @@ struct IconsView: View {
     /// Icons in one row of the adaptive grid: as many minimum-width cells as fit, with the
     /// grid's padding (12 on each side) and spacing (8).
     private var perRow: Int { max(1, Int((gridWidth - 24 + 8) / (cellWidth + 8))) }
+
+    /// Keys typed within a second build one name prefix; a pause starts a new one.
+    private func typeSelect(_ characters: String, proxy: ScrollViewProxy) {
+        let now = Date()
+        typed = now.timeIntervalSince(typedAt) > 1 ? characters : typed + characters
+        typedAt = now
+        let match = tab.items.first {
+            $0.displayName.range(of: typed, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil
+        }
+        guard let match else { NSSound.beep(); return }
+        tab.selection = [match.url]
+        anchor = match.url
+        proxy.scrollTo(match.url)
+        QuickLook.shared.update(tab.selectedURLs)
+    }
 
     /// Arrow keys: left/right by one, up/down by a row. With Shift the selection grows from
     /// the anchor instead of moving.
@@ -219,8 +327,9 @@ struct IconsView: View {
         selectListed()
     }
 
-    private func selectListed() {
-        guard let url = selectWhenListed, let item = tab.items.first(where: { Self.same($0.url, url) }) else { return }
+    /// `items`: the listing about to be shown, when called as it changes.
+    private func selectListed(in items: [FileItem]? = nil) {
+        guard let url = selectWhenListed, let item = (items ?? tab.items).first(where: { Self.same($0.url, url) }) else { return }
         tab.selection = [item.url]
         selectWhenListed = nil
     }
@@ -311,7 +420,7 @@ private struct IconCell: View {
                 RenameField(name: item.name, isFolder: item.isDirectory, done: onRename)
                     .frame(width: max(104, size + 40) - 8)
             } else {
-                Text(item.name)
+                Text(item.displayName)
                     .font(.callout)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
@@ -326,10 +435,10 @@ private struct IconCell: View {
         .onHover { hovering = $0; onHover($0) }
         // One element for VoiceOver: the name, its tags, and whether it is selected.
         .accessibilityElement(children: renaming ? .contain : .ignore)
-        .accessibilityLabel(item.tags.isEmpty ? item.name
-            : String(localized: "\(item.name), tags: \(item.tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
+        .accessibilityLabel(item.tags.isEmpty ? item.displayName
+            : String(localized: "\(item.displayName), tags: \(item.tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") { thumbnail = await Thumbnails.image(for: item.url, size: size) }
+        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") { thumbnail = await Thumbnails.image(for: item.url, size: size, modified: item.modified) }
     }
 }
 
@@ -401,7 +510,9 @@ final class IconDragger: NSObject, ObservableObject, NSDraggingSource {
     private func handle(_ event: NSEvent) {
         switch event.type {
         case .leftMouseDown:
-            if let item = hovered, let window = event.window { pressed = (item, event.locationInWindow, window) } else { pressed = nil }
+            // Not while a name is being typed: a drag across its letters selects text, and
+            // started a drag of the file instead.
+            if let item = hovered, let window = event.window, !(window.firstResponder is NSTextView) { pressed = (item, event.locationInWindow, window) } else { pressed = nil }
         case .leftMouseDragged:
             guard let pressed, event.window === pressed.window else { return }
             let point = event.locationInWindow
@@ -446,21 +557,49 @@ enum Thumbnails {
     /// Thumbnails are made in a few sizes, so zooming does not ask Quick Look at every step.
     static func bucket(_ size: CGFloat) -> CGFloat { [32, 64, 128, 256].first { $0 >= size } ?? 256 }
 
-    static func image(for url: URL, size: CGFloat = 64) async -> NSImage? {
+    /// `modified`: the file's date from the listing, when the caller has it. Without it the
+    /// file is asked, off the main thread (a sleeping share must not stall the window).
+    static func image(for url: URL, size: CGFloat = 64, modified: Date? = nil) async -> NSImage? {
         // No thumbnails over the network yet: server files show their type's icon.
         guard url.isFileURL else { return nil }
         let side = bucket(size)
+        let type = UTType(filenameExtension: url.pathExtension)
+        // Text at icon size is an empty white page, and of many small files some came out as
+        // pages and some as icons. Up to 64 pt text keeps its type's icon; larger shows the page.
+        if side <= 64, type.map({ $0.conforms(to: .text) }) ?? true { return nil }
+        var date = modified
+        if date == nil {
+            date = try? await offMain { try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+        }
         // The date is part of the key, so a file changed on disk gets a new thumbnail.
-        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        let key = "\(url.absoluteString)#\(side)#\(modified?.timeIntervalSinceReferenceDate ?? 0)" as NSString
+        let key = "\(url.absoluteString)#\(side)#\(date?.timeIntervalSinceReferenceDate ?? 0)" as NSString
         if let hit = cache.object(forKey: key) { return hit }
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: side, height: side),
                                                    scale: scale, representationTypes: .thumbnail)
         guard let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request) else { return nil }
-        let image = rep.nsImage
+        let image = isPage(type) ? framed(rep.nsImage) : rep.nsImage
         cache.setObject(image, forKey: key)
         return image
     }
-}
 
+    /// Documents, whose thumbnail is a sheet of paper: text, PDF, office files. Not pictures or
+    /// films, which fill their thumbnail.
+    private static func isPage(_ type: UTType?) -> Bool {
+        guard let type else { return true }
+        return type.conforms(to: .content) && !type.conforms(to: .image) && !type.conforms(to: .audiovisualContent)
+    }
+
+    /// A hairline round a page. Quick Look gives the bare page, white to its edge: on a light
+    /// window it could not be told from the background and looked like a missing icon.
+    private static func framed(_ page: NSImage) -> NSImage {
+        NSImage(size: page.size, flipped: false) { rect in
+            page.draw(in: rect)
+            NSColor(white: 0.5, alpha: 0.6).setStroke()
+            let edge = NSBezierPath(rect: rect.insetBy(dx: 0.5, dy: 0.5))
+            edge.lineWidth = 1
+            edge.stroke()
+            return true
+        }
+    }
+}

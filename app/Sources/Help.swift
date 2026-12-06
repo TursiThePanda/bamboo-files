@@ -164,6 +164,16 @@ struct HelpView: View {
                 Text("Choose a topic.").foregroundStyle(.secondary)
             }
         }
+        // The title in the toolbar, right of the sidebar. As the window's own title it was
+        // squeezed in before the sidebar button ("Bamboo Files H…") and pushed the sidebar's
+        // separator away from the sidebar's edge. The window keeps its title for the Window menu.
+        .toolbar(removing: .title)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Text("Bamboo Files Help").font(.headline).lineLimit(1).fixedSize()
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         .environment(\.openURL, OpenURLAction { url in
             // A link to another help page.
             if url.scheme == nil, url.pathExtension == "md" {

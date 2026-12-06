@@ -6,7 +6,7 @@
 
 ## La barre latérale
 
-- **Favoris** : vos dossiers. Faites glisser un dossier dedans, ou cliquez dessus avec le bouton droit et choisissez Ajouter aux favoris (⌘D). Faites glisser pour réorganiser. Clic droit > Renommer change seulement le nom dans la barre latérale, jamais le dossier.
+- **Favoris** : vos dossiers. Faites glisser un dossier dedans, ou cliquez dessus avec le bouton droit et choisissez Ajouter aux favoris (⌃⌘T). Faites glisser pour réorganiser. Clic droit > Renommer change seulement le nom dans la barre latérale, jamais le dossier.
 - **Récents** : les fichiers ouverts au cours des 30 derniers jours, les plus récents en premier.
 - **Ce Mac** : les disques, les clés USB et la corbeille. Le bouton d’éjection démonte un disque.
 - **Cloud** : iCloud Drive et les disques d’apps comme Google Drive ou Dropbox. Voir [Disques cloud](cloud.md).
@@ -21,7 +21,7 @@ Chaque sous-fenêtre a des onglets. ⌘T ouvre un nouvel onglet, ⌘W le ferme, 
 
 ⌥⌘2 (ou le bouton Deux sous-fenêtres) affiche une seconde sous-fenêtre à côté de la première, comme Total Commander et d’autres gestionnaires à deux volets. ⌃\` passe d’une sous-fenêtre à l’autre. F5 copie la sélection dans l’autre sous-fenêtre et F6 l’y déplace. Faites glisser le séparateur pour changer les largeurs ; un double-clic dessus rend les deux sous-fenêtres égales.
 
-⌥⌘P affiche la sous-fenêtre d’aperçu à droite : un aperçu du fichier sélectionné et, en dessous, ses détails. Général contient le dossier, la taille exacte, les dates et les options Masqué et Masquer l’extension. Autorisations contient lecture, écriture et exécution pour le propriétaire, le groupe et tout le monde, la même chose en nombre (tapez 644 puis Retour), le groupe et le verrou. Une photo montre aussi l’appareil, l’objectif, l’exposition et le lieu de prise de vue (un clic l’ouvre dans Plans), une vidéo ou un morceau sa durée, ses dimensions et ses codecs, un PDF ses pages et son auteur, une app sa version et un fichier texte ses lignes et son encodage. Chaque section se replie avec sa flèche.
+⌥⌘P affiche la sous-fenêtre d’aperçu à droite : un aperçu du fichier sélectionné et, en dessous, l’inspecteur avec ses détails, ses autorisations, ses sommes de contrôle et ses versions antérieures issues de Time Machine. Voir [L’inspecteur](inspector.md).
 
 ## La barre du chemin
 
@@ -41,7 +41,8 @@ Le menu de tri de l’en-tête et Présentation > Trier par trient par nom, date
 - Retour ouvre l’élément sélectionné. Supprimer (⌫) va au dossier parent (⌘↑ aussi).
 - ⌘[ et ⌘] reculent et avancent. Un balayage à deux doigts sur le trackpad et les boutons latéraux d’une souris font de même.
 - Commencez à taper un nom pour sélectionner le premier élément correspondant.
-- La barre d’espace affiche un aperçu Coup d’œil (⌘Y aussi).
+- Faites glisser sur un espace vide pour sélectionner avec un rectangle.
+- La barre d’espace affiche un aperçu Coup d’œil (⌘Y aussi). Un double-clic sur une image ouvre la visionneuse ; voir [Images](pictures.md).
 - ⇧⌘. affiche ou masque les fichiers masqués.
 
 Tous les raccourcis sont dans [Raccourcis clavier](shortcuts.md).

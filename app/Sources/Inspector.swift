@@ -10,9 +10,17 @@ struct InspectorView: View {
     @State private var flags = Flags()
     @State private var error: String?
     @State private var folderSize: FolderSize?
+    @State private var lastOpened: Date?
+    /// The file `details` and `lastOpened` are for.
+    @State private var detailsFor: URL?
+    @StateObject private var refresh = UndoRefresh()
     @AppStorage("inspectorFolded") private var folded = ""
 
     private struct Flags: Equatable { var hidden = false; var extensionHidden = false }
+
+    /// What the details are read again for: another file, a changed file, or an Undo of a flag.
+    /// Not the whole item: a file that is being written changes its size on every folder refresh.
+    private struct DetailsKey: Equatable { let url: URL; let modified: Date?; let revision: Int }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -25,7 +33,7 @@ struct InspectorView: View {
                 section("Permissions", key: "permissions") { PermissionsEditor(item: item, onChange: reload) }
             }
             if let details {
-                section(LocalizedStringKey(details.title), key: "details") {
+                section(verbatim: details.title, key: "details") {
                     ForEach(details.rows, id: \.self) { row in
                         if let link = row.link {
                             line(row.label) { Link(row.value, destination: link) }
@@ -36,7 +44,7 @@ struct InspectorView: View {
                 }
             }
             if item.url.isFileURL, !item.isDirectory {
-                section("Checksum", key: "checksum") { ChecksumView(url: item.url) }
+                section("Checksum", key: "checksum") { ChecksumView(url: item.url, modified: item.modified, size: item.size) }
             }
             if item.url.isFileURL {
                 section("Time Machine", key: "timemachine") { TimeMachineView(url: item.url, reload: reload) }
@@ -44,14 +52,31 @@ struct InspectorView: View {
             if let error { Text(error).font(.callout).foregroundStyle(.red) }
         }
         .padding(12)
-        .task(id: item) {
+        // Room under the last section, so its last control does not sit on the status line.
+        .padding(.bottom, 12)
+        .onChange(of: error) { _, text in if let text { AccessibilityNotification.Announcement(text).post() } }
+        .task(id: DetailsKey(url: item.url, modified: item.modified, revision: refresh.revision)) {
             error = nil
-            details = nil
+            // The same file changed: its details stay until the new ones are read, so the section
+            // does not go away and come back on every refresh.
+            if detailsFor != item.url {
+                details = nil
+                lastOpened = nil
+                detailsFor = item.url
+            }
             flags = readFlags()
             let url = item.url, isPackage = item.isPackage
-            details = await Task.detached(priority: .userInitiated) { await FileDetails.load(url, isPackage: isPackage) }.value
+            // Spotlight can take a moment; it is asked off the main thread, not while drawing.
+            let opened = url.isFileURL ? (try? await offMain { Spotlight.lastUsed(url.path) }) ?? nil : nil
+            guard !Task.isCancelled else { return }
+            lastOpened = opened
+            let loaded = await FileDetails.loadOffMain(url, isPackage: isPackage)
+            // A slow file selected before must not show its details for this one.
+            guard !Task.isCancelled else { return }
+            details = loaded
         }
-        .task(id: item) {
+        // Keyed by the file only: a refresh of the same folder must not start the count again.
+        .task(id: item.url) {
             folderSize = nil
             guard measuresFolder else { return }
             folderSize = FolderSize()
@@ -106,7 +131,7 @@ struct InspectorView: View {
         if let d = item.modified { line(String(localized: "Modified")) { Text(Format.date.string(from: d)) } }
         if let d = item.created { line(String(localized: "Created")) { Text(Format.date.string(from: d)) } }
         if let d = item.added { line(String(localized: "Added")) { Text(Format.date.string(from: d)) } }
-        if item.url.isFileURL, let d = Spotlight.lastUsed(item.url.path) {
+        if let d = lastOpened {
             line(String(localized: "Last opened")) { Text(Format.date.string(from: d)) }
         }
         if !item.tags.isEmpty { line(String(localized: "Tags")) { Text(item.tags.joined(separator: ", ")) } }
@@ -116,12 +141,12 @@ struct InspectorView: View {
         if item.url.isFileURL {
             if !item.url.pathExtension.isEmpty {
                 line(String(localized: "Hide extension")) {
-                    Toggle("", isOn: Binding(get: { flags.extensionHidden }, set: { setFlag(\.extensionHidden, $0) }))
+                    Toggle(String(localized: "Hide extension"), isOn: Binding(get: { flags.extensionHidden }, set: { setFlag(\.extensionHidden, $0) }))
                         .labelsHidden().toggleStyle(.checkbox)
                 }
             }
             line(String(localized: "Hidden")) {
-                Toggle("", isOn: Binding(get: { flags.hidden }, set: { setFlag(\.hidden, $0) }))
+                Toggle(String(localized: "Hidden"), isOn: Binding(get: { flags.hidden }, set: { setFlag(\.hidden, $0) }))
                     .labelsHidden().toggleStyle(.checkbox)
                     // A dot file is hidden by its name; the flag cannot show it.
                     .disabled(item.name.hasPrefix("."))
@@ -131,19 +156,34 @@ struct InspectorView: View {
 
     private func readFlags() -> Flags {
         guard item.url.isFileURL else { return Flags() }
-        let v = try? item.url.resourceValues(forKeys: [.isHiddenKey, .hasHiddenExtensionKey])
+        // A new URL: resource values are cached per URL, and after Undo they must be read again.
+        let v = try? URL(fileURLWithPath: item.url.path).resourceValues(forKeys: [.isHiddenKey, .hasHiddenExtensionKey])
         return Flags(hidden: v?.isHidden ?? false, extensionHidden: v?.hasHiddenExtension ?? false)
     }
 
     private func setFlag(_ key: WritableKeyPath<Flags, Bool>, _ on: Bool) {
+        let hidden = key == \Flags.hidden
+        let url = item.url, reload = reload, refresh = refresh
+        let write: @MainActor (Bool) -> Bool = { value in
+            var values = URLResourceValues()
+            if hidden { values.isHidden = value } else { values.hasHiddenExtension = value }
+            var target = url
+            return (try? target.setResourceValues(values)) != nil
+        }
         var values = URLResourceValues()
-        if key == \Flags.hidden { values.isHidden = on } else { values.hasHiddenExtension = on }
-        var url = item.url
+        if hidden { values.isHidden = on } else { values.hasHiddenExtension = on }
+        var target = url
         do {
-            try url.setResourceValues(values)
+            try target.setResourceValues(values)
             flags[keyPath: key] = on
             error = nil
             reload()
+            FileUndo.changed(action: hidden ? String(localized: "Hidden", comment: "Undo action name (Edit > Undo Hidden)")
+                                            : String(localized: "Hide Extension", comment: "Undo action name (Edit > Undo Hide Extension)"),
+                             // The item does not carry these flags, so a reload alone would leave
+                             // the checkbox as it was before Undo.
+                             back: { defer { reload(); refresh.revision += 1 }; return write(!on) },
+                             forth: { defer { reload(); refresh.revision += 1 }; return write(on) })
         } catch {
             self.error = error.localizedDescription
         }
@@ -152,6 +192,16 @@ struct InspectorView: View {
     // MARK: Layout
 
     private func section<Content: View>(_ title: LocalizedStringKey, key: String, @ViewBuilder content: () -> Content) -> some View {
+        section(Text(title), key: key, content: content)
+    }
+
+    /// A title that is already translated (from FileDetails). Labelled, because an unlabelled
+    /// String overload wins over LocalizedStringKey for literals and drops their translation.
+    private func section<Content: View>(verbatim title: String, key: String, @ViewBuilder content: () -> Content) -> some View {
+        section(Text(verbatim: title), key: key, content: content)
+    }
+
+    private func section<Content: View>(_ title: Text, key: String, @ViewBuilder content: () -> Content) -> some View {
         let open = Binding(get: { !folded.split(separator: ",").contains(Substring(key)) },
                            set: { show in
                                var keys = Set(folded.split(separator: ",").map(String.init))
@@ -162,7 +212,7 @@ struct InspectorView: View {
         return DisclosureGroup(isExpanded: open) {
             VStack(alignment: .leading, spacing: 0) { rows }.padding(.top, 4)
         } label: {
-            Text(title).font(.subheadline.weight(.semibold))
+            title.font(.subheadline.weight(.semibold))
         }
     }
 
@@ -180,91 +230,157 @@ struct InspectorView: View {
     }
 }
 
+/// Counts the Undo and Redo steps that changed a file behind a view's back. The undo closures
+/// outlive the view's body, so they bump this, and the view reads its state from disk again.
+@MainActor
+final class UndoRefresh: ObservableObject {
+    @Published var revision = 0
+}
+
 /// Read, write and execute for owner, group and everyone, the same as a number (644), the group
 /// and the lock. Used in the inspector and in Get Info.
 struct PermissionsEditor: View {
     let item: FileItem
     var onChange: () -> Void = {}
+    /// In Get Info's form: labels as large and dark as the form's own, values grey.
+    var inForm = false
     @State private var mode: UInt32 = 0
     @State private var octal = ""
     @State private var group = ""
     @State private var locked = false
     @State private var error: String?
+    /// The undo manager of the window this editor sits in: Get Info's own window keeps its own
+    /// steps, and Edit > Undo in the browser does not undo a change made in Get Info.
+    @Environment(\.undoManager) private var undoManager
+    @StateObject private var refresh = UndoRefresh()
+
+    private struct StateKey: Equatable { let item: FileItem; let revision: Int }
+
+    private var labelStyle: HierarchicalShapeStyle { inForm ? .primary : .secondary }
+    private var valueStyle: HierarchicalShapeStyle { inForm ? .secondary : .primary }
+    private var rowFont: Font { inForm ? .body : .callout }
 
     private var isLocal: Bool { item.url.isFileURL }
+    /// Every row below the grid as tall as the one with the group picker, so the gaps are even.
+    private static let rowHeight: CGFloat = 24
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-                GridRow {
-                    Text("")
-                    Text("Read").font(.caption).foregroundStyle(.secondary).gridColumnAlignment(.center)
-                    Text("Write").font(.caption).foregroundStyle(.secondary).gridColumnAlignment(.center)
-                    Text("Execute").font(.caption).foregroundStyle(.secondary).gridColumnAlignment(.center)
-                }
-                ForEach(Array([String(localized: "Owner"), String(localized: "Group"), String(localized: "Everyone")].enumerated()), id: \.offset) { row, title in
-                    GridRow {
-                        Text(title).font(.callout)
-                        ForEach(0..<3, id: \.self) { col in
-                            let bit = UInt32(1) << UInt32(8 - (row * 3 + col))
-                            Toggle("", isOn: Binding(get: { mode & bit != 0 }, set: { on in setMode(on ? mode | bit : mode & ~bit) }))
-                                .labelsHidden()
-                                .toggleStyle(.checkbox)
-                        }
-                    }
-                }
+        // Rows of the grid and rows below it about the same distance apart (24 + 2, 18 + 8).
+        VStack(alignment: .leading, spacing: 2) {
+            // Every label on one line: wrapped, the German words were hyphenated over two lines
+            // ("Schrei-ben", "Eigen-tümer"). The first layout that fits the pane's width is used.
+            ViewThatFits(in: .horizontal) {
+                grid(spacing: 16, titleFont: rowFont)
+                grid(spacing: 8, titleFont: rowFont)
+                grid(spacing: 4, titleFont: .caption)
             }
             .padding(.vertical, 4)
             HStack {
-                Text("As number").foregroundStyle(.secondary)
+                Text("As number").foregroundStyle(labelStyle)
                 Spacer()
                 Text(Permissions.string(mode_t(mode) | (item.isDirectory ? S_IFDIR : 0)))
-                    .font(.callout.monospaced()).foregroundStyle(.secondary)
+                    .font(rowFont.monospaced()).foregroundStyle(.secondary)
                 TextField("", text: $octal)
-                    .font(.callout.monospaced())
+                    .font(rowFont.monospaced())
                     .frame(width: 48)
-                    .multilineTextAlignment(.center)
+                    // Ends at the right edge like every other value.
+                    .multilineTextAlignment(.trailing)
                     .onSubmit(applyOctal)
                     .accessibilityLabel(Text("Permissions as number"))
             }
-            .font(.callout)
+            .font(rowFont)
+            .frame(minHeight: Self.rowHeight)
             HStack {
-                Text("Owner").foregroundStyle(.secondary)
+                Text("Owner").foregroundStyle(labelStyle)
                 Spacer()
                 // Changing the owner needs an administrator; Bamboo does not ask for one.
-                Text(item.owner).textSelection(.enabled)
+                Text(item.owner).foregroundStyle(valueStyle).textSelection(.enabled)
             }
-            .font(.callout)
+            .font(rowFont)
+            .frame(minHeight: Self.rowHeight)
             HStack {
-                Text("Group").foregroundStyle(.secondary)
+                Text("Group").foregroundStyle(labelStyle)
                 Spacer()
                 if isLocal {
-                    Picker("", selection: Binding(get: { group }, set: { setGroup($0) })) {
-                        ForEach(groups, id: \.self) { Text($0).tag($0) }
+                    // A menu with its own label rather than a pop-up button: the pop-up keeps a
+                    // margin round its arrows and stood short of the right edge every other value
+                    // ends at (David, 2026-12-06). The current group is ticked in the menu.
+                    Menu {
+                        Picker(String(localized: "Group"), selection: Binding(get: { group }, set: { setGroup($0) })) {
+                            ForEach(groups, id: \.self) { Text($0).tag($0) }
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(group)
+                            Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+                        }
+                        .foregroundStyle(.tint)
+                        .contentShape(Rectangle())
+                        // The menu button is the one element VoiceOver stops at ("Group, staff");
+                        // its text and arrows were a second one.
+                        .accessibilityHidden(true)
                     }
-                    .labelsHidden()
-                    .frame(maxWidth: 160)
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .accessibilityLabel(Text("Group"))
+                    .accessibilityValue(Text(group))
                 } else {
-                    Text(item.group)
+                    Text(item.group).foregroundStyle(valueStyle)
                 }
             }
-            .font(.callout)
+            .font(rowFont)
+            .frame(minHeight: Self.rowHeight)
             if isLocal {
                 HStack {
-                    Text("Locked").foregroundStyle(.secondary)
+                    Text("Locked").foregroundStyle(labelStyle)
                     Spacer()
-                    Toggle("", isOn: Binding(get: { locked }, set: { setLocked($0) })).labelsHidden().toggleStyle(.checkbox)
+                    Toggle(String(localized: "Locked"), isOn: Binding(get: { locked }, set: { setLocked($0) })).labelsHidden().toggleStyle(.checkbox)
                 }
-                .font(.callout)
+                .font(rowFont)
+                .frame(minHeight: Self.rowHeight)
             }
             if let error { Text(error).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
         }
-        .task(id: item) {
-            mode = Self.bits(item.permissions)
+        // Also after Undo and Redo: in Get Info the item never changes, and the lock is not part
+        // of the item, so the boxes would keep the undone state and the next click write it back.
+        .task(id: StateKey(item: item, revision: refresh.revision)) {
+            mode = Self.currentMode(item)
             octal = String(mode, radix: 8)
-            group = item.group
+            group = Self.currentGroup(item)
             error = nil
-            locked = isLocal && ((try? item.url.resourceValues(forKeys: [.isUserImmutableKey]))?.isUserImmutable ?? false)
+            // A new URL: resource values are cached per URL.
+            locked = isLocal && ((try? URL(fileURLWithPath: item.url.path).resourceValues(forKeys: [.isUserImmutableKey]))?.isUserImmutable ?? false)
+        }
+    }
+
+    private func grid(spacing: CGFloat, titleFont: Font) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: spacing, verticalSpacing: 8) {
+            GridRow {
+                Text("")
+                Text("Read").font(.caption).foregroundStyle(.secondary).fixedSize().gridColumnAlignment(.center)
+                Text("Write").font(.caption).foregroundStyle(.secondary).fixedSize().gridColumnAlignment(.center)
+                Text("Execute").font(.caption).foregroundStyle(.secondary).fixedSize().gridColumnAlignment(.center)
+            }
+            ForEach(Array([String(localized: "Owner"), String(localized: "Group"), String(localized: "Everyone")].enumerated()), id: \.offset) { row, title in
+                GridRow {
+                    // The same look as the labels of the rows below.
+                    Text(title).font(titleFont).foregroundStyle(labelStyle).fixedSize()
+                    ForEach(0..<3, id: \.self) { col in
+                        let bit = UInt32(1) << UInt32(8 - (row * 3 + col))
+                        let what = [String(localized: "Read"), String(localized: "Write"), String(localized: "Execute")][col]
+                        // VoiceOver: "Owner: Read". Set outright as well: with the hidden label alone
+                        // the boxes were found without a name (review 2026-12-06).
+                        Toggle("\(title): \(what)", isOn: Binding(get: { mode & bit != 0 }, set: { on in setMode(on ? mode | bit : mode & ~bit) }))
+                            .labelsHidden()
+                            .toggleStyle(.checkbox)
+                            .accessibilityLabel(Text(verbatim: "\(title): \(what)"))
+                    }
+                }
+            }
         }
     }
 
@@ -290,37 +406,70 @@ struct PermissionsEditor: View {
         return names.filter { !$0.hasPrefix("_") && seen.insert($0).inserted }
     }()
 
-    /// "drwxr-x---" -> 0o750
+    /// "drwsr-x--T" -> 0o5750: setuid, setgid and sticky included, so a change of one box does
+    /// not clear them.
     static func bits(_ symbolic: String) -> UInt32 {
         let chars = Array(symbolic.dropFirst())
         guard chars.count == 9 else { return 0 }
         var mode: UInt32 = 0
-        for (i, c) in chars.enumerated() where c != "-" { mode |= UInt32(1) << UInt32(8 - i) }
+        for (i, c) in chars.enumerated() where c != "-" && c != "S" && c != "T" { mode |= UInt32(1) << UInt32(8 - i) }
+        if "sS".contains(chars[2]) { mode |= UInt32(S_ISUID) }
+        if "sS".contains(chars[5]) { mode |= UInt32(S_ISGID) }
+        if "tT".contains(chars[8]) { mode |= UInt32(S_ISVTX) }
         return mode
     }
 
-    private func applyOctal() {
-        guard octal.count == 3, let value = UInt32(octal, radix: 8) else {
-            octal = String(mode, radix: 8)
-            error = String(localized: "Type three digits from 0 to 7, for example 644.")
-            return
-        }
-        setMode(value)
+    /// A local item's mode as it is on disk now (of a link itself, not what it points to).
+    private static func currentMode(_ item: FileItem) -> UInt32 {
+        guard item.url.isFileURL else { return bits(item.permissions) }
+        var info = stat()
+        guard lstat(item.url.path, &info) == 0 else { return bits(item.permissions) }
+        return UInt32(info.st_mode) & 0o7777
     }
 
-    private func setMode(_ new: UInt32) {
+    /// A local item's group as it is on disk now; the item's own text for a server file.
+    private static func currentGroup(_ item: FileItem) -> String {
+        guard item.url.isFileURL else { return item.group }
+        var info = stat()
+        guard lstat(item.url.path, &info) == 0, let g = getgrgid(info.st_gid) else { return item.group }
+        return String(cString: g.pointee.gr_name)
+    }
+
+    private func applyOctal() {
+        guard (3...4).contains(octal.count), let value = UInt32(octal, radix: 8), value <= 0o7777 else {
+            octal = String(mode, radix: 8)
+            error = String(localized: "Type three or four digits from 0 to 7, for example 644.")
+            return
+        }
+        setMode(value, typed: true)
+    }
+
+    /// chmod on the item itself: a link's own mode is changed, never the file it points to.
+    private static func write(_ mode: UInt32, to url: URL) -> Bool {
+        lchmod(url.path, mode_t(mode)) == 0
+    }
+
+    private func setMode(_ new: UInt32, typed: Bool = false) {
         let old = mode
+        guard new != old else { return }
+        // A field that is being edited does not take a new text, so the number stayed the old
+        // one when a box was ticked with the cursor in it.
+        if !typed, let window = NSApp.keyWindow, window.firstResponder is NSTextView { window.makeFirstResponder(nil) }
         mode = new
         octal = String(new, radix: 8)
         error = nil
         if isLocal {
-            do {
-                try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: new)], ofItemAtPath: item.url.path)
+            let url = item.url, onChange = onChange, refresh = refresh
+            if Self.write(new, to: url) {
                 onChange()
-            } catch {
+                FileUndo.changed(action: String(localized: "Permissions", comment: "Undo action name (Edit > Undo Permissions)"), in: undoManager,
+                                 back: { defer { onChange(); refresh.revision += 1 }; return Self.write(old, to: url) },
+                                 forth: { defer { onChange(); refresh.revision += 1 }; return Self.write(new, to: url) })
+            } else {
+                let code = errno
                 mode = old
                 octal = String(old, radix: 8)
-                self.error = error.localizedDescription
+                error = String(cString: strerror(code))
             }
             return
         }
@@ -335,27 +484,54 @@ struct PermissionsEditor: View {
         }
     }
 
+    /// chgrp on the item itself, not through a link. Returns 0 or the errno of the failure, read
+    /// right where it happened (a later call may overwrite errno).
+    private static func chgrp(_ name: String, _ url: URL) -> Int32 {
+        // -1: no such group (getgrnam sets no errno worth showing for that).
+        guard let g = getgrnam(name) else { return -1 }
+        return lchown(url.path, uid_t.max, g.pointee.gr_gid) == 0 ? 0 : errno
+    }
+
+    private static func write(group name: String, to url: URL) -> Bool { chgrp(name, url) == 0 }
+
     private func setGroup(_ name: String) {
-        guard name != group else { return }
-        do {
-            try FileManager.default.setAttributes([.groupOwnerAccountName: name], ofItemAtPath: item.url.path)
+        let old = group
+        guard name != old else { return }
+        let url = item.url, onChange = onChange, refresh = refresh
+        let code = Self.chgrp(name, url)
+        if code == 0 {
             group = name
             error = nil
             onChange()
-        } catch {
-            self.error = error.localizedDescription
+            FileUndo.changed(action: String(localized: "Group", comment: "Undo action name (Edit > Undo Group)"), in: undoManager,
+                             back: { defer { onChange(); refresh.revision += 1 }; return Self.write(group: old, to: url) },
+                             forth: { defer { onChange(); refresh.revision += 1 }; return Self.write(group: name, to: url) })
+        } else {
+            error = code == -1 ? String(localized: "There is no group “\(name)” on this Mac.")
+                              : String(cString: strerror(code))
         }
     }
 
+    private static func write(locked: Bool, to url: URL) -> Bool {
+        var values = URLResourceValues()
+        values.isUserImmutable = locked
+        var target = url
+        return (try? target.setResourceValues(values)) != nil
+    }
+
     private func setLocked(_ on: Bool) {
+        let url = item.url, onChange = onChange, refresh = refresh
         var values = URLResourceValues()
         values.isUserImmutable = on
-        var url = item.url
+        var target = url
         do {
-            try url.setResourceValues(values)
+            try target.setResourceValues(values)
             locked = on
             error = nil
             onChange()
+            FileUndo.changed(action: String(localized: "Locked", comment: "Undo action name (Edit > Undo Locked)"), in: undoManager,
+                             back: { defer { onChange(); refresh.revision += 1 }; return Self.write(locked: !on, to: url) },
+                             forth: { defer { onChange(); refresh.revision += 1 }; return Self.write(locked: on, to: url) })
         } catch {
             self.error = error.localizedDescription
         }

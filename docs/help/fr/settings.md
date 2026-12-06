@@ -8,6 +8,8 @@ Bamboo Files > Réglages… (⌘,) comporte six onglets. La fenêtre s’ouvre s
 - **Présentation des nouveaux dossiers** : la présentation des dossiers que vous n’avez encore jamais ouverts.
 - **Afficher les fichiers masqués** : identique à ⇧⌘.
 - **Utiliser Bamboo Files à la place du Finder** : voir [Bamboo Files à la place du Finder](instead-of-finder.md).
+- **Visionneuse d’images** : ce qui ouvre les images : Bamboo Files, l’app par défaut de macOS ou une autre app. Voir [Images](pictures.md).
+- **Fond de la visionneuse aux couleurs de l’image** : désactivé, le fond de la visionneuse est noir.
 - **« Ouvrir dans Terminal » utilise** : l’app de terminal pour ⇧⌘T. Voir [Ouvrir dans Terminal](terminal.md).
 - **Couleur de surlignage** : la couleur des lignes sélectionnées et des autres surlignages de la fenêtre. Par défaut, elle suit la couleur des dossiers définie dans Réglages Système. Toute l’app l’utilise : sélections, commandes dans toutes les fenêtres, icônes de la barre latérale et icônes de dossier, recolorées quand elle diffère de la couleur des dossiers de macOS. Les menus, le bouton par défaut des dialogues et le texte sélectionné gardent la couleur d’accentuation des Réglages Système, car macOS les dessine.
 - **Taille des icônes en Détails** et **Taille des icônes en Icônes** : identique à un pincement ou à ⌘+ et ⌘−.

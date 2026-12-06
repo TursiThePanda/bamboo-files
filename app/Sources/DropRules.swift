@@ -29,17 +29,31 @@ enum DropRules {
         guard !sources.isEmpty else { return promises(info).isEmpty || !folder.isFileURL ? [] : .copy }
         if sources.allSatisfy({ $0.deletingLastPathComponent().normalized == folder.normalized }) { return [] }
         if sources.contains(where: { $0.normalized == folder.normalized }) { return [] }
-        return operation(sources: sources, folder: folder, mask: info.draggingSourceOperationMask)
+        return operation(sources: sources, folder: folder, mask: info.draggingSourceOperationMask,
+                         drag: info.draggingSequenceNumber)
     }
 
-    static func operation(sources: [URL], folder: URL, mask: NSDragOperation) -> NSDragOperation {
+    /// Whether the last drag asked about stays on one disk, per target folder. A drop is
+    /// validated on every mouse move, and asking every dragged file for its disk each time
+    /// stuttered with thousands of files and could hang over a share.
+    private static var sameVolumeAnswer: (drag: Int, folder: URL, same: Bool)?
+
+    /// `drag`: the drag's sequence number, when the question comes from a drag in progress.
+    static func operation(sources: [URL], folder: URL, mask: NSDragOperation, drag: Int? = nil) -> NSDragOperation {
         let flags = NSEvent.modifierFlags
         if flags.contains(.option) { return .copy }
         if flags.contains(.command) { return .move }
         // Same disk (or same server) moves; anything else copies.
-        let sameVolume = sources.allSatisfy { src in
-            if src.isFileURL && folder.isFileURL { return src.volumeURL == folder.volumeURL }
-            return !src.isFileURL && !folder.isFileURL && RemoteTarget(src)?.key == RemoteTarget(folder)?.key
+        let sameVolume: Bool
+        if let drag, let known = sameVolumeAnswer, known.drag == drag, known.folder == folder {
+            sameVolume = known.same
+        } else {
+            let target = folder.isFileURL ? folder.volumeURL : nil
+            sameVolume = sources.allSatisfy { src in
+                if src.isFileURL && folder.isFileURL { return src.volumeURL == target }
+                return !src.isFileURL && !folder.isFileURL && RemoteTarget(src)?.key == RemoteTarget(folder)?.key
+            }
+            if let drag { sameVolumeAnswer = (drag, folder, sameVolume) }
         }
         if sameVolume && mask.contains(.move) { return .move }
         return .copy
@@ -48,7 +62,8 @@ enum DropRules {
     static func perform(_ info: NSDraggingInfo, into folder: URL) -> Bool {
         let sources = urls(info)
         guard !sources.isEmpty else { return receivePromises(info, into: folder) }
-        let op = operation(sources: sources, folder: folder, mask: info.draggingSourceOperationMask)
+        let op = operation(sources: sources, folder: folder, mask: info.draggingSourceOperationMask,
+                           drag: info.draggingSequenceNumber)
         if op == .move { FileQueue.shared.move(sources, to: folder) } else { FileQueue.shared.copy(sources, to: folder) }
         return true
     }

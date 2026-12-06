@@ -17,7 +17,17 @@ enum InfoWindows {
             ? String(localized: "\(items[0].name) Info", comment: "Get Info window title; %@ is a file name")
             : String(localized: "\(items.count) Items Info", comment: "Get Info window title for several items")
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: InfoView(items: items).bambooTinted())
+        // A small panel of facts, as Finder's: the green button zooms, it does not go full screen.
+        window.collectionBehavior.insert(.fullScreenNone)
+        let content = NSHostingView(rootView: InfoView(items: items).bambooTinted())
+        window.contentView = content
+        // As tall as what it shows (one file with Open With and permissions needs more than a
+        // few items do), within the screen.
+        let fitting = content.fittingSize.height
+        if fitting > 0 {
+            let room = (window.screen ?? NSScreen.main)?.visibleFrame.height ?? 800
+            window.setContentSize(NSSize(width: 380, height: min(max(fitting, 300), room - 80)))
+        }
         // Each new one a little lower and to the right, like Finder's stack of info windows.
         if let last = open.last {
             window.setFrameTopLeftPoint(NSPoint(x: last.frame.minX + 24, y: last.frame.maxY - 24))
@@ -34,15 +44,36 @@ enum InfoWindows {
             token.value = nil
         }
         window.makeKeyAndOrderFront(nil)
+        // The window would start with the cursor in "Permissions as number", its only text
+        // field: ⌘Z after ticking a box then went to that field instead of undoing the change,
+        // and the field kept the old number while the boxes changed.
+        DispatchQueue.main.async { window.makeFirstResponder(nil) }
     }
 }
 
 private struct InfoView: View {
     let items: [FileItem]
     @State private var folderSize: FolderSize?
+    @State private var lastOpened: Date?
 
     private var one: FileItem? { items.count == 1 ? items[0] : nil }
     private var isRemote: Bool { items.first?.url.isRemote ?? false }
+
+    /// One line beside its label, shortened in the middle like the inspector and Finder's path;
+    /// the whole path on hover. Wrapped, it fell under the label as a ragged right-aligned block,
+    /// and a LabeledContent moves a long value under its label, so the row is laid out here.
+    private func whereRow(_ path: String) -> some View {
+        HStack(spacing: 12) {
+            Text("Where").layoutPriority(1)
+            Spacer(minLength: 0)
+            Text((path as NSString).abbreviatingWithTildeInPath)
+                .lineLimit(1).truncationMode(.middle)
+                .foregroundStyle(.secondary)
+                .help(path)
+                .textSelection(.enabled)
+        }
+        .accessibilityElement(children: .combine)
+    }
 
     var body: some View {
         Form {
@@ -51,35 +82,36 @@ private struct InfoView: View {
                 if let one {
                     LabeledContent("Kind", value: one.kind)
                     LabeledContent("Size", value: sizeText)
-                    LabeledContent("Where") {
-                        Text(one.url.deletingLastPathComponent().displayPath)
-                            .textSelection(.enabled).lineLimit(3).multilineTextAlignment(.trailing)
-                    }
+                    whereRow(one.url.deletingLastPathComponent().displayPath)
                     if let d = one.created { LabeledContent("Created", value: Format.date.string(from: d)) }
                     if let d = one.modified { LabeledContent("Modified", value: Format.date.string(from: d)) }
                     if let d = one.added { LabeledContent("Added", value: Format.date.string(from: d)) }
-                    if one.url.isFileURL, let d = Spotlight.lastUsed(one.url.path) {
+                    if let d = lastOpened {
                         LabeledContent("Last opened", value: Format.date.string(from: d))
                     }
                     if !one.tags.isEmpty { LabeledContent("Tags", value: one.tags.joined(separator: ", ")) }
                 } else {
                     LabeledContent("Items", value: "\(items.count)")
                     LabeledContent("Size", value: sizeText)
-                    LabeledContent("Where") {
-                        Text(commonFolder).textSelection(.enabled).lineLimit(3).multilineTextAlignment(.trailing)
-                    }
+                    whereRow(commonFolder)
                 }
             }
             if let one, !one.isDirectory, one.url.isFileURL {
                 OpenWithSection(url: one.url)
             }
             if let one, !one.permissions.isEmpty {
-                Section("Permissions") { PermissionsEditor(item: one) }
+                Section("Permissions") { PermissionsEditor(item: one, inForm: true) }
             }
         }
         .formStyle(.grouped)
         .frame(minWidth: 340, minHeight: 300)
         .task { await measure() }
+        .task {
+            // Spotlight is asked once and off the main thread, not on every redraw (about five
+            // a second while a folder is measured).
+            guard let url = one?.url, url.isFileURL else { return }
+            lastOpened = (try? await offMain { Spotlight.lastUsed(url.path) }) ?? nil
+        }
     }
 
     private var header: some View {
@@ -135,6 +167,9 @@ private struct OpenWithSection: View {
     @State private var apps: [URL] = []
     @State private var chosen: URL?
     @State private var note: String?
+    /// Read in `load`, not while drawing: both ask the system (LaunchServices, the file's type).
+    @State private var type: UTType?
+    @State private var defaultApp: URL?
 
     var body: some View {
         Section("Open With") {
@@ -172,10 +207,10 @@ private struct OpenWithSection: View {
         .onAppear(perform: load)
     }
 
-    private var type: UTType? { (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType }
-    private var defaultApp: URL? { NSWorkspace.shared.urlForApplication(toOpen: url) }
-
     private func load() {
+        type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
+        let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: url)
+        self.defaultApp = defaultApp
         var list = NSWorkspace.shared.urlsForApplications(toOpen: url)
         if let d = defaultApp { list.removeAll { $0 == d }; list.insert(d, at: 0) }
         // The same app can be installed twice (for example in /Applications and in a build folder).

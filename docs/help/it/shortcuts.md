@@ -5,8 +5,11 @@
 - Invio: apri l’elemento selezionato
 - Backspace o ⌘↑: cartella di inclusione
 - ⌘[ e ⌘]: indietro e avanti
-- ⌘L: digita un percorso o un indirizzo
+- ⌘L o ⇧⌘G: digita un percorso o un indirizzo
 - ⇧⌘H: cartella Inizio
+- ⇧⌘D: Scrivania
+- ⇧⌘O: Documenti
+- ⇧⌘I: iCloud Drive
 - ⌥⌘L: Download
 - ⇧⌘A: Applicazioni
 - ⇧⌘F: Recenti
@@ -31,8 +34,11 @@
 - ⌘O: apri
 - Spazio o ⌘Y: Quick Look
 - F2: rinomina
+- ⇧F2: rinomina molti file insieme
 - ⇧⌘N: nuova cartella
-- ⇧⌘D: duplica
+- ⌃⌘N: nuova cartella con gli elementi selezionati
+- ⌘D: duplica
+- ⌘A: seleziona tutto
 - ⌘C, ⌘X, ⌘V: copia, taglia, incolla
 - ⌥⌘V: sposta qui
 - ⌥⌘C: copia percorso
@@ -41,7 +47,21 @@
 - ⌘⌫: sposta nel Cestino
 - ⌘Z e ⇧⌘Z: annulla e ripeti
 - ⌘I: Ottieni informazioni
-- ⌘D: aggiungi ai Preferiti
+- ⌘E: espelli il disco selezionato o il disco della cartella
+- ⌃⌘T: aggiungi ai Preferiti
+
+## Visore di immagini
+
+- ← e →, Spazio: immagine precedente e successiva
+- Home e Fine: prima e ultima immagine
+- ⌘+ e ⌘−: ingrandisci e riduci
+- ⌘0: adatta alla finestra
+- ⌘1: dimensioni reali
+- ⌘L e ⌘R: ruota a sinistra e a destra
+- F2: rinomina
+- ⌘⌫: sposta nel Cestino
+- ⌘I: mostra o nascondi le informazioni
+- Esc: esci dal tutto schermo, oppure chiudi il visore
 
 ## Altro
 

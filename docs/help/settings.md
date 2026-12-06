@@ -8,6 +8,8 @@ Bamboo Files > Settings… (⌘,) has six tabs. It opens on the tab you looked a
 - **New folders open in**: the view for folders you have not opened before.
 - **Show hidden files**: the same as ⇧⌘.
 - **Use Bamboo Files instead of Finder**: see [Bamboo Files instead of Finder](instead-of-finder.md).
+- **Picture viewer**: what opens pictures: Bamboo Files, the default app of macOS or another app. See [Pictures](pictures.md).
+- **Image viewer background in the colours of the picture**: off makes the background of the viewer black.
 - **Open in Terminal uses**: the terminal app for ⇧⌘T. See [Open in Terminal](terminal.md).
 - **Highlight colour**: the colour of selected rows and other highlights in the window. By default it follows the folder colour from System Settings. The whole app uses it: selections, controls in every window, sidebar icons and folder icons, which are recoloured when it differs from the folder colour of macOS. Menus, the default button in dialogs and text selection keep the accent colour from System Settings, because macOS draws them.
 - **Icon size in Details** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.

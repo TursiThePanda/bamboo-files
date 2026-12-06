@@ -8,18 +8,41 @@ Les copies et les déplacements passent par une file d’attente en bas de la fe
 
 Quand un fichier du même nom existe déjà, Bamboo demande : Remplacer, Ignorer ou Conserver les deux, avec une case pour faire de même pour les suivants.
 
+Quand un fichier d’un dossier ne peut pas être copié, la copie de ce dossier s’arrête et Bamboo supprime ce qu’il a écrit, pour ne laisser aucun dossier à moitié copié. Un déplacement ne supprime jamais l’original avant que toute la copie soit arrivée.
+
+## Sélectionner
+
+Cliquez sur un élément pour le sélectionner. Un ⇧-clic sélectionne tout jusqu’à cet élément, un ⌘-clic ajoute ou retire un élément, ⌘A sélectionne tout. Vous pouvez aussi tracer un rectangle en faisant glisser : dans la présentation Icônes, partez d’un espace vide ; dans la présentation Détails, partez de n’importe quel endroit d’une ligne, sauf de l’icône ou du nom. Un glissement qui part de l’icône ou du nom déplace les fichiers.
+
 ## Nouveau, renommer, dupliquer
 
 - Nouveau dossier : ⇧⌘N. Nouveau fichier texte : Fichier > Nouveau fichier texte.
 - Renommer : F2, ou clic droit > Renommer.
-- Dupliquer : ⇧⌘D.
+- Dupliquer : ⌘D.
+- Nouveau dossier avec la sélection : ⌃⌘N crée un dossier à côté des éléments sélectionnés et les y déplace.
 - Copier le chemin : ⌥⌘C copie le chemin complet des éléments sélectionnés, ou du dossier où vous êtes.
+
+## Renommer plusieurs fichiers à la fois
+
+Sélectionnez plusieurs éléments et appuyez sur F2 (Fichier > Renommer 3 éléments…). ⇧F2 ouvre aussi la même feuille pour un seul élément. Une feuille s’ouvre, avec les étapes à gauche et tous les anciens et nouveaux noms à droite. La partie du nom qui change est en couleur.
+
+Ajoutez autant d’étapes que nécessaire. Elles s’appliquent de haut en bas et vous pouvez les monter et les descendre :
+
+- **Rechercher et remplacer** : en respectant la casse ou non. Quand Expression régulière est activé, `$1` dans le remplacement désigne le premier groupe entre parenthèses.
+- **Numéro** : où commencer, combien ajouter à chaque fois, combien de chiffres, et si le numéro se place avant le nom, après le nom ou à sa place. Les numéros suivent l’ordre de tri du dossier.
+- **Date** : le jour où une photo a été prise, ou la date de modification ou de création du fichier, dans l’un des quatre formats.
+- **Casse** : majuscules ou minuscules.
+- **Ajouter du texte** au début ou à la fin.
+
+L’extension n’est pas touchée, sauf si vous activez Modifier aussi les extensions. Un nom inutilisable est en rouge, avec la raison à côté : un nom vide, un nom que deux éléments partageraient, un nom déjà présent dans le dossier. Renommer reste désactivé tant que tous les noms ne sont pas corrects.
+
+L’ensemble du changement de nom compte pour une étape dans Édition > Annuler. Il fonctionne dans les dossiers de ce Mac et sur les disques montés, pas sur les serveurs SFTP, FTP et S3 ni sur les téléphones, et pas dans Récents, les tags ou les résultats de recherche.
 
 ## La corbeille
 
 ⌘⌫ place la sélection dans la corbeille, d’où elle peut être remise en place. Sur un partage réseau sans corbeille, Bamboo demande d’abord, car les fichiers seraient supprimés définitivement.
 
-La corbeille de la barre latérale l’ouvre. macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Bamboo affiche donc un bouton qui ouvre la bonne page de Réglages Système. Activez-y Bamboo Files et rouvrez la corbeille. Vider la corbeille demande confirmation avant de supprimer quoi que ce soit.
+La corbeille de la barre latérale l’ouvre. macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Bamboo affiche donc un bouton qui ouvre la bonne page de Réglages Système. Activez-y Bamboo Files et rouvrez la corbeille. Vider la corbeille demande confirmation avant de supprimer quoi que ce soit. La commande vide aussi la corbeille des autres disques connectés, et la question le précise.
 
 Les fichiers sur les serveurs SFTP, FTP et S3 n’ont pas de corbeille : leur suppression est définitive, et Bamboo le signale avant de supprimer.
 
@@ -29,12 +52,12 @@ Bamboo utilise les tags du Finder, enregistrés avec les fichiers. Les fichiers 
 
 ## Lire les informations
 
-⌘I ouvre les informations de la sélection : taille, dates, emplacement et autorisations : lecture, écriture et exécution, la même chose en nombre, le propriétaire, le groupe et le verrou. Sur les serveurs SFTP et FTP, la fenêtre d’informations modifie aussi les autorisations, si le serveur le permet.
+⌘I ouvre les informations de la sélection dans une fenêtre à part : taille, dates, emplacement et autorisations : lecture, écriture et exécution, la même chose en nombre, le propriétaire, le groupe et le verrou. Les mêmes informations, et d’autres, se trouvent dans [l’inspecteur](inspector.md), à côté des fichiers. Sur les serveurs SFTP et FTP, la fenêtre d’informations modifie aussi les autorisations, si le serveur le permet.
 
 ## Annuler
 
-Édition > Annuler (⌘Z) annule le dernier placement dans la corbeille, changement de nom, déplacement, copie, duplication, nouveau dossier ou nouveau fichier texte, comme dans le Finder. Édition > Rétablir (⇧⌘Z) le refait. Annuler une copie place les copies dans la corbeille. Les opérations sur les serveurs SFTP, FTP et S3 ne peuvent pas être annulées, car un serveur n’a pas de corbeille.
+Édition > Annuler (⌘Z) annule le dernier placement dans la corbeille, changement de nom, déplacement, copie, duplication, nouveau dossier ou nouveau fichier texte, comme dans le Finder. Il en va de même pour le changement de nom de plusieurs fichiers, la modification des autorisations et la rotation d’une image dans la visionneuse. Édition > Rétablir (⇧⌘Z) le refait. Annuler une copie place les copies dans la corbeille. Les opérations sur les serveurs SFTP, FTP et S3 ne peuvent pas être annulées, car un serveur n’a pas de corbeille.
 
 ## Ouvrir des fichiers
 
-Retour ou un double-clic ouvre un fichier dans son app par défaut. Clic droit > Ouvrir avec choisit une autre app. Un fichier sur un serveur est d’abord téléchargé ; voir [Serveurs et dossiers réseau](servers.md) pour savoir comment les modifications retournent sur le serveur.
+Retour ou un double-clic ouvre un fichier dans son app par défaut. Clic droit > Ouvrir avec choisit une autre app. Les images s’ouvrent dans la visionneuse de Bamboo Files ; voir [Images](pictures.md). Un fichier sur un serveur est d’abord téléchargé ; voir [Serveurs et dossiers réseau](servers.md) pour savoir comment les modifications retournent sur le serveur.

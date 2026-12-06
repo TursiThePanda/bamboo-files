@@ -8,18 +8,41 @@ Kopiowanie i przenoszenie trafiają do kolejki na dole okna. Kolejka pokazuje po
 
 Gdy plik o tej samej nazwie już istnieje, Bamboo pyta: Zastąp, Pomiń czy Zachowaj oba. Pole wyboru pozwala zrobić to samo z pozostałymi plikami.
 
+Gdy pliku wewnątrz folderu nie można skopiować, kopiowanie tego folderu zostaje przerwane, a Bamboo usuwa to, co zapisał, więc nie zostaje folder skopiowany do połowy. Przenoszenie nigdy nie usuwa oryginału, zanim nie dotrze cała kopia.
+
+## Zaznaczanie
+
+Kliknij rzecz, aby ją zaznaczyć. Kliknięcie z ⇧ zaznacza wszystko aż do niej, kliknięcie z ⌘ dodaje lub usuwa jedną rzecz, ⌘A zaznacza wszystko. Możesz też przeciągnąć prostokąt: w widoku ikon zacznij na pustym miejscu, w widoku szczegółów zacznij w dowolnym miejscu wiersza poza ikoną i nazwą. Przeciąganie rozpoczęte na ikonie lub nazwie przenosi pliki.
+
 ## Nowe, zmiana nazwy, powielanie
 
 - Nowy folder: ⇧⌘N. Nowy plik tekstowy: Plik > Nowy plik tekstowy.
 - Zmiana nazwy: F2 albo prawy przycisk > Zmień nazwę.
-- Powielanie: ⇧⌘D.
+- Powielanie: ⌘D.
+- Nowy folder z zaznaczonymi: ⌃⌘N tworzy folder obok zaznaczonych rzeczy i przenosi je do niego.
 - Kopiuj ścieżkę: ⌥⌘C kopiuje pełną ścieżkę zaznaczonych rzeczy albo folderu, w którym jesteś.
+
+## Zmiana nazw wielu plików naraz
+
+Zaznacz kilka rzeczy i naciśnij F2 (Plik > Zmień nazwy 3 elementów…). ⇧F2 otwiera ten sam arkusz także dla jednej rzeczy. Otworzy się arkusz z krokami po lewej oraz wszystkimi starymi i nowymi nazwami po prawej. Część nazwy, która się zmienia, jest wyróżniona kolorem.
+
+Dodaj tyle kroków, ile potrzebujesz. Są wykonywane od góry i można je przesuwać w górę i w dół:
+
+- **Znajdź i zamień**: z uwzględnieniem wielkości liter lub bez. Gdy włączone jest Wyrażenie regularne, `$1` w zamianie oznacza pierwszą grupę w nawiasach.
+- **Numeracja**: od czego zacząć, o ile zwiększać za każdym razem, ile cyfr oraz czy liczba ma być przed nazwą, po niej czy zamiast niej. Liczby są nadawane w kolejności, w jakiej posortowany jest folder.
+- **Data**: dzień wykonania zdjęcia albo data modyfikacji lub utworzenia pliku, w jednym z czterech formatów.
+- **Wielkość liter**.
+- **Dodaj tekst** na początku lub na końcu.
+
+Rozszerzenie pozostaje bez zmian, chyba że włączysz Zmieniaj też rozszerzenia. Nazwa, której nie można użyć, jest czerwona, a obok niej jest podany powód: pusta nazwa, nazwa, którą miałyby dwie rzeczy, albo nazwa, która już jest w folderze. Przycisk Zmień nazwę pozostaje nieaktywny, dopóki wszystkie nazwy nie będą poprawne.
+
+Cała zmiana nazw to jeden krok dla polecenia Edycja > Cofnij. Działa w folderach na tym Macu i na zamontowanych dyskach, ale nie na serwerach SFTP, FTP i S3 ani w telefonach, a także nie w Ostatnich, tagach i wynikach wyszukiwania.
 
 ## Kosz
 
 ⌘⌫ przenosi zaznaczenie do Kosza, skąd można je odłożyć z powrotem. Na udziale sieciowym bez Kosza Bamboo najpierw pyta, bo pliki zostałyby usunięte na dobre.
 
-Kosz na pasku bocznym otwiera Kosz. macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku, dlatego Bamboo pokazuje przycisk, który otwiera właściwą stronę Ustawień systemowych. Włącz tam Bamboo Files i otwórz Kosz ponownie. Opróżnij Kosz pyta, zanim cokolwiek usunie.
+Kosz na pasku bocznym otwiera Kosz. macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku, dlatego Bamboo pokazuje przycisk, który otwiera właściwą stronę Ustawień systemowych. Włącz tam Bamboo Files i otwórz Kosz ponownie. Opróżnij Kosz pyta, zanim cokolwiek usunie. Opróżnia też Kosz na pozostałych podłączonych dyskach i informuje o tym w pytaniu.
 
 Pliki na serwerach SFTP, FTP i S3 nie mają Kosza: ich usunięcie jest trwałe i Bamboo informuje o tym przed usunięciem.
 
@@ -29,12 +52,12 @@ Bamboo używa tagów Findera, zapisanych razem z plikami. Pliki z tagami mają k
 
 ## Pokaż informacje
 
-⌘I otwiera okno informacji o zaznaczeniu: wielkość, daty, położenie i uprawnienia: odczyt, zapis i wykonywanie, to samo jako liczba, właściciel, grupa i blokada. Na serwerach SFTP i FTP można w nim także zmieniać uprawnienia, jeśli serwer na to pozwala.
+⌘I otwiera osobne okno informacji o zaznaczeniu: wielkość, daty, położenie i uprawnienia: odczyt, zapis i wykonywanie, to samo jako liczba, właściciel, grupa i blokada. Te same informacje i jeszcze więcej pokazuje [inspektor](inspector.md), obok plików. Na serwerach SFTP i FTP można w nim także zmieniać uprawnienia, jeśli serwer na to pozwala.
 
 ## Cofanie
 
-Edycja > Cofnij (⌘Z) cofa ostatnie przeniesienie do Kosza, zmianę nazwy, przeniesienie, kopiowanie, powielenie, nowy folder lub nowy plik tekstowy, tak jak w Finderze. Edycja > Powtórz (⇧⌘Z) wykonuje to ponownie. Cofnięcie kopiowania przenosi kopie do Kosza. Operacji na serwerach SFTP, FTP i S3 nie można cofnąć, bo serwer nie ma Kosza.
+Edycja > Cofnij (⌘Z) cofa ostatnie przeniesienie do Kosza, zmianę nazwy, przeniesienie, kopiowanie, powielenie, nowy folder lub nowy plik tekstowy, tak jak w Finderze. Cofa też zmianę nazw wielu plików, zmienione uprawnienia i obrót obrazu w przeglądarce. Edycja > Powtórz (⇧⌘Z) wykonuje to ponownie. Cofnięcie kopiowania przenosi kopie do Kosza. Operacji na serwerach SFTP, FTP i S3 nie można cofnąć, bo serwer nie ma Kosza.
 
 ## Otwieranie plików
 
-Return lub dwukrotne kliknięcie otwiera plik w domyślnej aplikacji. Prawy przycisk > Otwórz za pomocą pozwala wybrać inną aplikację. Plik z serwera jest najpierw pobierany. Jak zmiany wracają na serwer, opisuje strona [Serwery i foldery sieciowe](servers.md).
+Return lub dwukrotne kliknięcie otwiera plik w domyślnej aplikacji. Prawy przycisk > Otwórz za pomocą pozwala wybrać inną aplikację. Obrazy otwierają się w przeglądarce Bamboo Files; zobacz [Obrazy](pictures.md). Plik z serwera jest najpierw pobierany. Jak zmiany wracają na serwer, opisuje strona [Serwery i foldery sieciowe](servers.md).

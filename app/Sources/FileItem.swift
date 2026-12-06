@@ -4,7 +4,11 @@ import UniformTypeIdentifiers
 /// One entry in a folder listing.
 struct FileItem: Identifiable, Hashable {
     let url: URL
+    /// The name on disk: what rename edits and what copies carry.
     let name: String
+    /// The name to show. For a folder the localized one, as Finder and the sidebar show it
+    /// (Plocha for Desktop); otherwise the same as `name`.
+    let displayName: String
     let isDirectory: Bool
     let isPackage: Bool
     let isHidden: Bool
@@ -39,6 +43,11 @@ struct FileItem: Identifiable, Hashable {
         self.name = url.lastPathComponent
         self.isDirectory = v?.isDirectory ?? false
         self.isPackage = v?.isPackage ?? false
+        // Folders only: a file's localized name drops a hidden extension, and the list shows
+        // names as they are on disk.
+        self.displayName = (v?.isDirectory ?? false) && !(v?.isPackage ?? false)
+            ? (try? url.resourceValues(forKeys: [.localizedNameKey]))?.localizedName ?? url.lastPathComponent
+            : url.lastPathComponent
         self.isHidden = v?.isHidden ?? url.lastPathComponent.hasPrefix(".")
         self.size = (v?.isDirectory ?? false) ? nil : v?.fileSize.map(Int64.init)
         self.modified = v?.contentModificationDate
@@ -62,6 +71,7 @@ struct FileItem: Identifiable, Hashable {
     init(remote url: URL, entry: RemoteEntry) {
         self.url = url
         self.name = entry.name
+        self.displayName = entry.name
         let attrs = entry.attributes
         self.isDirectory = attrs.isDirectory
         self.isPackage = false
@@ -141,7 +151,7 @@ struct SortOrder: Equatable, Codable {
             if foldersFirst, a.isBrowsable != b.isBrowsable { return a.isBrowsable }
             let result: ComparisonResult
             switch key {
-            case .name: result = a.name.localizedStandardCompare(b.name)
+            case .name: result = a.displayName.localizedStandardCompare(b.displayName)
             case .modified: result = compare(a.modified ?? .distantPast, b.modified ?? .distantPast)
             case .created: result = compare(a.created ?? .distantPast, b.created ?? .distantPast)
             case .added: result = compare(a.added ?? .distantPast, b.added ?? .distantPast)
@@ -152,7 +162,7 @@ struct SortOrder: Equatable, Codable {
             case .owner: result = a.owner.localizedStandardCompare(b.owner)
             case .group: result = a.group.localizedStandardCompare(b.group)
             }
-            if result == .orderedSame { return a.name.localizedStandardCompare(b.name) == .orderedAscending }
+            if result == .orderedSame { return a.displayName.localizedStandardCompare(b.displayName) == .orderedAscending }
             return ascending ? result == .orderedAscending : result == .orderedDescending
         }
     }
@@ -227,6 +237,14 @@ extension URL {
     }
 
     var volumeURL: URL? { try? resourceValues(forKeys: [.volumeURLKey]).volume }
+
+    /// A local folder's name as Finder shows it (Plocha for Desktop). A package keeps its name
+    /// on disk: its localized name would drop the extension.
+    var localizedFolderName: String {
+        guard isFileURL, let v = try? resourceValues(forKeys: [.localizedNameKey, .isPackageKey]),
+              v.isPackage != true, let name = v.localizedName else { return lastPathComponent }
+        return name
+    }
 }
 
 /// Unix permissions and owners, the way `ls -l` shows them.
@@ -245,7 +263,14 @@ enum Permissions {
             (S_IROTH, "r"), (S_IWOTH, "w"), (S_IXOTH, "x"),
         ]
         for (bit, char) in bits { out.append(mode & bit != 0 ? char : "-") }
-        return out
+        // setuid, setgid and sticky take the execute place, as ls shows them: lower case when
+        // execute is on as well.
+        var chars = Array(out)
+        for (bit, place, letter) in [(S_ISUID, 3, "s"), (S_ISGID, 6, "s"), (S_ISVTX, 9, "t")] as [(mode_t, Int, Character)]
+            where mode & bit != 0 {
+            chars[place] = chars[place] == "x" ? letter : Character(letter.uppercased())
+        }
+        return String(chars)
     }
 
     // Names looked up once per id; a folder has thousands of files but a handful of owners.

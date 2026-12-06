@@ -6,7 +6,7 @@ A la izquierda está la barra lateral. A la derecha está la carpeta en la que e
 
 ## La barra lateral
 
-- **Favoritos**: tus carpetas. Arrastra una carpeta hasta aquí, o haz clic en ella con el botón derecho y elige Añadir a Favoritos (⌘D). Arrastra para reordenar. Clic derecho > Renombrar cambia solo el nombre en la barra lateral, nunca la carpeta.
+- **Favoritos**: tus carpetas. Arrastra una carpeta hasta aquí, o haz clic en ella con el botón derecho y elige Añadir a Favoritos (⌃⌘T). Arrastra para reordenar. Clic derecho > Renombrar cambia solo el nombre en la barra lateral, nunca la carpeta.
 - **Recientes**: los archivos que has abierto en los últimos 30 días, los más nuevos primero.
 - **Este Mac**: los discos, las memorias USB y la Papelera. El botón de expulsión desmonta un disco.
 - **Nube**: iCloud Drive y las unidades de apps como Google Drive o Dropbox. Consulta [Unidades en la nube](cloud.md).
@@ -21,7 +21,7 @@ Cada panel tiene pestañas. ⌘T abre una pestaña nueva, ⌘W la cierra, y ⌃T
 
 ⌥⌘2 (o el botón Dos paneles) muestra un segundo panel junto al primero, como en Total Commander y otros gestores de dos paneles. ⌃\` cambia de un panel a otro. F5 copia la selección al otro panel y F6 la mueve allí. Arrastra el divisor para cambiar el ancho; un doble clic en él iguala los dos paneles.
 
-⌥⌘P muestra el panel de vista previa a la derecha: una vista previa del archivo seleccionado y, debajo, sus detalles. General incluye la carpeta, el tamaño exacto, las fechas y las opciones Oculto y Ocultar extensión. Permisos incluye lectura, escritura y ejecución para el propietario, el grupo y todos, lo mismo como número (escribe 644 y pulsa Retorno), el grupo y el bloqueo. Una foto muestra también la cámara, el objetivo, la exposición y dónde se tomó (un clic lo abre en Mapas); un vídeo o una canción, su duración, dimensiones y códecs; un PDF, sus páginas y autor; una app, su versión; y un archivo de texto, sus líneas y codificación. Cada sección se pliega con su flecha.
+⌥⌘P muestra el panel de vista previa a la derecha: una vista previa del archivo seleccionado y, debajo, el inspector con sus detalles, permisos, sumas de verificación y versiones anteriores de Time Machine. Consulta [El inspector](inspector.md).
 
 ## La barra de ruta
 
@@ -41,7 +41,8 @@ El menú de orden de la cabecera y Visualización > Ordenar por ordenan por nomb
 - Retorno abre el ítem seleccionado. Retroceso va a la carpeta contenedora (⌘↑ también).
 - ⌘[ y ⌘] van atrás y adelante. También lo hacen deslizar dos dedos en el trackpad y los botones laterales del ratón.
 - Empieza a escribir un nombre para seleccionar el primer ítem que coincida.
-- Espacio muestra una vista previa con Vista rápida (⌘Y también).
+- Arrastra sobre un espacio vacío para seleccionar con un rectángulo.
+- Espacio muestra una vista previa con Vista rápida (⌘Y también). Un doble clic en una imagen abre el visor; consulta [Imágenes](pictures.md).
 - ⇧⌘. muestra u oculta los archivos ocultos.
 
 Todas las funciones rápidas están en [Funciones rápidas de teclado](shortcuts.md).

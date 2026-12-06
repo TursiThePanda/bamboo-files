@@ -193,7 +193,13 @@ final class TabModel: ObservableObject, Identifiable {
         if chosen.count == 1 { open(chosen[0]); return }
         let files = chosen.filter { !$0.isBrowsable }
         if files.contains(where: { !$0.url.isFileURL }) { RemoteFiles.open(files); return }
-        for item in files { if ImageViewer.isImage(item) { ImageViewer.openPicture(item, among: items) } else { NSWorkspace.shared.open(item.url) } }
+        // Several pictures open one viewer that steps through just them.
+        let pictures = files.filter(ImageViewer.isImage)
+        if let first = pictures.first {
+            if Settings.shared.imageApp == "bamboo" { ImageViewer.open(first, among: pictures) }
+            else { for picture in pictures { ImageViewer.openPicture(picture, among: items) } }
+        }
+        for item in files where !ImageViewer.isImage(item) { NSWorkspace.shared.open(item.url) }
     }
 
     // MARK: Loading
@@ -408,7 +414,10 @@ final class WindowModel: ObservableObject {
 /// A folder on a phone gets no change events, so it is listed again every few seconds and
 /// reported when its names differ. Droidmount's file system answers that from its cache, so
 /// the phone is not asked each time.
-final class DirectoryWatcher {
+///
+/// Unchecked Sendable: the folder is opened on a background queue, which hands the descriptor
+/// back to the main thread; the watcher's own state is only touched there.
+final class DirectoryWatcher: @unchecked Sendable {
     let url: URL
     private var source: DispatchSourceFileSystemObject?
     private var pending: DispatchWorkItem?
@@ -433,19 +442,29 @@ final class DirectoryWatcher {
             self.timer = timer
             return
         }
-        let fd = open(url.path, O_EVTONLY)
-        guard fd >= 0 else { return }
-        let src = DispatchSource.makeFileSystemObjectSource(
-            fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
-        src.setEventHandler { [weak self] in
-            self?.pending?.cancel()
-            let work = DispatchWorkItem { MainActor.assumeIsolated { onChange() } }
-            self?.pending = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+        // Opened off the main thread: on a share that has just gone away open() waits for the
+        // server, and the watcher is made on the main thread right after a listing.
+        let install: @MainActor @Sendable (Int32) -> Void = { [weak self] fd in
+            // The tab moved on in the meantime.
+            guard let self else { close(fd); return }
+            let src = DispatchSource.makeFileSystemObjectSource(
+                fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
+            src.setEventHandler { [weak self] in
+                self?.pending?.cancel()
+                let work = DispatchWorkItem { MainActor.assumeIsolated { onChange() } }
+                self?.pending = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+            }
+            src.setCancelHandler { close(fd) }
+            src.resume()
+            self.source = src
         }
-        src.setCancelHandler { close(fd) }
-        src.resume()
-        source = src
+        let path = url.path
+        DispatchQueue.global(qos: .utility).async {
+            let fd = open(path, O_EVTONLY)
+            guard fd >= 0 else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { install(fd) } }
+        }
     }
 
     deinit {

@@ -5,7 +5,9 @@ Bamboo Files es un gestor de archivos para macOS. Funciona como una mezcla del E
 Las mismas páginas están en la app, en Ayuda > Ayuda de Bamboo Files.
 
 - [Primeros pasos](getting-started.md): la ventana, los paneles, las pestañas, la barra de ruta y las vistas
-- [Trabajar con archivos](files.md): copiar, mover, la Papelera, etiquetas, Obtener información
+- [Trabajar con archivos](files.md): copiar, mover, renombrar, la Papelera, etiquetas, Obtener información
+- [El inspector](inspector.md): detalles, permisos, tamaño de las carpetas, sumas de verificación y versiones de Time Machine
+- [Imágenes](pictures.md): el visor de imágenes integrado
 - [Servidores y carpetas de red](servers.md): SMB, NFS, WebDAV, SFTP, FTP y S3
 - [Teléfonos Android](phones.md): un teléfono por USB
 - [Unidades en la nube](cloud.md): iCloud Drive, Google Drive, Dropbox y otras

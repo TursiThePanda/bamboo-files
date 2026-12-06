@@ -6,7 +6,12 @@ import SwiftUI
 struct TabStrip: View {
     @ObservedObject var pane: PaneModel
     @ObservedObject var window: WindowModel
-    let isActive: Bool
+    /// Where the active tab is, so the strip's band and the line under it leave a gap there:
+    /// the active tab is the top of the page below, like a tab on a paper folder (David 2026-12-06).
+    @State private var activeFrame: CGRect?
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    nonisolated private static let space = "tabStrip"
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
@@ -20,6 +25,9 @@ struct TabStrip: View {
                           select: { pane.activeTabID = tab.id; window.focus(pane) },
                           close: { pane.closeTab(tab.id) })
                     .zIndex(active ? 1 : 0)
+                    .onGeometryChange(for: CGRect?.self) { active ? $0.frame(in: .named(Self.space)) : nil } action: { frame in
+                        if let frame { activeFrame = frame }
+                    }
             }
             Button { pane.newTab(); window.focus(pane) } label: {
                 Image(systemName: "plus.square.on.square").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26)
@@ -34,6 +42,30 @@ struct TabStrip: View {
         .padding(.horizontal, 10)
         .padding(.top, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .coordinateSpace(.named(Self.space))
+        .background { band }
+    }
+
+    /// A darker band behind the inactive tabs and a line along its bottom, both cut away where
+    /// the active tab is, so that tab and the files below read as one page.
+    private var band: some View {
+        Canvas { context, size in
+            let full = CGRect(origin: .zero, size: size)
+            var shape = Path(full)
+            var line = Path()
+            let y = size.height - 0.25
+            if let frame = activeFrame {
+                let tab = frame.insetBy(dx: -BrowserTabShape.flare, dy: 0)
+                shape.addPath(BrowserTabShape().path(in: tab))
+                line.move(to: CGPoint(x: 0, y: y)); line.addLine(to: CGPoint(x: tab.minX, y: y))
+                line.move(to: CGPoint(x: tab.maxX, y: y)); line.addLine(to: CGPoint(x: size.width, y: y))
+            } else {
+                line.move(to: CGPoint(x: 0, y: y)); line.addLine(to: CGPoint(x: size.width, y: y))
+            }
+            context.fill(shape, with: .color(TabColors.band(scheme, contrast)), style: FillStyle(eoFill: true))
+            context.stroke(line, with: .color(TabColors.edge), lineWidth: contrast == .increased ? 1 : 0.5)
+        }
+        .allowsHitTesting(false)
     }
 
     /// The parent folder's name, when another tab shows a folder with the same name.
@@ -55,15 +87,27 @@ private struct TabButton: View {
     let select: () -> Void
     let close: () -> Void
     @State private var hover = false
+    /// The folder's own icon, read when the tab's folder changes. Reading it on every redraw
+    /// (each selection change) asked the disk each time, which waits on a slow share.
+    @State private var icon: NSImage?
     @Environment(\.colorSchemeContrast) private var contrast
+
+    /// A server folder has no icon on this Mac: its path must not be looked up on the local disk.
+    private func folderIcon() -> NSImage? {
+        guard tab.url.isFileURL else { return nil }
+        let path = tab.url.path
+        return FolderIcon.icon(forFile: path, isFolder: !NSWorkspace.shared.isFilePackage(atPath: path))
+    }
 
     var body: some View {
         HStack(spacing: 6) {
             if let place = VirtualLocation(tab.url) {
                 Image(systemName: place.symbol).font(.system(size: 11)).frame(width: 14, height: 14)
             } else {
-                Image(nsImage: FolderIcon.icon(forFile: tab.url.path, isFolder: !NSWorkspace.shared.isFilePackage(atPath: tab.url.path)))
+                Image(nsImage: icon ?? FolderIcon.themed(NSWorkspace.shared.icon(for: .folder)))
                     .resizable().frame(width: 14, height: 14)
+                    // Again when the highlight colour changes: folder icons are drawn in it.
+                    .task(id: "\(tab.url.absoluteString)|\(tint.color)|\(tint.folderColor)") { icon = folderIcon() }
             }
             Text(tab.title).lineLimit(1).truncationMode(.middle).font(.callout)
             if let hint {
@@ -86,8 +130,10 @@ private struct TabButton: View {
         .frame(minWidth: 90, maxWidth: 220)
         .background {
             ZStack {
+                // The active tab has no fill of its own: it shows the page colour, the strip's
+                // band leaves it out.
                 BrowserTabShape()
-                    .fill(active ? TabColors.page(contrast) : (hover ? TabColors.hover(contrast) : .clear))
+                    .fill(active ? .clear : (hover ? TabColors.hover(contrast) : .clear))
                 if active {
                     // A hairline along the top and sides, open at the bottom where the tab joins the bar.
                     BrowserTabShape(open: true).stroke(TabColors.edge, lineWidth: contrast == .increased ? 1 : 0.5)
@@ -119,7 +165,11 @@ private struct TabButton: View {
 /// matches the rest of the UI in light and dark mode.
 enum TabColors {
     /// Twice as strong with Increase Contrast, where a 7 % tint is too faint to tell tabs apart.
-    static func page(_ contrast: ColorSchemeContrast) -> Color { Color.primary.opacity(contrast == .increased ? 0.14 : 0.07) }
+    /// Behind the inactive tabs: darker than the page, so the active tab stands out as part of it.
+    static func band(_ scheme: ColorScheme, _ contrast: ColorSchemeContrast) -> Color {
+        let boost = contrast == .increased ? 1.6 : 1.0
+        return Color.black.opacity((scheme == .dark ? 0.22 : 0.06) * boost)
+    }
     static func hover(_ contrast: ColorSchemeContrast) -> Color { Color.primary.opacity(contrast == .increased ? 0.07 : 0.035) }
     static let edge = Color(nsColor: .separatorColor)
 }

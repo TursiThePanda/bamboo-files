@@ -8,6 +8,8 @@
 - **Ansicht neuer Ordner**: die Ansicht für Ordner, die Sie noch nicht geöffnet haben.
 - **Unsichtbare Dateien einblenden**: dasselbe wie ⇧⌘.
 - **Bamboo Files statt Finder verwenden**: siehe [Bamboo Files statt Finder](instead-of-finder.md).
+- **Bildbetrachter**: was Bilder öffnet: Bamboo Files, die Standard-App von macOS oder eine andere App. Siehe [Bilder](pictures.md).
+- **Hintergrund des Bildbetrachters in den Farben des Bildes**: Ausgeschaltet ist der Hintergrund des Betrachters schwarz.
 - **„Im Terminal öffnen“ nutzt**: die Terminal-App für ⇧⌘T. Siehe [Im Terminal öffnen](terminal.md).
 - **Hervorhebungsfarbe**: die Farbe ausgewählter Zeilen und anderer Hervorhebungen im Fenster. Standardmäßig folgt sie der Ordnerfarbe aus den Systemeinstellungen. Die ganze App verwendet sie: Auswahl, Bedienelemente in allen Fenstern, Symbole in der Seitenleiste und Ordnersymbole, die umgefärbt werden, wenn sie von der Ordnerfarbe von macOS abweicht. Menüs, die Standardtaste in Dialogen und markierter Text behalten die Akzentfarbe aus den Systemeinstellungen, weil macOS sie zeichnet.
 - **Symbolgröße in Details** und **Symbolgröße in Symbolen**: dasselbe wie Zusammenziehen und Aufziehen oder ⌘+ und ⌘−.

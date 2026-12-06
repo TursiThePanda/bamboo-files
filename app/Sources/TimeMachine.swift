@@ -18,7 +18,8 @@ enum TimeMachine {
         let backupDate: Date
         let modified: Date?
         let size: Int64?
-        /// Same size and modification date as the file now.
+        /// Same size and modification date as the file now. Never set for a folder: its date
+        /// says nothing about what changed deeper inside.
         let isCurrent: Bool
         var id: URL { url }
     }
@@ -39,21 +40,29 @@ enum TimeMachine {
     /// A new backup made since shows up after Refresh.
     private static let cache = Cache()
     private actor Cache {
-        var backups: [Backup]?
-        func get() -> [Backup]? { backups }
-        func set(_ b: [Backup]?) { backups = b }
+        private var backups: [Backup]?
+        /// The mount that is running, shared: a second inspector asking meanwhile waits for it
+        /// instead of starting tmutil again.
+        private var mounting: Task<[Backup], Error>?
+
+        func clear() { backups = nil }
+
+        func get() async throws -> [Backup] {
+            if let backups, backups.allSatisfy({ FileManager.default.fileExists(atPath: $0.root.path) }) { return backups }
+            if let mounting { return try await mounting.value }
+            let task = Task.detached { try mountBackups() }
+            mounting = task
+            defer { mounting = nil }
+            let mounted = try await task.value
+            backups = mounted
+            return mounted
+        }
     }
 
     static func versions(of url: URL, refresh: Bool = false) async throws -> [Version] {
-        if refresh { await cache.set(nil) }
-        let backups: [Backup]
-        if let cached = await cache.get(), cached.allSatisfy({ FileManager.default.fileExists(atPath: $0.root.path) }) {
-            backups = cached
-        } else {
-            backups = try await Task.detached(priority: .userInitiated) { try mountBackups() }.value
-            await cache.set(backups)
-        }
-        return await Task.detached(priority: .userInitiated) { find(url, in: backups) }.value
+        if refresh { await cache.clear() }
+        let backups = try await cache.get()
+        return try await offMain { find(url, in: backups) }
     }
 
     // MARK: Backups
@@ -85,8 +94,11 @@ enum TimeMachine {
         return nil
     }
 
-    /// Runs a tool and gives up after `timeout` seconds: a server that went away can make tmutil wait for minutes.
-    private static func run(_ path: String, _ arguments: [String], timeout: TimeInterval) throws -> (Int32, String) {
+    /// Runs a tool and gives up after `timeout` seconds: a server that went away can make tmutil
+    /// wait for minutes. Without a timeout it runs until it ends or `stop` is called.
+    private static func run(_ path: String, _ arguments: [String], timeout: TimeInterval?,
+                            started: ((Process) -> Void)? = nil,
+                            stopped: (() -> Bool)? = nil) throws -> (Int32, String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
@@ -95,39 +107,85 @@ enum TimeMachine {
         process.standardOutput = pipe
         process.standardError = pipe
         try process.run()
-        let deadline = DispatchWorkItem { if process.isRunning { process.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: deadline)
+        started?(process)
+        let expired = Flag()
+        let deadline = DispatchWorkItem { if process.isRunning { expired.set(); process.terminate() } }
+        if let timeout { DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: deadline) }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         deadline.cancel()
-        if process.terminationReason == .uncaughtSignal { throw Failure.timedOut }
+        if process.terminationReason == .uncaughtSignal {
+            // Only a stop the user asked for is "Stopped."; a crash or an outside kill is a failure.
+            if expired.isSet { throw Failure.timedOut }
+            if stopped?() == true { throw CancellationError() }
+            throw Failure.unreachable("\(URL(fileURLWithPath: path).lastPathComponent): signal \(process.terminationStatus)")
+        }
         return (process.terminationStatus, String(decoding: data, as: UTF8.self))
+    }
+
+    /// The running restore, so Stop can end it.
+    private final class Running: @unchecked Sendable {
+        private let lock = NSLock()
+        private var process: Process?
+        private var stopped = false
+        func set(_ p: Process) { lock.withLock { process = p; if stopped { p.terminate() } } }
+        func stop() { lock.withLock { stopped = true; process?.terminate() } }
+        var isStopped: Bool { lock.withLock { stopped } }
+    }
+
+    private final class Flag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = false
+        func set() { lock.withLock { value = true } }
+        var isSet: Bool { lock.withLock { value } }
     }
 
     // MARK: Versions
 
-    /// The file's path below its volume, tried under every volume folder of every backup.
+    /// The file's path below its volume, looked for in each backup under the folder named after
+    /// the file's volume. Only when a backup has no such folder are the other volume folders
+    /// tried, so a file at the same path on another backed-up disk is not taken for this one.
     private static func find(_ url: URL, in backups: [Backup]) -> [Version] {
-        let path = url.standardizedFileURL.resolvingSymlinksInPath().path
-        let volume = (try? url.resourceValues(forKeys: [.volumeURLKey]))?.volume?.path ?? "/"
+        // A new URL: resource values are cached per URL, and "Same as now" must be now.
+        let fresh = URL(fileURLWithPath: url.path)
+        // Only the folder is resolved, so a symbolic link is looked up as the link it is: with
+        // the whole path resolved a link listed its target's versions, and Replace put a
+        // regular file where the link was. realpath also keeps "/private", as the backup does.
+        guard let real = realpath(fresh.deletingLastPathComponent().path, nil) else { return [] }
+        defer { free(real) }
+        let path = (String(cString: real) as NSString).appendingPathComponent(fresh.lastPathComponent)
+        let values = try? fresh.resourceValues(forKeys: [.volumeURLKey, .volumeNameKey, .fileSizeKey, .contentModificationDateKey, .isDirectoryKey])
+        let volume = values?.volume?.path ?? "/"
+        // The path must lie on the volume it is cut from; anything else would be a chopped
+        // string that can match an unrelated file in the backup.
+        guard volume == "/" || path.hasPrefix(volume.hasSuffix("/") ? volume : volume + "/") else { return [] }
+        let isFolder = values?.isDirectory == true
         var relative = volume == "/" ? path : String(path.dropFirst(volume.count))
         while relative.hasPrefix("/") { relative.removeFirst() }
         guard !relative.isEmpty else { return [] }
-        let now = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        let now = values
+        // The startup disk is backed up as its data volume, "Macintosh HD - Data".
+        let names: Set<String> = values?.volumeName.map { volume == "/" ? [$0, "\($0) - Data"] : [$0] } ?? []
 
         var versions: [Version] = []
         for backup in backups {
-            let volumes = (try? FileManager.default.contentsOfDirectory(at: backup.root, includingPropertiesForKeys: nil)) ?? []
+            let all = (try? FileManager.default.contentsOfDirectory(at: backup.root, includingPropertiesForKeys: nil)) ?? []
+            let matching = all.filter { names.contains($0.lastPathComponent) }
+            let volumes = matching.isEmpty ? all : matching
             for folder in volumes {
                 let candidate = folder.appendingPathComponent(relative)
                 guard let v = try? candidate.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]) else { continue }
                 let size = v.fileSize.map(Int64.init)
-                let current = size == now?.fileSize.map(Int64.init) && v.contentModificationDate == now?.contentModificationDate
+                let current = !isFolder && size == now?.fileSize.map(Int64.init) && v.contentModificationDate == now?.contentModificationDate
                 versions.append(Version(url: candidate, backupDate: backup.date, modified: v.contentModificationDate,
                                         size: size, isCurrent: current))
                 break
             }
         }
+        // A folder has no size, and its date changes only when something is added, removed or
+        // renamed directly in it. Files edited in place leave it as it was, so every backup that
+        // holds the folder is listed, and none is called "Same as now".
+        if isFolder { return versions }
         // Backups that hold the same copy collapse into the newest of them.
         var seen = Set<String>()
         return versions.filter { v in
@@ -148,33 +206,68 @@ enum TimeMachine {
         while true {
             let name = (n == 1 ? base : "\(base) \(n)") + (ext.isEmpty ? "" : ".\(ext)")
             let candidate = folder.appendingPathComponent(name)
-            if !FileManager.default.fileExists(atPath: candidate.path) { return candidate }
+            if !FileUndo.exists(candidate) { return candidate }
             n += 1
         }
     }
 
-    /// tmutil restore copies like Finder does: backup-only metadata is dropped.
+    /// tmutil restore copies like Finder does: backup-only metadata is dropped. A large file from
+    /// a network backup can take long, so there is no time limit; cancelling the task stops it.
+    /// Whatever a failed or stopped restore wrote is removed.
     static func restore(_ version: Version, to destination: URL) async throws {
-        let (status, output) = try await Task.detached(priority: .userInitiated) {
-            try run("/usr/bin/tmutil", ["restore", version.url.path, destination.path], timeout: 600)
-        }.value
-        guard status == 0, FileManager.default.fileExists(atPath: destination.path) else {
+        let running = Running()
+        let (status, output, wrote) = try await withTaskCancellationHandler {
+            try await offMain { () throws -> (Int32, String, Bool) in
+                // Checked just before tmutil writes: something may have taken the name since.
+                guard !FileUndo.exists(destination) else { throw Failure.unreachable(destination.lastPathComponent) }
+                do {
+                    let (status, output) = try run("/usr/bin/tmutil", ["restore", version.url.path, destination.path],
+                                                   timeout: nil, started: { running.set($0) },
+                                                   stopped: { running.isStopped })
+                    return (status, output, true)
+                } catch {
+                    // Stopped: the name was free before, so what is there now is the partial copy.
+                    if FileUndo.exists(destination) { try? FileManager.default.removeItem(at: destination) }
+                    throw error
+                }
+            }
+        } onCancel: { running.stop() }
+        guard status == 0, FileUndo.exists(destination) else {
+            if wrote, FileUndo.exists(destination) { try? FileManager.default.removeItem(at: destination) }
             throw Failure.unreachable(output.split(separator: "\n").last.map(String.init) ?? "tmutil \(status)")
         }
     }
 }
 
+/// The restore that is running. Kept outside the view: folding the section takes the view and
+/// its state away while tmutil still runs, and unfolded again it must show "Restoring…" and Stop
+/// and keep the rows off, not let a second restore start beside the first.
+@MainActor
+final class TimeMachineWork: ObservableObject {
+    static let shared = TimeMachineWork()
+    @Published var task: Task<Void, Never>?
+}
+
 /// The Time Machine section of the inspector: nothing happens until asked, because mounting a
 /// network backup takes seconds and wakes the server.
+///
+/// The view stays when another file is selected, so every result carries the file it is for:
+/// versions of the previous file must never be shown, restored or used to replace the new one.
 struct TimeMachineView: View {
     let url: URL
     let reload: () -> Void
     @State private var state: LoadState = .idle
-    @State private var busy = false
     @State private var replacing: TimeMachine.Version?
     @State private var message: String?
+    @State private var shown = Shown()
+    @State private var loadTask: Task<Void, Never>?
+    @ObservedObject private var work = TimeMachineWork.shared
 
-    private enum LoadState { case idle, loading, loaded([TimeMachine.Version]), failed(String) }
+    /// `needsAccess`: the failure is missing Full Disk Access, which the user can turn on.
+    private enum LoadState { case idle, loading, loaded(URL, [TimeMachine.Version]), failed(String, needsAccess: Bool) }
+
+    /// The file the section shows now, read by tasks that finish after a new selection.
+    @MainActor private final class Shown { var url: URL? }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -186,38 +279,58 @@ struct TimeMachineView: View {
                     ProgressView().controlSize(.small)
                     Text("Opening the backups…").foregroundStyle(.secondary)
                 }
-            case .failed(let text):
+            case .failed(let text, let needsAccess):
                 Text(text).font(.callout).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                if needsAccess {
+                    // The same page the Trash sends to.
+                    Button("Open Full Disk Access Settings") { TrashStore.openFullDiskAccessSettings() }
+                }
                 Button("Try Again") { load(refresh: true) }
-            case .loaded(let versions):
+            case .loaded(let file, let versions):
                 if versions.isEmpty {
                     Text("No backup holds this file.").foregroundStyle(.secondary)
                 } else {
-                    ForEach(versions) { row($0) }
+                    ForEach(versions) { row($0, of: file) }
                 }
-                Button("Refresh") { load(refresh: true) }.controlSize(.small)
+                Button("Refresh") { load(refresh: true) }.controlSize(.small).disabled(work.task != nil)
+            }
+            if work.task != nil {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Restoring…").foregroundStyle(.secondary)
+                    Button("Stop") { work.task?.cancel() }.controlSize(.small)
+                }
             }
             if let message { Text(message).font(.callout).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .disabled(busy)
-        .task(id: url) { state = .idle; message = nil }
+        .task(id: url) {
+            shown.url = url
+            loadTask?.cancel()
+            loadTask = nil
+            state = .idle
+            message = nil
+        }
         .confirmationDialog(replaceTitle, isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } })) {
-            Button("Replace", role: .destructive) { if let v = replacing { replace(with: v) } }
+            // Not styled destructive: Replace is what the user asked for, and it can be undone.
+            Button("Replace") { if let v = replacing, case .loaded(let file, _) = state { replace(file, with: v) } }
         } message: {
             Text("The file now in its place goes to the Trash.")
         }
+        .onChange(of: message) { _, text in if let text { AccessibilityNotification.Announcement(text).post() } }
     }
 
     private var replaceTitle: String {
-        guard let v = replacing else { return "" }
-        return String(localized: "Replace “\(url.lastPathComponent)” with the version from \(Format.date.string(from: v.backupDate))?")
+        guard let v = replacing, case .loaded(let file, _) = state else { return "" }
+        return String(localized: "Replace “\(file.lastPathComponent)” with the version from \(Format.date.string(from: v.backupDate))?")
     }
 
-    private func row(_ v: TimeMachine.Version) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+    private func row(_ v: TimeMachine.Version, of file: URL) -> some View {
+        let date = Format.date.string(from: v.backupDate)
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(Format.date.string(from: v.backupDate))
+                Text(date)
                 Group {
                     if v.isCurrent {
                         Text("Same as now")
@@ -230,54 +343,98 @@ struct TimeMachineView: View {
             Spacer(minLength: 4)
             Button { NSWorkspace.shared.open(v.url) } label: { Image(systemName: "eye") }
                 .help("Open this version")
-            Button { restoreCopy(v) } label: { Image(systemName: "doc.on.doc") }
+                .accessibilityLabel(String(localized: "Open the version from \(date)"))
+            Button { restoreCopy(file, v) } label: { Image(systemName: "doc.on.doc") }
                 .help("Restore as a copy beside the file")
+                .accessibilityLabel(String(localized: "Restore the version from \(date) as a copy"))
             Button { replacing = v } label: { Image(systemName: "clock.arrow.circlepath") }
                 .help("Replace the file with this version")
+                .accessibilityLabel(String(localized: "Replace the file with the version from \(date)"))
                 .disabled(v.isCurrent)
         }
         .buttonStyle(.borderless)
+        .disabled(work.task != nil)
         .padding(.vertical, 3)
     }
 
     private func load(refresh: Bool) {
+        let file = url
         state = .loading
         message = nil
-        Task {
+        loadTask?.cancel()
+        loadTask = Task {
+            let result: LoadState
             do {
-                state = .loaded(try await TimeMachine.versions(of: url, refresh: refresh))
+                result = .loaded(file, try await TimeMachine.versions(of: file, refresh: refresh))
             } catch {
-                state = .failed(error.localizedDescription)
+                var needsAccess = false
+                if case TimeMachine.Failure.noAccess = error { needsAccess = true }
+                result = .failed(error.localizedDescription, needsAccess: needsAccess)
             }
+            guard !Task.isCancelled, shown.url == file else { return }
+            state = result
+            loadTask = nil
         }
     }
 
-    private func restoreCopy(_ v: TimeMachine.Version) {
-        let target = TimeMachine.copyName(for: url, date: v.backupDate)
-        perform {
+    private func restoreCopy(_ file: URL, _ v: TimeMachine.Version) {
+        let target = TimeMachine.copyName(for: file, date: v.backupDate)
+        // The window the restore is started in: a long one may end with another window in front.
+        let undo = FileUndo.current
+        perform(file) {
             try await TimeMachine.restore(v, to: target)
+            FileUndo.created([target], action: String(localized: "Restore", comment: "Undo action name (Edit > Undo Restore)"), in: undo)
             return String(localized: "Restored as “\(target.lastPathComponent)”.")
         }
     }
 
-    private func replace(with v: TimeMachine.Version) {
-        let original = url
-        perform {
+    private func replace(_ original: URL, with v: TimeMachine.Version) {
+        let undo = FileUndo.current
+        perform(original) {
             // Restore beside the file first, so a failed restore leaves the file untouched.
             let temporary = TimeMachine.copyName(for: original, date: v.backupDate)
             try await TimeMachine.restore(v, to: temporary)
-            try FileManager.default.trashItem(at: original, resultingItemURL: nil)
-            try FileManager.default.moveItem(at: temporary, to: original)
+            var trashed: NSURL?
+            do {
+                try FileManager.default.trashItem(at: original, resultingItemURL: &trashed)
+            } catch {
+                // A disk without a Trash: the file stays, and the old version is there as a copy.
+                FileUndo.created([temporary], action: String(localized: "Restore", comment: "Undo action name (Edit > Undo Restore)"), in: undo)
+                return String(localized: "The file could not be moved to the Trash, so the old version was restored as “\(temporary.lastPathComponent)”.")
+            }
+            do {
+                try FileManager.default.moveItem(at: temporary, to: original)
+            } catch {
+                // Something took the name in between (a sync client, an editor saving). The old
+                // version stays beside as a copy; the file goes back from the Trash if it can.
+                FileUndo.created([temporary], action: String(localized: "Restore", comment: "Undo action name (Edit > Undo Restore)"), in: undo)
+                if let trashed, !FileUndo.exists(original),
+                   (try? FileManager.default.moveItem(at: trashed as URL, to: original)) != nil {
+                    return String(localized: "The file could not be replaced, so the old version was restored as “\(temporary.lastPathComponent)”.")
+                }
+                return String(localized: "The file could not be replaced. The old version was restored as “\(temporary.lastPathComponent)”, and the file that was in its place is in the Trash.")
+            }
+            if let trashed {
+                FileUndo.replaced(original, trashed: trashed as URL, action: String(localized: "Replace", comment: "Undo action name (Edit > Undo Replace)"), in: undo)
+            }
             return String(localized: "Replaced with the version from \(Format.date.string(from: v.backupDate)).")
         }
     }
 
-    private func perform(_ work: @escaping @MainActor () async throws -> String) {
-        busy = true
-        Task {
-            do { message = try await work() } catch { message = error.localizedDescription }
-            busy = false
+    private func perform(_ file: URL, _ job: @escaping @MainActor () async throws -> String) {
+        guard work.task == nil else { return }
+        let work = work
+        work.task = Task {
+            let text: String
+            do { text = try await job() } catch is CancellationError {
+                text = String(localized: "Stopped.")
+            } catch {
+                text = error.localizedDescription
+            }
+            work.task = nil
             reload()
+            guard shown.url == file else { return }
+            message = text
             if case .loaded = state { load(refresh: false) }
         }
     }

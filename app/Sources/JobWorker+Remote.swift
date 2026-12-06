@@ -38,7 +38,8 @@ extension JobWorker {
                 continue
             }
             var target = destination.appendingPathComponent(src.lastPathComponent).normalized
-            if target == src.normalized {
+            var replacing = false
+            if target == src.normalized || FileIdentity.same(target, src) {
                 if kind == .move { continue }
                 target = uniqueTarget(target, client: try? client(target))
             } else if !job.overwrite, exists(target) {
@@ -47,22 +48,47 @@ extension JobWorker {
                 case .cancel: return .cancelled
                 case .keepBoth: target = uniqueTarget(target, client: try? client(target))
                 case .replace:
-                    do {
-                        if target.isFileURL { try removeForReplace(target) } else { try client(target).removeRecursively(target.path) }
-                    } catch { errors.append("\(target.lastPathComponent): \(error.localizedDescription)"); continue }
+                    // Removing a folder to put something from inside it in its place would remove
+                    // the source with it. A server has no Trash to take it back from.
+                    if holds(target, src) {
+                        errors.append(String(localized: "“\(src.lastPathComponent)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name"))
+                        continue
+                    }
+                    if target.isFileURL || target.isSFTP || target.isFTP {
+                        // The old item goes when the new one is complete (see `run`).
+                        replacing = true
+                    } else {
+                        // S3 and phones: a rename there is a copy of every object, or may not be
+                        // possible at all, so the old item is removed first, as before.
+                        do { try client(target).removeRecursively(target.path) }
+                        catch { errors.append("\(target.lastPathComponent): \(error.localizedDescription)"); continue }
+                    }
                 }
             }
             publish { $0.currentName = src.lastPathComponent }
+            let landing = replacing ? Self.temporaryName(beside: target) : target
+            /// Takes away what a failed or cancelled replace wrote under the temporary name.
+            func discardLanding() {
+                guard replacing else { return }
+                if landing.isFileURL { try? fm.removeItem(at: landing) } else { try? client(landing).removeRecursively(landing.path) }
+            }
             do {
                 if kind == .move && sameServer(src, target) {
-                    try client(src).rename(src.path, to: target.path)
+                    let server = try client(src)
+                    try server.rename(src.path, to: landing.path)
+                    if replacing {
+                        do { try swapIn(landing.path, for: target.path, on: server) } catch {
+                            try? server.rename(landing.path, to: src.path)
+                            throw error
+                        }
+                    }
                     continue
                 }
-                switch (src.isFileURL, target.isFileURL) {
+                switch (src.isFileURL, landing.isFileURL) {
                 case (true, false):
-                    try upload(src, client(target), target.path)
+                    try upload(src, client(landing), landing.path)
                 case (false, true):
-                    try download(client(src), src.path, target)
+                    try download(client(src), src.path, landing)
                 case (false, false):
                     // Server to server: through a temporary local copy.
                     let tmp = fm.temporaryDirectory.appendingPathComponent("bamboo-\(UUID().uuidString)")
@@ -70,23 +96,49 @@ extension JobWorker {
                     defer { try? fm.removeItem(at: tmp) }
                     let local = tmp.appendingPathComponent(src.lastPathComponent)
                     try download(client(src), src.path, local, counting: false)
-                    try upload(local, client(target), target.path)
+                    try upload(local, client(landing), landing.path)
                 default:
-                    try copy(src, to: target)
+                    try copy(src, to: landing)
                 }
                 if job.cancelRequested {
-                    if target.isFileURL { try? fm.removeItem(at: target) } else { try? client(target).removeRecursively(target.path) }
+                    if landing.isFileURL { try? fm.removeItem(at: landing) } else { try? client(landing).removeRecursively(landing.path) }
                     return .cancelled
+                }
+                if replacing {
+                    if target.isFileURL { try swapIn(landing, for: target) } else { try swapIn(landing.path, for: target.path, on: client(target)) }
                 }
                 if kind == .move {
                     if src.isFileURL { try fm.removeItem(at: src) } else { try client(src).removeRecursively(src.path) }
                 }
             } catch {
+                discardLanding()
                 if job.cancelRequested { return .cancelled }
                 errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
             }
         }
         return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
+    }
+
+    /// Whether `item` lies inside `folder`: by file identity on this Mac, by address on a server.
+    private func holds(_ folder: URL, _ item: URL) -> Bool {
+        if folder.isFileURL && item.isFileURL {
+            guard let id = FileIdentity(folder) else { return false }
+            return FileIdentity.chain(item.deletingLastPathComponent()).contains(id)
+        }
+        return item.normalized.absoluteString.hasPrefix(folder.normalized.absoluteString + "/")
+    }
+
+    /// Replace on a server, the last step: the old item steps aside, the new one (complete under
+    /// its temporary name) takes its place, then the old one is removed. If the new one cannot
+    /// take the name, the old one gets it back.
+    private func swapIn(_ new: String, for old: String, on server: RemoteClient) throws {
+        let aside = (old as NSString).deletingLastPathComponent + "/.bamboo-replaced-\(UUID().uuidString)"
+        try server.rename(old, to: aside)
+        do { try server.rename(new, to: old) } catch {
+            try? server.rename(aside, to: old)
+            throw error
+        }
+        try server.removeRecursively(aside)
     }
 
     /// Folders nested deeper than this are a link pointing at its own parent, not real data.

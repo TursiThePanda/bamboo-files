@@ -2,6 +2,11 @@ import AppKit
 import Combine
 
 /// The user's Trash (~/.Trash): shown in the sidebar, emptied with a confirmation.
+///
+/// Items trashed on another disk stay on that disk, in its own Trash folder
+/// (/Volumes/Stick/.Trashes/501). Finder shows them all as one Trash. Here they count for
+/// "is the Trash empty" and Empty Trash removes them too, so the space on a stick comes back;
+/// the Trash list itself shows the home Trash only.
 @MainActor
 final class TrashStore: ObservableObject {
     static let shared = TrashStore()
@@ -9,6 +14,8 @@ final class TrashStore: ObservableObject {
     let url: URL
     @Published private(set) var isEmpty = true
     private var watcher: DirectoryWatcher?
+    /// Counts the looks at the other disks, so a slow one cannot overwrite a newer answer.
+    private var look = 0
 
     private init() {
         url = FileManager.default.urls(for: .trashDirectory, in: .userDomainMask).first
@@ -17,13 +24,43 @@ final class TrashStore: ObservableObject {
         watcher = DirectoryWatcher(url: url) { TrashStore.shared.refresh() }
     }
 
+    /// Inside the home Trash or the Trash of another disk. By the path alone: views ask this
+    /// while drawing.
     func contains(_ folder: URL) -> Bool {
-        (folder.standardizedFileURL.path + "/").hasPrefix(url.standardizedFileURL.path + "/")
+        let path = folder.standardizedFileURL.path
+        if (path + "/").hasPrefix(url.standardizedFileURL.path + "/") { return true }
+        // "/.Trashes/501/…" on the start-up disk, "/Volumes/Name/.Trashes/501/…" on another.
+        let parts = folder.standardizedFileURL.pathComponents
+        guard let i = parts.firstIndex(of: ".Trashes"), i + 1 < parts.count, parts[i + 1] == String(getuid()) else { return false }
+        return i == 1 || (i == 3 && parts[1] == "Volumes")
     }
 
     func refresh() {
         let items = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
-        isEmpty = items.allSatisfy { $0 == ".DS_Store" || $0 == ".localized" }
+        let homeEmpty = items.allSatisfy { $0 == ".DS_Store" || $0 == ".localized" }
+        isEmpty = homeEmpty
+        guard homeEmpty else { return }
+        // The other disks are asked off the main thread: a share that stopped answering must
+        // not hold the window.
+        look += 1
+        let mine = look, home = url
+        Task {
+            let others = (try? await offMain(priority: .utility) { TrashStore.itemsOnOtherDisks(home: home) }) ?? []
+            if mine == look, !others.isEmpty { isEmpty = false }
+        }
+    }
+
+    /// What lies in the Trash folders of the other mounted disks.
+    nonisolated static func itemsOnOtherDisks(home: URL) -> [URL] {
+        let fm = FileManager.default
+        var found: [URL] = []
+        for volume in fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? [] {
+            guard let trash = try? fm.url(for: .trashDirectory, in: .userDomainMask, appropriateFor: volume, create: false),
+                  trash.standardizedFileURL.path != home.standardizedFileURL.path,
+                  let items = try? fm.contentsOfDirectory(at: trash, includingPropertiesForKeys: nil) else { continue }
+            found += items.filter { $0.lastPathComponent != ".DS_Store" && $0.lastPathComponent != ".localized" }
+        }
+        return found
     }
 
     var icon: NSImage {
@@ -41,16 +78,23 @@ final class TrashStore: ObservableObject {
             TrashStore.accessProblem(error)
             return
         }
-        guard !items.isEmpty else { return }
-        let alert = NSAlert()
-        // No caution icon: emptying the Trash is chosen on purpose (Apple's guidelines use it as
-        // the example where the caution symbol does not belong).
-        alert.messageText = String(localized: "Empty the Trash?")
-        alert.informativeText = String(localized: "\(items.count) items will be deleted for good. This cannot be undone.")
-        alert.addButton(withTitle: String(localized: "Empty Trash"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        Self.removeForGood(items)
+        let home = url
+        Task {
+            let others = (try? await offMain { TrashStore.itemsOnOtherDisks(home: home) }) ?? []
+            let all = items + others
+            guard !all.isEmpty else { return }
+            let alert = NSAlert()
+            // No caution icon: emptying the Trash is chosen on purpose (Apple's guidelines use it as
+            // the example where the caution symbol does not belong).
+            alert.messageText = String(localized: "Empty the Trash?")
+            alert.informativeText = String(localized: "\(all.count) items will be deleted for good. This cannot be undone.")
+            // They are not in the list on screen, so the count would not add up without a word.
+            if !others.isEmpty { alert.informativeText += "\n" + String(localized: "This includes items in the Trash of other disks.") }
+            alert.addButton(withTitle: String(localized: "Empty Trash"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            Self.removeForGood(all)
+        }
     }
 
     /// Deletes chosen items inside the Trash for good, after asking.

@@ -88,3 +88,16 @@ enum KeychainItem {
         return status
     }
 }
+
+/// Runs blocking work (disk, decoding, parsing) on a background thread. Awaiting a bare
+/// `Task.detached { }.value` does not pass cancellation on, so cancelled work ran to the end and
+/// its result still reached the caller; here cancelling the caller cancels the work too. Work
+/// that has not started is skipped; long work can check `Task.isCancelled`. Callers should still
+/// check `Task.isCancelled` (or that the result is for what is shown now) before using it.
+func offMain<T: Sendable>(priority: TaskPriority = .userInitiated, _ work: @escaping @Sendable () throws -> T) async throws -> T {
+    let task = Task.detached(priority: priority) { () throws -> T in
+        try Task.checkCancellation()
+        return try work()
+    }
+    return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
+}

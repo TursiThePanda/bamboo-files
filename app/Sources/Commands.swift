@@ -3,10 +3,39 @@ import SwiftUI
 
 struct WindowModelKey: FocusedValueKey { typealias Value = WindowModel }
 
+/// What the menus show depends on: the active tab, its folder, selection, view, sort order
+/// and how many items it lists. Menu content does not follow @ObservedObject changes reliably (the
+/// File menu kept a stale selection until the window changed), but a focused value change
+/// always rebuilds BambooCommands. MainView's WindowTitle publishes it.
+struct MenuState: Equatable {
+    let tab: ObjectIdentifier
+    let url: URL
+    let selection: Set<URL>
+    let viewMode: ViewMode
+    /// For the ticks in View > Sort By after a click on a column header.
+    let sortOrder: SortOrder
+    let itemCount: Int
+
+    @MainActor init(_ tab: TabModel) {
+        self.tab = ObjectIdentifier(tab)
+        url = tab.url
+        selection = tab.selection
+        viewMode = tab.viewMode
+        sortOrder = tab.sortOrder
+        itemCount = tab.items.count
+    }
+}
+
+struct MenuStateKey: FocusedValueKey { typealias Value = MenuState }
+
 extension FocusedValues {
     var windowModel: WindowModel? {
         get { self[WindowModelKey.self] }
         set { self[WindowModelKey.self] = newValue }
+    }
+    var menuState: MenuState? {
+        get { self[MenuStateKey.self] }
+        set { self[MenuStateKey.self] = newValue }
     }
 }
 
@@ -23,6 +52,16 @@ enum TextEditing {
 /// guidelines: disable a command instead of hiding it).
 struct BambooCommands: Commands {
     @FocusedValue(\.windowModel) private var window
+    @FocusedValue(\.menuState) private var state
+    @Environment(\.openWindow) private var openWindow
+
+    private static func folder(_ directory: FileManager.SearchPathDirectory) -> URL {
+        FileManager.default.urls(for: directory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser
+    }
+    /// iCloud Drive's own folder, the one Finder's iCloud Drive item shows.
+    private static var iCloudDrive: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs")
+    }
 
     var body: some Commands {
         CommandGroup(before: .systemServices) {
@@ -31,18 +70,33 @@ struct BambooCommands: Commands {
                 .keyboardShortcut(.delete, modifiers: [.command, .shift])
         }
 
-        CommandGroup(after: .newItem) {
+        // Bamboo's own New Window in place of SwiftUI's: that one takes its name from macOS, and
+        // in Czech it read "Nové okno scény Bamboo Files" (new window of the Bamboo Files scene).
+        CommandGroup(replacing: .newItem) {
+            Button { openWindow(id: "browser") } label: { Label("New Window", systemImage: "macwindow.badge.plus") }
+                .keyboardShortcut("n")
             Button { window?.activePane.newTab() } label: { Label("New Tab", systemImage: "plus.square.on.square") }
                 .keyboardShortcut("t")
                 .disabled(window == nil)
+            // Not in Recents, tags or search results: there is no one folder to make it in.
             Button { if let w = window { FileActions.newFolder(in: w.activeTab) } } label: { Label("New Folder", systemImage: "folder.badge.plus") }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-                .disabled(window == nil)
+                .disabled(window == nil || window?.activeTab.isVirtual == true)
+            Button {
+                // ⌃⌘N while a name is typed would move the item being renamed.
+                if TextEditing.editor != nil { return }
+                if let w = window { FileActions.newFolder(withSelectionIn: w.activeTab) }
+            } label: {
+                Label("New Folder with Selection", systemImage: "folder.badge.plus")
+            }
+                .keyboardShortcut("n", modifiers: [.command, .control])
+                .disabled(window == nil || state?.selection.isEmpty != false || state?.url.isFileURL != true
+                          || window?.activeTab.isVirtual == true)
             Button { if let w = window { FileActions.newTextFile(in: w.activeTab) } } label: { Label("New Text File", systemImage: "doc.badge.plus") }
-                .disabled(window == nil)
+                .disabled(window == nil || window?.activeTab.isVirtual == true)
             Divider()
             // Everything the context menus offer is in the menu bar too (Apple's guidelines).
-            ActiveTab(window: window) { FileCommands(window: $0, tab: $1) }
+            FileCommands(window: window, tab: window?.activeTab, state: state)
             Divider()
             Button { window?.editingServer = nil; window?.showConnectSheet = true } label: { Label("Connect to Server…", systemImage: "network") }
                 .keyboardShortcut("k")
@@ -77,7 +131,7 @@ struct BambooCommands: Commands {
                 Label("Move Here", systemImage: "arrow.right.doc.on.clipboard")
             }
             .keyboardShortcut("v", modifiers: [.command, .option])
-            .disabled(window == nil)
+            .disabled(window == nil || window?.activeTab.isVirtual == true)
         }
 
         CommandMenu("Go") {
@@ -93,8 +147,19 @@ struct BambooCommands: Commands {
             Button("Edit Path…") { NotificationCenter.default.post(name: .editPath, object: window?.activeTab) }
                 .keyboardShortcut("l")
                 .disabled(window == nil)
+            // Finder's Go to Folder key opens the same path field.
+            Button("Go to Folder…") { NotificationCenter.default.post(name: .editPath, object: window?.activeTab) }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+                .disabled(window == nil)
+            Divider()
             Button("Home") { window?.open(FileManager.default.homeDirectoryForCurrentUser) }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
+                .disabled(window == nil)
+            Button("Desktop") { window?.open(Self.folder(.desktopDirectory)) }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .disabled(window == nil)
+            Button("Documents") { window?.open(Self.folder(.documentDirectory)) }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(window == nil)
             Button("Recents") { window?.open(VirtualLocation.recents.url) }
                 .keyboardShortcut("f", modifiers: [.command, .shift])
@@ -107,6 +172,9 @@ struct BambooCommands: Commands {
             Button("Applications") { window?.open(URL(fileURLWithPath: "/Applications")) }
                 .keyboardShortcut("a", modifiers: [.command, .shift])
                 .disabled(window == nil)
+            Button("iCloud Drive") { window?.open(Self.iCloudDrive) }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+                .disabled(window == nil || !FileManager.default.fileExists(atPath: Self.iCloudDrive.path))
             Button("Trash") { window?.open(TrashStore.shared.url) }
                 .disabled(window == nil)
             Divider()
@@ -115,7 +183,8 @@ struct BambooCommands: Commands {
                 let folder = tab.selectedItems.first(where: \.isBrowsable)?.url ?? tab.url
                 FavoritesStore.shared.add(folder)
             }
-            .keyboardShortcut("d")
+            // Finder's Add to Sidebar key; ⌘D duplicates, as in Finder.
+            .keyboardShortcut("t", modifiers: [.command, .control])
             .disabled(window == nil)
             Divider()
             Button("Next Tab") { window?.activePane.selectTab(offset: 1) }
@@ -127,7 +196,7 @@ struct BambooCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
-            ActiveTab(window: window) { ViewCommands(window: $0, tab: $1) }
+            ViewCommands(window: window, tab: window?.activeTab, state: state)
         }
     }
 
@@ -140,44 +209,36 @@ struct BambooCommands: Commands {
     }
 }
 
-/// Hands the window in front and its active tab to menu items, observing both, so the items
-/// follow the selection (a command group alone only sees the window model). With no window
-/// the content gets nil and dims itself.
-private struct ActiveTab<Content: View>: View {
-    let window: WindowModel?
-    @ViewBuilder let content: (WindowModel?, TabModel?) -> Content
-
-    var body: some View {
-        if let window { WindowObserver(window: window, content: content) } else { content(nil, nil) }
-    }
-
-    private struct WindowObserver: View {
-        @ObservedObject var window: WindowModel
-        let content: (WindowModel?, TabModel?) -> Content
-        var body: some View { TabObserver(window: window, tab: window.activeTab, content: content) }
-    }
-
-    private struct TabObserver: View {
-        let window: WindowModel
-        @ObservedObject var tab: TabModel
-        let content: (WindowModel?, TabModel?) -> Content
-        var body: some View { content(window, tab) }
-    }
-}
-
 /// File menu: what can be done with the selected items. Finder keeps these in File; Edit is
 /// for the clipboard.
 private struct FileCommands: View {
     let window: WindowModel?
     let tab: TabModel?
+    /// Not read: a change of it is what rebuilds this menu content (see MenuState).
+    let state: MenuState?
+    /// Eject follows disks that come and go while the tab stays as it is.
+    @ObservedObject private var volumesStore = VolumesStore.shared
 
     private var urls: [URL] { tab?.selectedURLs ?? [] }
     private var none: Bool { urls.isEmpty }
     private var local: Bool { tab?.url.isFileURL ?? false }
 
+    /// What ⌘E ejects, as in Finder: the selected disks, or else the disk the folder is on.
+    private var ejectable: [URL] {
+        let store = volumesStore
+        let volumes = (store.local + store.network).filter { $0.isEjectable || !$0.isLocal || $0.isPhone }.map(\.url)
+        let roots = urls.filter { url in volumes.contains { $0.standardizedFileURL.path == url.standardizedFileURL.path } }
+        if !roots.isEmpty { return roots }
+        guard let folder = tab?.url, folder.isFileURL else { return [] }
+        // The innermost one: a disk image mounted inside another ejectable disk is the one meant.
+        let around = volumes.filter { folder.path == $0.path || folder.path.hasPrefix($0.path + "/") }
+        return around.max { $0.path.count < $1.path.count }.map { [$0] } ?? []
+    }
+
     /// Batch rename for the selection (File > Rename…).
     private func batchRename() {
-        guard let window, let tab, tab.url.isFileURL, !tab.selectedItems.isEmpty else { return }
+        // Not in Recents, tags or search results: the items come from many folders there.
+        guard let window, let tab, tab.url.isFileURL, !tab.isVirtual, !tab.selectedItems.isEmpty else { return }
         window.batchRename = BatchRenameRequest(tab: tab, items: tab.selectedItems)
     }
 
@@ -189,12 +250,16 @@ private struct FileCommands: View {
             if let tab, let item = tab.selectedItems.first { ImageViewer.open(item, among: tab.items) }
         } label: { Label("Open in Image Viewer", systemImage: "photo") }
             .disabled(!(tab?.selectedItems.count == 1 && tab.map { ImageViewer.isImage($0.selectedItems[0]) } == true))
-        Menu {
-            if let tab, tab.selectedItems.count == 1, !tab.selectedItems[0].isBrowsable, local {
+        // .disabled on a submenu does not dim it in the menu bar, so with nothing to open it is a
+        // plain dimmed item instead.
+        if let tab, local, tab.selectedItems.count == 1, !tab.selectedItems[0].isBrowsable {
+            Menu {
                 ActionMenuContent(actions: FileActions.openWith(tab.selectedItems[0].url))
-            }
-        } label: { Label("Open With", systemImage: "arrow.up.right.square") }
-            .disabled(!(local && tab?.selectedItems.count == 1 && tab?.selectedItems.first?.isBrowsable == false))
+            } label: { Label("Open With", systemImage: "arrow.up.right.square") }
+        } else {
+            Button {} label: { Label("Open With", systemImage: "arrow.up.right.square") }
+                .disabled(true)
+        }
         Button {
             guard let window, let tab else { return }
             for item in tab.selectedItems where item.isBrowsable { window.activePane.newTab(item.url) }
@@ -219,24 +284,29 @@ private struct FileCommands: View {
             .keyboardShortcut(.delete, modifiers: .command)
             .disabled(none)
         Button {
-            if let tab, !tab.url.isFileURL { RemoteFiles.delete(urls) } else { TrashStore.deletePermanently(urls) }
+            // By the items, not the tab: Recents, a tag and search results list local files.
+            if let first = urls.first, !first.isFileURL { RemoteFiles.delete(urls) } else { TrashStore.deletePermanently(urls) }
         } label: { Label("Delete Permanently…", systemImage: "trash.slash") }
             .keyboardShortcut(.delete, modifiers: [.command, .option])
             .disabled(none)
+        // One item, as in Finder: "Rename" for one item, "Rename 3 Items…" (the batch sheet) for
+        // more. ⇧F2 in the file list opens the sheet for one item too.
         Button {
             if TextEditing.editor != nil { return }
             if urls.count > 1 { batchRename() } else if let url = urls.first { tab?.renameRequest = url }
-        } label: { Label("Rename", systemImage: "pencil") }
+        } label: {
+            // One Label with a changing title: a Label swapped for another was not redrawn in the menu.
+            Label(urls.count > 1 ? String(localized: "Rename \(urls.count) Items…") : String(localized: "Rename"),
+                  systemImage: "pencil")
+        }
             .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF2FunctionKey)!)), modifiers: [])
-            .disabled(none || (urls.count > 1 && !local))
+            .disabled(none || (urls.count > 1 && (!local || tab?.isVirtual == true)))
         Button {
+            // ⌘D while a name or path is typed is not for the files.
             if TextEditing.editor != nil { return }
-            batchRename()
-        } label: { Label("Rename…", systemImage: "pencil") }
-            .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF2FunctionKey)!)), modifiers: .shift)
-            .disabled(none || !local)
-        Button { FileQueue.duplicate(urls) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
-            .keyboardShortcut("d", modifiers: [.command, .shift])
+            FileQueue.duplicate(urls)
+        } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+            .keyboardShortcut("d")
             .disabled(none || !local)
         Button { if let tab { FileQueue.shared.compress(urls, in: tab.url) } } label: { Label("Compress", systemImage: "archivebox") }
             .disabled(none || !local)
@@ -245,16 +315,7 @@ private struct FileCommands: View {
         Button { FileQueue.shared.extract(urls.filter(ArchiveFormat.isArchive)) } label: { Label("Extract Here", systemImage: "arrow.up.bin") }
             .disabled(!urls.contains(where: ArchiveFormat.isArchive))
         Divider()
-        Button {
-            if let o = window?.otherTab { FileQueue.shared.copy(urls, to: o.url) }
-        } label: { Label("Copy to Other Pane", systemImage: "doc.on.doc") }
-            .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF5FunctionKey)!)), modifiers: [])
-            .disabled(none || window?.otherTab == nil)
-        Button {
-            if let o = window?.otherTab { FileQueue.shared.move(urls, to: o.url) }
-        } label: { Label("Move to Other Pane", systemImage: "arrow.right.doc.on.clipboard") }
-            .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF6FunctionKey)!)), modifiers: [])
-            .disabled(none || window?.otherTab == nil)
+        if let window { OtherPaneCommands(window: window, urls: urls) } else { OtherPaneCommands.dimmed }
         Divider()
         Button {
             guard let tab else { return }
@@ -263,19 +324,64 @@ private struct FileCommands: View {
         } label: { Label("Get Info", systemImage: "info.circle") }
             .keyboardShortcut("i")
             .disabled(tab == nil)
-        Menu {
-            if local, !none { ActionMenuContent(actions: FileActions.tagActions(urls)) }
-        } label: { Label("Tags", systemImage: "tag") }
-            .disabled(none || !local)
+        Button {
+            // ⌘E while a path or a search is typed must not take the disk away.
+            if TextEditing.editor != nil { return }
+            for volume in ejectable { VolumesStore.shared.eject(volume) }
+        } label: {
+            Label(ejectable.count == 1 ? String(localized: "Eject “\(ejectable[0].lastPathComponent)”") : String(localized: "Eject"),
+                  systemImage: "eject")
+        }
+            .keyboardShortcut("e")
+            .disabled(ejectable.isEmpty)
+        if local, !none {
+            Menu { ActionMenuContent(actions: FileActions.tagActions(urls)) } label: { Label("Tags", systemImage: "tag") }
+        } else {
+            Button {} label: { Label("Tags", systemImage: "tag") }.disabled(true)
+        }
         ShareLink(items: local ? urls : []) { Label("Share…", systemImage: "square.and.arrow.up") }
             .disabled(none || !local)
     }
+}
+
+/// File > Copy and Move to Other Pane (F5, F6). They watch the window itself, as PaneToggles
+/// does: MenuState is made from the tab and does not change when the second pane opens or
+/// closes, so the items stayed dimmed after ⌥⌘2 until the selection changed.
+private struct OtherPaneCommands: View {
+    @ObservedObject var window: WindowModel
+    let urls: [URL]
+
+    var body: some View {
+        Button {
+            if let o = window.otherTab { FileQueue.shared.copy(urls, to: o.url) }
+        } label: { Self.copyLabel }
+            .keyboardShortcut(Self.f5, modifiers: [])
+            .disabled(urls.isEmpty || window.otherTab == nil)
+        Button {
+            if let o = window.otherTab { FileQueue.shared.move(urls, to: o.url) }
+        } label: { Self.moveLabel }
+            .keyboardShortcut(Self.f6, modifiers: [])
+            .disabled(urls.isEmpty || window.otherTab == nil)
+    }
+
+    /// The same two items with no browser window in front.
+    @ViewBuilder static var dimmed: some View {
+        Button {} label: { copyLabel }.keyboardShortcut(f5, modifiers: []).disabled(true)
+        Button {} label: { moveLabel }.keyboardShortcut(f6, modifiers: []).disabled(true)
+    }
+
+    private static var copyLabel: some View { Label("Copy to Other Pane", systemImage: "doc.on.doc") }
+    private static var moveLabel: some View { Label("Move to Other Pane", systemImage: "arrow.right.doc.on.clipboard") }
+    private static let f5 = KeyEquivalent(Character(UnicodeScalar(NSF5FunctionKey)!))
+    private static let f6 = KeyEquivalent(Character(UnicodeScalar(NSF6FunctionKey)!))
 }
 
 /// View menu items that follow the active tab and the settings.
 private struct ViewCommands: View {
     let window: WindowModel?
     let tab: TabModel?
+    /// Not read: a change of it is what rebuilds this menu content (see MenuState).
+    let state: MenuState?
     @ObservedObject private var settings = Settings.shared
 
     var body: some View {
@@ -344,3 +450,4 @@ private struct PaneToggles: View {
         Toggle("Preview Pane", isOn: $showPreview).keyboardShortcut("p", modifiers: [.command, .option])
     }
 }
+

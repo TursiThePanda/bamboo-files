@@ -38,6 +38,9 @@ final class FileJob: ObservableObject, Identifiable {
     nonisolated(unsafe) var transfers: [FileUndo.Step] = []
     /// Items that Replace moved to the Trash. Written by the worker only.
     nonisolated(unsafe) var replaced: [FileUndo.Step] = []
+    /// What each copied item looked like when it arrived, for Undo (see FileUndo.created).
+    /// Written by the worker only, so the main thread need not look at thousands of files.
+    nonisolated(unsafe) var marks: [URL: FileUndo.Mark] = [:]
 
     /// Set from the queue window, read in the worker's loops. Behind a lock: as plain stored
     /// properties they were data races the optimiser could turn into a loop that never sees
@@ -143,7 +146,9 @@ final class FileQueue: ObservableObject {
                          overwrite: Bool = false) {
         let dest = folder.normalized
         let sources = urls.filter { src in
-            // Never copy a folder into itself (also on a server: same address prefix).
+            // Never copy a folder into itself (also on a server: same address prefix). This
+            // sees the plain case; the worker checks again by file identity, off the main
+            // thread, for a destination reached through a link or typed in other letter case.
             !(dest.absoluteString + "/").hasPrefix(src.normalized.absoluteString + "/")
         }
         guard !sources.isEmpty else { then?(false); return }
@@ -160,6 +165,8 @@ final class FileQueue: ObservableObject {
     }
 
     func clearFinished() { jobs.removeAll { $0.isFinished } }
+    /// Removes one finished job from the list; a running one stays.
+    func remove(_ job: FileJob) { jobs.removeAll { $0 === job && $0.isFinished } }
 
     /// Pause or resume from the queue window. A job that has not started yet goes back to
     /// waiting when resumed; marking it running would leave it with no worker for ever.
@@ -210,7 +217,7 @@ final class FileQueue: ObservableObject {
                     // items have left, the replaced ones come back from the Trash.
                     if !job.overwrite { FileUndo.moved(job.replaced, action: job.kind == .move ? String(localized: "Move", comment: "Undo action name (Edit > Undo Move)") : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager) }
                     if job.kind == .copy && !job.overwrite {
-                        FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager)
+                        FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager, marks: job.marks)
                     } else if job.kind == .move {
                         FileUndo.moved(job.transfers, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"), in: job.undoManager)
                     }
@@ -240,6 +247,7 @@ final class FileQueue: ObservableObject {
         }
         var noTrash: [URL] = []
         var trashed: [FileUndo.Step] = []
+        var failed: [(url: URL, error: Error)] = []
         for url in urls {
             do {
                 var result: NSURL?
@@ -251,10 +259,18 @@ final class FileQueue: ObservableObject {
             } catch {
                 // Anything else (no permission, a locked file) is reported; offering a permanent
                 // delete for it would be wrong and usually fail the same way.
-                Alerts.error(String(localized: "Could not move \(url.lastPathComponent) to the Trash", comment: "%@ is a file name"), error)
+                failed.append((url, error))
             }
         }
         FileUndo.moved(trashed, action: String(localized: "Move to Trash", comment: "Undo action name (Edit > Undo Move to Trash)"))
+        // The Trash of another disk does not report changes the way the home one does.
+        TrashStore.shared.refresh()
+        // One alert for all of them: 200 locked files must not be 200 alerts.
+        if failed.count == 1 {
+            Alerts.error(String(localized: "Could not move \(failed[0].url.lastPathComponent) to the Trash", comment: "%@ is a file name"), failed[0].error)
+        } else if !failed.isEmpty {
+            Alerts.error(String(localized: "Some items could not be moved to the Trash"), detail: failureList(failed))
+        }
         guard !noTrash.isEmpty else { return }
         let alert = NSAlert()
         alert.alertStyle = .critical
@@ -269,12 +285,26 @@ final class FileQueue: ObservableObject {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         // Usually on a network share: off the main thread, so the window does not wait for it.
         Task.detached(priority: .userInitiated) {
+            var failed: [(url: URL, error: Error)] = []
             for url in noTrash {
-                do { try FileManager.default.removeItem(at: url) } catch {
-                    await MainActor.run { Alerts.error(String(localized: "Could not delete \(url.lastPathComponent)", comment: "%@ is a file name"), error) }
+                do { try FileManager.default.removeItem(at: url) } catch { failed.append((url, error)) }
+            }
+            guard !failed.isEmpty else { return }
+            await MainActor.run { [failed] in
+                if failed.count == 1 {
+                    Alerts.error(String(localized: "Could not delete \(failed[0].url.lastPathComponent)", comment: "%@ is a file name"), failed[0].error)
+                } else {
+                    Alerts.error(String(localized: "Some items could not be deleted"), detail: failureList(failed))
                 }
             }
         }
+    }
+
+    /// "name: reason" lines for one alert about several items. A long list is cut: an alert
+    /// taller than the screen cannot be read or closed with the mouse.
+    nonisolated static func failureList(_ failed: [(url: URL, error: Error)]) -> String {
+        let lines = failed.prefix(12).map { "\($0.url.lastPathComponent): \($0.error.localizedDescription)" }
+        return (lines + (failed.count > 12 ? ["…"] : [])).joined(separator: "\n")
     }
 
     static func newFolder(in folder: URL) -> URL? {
@@ -287,6 +317,42 @@ final class FileQueue: ObservableObject {
             Alerts.error(String(localized: "Could not create a folder"), error)
             return nil
         }
+    }
+
+    /// File > New Folder with Selection (⌃⌘N), as in Finder: a new folder beside the items,
+    /// the items moved into it. One undo step takes them out again and trashes the folder, if it
+    /// is empty by then.
+    static func newFolder(with urls: [URL], in folder: URL) -> URL? {
+        let urls = urls.filter(\.isFileURL)
+        guard !urls.isEmpty else { return nil }
+        let action = String(localized: "New Folder with Selection", comment: "Undo action name and File menu item")
+        let target = uniqueURL(folder.appendingPathComponent(String(localized: "New Folder With Items", comment: "Name of a folder made from selected items")))
+        do {
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: false)
+        } catch {
+            Alerts.error(String(localized: "Could not create a folder"), error)
+            return nil
+        }
+        // Taken while the folder is empty: Undo trashes it only when it is empty again, so an
+        // item that could not go back to its place (or one put in since) is not trashed with it.
+        let empty = FileUndo.mark(target)
+        var steps: [FileUndo.Step] = []
+        for url in urls {
+            let to = target.appendingPathComponent(url.lastPathComponent)
+            if (try? FileManager.default.moveItem(at: url, to: to)) != nil { steps.append(.init(from: url, to: to)) }
+        }
+        if steps.count < urls.count {
+            Alerts.error(String(localized: "Some items could not be moved into the new folder"))
+        }
+        if let manager = FileUndo.current {
+            // Undo runs the group backwards: the items come out first, then the folder goes.
+            manager.beginUndoGrouping()
+            FileUndo.created([target], action: action, in: manager, marks: [target: empty])
+            FileUndo.moved(steps, action: action, in: manager)
+            manager.endUndoGrouping()
+            manager.setActionName(action)
+        }
+        return target
     }
 
     static func newTextFile(in folder: URL) -> URL? {
@@ -321,17 +387,30 @@ final class FileQueue: ObservableObject {
     static func duplicate(_ urls: [URL]) {
         Task.detached(priority: .userInitiated) {
             var made: [URL] = []
+            var marks: [URL: FileUndo.Mark] = [:]
+            var failed: [(url: URL, error: Error)] = []
             for url in urls {
                 let original = url.deletingPathExtension().lastPathComponent
                 let base = String(localized: "\(original) copy", comment: "Name of a duplicated file; %@ is the original name without its extension")
                 var target = url.deletingLastPathComponent().appendingPathComponent(base)
                 if !url.pathExtension.isEmpty { target.appendPathExtension(url.pathExtension) }
                 target = uniqueURL(target)
-                do { try FileManager.default.copyItem(at: url, to: target); made.append(target) }
-                catch { await MainActor.run { Alerts.error(String(localized: "Could not duplicate \(url.lastPathComponent)", comment: "%@ is a file name"), error) } }
+                do {
+                    try FileManager.default.copyItem(at: url, to: target)
+                    made.append(target)
+                    marks[target] = FileUndo.mark(target)
+                } catch {
+                    failed.append((url, error))
+                }
             }
-            await MainActor.run { [made] in
-                FileUndo.created(made, action: String(localized: "Duplicate", comment: "Undo action name (Edit > Undo Duplicate)"))
+            await MainActor.run { [made, marks, failed] in
+                FileUndo.created(made, action: String(localized: "Duplicate", comment: "Undo action name (Edit > Undo Duplicate)"), marks: marks)
+                // One alert for all of them.
+                if failed.count == 1 {
+                    Alerts.error(String(localized: "Could not duplicate \(failed[0].url.lastPathComponent)", comment: "%@ is a file name"), failed[0].error)
+                } else if !failed.isEmpty {
+                    Alerts.error(String(localized: "Some items could not be duplicated"), detail: failureList(failed))
+                }
             }
         }
     }

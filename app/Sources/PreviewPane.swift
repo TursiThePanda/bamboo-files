@@ -7,14 +7,37 @@ import UniformTypeIdentifiers
 struct PreviewPane: View {
     @ObservedObject var tab: TabModel
 
+    /// The narrowest the pane gets; PreviewSplit and the window's minimum use the same number.
+    static let minWidth: CGFloat = 240
+
     var body: some View {
+        content.frame(minWidth: Self.minWidth, idealWidth: 300)
+    }
+
+    @ViewBuilder private var content: some View {
         let selected = tab.selectedItems
         VStack(alignment: .leading, spacing: 0) {
-            if let item = selected.first {
+            if selected.count > 1 {
+                // Several items: no preview of one of them. (The first file's preview stayed
+                // above "5 items" when the selection grew from one file.)
+                let bytes = selected.compactMap(\.size).reduce(0, +)
+                VStack(spacing: 4) {
+                    Image(systemName: "square.on.square").font(.system(size: 40, weight: .light))
+                        .foregroundStyle(.secondary).padding(.bottom, 8)
+                        .accessibilityHidden(true)
+                    Text("\(selected.count) items").font(.headline)
+                    if bytes > 0 {
+                        Text(Format.size.string(fromByteCount: bytes)).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let item = selected.first {
                 Group {
-                    if item.url.isFileURL {
+                    if item.url.isFileURL, !item.isBrowsable {
                         QLPreview(url: item.url)
                     } else {
+                        // A folder: its icon in the theme colour (Quick Look draws the system's
+                        // folder, green beside blue folders in the list).
                         // A server file: its icon; Space shows the full preview after a download.
                         Image(nsImage: item.icon).resizable().aspectRatio(contentMode: .fit)
                             .frame(width: 128, height: 128)
@@ -22,22 +45,12 @@ struct PreviewPane: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
+                // The same margin as the icon and the text below: a picture ran to the pane's edges.
+                .padding(12)
                 .frame(height: 240)
                 Divider()
                 ScrollView {
-                    if selected.count == 1 {
-                        InspectorView(item: item, reload: tab.reload)
-                    } else {
-                        let bytes = selected.compactMap(\.size).reduce(0, +)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(selected.count) items").font(.headline)
-                            if bytes > 0 {
-                                Text(Format.size.string(fromByteCount: bytes)).foregroundStyle(.secondary)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                    }
+                    InspectorView(item: item, reload: tab.reload)
                 }
             } else {
                 Text("Select a file to see a preview")
@@ -45,7 +58,6 @@ struct PreviewPane: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(minWidth: 240, idealWidth: 300)
     }
 }
 
@@ -61,5 +73,11 @@ private struct QLPreview: NSViewRepresentable {
 
     func updateNSView(_ view: QLPreviewView, context: Context) {
         if (view.previewItem as? URL) != url { view.previewItem = url as NSURL }
+    }
+
+    /// The view does not close with its window (shouldCloseWithWindow), so it is closed here:
+    /// that is what lets go of the preview (a film that plays, Quick Look's helper).
+    static func dismantleNSView(_ view: QLPreviewView, coordinator: ()) {
+        view.close()
     }
 }

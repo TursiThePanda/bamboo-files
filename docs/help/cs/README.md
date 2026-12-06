@@ -5,7 +5,9 @@ Bamboo Files je správce souborů pro macOS. Je to něco mezi Průzkumníkem Win
 Tytéž stránky najdete v aplikaci v nabídce Nápověda > Nápověda k Bamboo Files.
 
 - [Začínáme](getting-started.md): okno, podokna, panely, řádek cesty a zobrazení
-- [Práce se soubory](files.md): kopírování, přesouvání, koš, štítky, informace
+- [Práce se soubory](files.md): kopírování, přesouvání, přejmenování, koš, štítky, informace
+- [Inspektor](inspector.md): podrobnosti, oprávnění, velikost složek, kontrolní součty a verze z Time Machine
+- [Obrázky](pictures.md): vestavěný prohlížeč obrázků
 - [Servery a síťové složky](servers.md): SMB, NFS, WebDAV, SFTP, FTP a S3
 - [Telefony s Androidem](phones.md): telefon připojený přes USB
 - [Cloudové disky](cloud.md): iCloud Drive, Google Drive, Dropbox a další

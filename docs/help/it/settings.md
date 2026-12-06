@@ -8,6 +8,8 @@ Bamboo Files > Impostazioni… (⌘,) ha sei schede. Si apre sull’ultima sched
 - **Le nuove cartelle si aprono in**: la vista per le cartelle che non hai mai aperto.
 - **Mostra i file nascosti**: come ⇧⌘.
 - **Usa Bamboo Files al posto del Finder**: vedi [Bamboo Files al posto del Finder](instead-of-finder.md).
+- **Visore di immagini**: che cosa apre le immagini: Bamboo Files, l’app predefinita di macOS o un’altra app. Vedi [Immagini](pictures.md).
+- **Sfondo del visore nei colori dell’immagine**: se disattivato, lo sfondo del visore è nero.
 - **“Apri nel Terminale” usa**: l’app di terminale per ⇧⌘T. Vedi [Apri nel Terminale](terminal.md).
 - **Colore evidenziazione**: il colore delle righe selezionate e delle altre evidenziazioni nella finestra. Per impostazione predefinita segue il colore delle cartelle di Impostazioni di Sistema. La usa tutta l’app: selezioni, controlli in tutte le finestre, icone della barra laterale e icone delle cartelle, ricolorate quando differisce dal colore delle cartelle di macOS. I menu, il pulsante predefinito nelle finestre di dialogo e il testo selezionato mantengono il colore di accento delle Impostazioni di Sistema, perché li disegna macOS.
 - **Dimensione icone in Dettagli** e **Dimensione icone in Icone**: come un pizzico o ⌘+ e ⌘−.
