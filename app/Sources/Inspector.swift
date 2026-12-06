@@ -34,6 +34,9 @@ struct InspectorView: View {
                     }
                 }
             }
+            if item.url.isFileURL, !item.isDirectory {
+                section("Checksum", key: "checksum") { ChecksumView(url: item.url) }
+            }
             if let error { Text(error).font(.callout).foregroundStyle(.red) }
         }
         .padding(12)
