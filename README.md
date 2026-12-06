@@ -16,6 +16,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - A path bar you can type into, like Explorer's address bar: paths, `~`, `smb://` and `sftp://` addresses.
 - Windows keys work: Return opens, Backspace goes up, F2 renames.
 - Finder makes ZIP files only. Bamboo Files also makes 7z and tar archives, encrypts them with AES-256, splits them into parts, and opens RAR.
+- Finder cannot open an Android phone at all. Bamboo Files shows a phone plugged in over USB under This Mac, like a USB stick, with no macFUSE or other system extension to install.
 
 ## What it does
 
@@ -52,7 +53,8 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 
 **Other**
 - Can stand in for Finder: folders and "Show in Finder" from other apps open in Bamboo Files
-- Android phones over USB, through [Droidmount](https://github.com/TursiThePanda/droidmount)
+- Android phones over USB (MTP), built in. With macFUSE installed they can also open as a disk that other apps see, through [Droidmount](https://github.com/TursiThePanda/droidmount)'s helpers
+- One theme colour for icons, folders and highlights, from System Settings or your own choice
 - iCloud Drive, Google Drive, Dropbox, OneDrive and other cloud drives in the sidebar
 - Updates itself
 - Help in the app (Help > Bamboo Files Help) and in [docs/help](docs/help/README.md)
@@ -63,7 +65,15 @@ Bamboo Files is in English, Czech, German, French, Polish, Spanish and Italian. 
 
 Needs macOS 26 or newer on Apple Silicon.
 
-Download the DMG from the [latest release](https://github.com/TursiThePanda/bamboo-files/releases/latest) and drag Bamboo Files to Applications. The app is not signed with a paid Apple certificate, so the first launch needs System Settings > Privacy & Security > Open Anyway once. After that it updates itself.
+With [Homebrew](https://brew.sh):
+
+    brew install --cask tursithepanda/tap/bamboo-files
+
+Homebrew asks you once to trust the tap (`brew trust tursithepanda/tap`), because the cask lives outside its main repository.
+
+Or download the DMG from the [latest release](https://github.com/TursiThePanda/bamboo-files/releases/latest) and drag Bamboo Files to Applications.
+
+Either way, the app is not signed with a paid Apple certificate, so the first launch needs System Settings > Privacy & Security > Open Anyway once. After that it updates itself.
 
 ## Help
 
