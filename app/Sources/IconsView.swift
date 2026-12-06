@@ -19,6 +19,13 @@ struct IconsView: View {
     @State private var renaming: URL?
     /// An item to select once the listing shows it (a new folder, a renamed item).
     @State private var selectWhenListed: URL?
+    /// The selection rectangle while dragging from empty space, and the selection it started from.
+    @State private var band: CGRect?
+    @State private var bandBase: Set<URL>?
+    @State private var bandRefused = false
+    /// Height of the visible area, so empty space below the icons can start a selection drag too.
+    @State private var viewHeight: CGFloat = 0
+    nonisolated private static let gridSpace = "iconGrid"
 
     private var cellWidth: CGFloat { max(104, settings.gridIconSize + 40) }
     private var columns: [GridItem] { [GridItem(.adaptive(minimum: cellWidth, maximum: cellWidth * 1.35), spacing: 8)] }
@@ -34,6 +41,7 @@ struct IconsView: View {
                                      if inside { dragger.hovered = item } else if dragger.hovered?.url == item.url { dragger.hovered = nil }
                                  })
                             .id(item.url)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.gridSpace)) } action: { dragger.frames[item.url] = $0 }
                             .onTapGesture(count: 2) { tab.open(item) }
                             .simultaneousGesture(TapGesture().onEnded { select(item) })
                             .contextMenu {
@@ -49,9 +57,22 @@ struct IconsView: View {
                     }
                 }
                 .padding(12)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: viewHeight, alignment: .topLeading)
+                .contentShape(Rectangle())
+                .coordinateSpace(.named(Self.gridSpace))
+                .overlay(alignment: .topLeading) {
+                    if let band {
+                        Rectangle()
+                            .fill(Color(nsColor: tint.color).opacity(0.15))
+                            .strokeBorder(Color(nsColor: tint.color).opacity(0.6), lineWidth: 1)
+                            .frame(width: band.width, height: band.height)
+                            .offset(x: band.minX, y: band.minY)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .gesture(selectionDrag)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { gridWidth = $0.width; viewHeight = $0.height }
             .contentShape(Rectangle())
             .onTapGesture { tab.selection = []; focused = true }
             .contextMenu { ActionMenuContent(actions: FileActions.menu(for: [], tab: tab, window: window)) }
@@ -61,7 +82,7 @@ struct IconsView: View {
             }
             .onAppear { dragger.tab = tab; dragger.start() }
             .onDisappear { dragger.stop() }
-            .onChange(of: tab.url) { _, _ in dragger.tab = tab }
+            .onChange(of: tab.url) { _, _ in dragger.tab = tab; dragger.frames = [:] }
             .focusable()
             .focusEffectDisabled()
             .focused($focused)
@@ -102,6 +123,40 @@ struct IconsView: View {
                 proxy.scrollTo(url)
             }
         }
+    }
+
+    /// Dragging from empty space draws a rectangle and selects the icons it touches, as in
+    /// Finder. ⌘ toggles them against the earlier selection, ⇧ adds them to it. A drag that
+    /// starts on an icon moves files instead (IconDragger).
+    private var selectionDrag: some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.gridSpace))
+            .onChanged { drag in
+                if bandRefused { return }
+                if bandBase == nil {
+                    let present = Set(tab.items.map(\.url))
+                    if dragger.frames.contains(where: { present.contains($0.key) && $0.value.contains(drag.startLocation) }) {
+                        bandRefused = true
+                        return
+                    }
+                    let flags = NSEvent.modifierFlags
+                    bandBase = flags.contains(.command) || flags.contains(.shift) ? tab.selection : []
+                    focused = true
+                }
+                guard let base = bandBase else { return }
+                let rect = CGRect(x: min(drag.startLocation.x, drag.location.x), y: min(drag.startLocation.y, drag.location.y),
+                                  width: abs(drag.location.x - drag.startLocation.x), height: abs(drag.location.y - drag.startLocation.y))
+                band = rect
+                let present = Set(tab.items.map(\.url))
+                let hit = Set(dragger.frames.filter { present.contains($0.key) && $0.value.intersects(rect) }.map(\.key))
+                let next = NSEvent.modifierFlags.contains(.command) ? base.symmetricDifference(hit) : base.union(hit)
+                if next != tab.selection { tab.selection = next }
+            }
+            .onEnded { _ in
+                if bandBase != nil { QuickLook.shared.update(tab.selectedURLs) }
+                band = nil
+                bandBase = nil
+                bandRefused = false
+            }
     }
 
     private func select(_ item: FileItem) {
@@ -232,6 +287,12 @@ private struct IconCell: View {
     @State private var hovering = false
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Hover uses the same shapes as the selection (a box round the icon, a pill round the
+    /// name), only fainter, so the two read as one family.
+    private var iconWash: Double {
+        selected ? (contrast == .increased ? 0.45 : 0.25) : hovering ? (contrast == .increased ? 0.22 : 0.12) : 0
+    }
+
     var body: some View {
         VStack(spacing: 4) {
             Image(nsImage: thumbnail ?? item.icon)
@@ -239,7 +300,7 @@ private struct IconCell: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: size, height: size)
                 .padding(4)
-                .background(selected ? Color.secondary.opacity(contrast == .increased ? 0.45 : 0.25) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                .background(Color.secondary.opacity(iconWash), in: RoundedRectangle(cornerRadius: 8))
             HStack(spacing: 3) {
                 ForEach(TagStore.shared.colors(of: item), id: \.self) { color in
                     Circle().fill(Color(nsColor: color)).frame(width: 8, height: 8)
@@ -257,15 +318,10 @@ private struct IconCell: View {
                     .truncationMode(.middle)
                     .padding(.horizontal, 4)
                     .foregroundStyle(item.isHidden ? .secondary : .primary)
-                    .background(selected ? Color.bambooTint.opacity(0.42) : .clear, in: RoundedRectangle(cornerRadius: 4))
+                    .background(Color.bambooTint.opacity(selected ? 0.42 : hovering ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 4))
             }
         }
         .frame(width: max(104, size + 40), height: size + 56, alignment: .top)
-        // The cell under the pointer gets a faint wash, like the sidebar rows and the list.
-        .background {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.primary.opacity(hovering && !selected ? 0.07 : 0))
-        }
         .contentShape(Rectangle())
         .onHover { hovering = $0; onHover($0) }
         // One element for VoiceOver: the name, its tags, and whether it is selected.
@@ -322,6 +378,9 @@ final class IconDragger: NSObject, ObservableObject, NSDraggingSource {
     /// The cell under the pointer, set by the cells.
     var hovered: FileItem?
     weak var tab: TabModel?
+    /// Where each icon is in the grid, for the selection rectangle. Not published: it changes
+    /// on every layout and nothing redraws from it.
+    var frames: [URL: CGRect] = [:]
     private var monitor: Any?
     private var pressed: (item: FileItem, point: NSPoint, window: NSWindow)?
 

@@ -501,8 +501,11 @@ struct DetailsView: NSViewRepresentable {
         // MARK: Drag and drop
 
         func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
+            // As in Finder, only a drag that starts on an icon or a name moves files; from
+            // anywhere else in the row it selects rows.
+            if let table = tableView as? BambooTableView, !table.pressOnItem { return nil }
             // A server file goes out as a promise: Finder downloads it where it is dropped.
-            items[row].url.isFileURL ? items[row].url as NSURL : RemoteDragItem(items[row])
+            return items[row].url.isFileURL ? items[row].url as NSURL : RemoteDragItem(items[row])
         }
 
         func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
@@ -539,6 +542,26 @@ final class BambooTableView: NSTableView {
         let ok = super.becomeFirstResponder()
         if ok { MainActor.assumeIsolated { coordinator?.focused() } }
         return ok
+    }
+
+    /// Whether the last press landed on an item's icon or name, which drags the files. A press
+    /// anywhere else starts a drag that selects rows.
+    private(set) var pressOnItem = false
+
+    override func mouseDown(with event: NSEvent) {
+        pressOnItem = isOnIconOrName(convert(event.locationInWindow, from: nil))
+        super.mouseDown(with: event)
+    }
+
+    private func isOnIconOrName(_ point: NSPoint) -> Bool {
+        let row = row(at: point), column = column(at: point)
+        guard row >= 0, column >= 0, tableColumns[column].identifier.rawValue == "name",
+              let cell = view(atColumn: column, row: row, makeIfNecessary: false) as? NSTableCellView else { return false }
+        let inCell = cell.convert(point, from: self)
+        if let image = cell.imageView, image.frame.insetBy(dx: -2, dy: -2).contains(inCell) { return true }
+        guard let text = cell.textField else { return false }
+        let width = min(text.attributedStringValue.size().width + 8, text.frame.width)
+        return inCell.x >= text.frame.minX - 2 && inCell.x <= text.frame.minX + width
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
