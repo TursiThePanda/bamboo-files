@@ -4,7 +4,7 @@ A file manager for macOS that works like a cross between Windows Explorer and Fi
 
 David designs, decides and tests Bamboo Files. The code is written by an AI (Claude).
 
-![Bamboo Files with icons and the inspector beside them](docs/screenshots/icons-preview.png)
+![The same window in each theme colour: folders, sidebar icons, the selection and the checkboxes follow it](docs/screenshots/theme-colours.gif)
 
 ## Why not just Finder
 
@@ -30,6 +30,8 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Back and forward with a two-finger swipe or the side buttons of a mouse
 - Search by name: Spotlight on your disks, its own walk on network shares
 
+![Two panes with their own tabs: pictures as icons on the left, a folder as a list on the right](docs/screenshots/two-panes.png)
+
 **Files**
 - Copy and move through a queue with progress, pause, stop and a choice when a name already exists
 - Instant copies on APFS (clones)
@@ -39,7 +41,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Duplicate (⌘D), New Folder with Selection (⌃⌘N), Go to Folder (⇧⌘G)
 - Open in Terminal (⇧⌘T) in your terminal of choice; on an SFTP server it opens ssh in that folder
 
-![Two panes: icons on the left, details on the right](docs/screenshots/two-panes.png)
+![Rename 6 Items: one find and replace step, with the old and the new names side by side](docs/screenshots/batch-rename.png)
 
 **Inspector**
 - In the preview pane, under the preview: where the file is, sizes and dates, in sections that fold
@@ -49,13 +51,13 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Checksums: SHA-256, SHA-512, SHA-1 and MD5, with a field to compare against one you were given
 - Time Machine: the older versions of a file or folder, to look at, restore beside the file or put back in its place
 
+![A picture selected, and beside it the inspector with its preview, the General section and the permissions](docs/screenshots/inspector.png)
+
 **Pictures**
 - A viewer of its own for the pictures in a folder: arrow keys, zoom, a strip of thumbnails, full screen
 - Rotate, rename, move to a folder or to the Trash without leaving it
 
-![The image viewer with its strip of thumbnails](docs/screenshots/image-viewer.png)
-
-![Renaming six files at once, with the new names shown first](docs/screenshots/batch-rename.png)
+![The picture viewer: the strip of thumbnails at the bottom and the facts of the picture on the right](docs/screenshots/image-viewer.png)
 
 **Servers**
 - SMB, NFS and WebDAV, mounted like Finder does it, reconnected after sleep or a network change
@@ -66,7 +68,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Passwords in the macOS Keychain
 - Edit a server file in any app: Bamboo uploads it again when you save, and warns when someone changed it on the server first
 
-![Connect to Server](docs/screenshots/connect.png)
+![Connect to Server: the protocol, the address and what to remember about the server](docs/screenshots/connect.png)
 
 **Archives**
 - Extract ZIP, tar (gz, bz2, xz), 7z, RAR, xar and cpio, encrypted and split ones too
@@ -79,8 +81,6 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - iCloud Drive, Google Drive, Dropbox, OneDrive and other cloud drives in the sidebar
 - Updates itself
 - Help in the app (Help > Bamboo Files Help) and in [docs/help](docs/help/README.md)
-
-![The same window in blue: folders, sidebar icons and the selection follow the theme colour](docs/screenshots/theme.png)
 
 Bamboo Files is in English, Czech, German, French, Polish, Spanish and Italian. It follows the language order in System Settings, or the language chosen in Settings > General. The Help pages are in the same languages.
 
