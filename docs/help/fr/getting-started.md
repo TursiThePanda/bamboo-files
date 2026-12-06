@@ -21,7 +21,7 @@ Chaque sous-fenêtre a des onglets. ⌘T ouvre un nouvel onglet, ⌘W le ferme, 
 
 ⌥⌘2 (ou le bouton Deux sous-fenêtres) affiche une seconde sous-fenêtre à côté de la première, comme Total Commander et d’autres gestionnaires à deux volets. ⌃\` passe d’une sous-fenêtre à l’autre. F5 copie la sélection dans l’autre sous-fenêtre et F6 l’y déplace. Faites glisser le séparateur pour changer les largeurs ; un double-clic dessus rend les deux sous-fenêtres égales.
 
-⌥⌘P affiche la sous-fenêtre d’aperçu à droite : un grand aperçu du fichier sélectionné avec son type, sa taille et sa date.
+⌥⌘P affiche la sous-fenêtre d’aperçu à droite : un aperçu du fichier sélectionné et, en dessous, ses détails. Général contient le dossier, la taille exacte, les dates et les options Masqué et Masquer l’extension. Autorisations contient lecture, écriture et exécution pour le propriétaire, le groupe et tout le monde, la même chose en nombre (tapez 644 puis Retour), le groupe et le verrou. Une photo montre aussi l’appareil, l’objectif, l’exposition et le lieu de prise de vue (un clic l’ouvre dans Plans), une vidéo ou un morceau sa durée, ses dimensions et ses codecs, un PDF ses pages et son auteur, une app sa version et un fichier texte ses lignes et son encodage. Chaque section se replie avec sa flèche.
 
 ## La barre du chemin
 

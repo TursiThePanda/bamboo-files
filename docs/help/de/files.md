@@ -29,7 +29,7 @@ Bamboo verwendet die Tags des Finder, die bei den Dateien gespeichert sind. Date
 
 ## Informationen
 
-⌘I öffnet die Informationen zur Auswahl: Größe, Daten, Ort sowie Zugriffsrechte und Eigentümer. Auf SFTP- und FTP-Servern ändert das Informationsfenster auch die Zugriffsrechte, wenn der Server es erlaubt.
+⌘I öffnet die Informationen zur Auswahl: Größe, Daten, Ort und die Zugriffsrechte: Lesen, Schreiben und Ausführen, dasselbe als Zahl, Eigentümer, Gruppe und Schutz. Auf SFTP- und FTP-Servern ändert das Informationsfenster auch die Zugriffsrechte, wenn der Server es erlaubt.
 
 ## Widerrufen
 

@@ -471,6 +471,19 @@ Servers:
 - Import servers from ~/.ssh/config, ssh-agent keys, jump hosts.
 - Resume an interrupted transfer of a large file, and a speed limit.
 
+Built-in image viewer (David 2026-12-06): a basic viewer inside Bamboo for browsing the pictures of a folder, beyond Quick Look. To be designed: arrows through the folder, zoom and fit, rotate, the inspector's EXIF beside it, delete or move the shown picture.
+
+More ForkLift features (David 2026-12-06): after the inspector, look at what else ForkLift 4 does that Bamboo lacks and pick the next ones from that list.
+
+Long-term (David 2026-12-06, "much later"): builds for Windows and Linux. Bamboo is SwiftUI and AppKit through and through, so this means a second codebase or a cross-platform rewrite of the UI; the file and network code (SFTP, FTP, S3 clients) is plain Swift and could be shared. Not planned yet.
+
+## Inspector in the preview pane (built 2026-12-06)
+David picked the layout from a ForkLift screenshot: the preview on top (240 pt), under it folding sections, each remembered folded or open (defaults key inspectorFolded).
+- General: folder (one line, cut in the middle, whole path on hover; David found three wrapped lines ugly), size with exact bytes, dates, last opened, tags, extension, Hide extension and Hidden switches (Hidden is off for dot files).
+- Permissions (PermissionsEditor, shared with Get Info): read, write and execute grid, the same as a three-digit number to type, owner read-only (changing it needs an administrator), group from the groups the user is in, Locked (uchg). macOS refuses a chmod on a locked file and the error shows under the grid.
+- Details by type (FileDetails.swift, read off the main thread, local files only): image EXIF/TIFF/GPS through ImageIO (camera, lens, taken, exposure, aperture, ISO, focal length with full-frame equivalent, flash, location as a link to Apple Maps, altitude), audio and video through AVFoundation (duration, size, frame rate, codecs, bit rates, sample rate and channels, title, artist, album), PDF through PDFKit (pages, title, author, creator, version, encrypted), apps from Info.plist (version, identifier, minimum macOS, architectures, copyright), text files up to 8 MB (lines, words, encoding, line endings).
+- Server files show General and Permissions (chmod over SFTP/FTP); details would need a download first.
+
 ## What 0.1.0 has (2026-12-05)
 
 Built and tried on David's Mac: sidebar (favourites with defaults, rename, reorder, drop to add; disks with eject; servers incl. shares mounted by Finder), tabs, two panes, editable path bar (also takes smb://, nfs://, https:// addresses), details view (sortable columns, rename with F2, type to select), icons view with Quick Look thumbnails, preview pane, Quick Look on Space, swipe and mouse back/forward, copy/move queue with progress, pause, cancel and conflict dialog, Trash with a fallback for shares without one, clipboard copy/cut/paste, Compress to ZIP, Connect dialog for SMB/NFS/WebDAV with Keychain passwords and auto-reconnect (launch, wake, network change, every 60 s).

@@ -21,7 +21,7 @@ Každé podokno má panely. ⌘T otevře nový panel, ⌘W ho zavře, ⌃Tab a �
 
 ⌥⌘2 (nebo tlačítko Dvě podokna) zobrazí vedle prvního podokna druhé, jak to znáte z Total Commanderu a dalších dvoupanelových správců. ⌃\` přepíná mezi podokny. F5 zkopíruje výběr do druhého podokna a F6 ho tam přesune. Šířku podoken změníte přetažením dělicí čáry. Dvojitým kliknutím na ni nastavíte obě podokna na stejnou šířku.
 
-⌥⌘P zobrazí vpravo podokno náhledu: velký náhled vybraného souboru s jeho druhem, velikostí a datem.
+⌥⌘P zobrazí vpravo podokno náhledu: náhled vybraného souboru a pod ním jeho podrobnosti. V části Obecné je složka, přesná velikost, data a přepínače Skrytý a Skrýt příponu. V části Oprávnění je čtení, zápis a spouštění pro vlastníka, skupinu a všechny ostatní, totéž jako číslo (napište 644 a stiskněte Enter), skupina a zámek. U fotky uvidíte i fotoaparát, objektiv, expozici a místo pořízení (kliknutím ho otevřete v Mapách), u videa nebo skladby délku, rozměry a kodeky, u PDF stránky a autora, u aplikace verzi a u textového souboru řádky a kódování. Každou část sbalíte šipkou.
 
 ## Řádek cesty
 

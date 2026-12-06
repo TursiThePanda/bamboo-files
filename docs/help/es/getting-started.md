@@ -21,7 +21,7 @@ Cada panel tiene pestañas. ⌘T abre una pestaña nueva, ⌘W la cierra, y ⌃T
 
 ⌥⌘2 (o el botón Dos paneles) muestra un segundo panel junto al primero, como en Total Commander y otros gestores de dos paneles. ⌃\` cambia de un panel a otro. F5 copia la selección al otro panel y F6 la mueve allí. Arrastra el divisor para cambiar el ancho; un doble clic en él iguala los dos paneles.
 
-⌥⌘P muestra el panel de vista previa a la derecha: una vista previa grande del archivo seleccionado con su clase, tamaño y fecha.
+⌥⌘P muestra el panel de vista previa a la derecha: una vista previa del archivo seleccionado y, debajo, sus detalles. General incluye la carpeta, el tamaño exacto, las fechas y las opciones Oculto y Ocultar extensión. Permisos incluye lectura, escritura y ejecución para el propietario, el grupo y todos, lo mismo como número (escribe 644 y pulsa Retorno), el grupo y el bloqueo. Una foto muestra también la cámara, el objetivo, la exposición y dónde se tomó (un clic lo abre en Mapas); un vídeo o una canción, su duración, dimensiones y códecs; un PDF, sus páginas y autor; una app, su versión; y un archivo de texto, sus líneas y codificación. Cada sección se pliega con su flecha.
 
 ## La barra de ruta
 

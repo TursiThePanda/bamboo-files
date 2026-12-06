@@ -29,7 +29,7 @@ Bamboo uses Finder's tags, stored with the files. Tagged files show coloured dot
 
 ## Get Info
 
-⌘I opens Get Info for the selection: size, dates, where it is, and the permissions and owner. On SFTP and FTP servers Get Info changes the permissions too, if the server allows it.
+⌘I opens Get Info for the selection: size, dates, where it is, and the permissions: read, write and execute, the same as a number, the owner, the group and the lock. On SFTP and FTP servers Get Info changes the permissions too, if the server allows it.
 
 ## Undo
 

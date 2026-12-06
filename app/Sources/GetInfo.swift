@@ -40,8 +40,6 @@ enum InfoWindows {
 private struct InfoView: View {
     let items: [FileItem]
     @State private var folderSize: FolderSize?
-    @State private var mode: UInt32 = 0
-    @State private var modeError: String?
 
     private var one: FileItem? { items.count == 1 ? items[0] : nil }
     private var isRemote: Bool { items.first?.url.isRemote ?? false }
@@ -76,13 +74,12 @@ private struct InfoView: View {
                 OpenWithSection(url: one.url)
             }
             if let one, !one.permissions.isEmpty {
-                permissions(one)
+                Section("Permissions") { PermissionsEditor(item: one) }
             }
         }
         .formStyle(.grouped)
         .frame(minWidth: 340, minHeight: 300)
         .task { await measure() }
-        .onAppear { if let one { mode = Self.bits(one.permissions) } }
     }
 
     private var header: some View {
@@ -153,71 +150,6 @@ private struct InfoView: View {
         return folders.count == 1 ? folders.first! : String(localized: "Several folders")
     }
 
-    // MARK: Permissions
-
-    private func permissions(_ item: FileItem) -> some View {
-        Section {
-            LabeledContent("Owner", value: item.owner)
-            LabeledContent("Group", value: item.group)
-            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
-                GridRow {
-                    Text("")
-                    Text("Read").font(.caption).foregroundStyle(.secondary).gridColumnAlignment(.center)
-                    Text("Write").font(.caption).foregroundStyle(.secondary).gridColumnAlignment(.center)
-                    Text("Execute").font(.caption).foregroundStyle(.secondary).gridColumnAlignment(.center)
-                }
-                ForEach(Array([String(localized: "Owner"), String(localized: "Group"), String(localized: "Everyone")].enumerated()), id: \.offset) { row, title in
-                    GridRow {
-                        Text(title)
-                        ForEach(0..<3, id: \.self) { col in
-                            let bit = UInt32(1) << UInt32(8 - (row * 3 + col))
-                            Toggle("", isOn: Binding(get: { mode & bit != 0 }, set: { on in setMode(on ? mode | bit : mode & ~bit, item) }))
-                                .labelsHidden()
-                                .toggleStyle(.checkbox)
-                        }
-                    }
-                }
-            }
-            LabeledContent("As text", value: "\(Permissions.string(mode_t(mode) | (item.isDirectory ? S_IFDIR : 0)))  \(String(mode, radix: 8))")
-                .font(.callout.monospaced())
-            if let modeError { Text(modeError).font(.callout).foregroundStyle(.red) }
-        } header: {
-            Text("Permissions")
-        }
-    }
-
-    /// "drwxr-x---" -> 0o750
-    static func bits(_ symbolic: String) -> UInt32 {
-        let chars = Array(symbolic.dropFirst())
-        guard chars.count == 9 else { return 0 }
-        var mode: UInt32 = 0
-        for (i, c) in chars.enumerated() where c != "-" { mode |= UInt32(1) << UInt32(8 - i) }
-        return mode
-    }
-
-    private func setMode(_ new: UInt32, _ item: FileItem) {
-        let old = mode
-        mode = new
-        modeError = nil
-        if item.url.isFileURL {
-            do {
-                try FileManager.default.setAttributes([.posixPermissions: NSNumber(value: new)], ofItemAtPath: item.url.path)
-            } catch {
-                mode = old
-                modeError = error.localizedDescription
-            }
-            return
-        }
-        let url = item.url
-        Task.detached {
-            do {
-                try RemoteSessions.client(for: url).setPermissions(url.path, new)
-                await MainActor.run { RemoteFiles.changed(url.deletingLastPathComponent().normalized) }
-            } catch {
-                await MainActor.run { mode = old; modeError = error.localizedDescription }
-            }
-        }
-    }
 }
 
 /// The app a file opens in, and the choice to open every file of its type with it.

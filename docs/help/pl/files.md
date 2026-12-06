@@ -29,7 +29,7 @@ Bamboo używa tagów Findera, zapisanych razem z plikami. Pliki z tagami mają k
 
 ## Pokaż informacje
 
-⌘I otwiera okno informacji o zaznaczeniu: wielkość, daty, położenie oraz uprawnienia i właściciela. Na serwerach SFTP i FTP można w nim także zmieniać uprawnienia, jeśli serwer na to pozwala.
+⌘I otwiera okno informacji o zaznaczeniu: wielkość, daty, położenie i uprawnienia: odczyt, zapis i wykonywanie, to samo jako liczba, właściciel, grupa i blokada. Na serwerach SFTP i FTP można w nim także zmieniać uprawnienia, jeśli serwer na to pozwala.
 
 ## Cofanie
 

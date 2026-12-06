@@ -21,7 +21,7 @@ Every pane has tabs. ⌘T opens a new tab, ⌘W closes it, ⌃Tab and ⌃⇧Tab 
 
 ⌥⌘2 (or the Two Panes button) shows a second pane next to the first, the way Total Commander and other two-pane managers do. ⌃\` switches between the panes. F5 copies the selection to the other pane and F6 moves it there. Drag the divider to change the widths; a double-click on it makes both panes equal.
 
-⌥⌘P shows the preview pane on the right: a large preview of the selected file with its kind, size and date.
+⌥⌘P shows the preview pane on the right: a preview of the selected file and, under it, its details. General has the folder, exact size, dates and the Hidden and Hide extension switches. Permissions has read, write and execute for the owner, the group and everyone, the same as a number (type 644 and press Return), the group and the lock. A photo also shows its camera, lens, exposure and where it was taken (click the place to open it in Maps); a video or song its length, size and codecs; a PDF its pages and author; an app its version; a text file its lines and encoding. Each section folds with its arrow.
 
 ## The path bar
 

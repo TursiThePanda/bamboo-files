@@ -21,7 +21,7 @@ Jeder Bereich hat Tabs. ⌘T öffnet einen neuen Tab, ⌘W schließt ihn, ⌃Tab
 
 ⌥⌘2 (oder die Taste „Zwei Bereiche“) zeigt neben dem ersten einen zweiten Bereich, wie in Total Commander und anderen Dateimanagern mit zwei Bereichen. ⌃\` wechselt zwischen den Bereichen. F5 kopiert die Auswahl in den anderen Bereich, F6 bewegt sie dorthin. Ziehen Sie die Trennlinie, um die Breiten zu ändern; ein Doppelklick darauf macht beide Bereiche gleich breit.
 
-⌥⌘P zeigt rechts den Vorschaubereich: eine große Vorschau der ausgewählten Datei mit Art, Größe und Datum.
+⌥⌘P zeigt rechts den Vorschaubereich: eine Vorschau der ausgewählten Datei und darunter ihre Details. Allgemein enthält den Ordner, die genaue Größe, die Daten und die Schalter Versteckt und Endung ausblenden. Zugriffsrechte enthält Lesen, Schreiben und Ausführen für Eigentümer, Gruppe und alle, dasselbe als Zahl (644 eingeben und Return drücken), die Gruppe und den Schutz. Ein Foto zeigt auch Kamera, Objektiv, Belichtung und Aufnahmeort (ein Klick öffnet ihn in Karten), ein Video oder Lied Dauer, Abmessungen und Codecs, ein PDF Seiten und Autor, eine App ihre Version und eine Textdatei Zeilen und Kodierung. Jeder Abschnitt lässt sich mit seinem Pfeil einklappen.
 
 ## Die Pfadleiste
 

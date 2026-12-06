@@ -29,7 +29,7 @@ Bamboo usa las etiquetas del Finder, guardadas con los archivos. Los archivos co
 
 ## Obtener información
 
-⌘I abre Obtener información para la selección: tamaño, fechas, ubicación, y los permisos y el propietario. En servidores SFTP y FTP, Obtener información también cambia los permisos, si el servidor lo permite.
+⌘I abre Obtener información para la selección: tamaño, fechas, ubicación y los permisos: lectura, escritura y ejecución, lo mismo como número, el propietario, el grupo y el bloqueo. En servidores SFTP y FTP, Obtener información también cambia los permisos, si el servidor lo permite.
 
 ## Deshacer
 

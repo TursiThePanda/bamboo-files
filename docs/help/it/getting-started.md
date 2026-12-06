@@ -21,7 +21,7 @@ Ogni pannello ha delle schede. ⌘T apre una nuova scheda, ⌘W la chiude, ⌃Ta
 
 ⌥⌘2 (o il pulsante Due pannelli) mostra un secondo pannello accanto al primo, come fanno Total Commander e gli altri gestori a due pannelli. ⌃\` passa da un pannello all’altro. F5 copia la selezione nell’altro pannello e F6 la sposta lì. Trascina il divisore per cambiare le larghezze; un doppio clic sul divisore rende uguali i due pannelli.
 
-⌥⌘P mostra il pannello di anteprima a destra: un’anteprima grande del file selezionato con tipo, dimensione e data.
+⌥⌘P mostra il pannello di anteprima a destra: un’anteprima del file selezionato e, sotto, i suoi dettagli. Generali contiene la cartella, la dimensione esatta, le date e le opzioni Nascosto e Nascondi estensione. Permessi contiene lettura, scrittura ed esecuzione per proprietario, gruppo e tutti, lo stesso come numero (digita 644 e premi Invio), il gruppo e il blocco. Una foto mostra anche fotocamera, obiettivo, esposizione e luogo dello scatto (un clic lo apre in Mappe), un video o un brano durata, dimensioni e codec, un PDF pagine e autore, un’app la sua versione e un file di testo righe e codifica. Ogni sezione si chiude con la sua freccia.
 
 ## La barra del percorso
 

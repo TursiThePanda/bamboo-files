@@ -29,7 +29,7 @@ Bamboo usa i tag del Finder, salvati insieme ai file. I file con tag mostrano de
 
 ## Ottieni informazioni
 
-⌘I apre Ottieni informazioni per la selezione: dimensione, date, posizione, permessi e proprietario. Sui server SFTP e FTP, Ottieni informazioni modifica anche i permessi, se il server lo consente.
+⌘I apre Ottieni informazioni per la selezione: dimensione, date, posizione e permessi: lettura, scrittura ed esecuzione, lo stesso come numero, proprietario, gruppo e blocco. Sui server SFTP e FTP, Ottieni informazioni modifica anche i permessi, se il server lo consente.
 
 ## Annulla
 

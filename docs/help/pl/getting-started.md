@@ -21,7 +21,7 @@ Każdy panel ma karty. ⌘T otwiera nową kartę, ⌘W ją zamyka, ⌃Tab i ⌃�
 
 ⌥⌘2 (lub przycisk Dwa panele) pokazuje drugi panel obok pierwszego, tak jak w Total Commanderze i innych menedżerach dwupanelowych. ⌃\` przełącza między panelami. F5 kopiuje zaznaczenie do drugiego panelu, a F6 je tam przenosi. Przeciągnij separator, aby zmienić szerokość paneli. Dwukrotne kliknięcie separatora wyrównuje ich szerokość.
 
-⌥⌘P pokazuje po prawej panel podglądu: duży podgląd zaznaczonego pliku z jego rodzajem, wielkością i datą.
+⌥⌘P pokazuje po prawej panel podglądu: podgląd zaznaczonego pliku, a pod nim jego szczegóły. W części Ogólne jest folder, dokładna wielkość, daty oraz przełączniki Ukryty i Ukryj rozszerzenie. W części Uprawnienia jest odczyt, zapis i wykonywanie dla właściciela, grupy i wszystkich, to samo jako liczba (wpisz 644 i naciśnij Return), grupa i blokada. Zdjęcie pokazuje też aparat, obiektyw, ekspozycję i miejsce wykonania (kliknięcie otwiera je w Mapach), wideo lub utwór czas trwania, wymiary i kodeki, PDF strony i autora, aplikacja wersję, a plik tekstowy wiersze i kodowanie. Każdą część zwija się jej strzałką.
 
 ## Pasek ścieżki
 

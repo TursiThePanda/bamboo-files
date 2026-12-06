@@ -29,7 +29,7 @@ Bamboo používá štítky Finderu, které jsou uložené přímo u souborů. So
 
 ## Informace
 
-⌘I otevře okno s informacemi o výběru: velikost, data, umístění, oprávnění a vlastník. Na serverech SFTP a FTP v něm můžete oprávnění také měnit, pokud to server dovolí.
+⌘I otevře okno s informacemi o výběru: velikost, data, umístění a oprávnění: čtení, zápis a spouštění, totéž jako číslo, vlastník, skupina a zámek. Na serverech SFTP a FTP v něm můžete oprávnění také měnit, pokud to server dovolí.
 
 ## Vrácení akcí
 
