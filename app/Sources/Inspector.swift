@@ -9,6 +9,7 @@ struct InspectorView: View {
     @State private var details: DetailGroup?
     @State private var flags = Flags()
     @State private var error: String?
+    @State private var folderSize: FolderSize?
     @AppStorage("inspectorFolded") private var folded = ""
 
     private struct Flags: Equatable { var hidden = false; var extensionHidden = false }
@@ -47,11 +48,41 @@ struct InspectorView: View {
             let url = item.url, isPackage = item.isPackage
             details = await Task.detached(priority: .userInitiated) { await FileDetails.load(url, isPackage: isPackage) }.value
         }
+        .task(id: item) {
+            folderSize = nil
+            guard measuresFolder else { return }
+            folderSize = FolderSize()
+            for await size in FolderSize.measure([item.url]) { folderSize = size }
+        }
     }
 
     private var subtitle: String {
-        guard let size = item.size else { return item.kind }
-        return "\(item.kind) · \(Format.size.string(fromByteCount: size))"
+        if let size = item.size { return "\(item.kind) · \(Format.size.string(fromByteCount: size))" }
+        if let f = folderSize, f.done { return "\(item.kind) · \(Format.size.string(fromByteCount: f.bytes))" }
+        return item.kind
+    }
+
+    /// Local folders and packages are measured by walking them; a server folder is not.
+    private var measuresFolder: Bool { item.isDirectory && item.url.isFileURL && item.size == nil }
+
+    private func sizeText(_ bytes: Int64) -> String {
+        bytes >= 1000 ? "\(Format.size.string(fromByteCount: bytes)) (\(bytes.formatted()) B)" : Format.size.string(fromByteCount: bytes)
+    }
+
+    @ViewBuilder private var folderLines: some View {
+        if let f = folderSize {
+            let more = f.done ? "" : "…"
+            if f.files + f.folders == 0 && !f.done {
+                // Nothing counted yet: zeros would look like an empty folder.
+                line(String(localized: "Size")) { Text(String(localized: "Calculating…")) }
+            } else {
+                line(String(localized: "Size")) { Text(sizeText(f.bytes) + more) }
+                line(String(localized: "On disk")) { Text(sizeText(f.allocated) + more) }
+                line(String(localized: "Contains")) {
+                    Text(String(localized: "\(f.files) files") + ", " + String(localized: "\(f.folders) folders") + more)
+                }
+            }
+        }
     }
 
     // MARK: General
@@ -66,10 +97,9 @@ struct InspectorView: View {
                 .textSelection(.enabled)
         }
         if let size = item.size {
-            line(String(localized: "Size")) {
-                Text(size >= 1000 ? "\(Format.size.string(fromByteCount: size)) (\(size.formatted()) B)" : Format.size.string(fromByteCount: size))
-            }
+            line(String(localized: "Size")) { Text(sizeText(size)) }
         }
+        folderLines
         if let d = item.modified { line(String(localized: "Modified")) { Text(Format.date.string(from: d)) } }
         if let d = item.created { line(String(localized: "Created")) { Text(Format.date.string(from: d)) } }
         if let d = item.added { line(String(localized: "Added")) { Text(Format.date.string(from: d)) } }

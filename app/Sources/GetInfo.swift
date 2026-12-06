@@ -95,8 +95,6 @@ private struct InfoView: View {
 
     // MARK: Size
 
-    private struct FolderSize { var bytes: Int64; var files: Int; var done: Bool }
-
     private var sizeText: String {
         let fileBytes = items.filter { !$0.isDirectory }.compactMap(\.size).reduce(0, +)
         let hasFolders = items.contains(where: \.isDirectory)
@@ -120,29 +118,8 @@ private struct InfoView: View {
     private func measure() async {
         let folders = items.filter { $0.isDirectory && $0.url.isFileURL }.map(\.url)
         guard !folders.isEmpty else { return }
-        folderSize = FolderSize(bytes: 0, files: 0, done: false)
-        let stream = AsyncStream<FolderSize> { continuation in
-            let task = Task.detached(priority: .utility) {
-                var size = FolderSize(bytes: 0, files: 0, done: false)
-                var lastReport = Date()
-                for folder in folders {
-                    let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])
-                    while let url = walker?.nextObject() as? URL {
-                        if Task.isCancelled { continuation.finish(); return }
-                        let v = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-                        guard v?.isRegularFile == true else { continue }
-                        size.bytes += Int64(v?.fileSize ?? 0)
-                        size.files += 1
-                        if Date().timeIntervalSince(lastReport) > 0.2 { continuation.yield(size); lastReport = Date() }
-                    }
-                }
-                size.done = true
-                continuation.yield(size)
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
-        for await size in stream { folderSize = size }
+        folderSize = FolderSize()
+        for await size in FolderSize.measure(folders) { folderSize = size }
     }
 
     private var commonFolder: String {
