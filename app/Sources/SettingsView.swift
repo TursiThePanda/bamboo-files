@@ -47,6 +47,15 @@ private struct GeneralSettings: View {
                 }
             Text(viewerProblem ?? String(localized: "“Show in Finder” in other apps and folders opened from other apps come to Bamboo. Apps that are already open switch after they restart. The desktop and the Trash stay in Finder."))
                 .font(.callout).foregroundStyle(viewerProblem == nil ? .secondary : Color.red)
+            Picker("Open pictures in", selection: $settings.imageApp) {
+                Text("Bamboo Files image viewer").tag("bamboo")
+                Text("Default app (\(ImageViewer.systemPictureApp))").tag("system")
+                Divider()
+                ForEach(ImageViewer.pictureApps, id: \.path) { app in
+                    Label { Text(app.displayName) } icon: { Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)) }.tag(app.path)
+                }
+            }
+            Toggle("Image viewer background in the colours of the picture", isOn: $settings.viewerGlass)
             Picker("Open in Terminal uses", selection: $settings.terminalApp) {
                 ForEach(Terminals.installed) { app in
                     Label { Text(app.name) } icon: { Image(nsImage: app.icon) }.tag(app.id)

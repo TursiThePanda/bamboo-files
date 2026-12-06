@@ -179,6 +179,10 @@ private struct FileCommands: View {
         Button { tab?.openSelection() } label: { Label("Open", systemImage: "arrow.up.forward.app") }
             .keyboardShortcut("o")
             .disabled(none)
+        Button {
+            if let tab, let item = tab.selectedItems.first { ImageViewer.open(item, among: tab.items) }
+        } label: { Label("Open in Image Viewer", systemImage: "photo") }
+            .disabled(!(tab?.selectedItems.count == 1 && tab.map { ImageViewer.isImage($0.selectedItems[0]) } == true))
         Menu {
             if let tab, tab.selectedItems.count == 1, !tab.selectedItems[0].isBrowsable, local {
                 ActionMenuContent(actions: FileActions.openWith(tab.selectedItems[0].url))

@@ -473,7 +473,7 @@ Servers:
 - Import servers from ~/.ssh/config, ssh-agent keys, jump hosts.
 - Resume an interrupted transfer of a large file, and a speed limit.
 
-Built-in image viewer (David 2026-12-06): a basic viewer inside Bamboo for browsing the pictures of a folder, beyond Quick Look. To be designed: arrows through the folder, zoom and fit, rotate, the inspector's EXIF beside it, delete or move the shown picture.
+Built-in image viewer (David 2026-12-06): built, see "Image viewer".
 
 More ForkLift features (David 2026-12-06): after the inspector, look at what else ForkLift 4 does that Bamboo lacks and pick the next ones from that list.
 
@@ -485,6 +485,20 @@ David picked the layout from a ForkLift screenshot: the preview on top (240 pt),
 - Permissions (PermissionsEditor, shared with Get Info): read, write and execute grid, the same as a three-digit number to type, owner read-only (changing it needs an administrator), group from the groups the user is in, Locked (uchg). macOS refuses a chmod on a locked file and the error shows under the grid.
 - Details by type (FileDetails.swift, read off the main thread, local files only): image EXIF/TIFF/GPS through ImageIO (camera, lens, taken, exposure, aperture, ISO, focal length with full-frame equivalent, flash, location as a link to Apple Maps, altitude), audio and video through AVFoundation (duration, size, frame rate, codecs, bit rates, sample rate and channels, title, artist, album), PDF through PDFKit (pages, title, author, creator, version, encrypted), apps from Info.plist (version, identifier, minimum macOS, architectures, copyright), text files up to 8 MB (lines, words, encoding, line endings).
 - Server files show General and Permissions (chmod over SFTP/FTP); details would need a download first.
+
+## Image viewer (built 2026-12-06)
+
+ImageViewer.swift. One window that steps through the pictures of a local folder in the order the tab shows them.
+
+- Opening: double-click or Return on a picture, or File > Open in Image Viewer. Settings > General > "Open pictures in" chooses the Bamboo viewer (default), the system's default app, or any installed app that opens JPEG.
+- Window (David's feedback, in order): a normal window with its own header in the row of the window buttons, the same glass capsules and gaps as the browser header. Left: previous / next, then "3 / 7" and the name, which fills the room and is cut in the middle. Right, fixed order: zoom, rotate, move / trash, thumbnails / info. No dividing lines. The controls never cover the picture: info is a column on the right, thumbnails a row at the bottom.
+- Background: the picture's own colours, a small copy blurred and darkened, the same in a window and in full screen (David: frosted glass showed an odd olive colour in full screen, where there is no desktop behind). Settings can turn it off for black.
+- Header technique: an empty NSToolbar only gives the title bar the header's height; the header itself is SwiftUI content. A SwiftUI toolbar bridged into the window (sceneBridgingOptions) gave every button of a toolbar item the first button's tooltip and VoiceOver name, and its hover tinted the whole group. In full screen the empty toolbar is hidden, or it covers the header with a dark band. Backdrop views (AppKit) return nil from hitTest, or they take the clicks meant for the header. The hosting view sits in a plain container: as the content view it shrank the window to SwiftUI's idea of the content size.
+- Keys: arrows, Space, Home, End step; ⌘+ ⌘− zoom, ⌘0 fit, ⌘1 actual size (one picture pixel per point, as Preview); ⌘R / ⌘L rotate; ⌘⌫ Trash; ⌘I info; Esc leaves full screen, then closes. Double-click toggles fit and actual size, a drag pans, pinch zooms. A two-finger sideways swipe steps when the picture is fitted sideways; three-finger swipes too.
+- Rotate writes the new EXIF orientation into the file with CGImageDestinationCopyImageSource: JPEG, HEIC, PNG, TIFF, PSD keep their pixels byte for byte (tested; JPEG and HEIC keep their file size). GIF, WebP, RAW and others are not rotated (David: "nechceme obrázky převádět"), the buttons are off with the reason in the tooltip.
+- Rename: a click on the name edits the name only; the extension stays and cannot be changed (no conversion). Return renames, Esc cancels.
+- Trash, move (favourites or a chosen folder), rotate and rename register with the browser window's undo manager, so Edit > Undo works from the viewer.
+- Not yet: server and phone folders (local only), saving other formats rotated, the strip after an undo of trash or rename (the viewer's list is not refreshed).
 
 ## What 0.1.0 has (2026-12-05)
 

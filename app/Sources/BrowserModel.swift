@@ -181,6 +181,8 @@ final class TabModel: ObservableObject, Identifiable {
             RemoteFiles.open([item])
         } else if Settings.shared.extractOnOpen && ArchiveFormat.isArchive(item.url) {
             FileQueue.shared.extract([item.url])
+        } else if ImageViewer.isImage(item) {
+            ImageViewer.openPicture(item, among: items)
         } else {
             NSWorkspace.shared.open(item.url)
         }
@@ -191,7 +193,7 @@ final class TabModel: ObservableObject, Identifiable {
         if chosen.count == 1 { open(chosen[0]); return }
         let files = chosen.filter { !$0.isBrowsable }
         if files.contains(where: { !$0.url.isFileURL }) { RemoteFiles.open(files); return }
-        for item in files { NSWorkspace.shared.open(item.url) }
+        for item in files { if ImageViewer.isImage(item) { ImageViewer.openPicture(item, among: items) } else { NSWorkspace.shared.open(item.url) } }
     }
 
     // MARK: Loading

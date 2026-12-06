@@ -186,6 +186,6 @@ private struct OpenWithSection: View {
 }
 
 /// Holds a block observer's token so the block can remove itself.
-private final class ObserverToken: @unchecked Sendable {
+final class ObserverToken: @unchecked Sendable {
     var value: NSObjectProtocol?
 }

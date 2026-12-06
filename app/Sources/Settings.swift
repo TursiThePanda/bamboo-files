@@ -47,6 +47,11 @@ final class Settings: ObservableObject {
     @Published var uploadEditedFiles: Bool { didSet { defaults.set(uploadEditedFiles, forKey: "uploadEditedFiles") } }
     /// Bundle id of the app Open in Terminal uses; the Mac's own Terminal by default.
     @Published var terminalApp: String { didSet { defaults.set(terminalApp, forKey: "terminalApp") } }
+    /// What opens a picture on double-click or Return: "bamboo" (the built-in viewer), "system"
+    /// (the default app macOS has for its type) or the path of an app.
+    @Published var imageApp: String { didSet { defaults.set(imageApp, forKey: "imageApp") } }
+    /// The image viewer fills its background with the picture's colours, blurred, instead of black.
+    @Published var viewerGlass: Bool { didSet { defaults.set(viewerGlass, forKey: "viewerGlass") } }
     @Published var s3PartMB: Int { didSet { defaults.set(s3PartMB, forKey: "s3PartMB") } }
     /// Storage class of files uploaded to S3 ("STANDARD", "STANDARD_IA", ...).
     @Published var s3StorageClass: String { didSet { defaults.set(s3StorageClass, forKey: "s3StorageClass") } }
@@ -100,6 +105,8 @@ final class Settings: ObservableObject {
         s3PartMB = defaults.object(forKey: "s3PartMB") as? Int ?? 64
         uploadEditedFiles = defaults.object(forKey: "uploadEditedFiles") as? Bool ?? true
         terminalApp = defaults.string(forKey: "terminalApp") ?? Terminals.appleTerminal
+        imageApp = defaults.string(forKey: "imageApp") ?? "bamboo"
+        viewerGlass = defaults.object(forKey: "viewerGlass") as? Bool ?? true
         s3StorageClass = defaults.string(forKey: "s3StorageClass") ?? "STANDARD"
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
