@@ -618,6 +618,18 @@ final class ViewerWindow: NSWindow, NSWindowDelegate {
     }
 
     func windowWillExitFullScreen(_ notification: Notification) {
+        MainActor.assumeIsolated { model?.fullScreen = false }
+    }
+
+    // The toolbar comes back only once the window is out of full screen: after
+    // windowWillExitFullScreen macOS puts back the visibility the toolbar had when full screen
+    // began (hidden). Shown any earlier, it stayed hidden, the title bar stayed 32 pt tall and
+    // the window buttons sat 10 pt above the header's centre (David, 2026-12-06, macOS 27.2).
+    func windowDidExitFullScreen(_ notification: Notification) {
+        MainActor.assumeIsolated { toolbar?.isVisible = true; model?.fullScreen = false }
+    }
+
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) {
         MainActor.assumeIsolated { toolbar?.isVisible = true; model?.fullScreen = false }
     }
 
@@ -740,6 +752,11 @@ private struct ViewerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var headerWidth: CGFloat = 0
 
+    /// Where the header starts. In a window: 98 pt, 19 pt after the zoom button (which ends at
+    /// 79 pt), where AppKit puts the first item of its own toolbar on macOS 27 (David,
+    /// 2026-12-06: at 86 pt the header sat too close to the window buttons).
+    private var leadingInset: CGFloat { model.fullScreen ? 12 : 98 }
+
     var body: some View {
         // The thumbnails run the full width of the window, under the picture and the info.
         VStack(spacing: 0) {
@@ -790,7 +807,7 @@ private struct ViewerView: View {
                         ViewerActions(folded: headerFolded, model: model)
                     }
                 }
-                .padding(.leading, model.fullScreen ? 12 : 86)
+                .padding(.leading, leadingInset)
                 .padding(.trailing, 12)
                 .frame(height: 52)
             }
@@ -808,7 +825,7 @@ private struct ViewerView: View {
         guard headerWidth > 0 else { return 0 }
         let slot = HeaderIconButtonStyle.slot, gap = HeaderBar<EmptyView>.gap
         func capsule(_ n: Int) -> CGFloat { gap + CGFloat(n) * slot + 8 }
-        let edges: CGFloat = (model.fullScreen ? 12 : 86) + 12
+        let edges: CGFloat = leadingInset + 12
         // Back / forward, and the count with a name of readable length (about 100 pt).
         let base = edges + capsule(2) - gap + gap + 170
         // Capsules in folding order: rotate, move and trash, thumbnails and info, zoom.
