@@ -131,8 +131,7 @@ final class ServerStore: ObservableObject {
     private var paused: Set<UUID> = []
 
     private init() {
-        if let data = UserDefaults.standard.data(forKey: key),
-           let saved = try? JSONDecoder().decode([Server].self, from: data) {
+        if let saved = SavedList.load(Server.self, key: key) {
             servers = saved
         } else {
             servers = []

@@ -40,7 +40,7 @@ final class TagStore: ObservableObject {
     @Published private(set) var tags: [Tag] = []
 
     private init() {
-        if let data = UserDefaults.standard.data(forKey: key), let saved = try? JSONDecoder().decode([Tag].self, from: data) {
+        if let saved = SavedList.load(Tag.self, key: key) {
             tags = saved
         } else {
             // First run: the system's colour tags in the user's language, then the tags Bamboo

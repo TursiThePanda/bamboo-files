@@ -17,8 +17,7 @@ final class FavoritesStore: ObservableObject {
     @Published var items: [Favorite] { didSet { save() } }
 
     private init() {
-        if let data = UserDefaults.standard.data(forKey: key),
-           let saved = try? JSONDecoder().decode([Favorite].self, from: data) {
+        if let saved = SavedList.load(Favorite.self, key: key) {
             items = saved
         } else {
             items = FavoritesStore.defaults()
