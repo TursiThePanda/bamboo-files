@@ -550,6 +550,22 @@ Bamboo is built with swiftc (scripts/build.sh), not Xcode, and signed ad hoc. An
 4. Remove the direct ImageIO, PDFKit and AVFoundation calls from the app; test.sh fails if one appears outside the service (a grep).
 Each stage is a normal commit with unit tests: a corrupt, a truncated and an oversized file of every type through the service must give an error and leave the app running.
 
+### Stage 1 result (2026-12-11, David approved the spike)
+Built: app/DecoderService (main.swift, DecoderProtocol.swift, Info.plist, Decoder.entitlements), scripts/build-decoder.sh (compile, plist, ad-hoc sign with hardened runtime and App Sandbox), and a call from build.sh that puts "Bamboo Decoder.xpc" into Contents/XPCServices before the app is signed. The service has four calls: hello (pid, and whether its sandbox refuses to open a path), readHead (reads through a passed fd), makeSurface (an IOSurface back), crash. `scripts/decoder-spike.sh [--copy]` builds a throwaway ad-hoc app that makes the calls and prints the timings.
+- Checked here: the full build passes; the .xpc is signed ad hoc with flags adhoc,runtime and the entitlement com.apple.security.app-sandbox; `codesign --verify --deep --strict` of the app passes.
+- NOT measured: the spike ran inside the Ailurus waker's sandbox, whose rules deny the launchd lookup of the service ("Connection init failed at lookup with error 159 - Sandbox restriction"). That says nothing about ad-hoc signing, so it is not an answer to "does the service start"; no number below is real yet. David (or any run outside a sandbox) runs `scripts/decoder-spike.sh` and `scripts/decoder-spike.sh --copy` and the output goes here.
+
+| Question | Result |
+|---|---|
+| Sandboxed ad-hoc service starts under an ad-hoc app | not run |
+| Cold start + first call | not run |
+| Round trip, plain / with fd | not run |
+| IOSurface 1024x1024 / 4000x3000 back | not run |
+| Crash: next call restarts the service, new pid | not run |
+| Same after the app is copied (`--copy`), quarantined | not run |
+
+Estimates in "Preview speed" stay estimates until this table is filled.
+
 ### What this does not give
 - The system itself decodes in the app when it draws a file icon or an NSImage in a cell; those paths stay.
 - The app is still not sandboxed, and the askpass question stays (see Security). The service lowers the damage of a parser bug; it does not prevent the bug.

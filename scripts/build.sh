@@ -193,6 +193,9 @@ fi
 xattr -cr "$APP"
 codesign --force --sign - "$APP/Contents/MacOS/7zz" >/dev/null
 codesign --force --sign - --options runtime "$APP/Contents/Helpers/"* >/dev/null
+# The sandboxed decoder service (BAM-8, stage 1: empty, nothing calls it yet); signed by its own
+# script, so before the app, which seals it.
+OPT="$OPT" "$ROOT/scripts/build-decoder.sh" "$APP/Contents/XPCServices"
 if [ $PHONES = 1 ]; then
     # A login item, like the app, needs an identity that stays the same across updates.
     codesign --force --sign - -r='designated => identifier "cz.red-panda.bamboo.phones"' "$AGENT" >/dev/null
