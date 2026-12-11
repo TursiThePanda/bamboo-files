@@ -39,6 +39,8 @@ extension JobWorker {
             }
             var target = destination.appendingPathComponent(src.lastPathComponent).normalized
             var replacing = false
+            /// S3 and phones: a rename there is a copy, so the old item is removed, not set aside.
+            var slowSwap = false
             if target == src.normalized || FileIdentity.same(target, src) {
                 if kind == .move { continue }
                 target = uniqueTarget(target, client: try? client(target))
@@ -54,15 +56,9 @@ extension JobWorker {
                         errors.append(String(localized: "“\(src.lastPathComponent)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name"))
                         continue
                     }
-                    if target.isFileURL || target.isSFTP || target.isFTP {
-                        // The old item goes when the new one is complete (see `run`).
-                        replacing = true
-                    } else {
-                        // S3 and phones: a rename there is a copy of every object, or may not be
-                        // possible at all, so the old item is removed first, as before.
-                        do { try client(target).removeRecursively(target.path) }
-                        catch { errors.append("\(target.lastPathComponent): \(error.localizedDescription)"); continue }
-                    }
+                    // The old item goes when the new one is complete (see `run`).
+                    replacing = true
+                    slowSwap = !(target.isFileURL || target.isSFTP || target.isFTP)
                 }
             }
             publish { $0.currentName = src.lastPathComponent }
@@ -77,8 +73,10 @@ extension JobWorker {
                     let server = try client(src)
                     try server.rename(src.path, to: landing.path)
                     if replacing {
-                        do { try swapIn(landing.path, for: target.path, on: server) } catch {
-                            try? server.rename(landing.path, to: src.path)
+                        do { try swapIn(landing.path, for: target.path, on: server, slow: slowSwap) } catch {
+                            // The moved item sits under the temporary name: it goes back where it came from.
+                            let back = (try? server.rename(landing.path, to: src.path)) != nil
+                            if back, let stranded = error as? SafeReplace.Stranded { throw stranded.underlying }
                             throw error
                         }
                     }
@@ -105,13 +103,14 @@ extension JobWorker {
                     return .cancelled
                 }
                 if replacing {
-                    if target.isFileURL { try swapIn(landing, for: target) } else { try swapIn(landing.path, for: target.path, on: client(target)) }
+                    if target.isFileURL { try swapIn(landing, for: target) } else { try swapIn(landing.path, for: target.path, on: client(target), slow: slowSwap) }
                 }
                 if kind == .move {
                     if src.isFileURL { try fm.removeItem(at: src) } else { try client(src).removeRecursively(src.path) }
                 }
             } catch {
-                discardLanding()
+                // A replace that already took the old item away keeps the new one: it is all that is left.
+                if !(error is SafeReplace.Stranded) { discardLanding() }
                 if job.cancelRequested { return .cancelled }
                 errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
             }
@@ -131,7 +130,8 @@ extension JobWorker {
     /// Replace on a server, the last step: the old item steps aside, the new one (complete under
     /// its temporary name) takes its place, then the old one is removed. If the new one cannot
     /// take the name, the old one gets it back.
-    private func swapIn(_ new: String, for old: String, on server: RemoteClient) throws {
+    private func swapIn(_ new: String, for old: String, on server: RemoteClient, slow: Bool) throws {
+        if slow { return try SafeReplace.swapIn(new, for: old, on: server) }
         let aside = (old as NSString).deletingLastPathComponent + "/.bamboo-replaced-\(UUID().uuidString)"
         try server.rename(old, to: aside)
         do { try server.rename(new, to: old) } catch {

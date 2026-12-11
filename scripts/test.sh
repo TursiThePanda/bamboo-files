@@ -14,3 +14,7 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Tests/SavedList/main.swift" \
     -o "$OUT/saved-list-tests"
 "$OUT/saved-list-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/SafeReplace/main.swift" \
+    -o "$OUT/safe-replace-tests"
+"$OUT/safe-replace-tests"

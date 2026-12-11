@@ -28107,6 +28107,17 @@
         }
       }
     },
+    "The new copy is complete, but could not be renamed (%@). It was left as %@." : {
+      "comment" : "First %@ is an error, second a file name on a server",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The new copy is complete, but could not be renamed (%1$@). It was left as %2$@."
+          }
+        }
+      }
+    },
     "The password of %@ could not be saved" : {
       "comment" : "%@ is a server name",
       "localizations" : {

@@ -92,7 +92,7 @@ enum RemoteError: LocalizedError {
 }
 
 /// What a file browser needs from a server, whatever the protocol.
-protocol RemoteClient: AnyObject, Sendable {
+protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func list(_ path: String) throws -> [RemoteEntry]
     func stat(_ path: String) throws -> RemoteAttributes
     func exists(_ path: String) -> Bool
