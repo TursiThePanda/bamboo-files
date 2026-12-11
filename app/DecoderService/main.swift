@@ -36,6 +36,10 @@ final class Decoder: NSObject, DecoderProtocol {
         else { reply(nil, 0, 0); return }
         reply(r.0, r.1, r.2)
     }
+
+    func rotateImage(of file: FileHandle, to output: FileHandle, orientation: Int, reply: @escaping (Bool) -> Void) {
+        reply((1...8).contains(orientation) && ImageDecoding.rotate(file, to: output, orientation: orientation))
+    }
 }
 
 final class Delegate: NSObject, NSXPCListenerDelegate {

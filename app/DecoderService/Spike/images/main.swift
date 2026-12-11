@@ -45,6 +45,19 @@ if let first = pictures.first, let data = try? Data(contentsOf: first), data.cou
     check(true, "truncated file: returned")
     check(DecoderClient.imageInfo(first) != nil, "service still answers after the bad files")
 }
+// Rotation: the service writes the turned file into a handle the app opened; garbage is refused.
+for pic in pictures {
+    let out = URL(fileURLWithPath: tmp + "/turned-" + pic.lastPathComponent)
+    let was = DecoderClient.imageInfo(pic)?[kCGImagePropertyOrientation] as? Int ?? 1
+    if let t = DecoderClient.imageInfo(pic)?[DecoderClient.typeKey] as? String, ["public.jpeg", "public.heic", "public.png", "public.tiff"].contains(t) {
+        let next = was == 6 ? 8 : 6
+        check(DecoderClient.rotateImage(pic, to: out, orientation: next), "\(pic.lastPathComponent): rotate written")
+        check((DecoderClient.imageInfo(out)?[kCGImagePropertyOrientation] as? Int) == next, "\(pic.lastPathComponent): turned file carries orientation \(next)")
+    } else {
+        check(!DecoderClient.rotateImage(pic, to: out, orientation: 6), "\(pic.lastPathComponent): not rotatable, refused")
+    }
+}
+check(!DecoderClient.rotateImage(garbage, to: URL(fileURLWithPath: tmp + "/g-out"), orientation: 6), "garbage file: rotate refused")
 try? FileManager.default.removeItem(atPath: tmp)
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

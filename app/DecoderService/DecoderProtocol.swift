@@ -23,4 +23,10 @@ import IOSurface
     /// embedded thumbnail be used.
     func decodeImage(of file: FileHandle, maxPixels: Int, fromImageAlways: Bool,
                      reply: @escaping (IOSurface?, Int, Int) -> Void)
+
+    /// Writes the picture of `file` with EXIF orientation `orientation` (1 to 8) into `output`
+    /// (a handle the app opened on its own temporary file), pixels untouched. The service checks
+    /// the type itself (only formats ImageIO turns without decoding, one picture) and replies
+    /// whether the whole file was written.
+    func rotateImage(of file: FileHandle, to output: FileHandle, orientation: Int, reply: @escaping (Bool) -> Void)
 }

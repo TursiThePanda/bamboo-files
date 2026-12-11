@@ -91,4 +91,27 @@ enum ImageDecoding {
         ctx.draw(image, in: rect)
         return (surface, w > 0 ? w : image.width, h > 0 ? h : image.height)
     }
+
+    /// ImageIO can write a new orientation into these without decoding the pixels.
+    static let rotatable: Set<String> = ["public.jpeg", "public.heic", "public.heif", "public.png",
+                                         "public.tiff", "com.adobe.photoshop-image"]
+
+    static func rotate(_ file: FileHandle, to output: FileHandle, orientation: Int) -> Bool {
+        guard let opened = open(file), CGImageSourceGetCount(opened.source) == 1,
+              let type = CGImageSourceGetType(opened.source), rotatable.contains(type as String) else { return false }
+        defer { withExtendedLifetime(opened.data) {} }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, type, 1, nil) else { return false }
+        let options: [CFString: Any] = [kCGImageDestinationOrientation: orientation]
+        guard CGImageDestinationCopyImageSource(destination, opened.source, options as CFDictionary, nil),
+              data.length > 0 else { return false }
+        var st = stat()
+        guard fstat(output.fileDescriptor, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return false }
+        do {
+            try output.truncate(atOffset: 0)
+            try output.write(contentsOf: data as Data)
+            try output.synchronize()
+            return true
+        } catch { return false }
+    }
 }

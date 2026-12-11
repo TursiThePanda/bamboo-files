@@ -542,22 +542,14 @@ enum ImageFile {
         // Through a link the file itself is turned (replacing the link would fail).
         let url = given.resolvingSymlinksInPath()
         let identity = FileIdentity(url)
-        guard identity != nil, canRotate(url), let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let type = CGImageSourceGetType(source) else { throw Failure.unsupported }
-        let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let now = (p?[kCGImagePropertyOrientation] as? Int) ?? 1
+        guard identity != nil, canRotate(url), let info = DecoderClient.imageInfo(url) else { throw Failure.unsupported }
+        let now = (info[kCGImagePropertyOrientation] as? Int) ?? 1
         let next = turned(now, clockwise: clockwise)
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, type, 1, nil) else { throw Failure.unsupported }
-        let options: [CFString: Any] = [kCGImageDestinationOrientation: next]
-        var error: Unmanaged<CFError>?
-        guard CGImageDestinationCopyImageSource(destination, source, options as CFDictionary, &error) else {
-            throw error?.takeRetainedValue() ?? Failure.unsupported
-        }
         let folder = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let temporary = folder.appendingPathComponent(url.lastPathComponent)
-        try data.write(to: temporary, options: .atomic)
+        // The sandboxed service turns the picture and writes it into this file through a handle.
+        guard DecoderClient.rotateImage(url, to: temporary, orientation: next) else { throw Failure.unsupported }
         // The turned copy gets the original's extended attributes (quarantine, where it came
         // from, tags); replaceItemAt keeps only some of them.
         copyAttributes(from: url, to: temporary)

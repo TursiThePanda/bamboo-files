@@ -102,6 +102,19 @@ enum DecoderClient {
         return (image, r.w, r.h)
     }
 
+    /// Has the service write `url`'s picture with `orientation` into `output` (a file the app
+    /// made); true when it reports the whole file written.
+    nonisolated static func rotateImage(_ url: URL, to output: URL, orientation: Int) -> Bool {
+        guard let file = open(url) else { return false }
+        let fd = Darwin.open(output.path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { return false }
+        let out = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        let ok: Bool? = call(timeout: 60) { p, done in p.rotateImage(of: file, to: out, orientation: orientation) { done($0) } }
+        withExtendedLifetime(file) {}
+        withExtendedLifetime(out) {}
+        return ok == true
+    }
+
     /// Wraps the service's surface without a copy; the surface stays locked for reading until
     /// the image is gone. Refuses anything but the fixed format (BGRA, 8 bit) and sane sizes.
     private nonisolated static func cgImage(_ s: IOSurface) -> CGImage? {
