@@ -23,7 +23,7 @@ enum DecoderClient {
         defer { state.unlock() }
         if let shared { return shared }
         let c = NSXPCConnection(serviceName: "cz.red-panda.bamboo.decoder")
-        c.remoteObjectInterface = NSXPCInterface(with: DecoderProtocol.self)
+        c.remoteObjectInterface = .decoder()
         c.invalidationHandler = { [weak c] in
             state.lock(); if shared === c { shared = nil }; state.unlock()
         }
@@ -72,11 +72,13 @@ enum DecoderClient {
         return attempt(timeout: timeout, body).0
     }
 
+#if DECODER_TESTING
     /// Test hook (scripts/decoder-images.sh): the service blocks for `seconds`; true if it answered.
     nonisolated static func stall(seconds: Int, timeout: Double) -> Bool {
         let ok: Bool? = call(timeout: timeout) { p, done in p.stall(seconds: seconds) { done(true) } }
         return ok == true
     }
+#endif
 
     /// A read-only handle on a regular file: never a pipe or a device (opening those could block
     /// or have effects), and the size is capped as the service caps it.
@@ -133,6 +135,30 @@ enum DecoderClient {
         guard let r, let image = cgImage(r.surface) else { return nil }
         return (image, r.w, r.h)
     }
+
+    /// The pictures of an animated file with their delays, or nil (not animated, over the limits,
+    /// or the service failed): then the viewer keeps the first picture. Frames are wrapped without
+    /// a copy, as in `decodeImage`.
+    nonisolated static func decodeAnimation(_ url: URL, maxPixels: Int) -> (frames: [CGImage], delays: [Double], width: Int, height: Int)? {
+        guard let file = open(url) else { return nil }
+        struct Result: @unchecked Sendable { let surfaces: [IOSurface]; let delays: [NSNumber]; let w: Int; let h: Int }
+        let r: Result? = call(timeout: 30) { p, done in
+            p.decodeAnimation(of: file, maxPixels: maxPixels) { s, d, w, h in
+                done(s.map { Result(surfaces: $0, delays: d, w: w, h: h) })
+            }
+        }
+        withExtendedLifetime(file) {}
+        guard let r, r.surfaces.count > 1, r.surfaces.count <= maxFrames, r.delays.count == r.surfaces.count else { return nil }
+        var frames: [CGImage] = []
+        for s in r.surfaces {
+            guard let image = cgImage(s) else { return nil }
+            frames.append(image)
+        }
+        return (frames, r.delays.map { min(max($0.doubleValue, 0.02), 60) }, r.w, r.h)
+    }
+
+    /// The most pictures the app takes from one animation (the service caps them too).
+    static let maxFrames = 1000
 
     /// Has the service write `url`'s picture with `orientation` into `output` (a file the app
     /// made); true when it reports the whole file written.

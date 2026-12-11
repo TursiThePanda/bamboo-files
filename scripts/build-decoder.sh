@@ -17,7 +17,7 @@ rm -rf "$XPC"
 mkdir -p "$XPC/Contents/MacOS"
 # shellcheck disable=SC2086
 swiftc $OPT $SWIFTC_EXTRA -swift-version 5 -strict-concurrency=complete -target arm64-apple-macos26.0 \
-    "$SRC/main.swift" "$SRC/DecoderProtocol.swift" "$SRC/ImageDecoding.swift" -o "$XPC/Contents/MacOS/Bamboo Decoder"
+    ${DECODER_FLAGS:-} "$SRC/main.swift" "$SRC/DecoderProtocol.swift" "$SRC/ImageDecoding.swift" -o "$XPC/Contents/MacOS/Bamboo Decoder"
 sed -e "s/@VERSION@/$VERSION/g" "$SRC/Info.plist" > "$XPC/Contents/Info.plist"
 codesign --force --sign - --options runtime --entitlements "$SRC/Decoder.entitlements" \
     -r='designated => identifier "cz.red-panda.bamboo.decoder"' "$XPC" >/dev/null

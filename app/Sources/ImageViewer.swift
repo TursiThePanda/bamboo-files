@@ -168,6 +168,8 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var urls: [URL]
     @Published private(set) var index: Int
     @Published private(set) var image: NSImage?
+    /// The animation of the current picture, once the service has decoded it; the still is shown until then.
+    @Published private(set) var animation: ViewerAnimation?
     /// A small copy of the picture, blurred behind it.
     @Published private(set) var backdrop: NSImage?
     @Published var fullScreen = false
@@ -218,6 +220,7 @@ final class ViewerModel: ObservableObject {
     private var infoTask: Task<Void, Never>?
     private var backdropTask: Task<Void, Never>?
     private var sharpTask: Task<Void, Never>?
+    private var animationTask: Task<Void, Never>?
 
     struct ZoomCommand: Equatable { enum Kind { case fit, actual, zoomIn, zoomOut }; var kind: Kind; var serial: Int }
 
@@ -277,6 +280,12 @@ final class ViewerModel: ObservableObject {
             let keep = Set(wanted)
             cache = cache.filter { keep.contains($0.key) }
         }
+        animation = nil
+        animationTask?.cancel()
+        animationTask = Task {
+            let found = (try? await offMain(priority: .utility) { ImageFile.animation(url, maxPixels: limit) }) ?? nil
+            if !Task.isCancelled, url == current { animation = found }
+        }
         backdropTask?.cancel()
         backdropTask = Task {
             let small = (try? await offMain(priority: .utility) { ImageFile.thumbnail(url, size: 96).flatMap(ImageFile.blurred) }) ?? nil
@@ -310,7 +319,7 @@ final class ViewerModel: ObservableObject {
 
     /// Zoomed past the fitted size: the current picture at its full size, so it stays sharp.
     func wantFullSize() {
-        guard let url = current, sharp != url, let shown = image, !failed,
+        guard let url = current, sharp != url, animation == nil, let shown = image, !failed,
               let rep = shown.representations.first,
               rep.pixelsWide < Int(shown.size.width.rounded()) || rep.pixelsHigh < Int(shown.size.height.rounded()) else { return }
         sharp = url
@@ -447,6 +456,12 @@ final class ViewerModel: ObservableObject {
 
 // MARK: - Files
 
+/// The pictures of an animated file and how long each one stays.
+struct ViewerAnimation: @unchecked Sendable {
+    let images: [NSImage]
+    let delays: [Double]
+}
+
 enum ImageFile {
     /// ImageIO can write a new orientation into these without decoding the pixels.
     private static let rotatable: Set<String> = ["public.jpeg", "public.heic", "public.heif", "public.png",
@@ -480,6 +495,18 @@ enum ImageFile {
         let scale = longest > 0 ? CGFloat(longest) / CGFloat(max(r.image.width, r.image.height)) : 1
         return NSImage(cgImage: r.image, size: NSSize(width: (CGFloat(r.image.width) * scale).rounded(),
                                                      height: (CGFloat(r.image.height) * scale).rounded()))
+    }
+
+    /// The pictures of an animated file (a GIF; animated PNG, WebP and HEICS when the service finds them
+    /// the same way) with their delays, sized like `decode`; nil for a still picture or a file over
+    /// the service's limits (the first picture is shown then).
+    nonisolated static func animation(_ url: URL, maxPixels: Int) -> ViewerAnimation? {
+        guard let r = DecoderClient.decodeAnimation(url, maxPixels: min(maxPixels, largestDecode)),
+              let first = r.frames.first else { return nil }
+        let longest = max(r.width, r.height)
+        let scale = longest > 0 ? CGFloat(longest) / CGFloat(max(first.width, first.height)) : 1
+        let size = NSSize(width: (CGFloat(first.width) * scale).rounded(), height: (CGFloat(first.height) * scale).rounded())
+        return ViewerAnimation(images: r.frames.map { NSImage(cgImage: $0, size: size) }, delays: r.delays)
     }
 
     nonisolated static func thumbnail(_ url: URL, size: Int) -> NSImage? {
@@ -718,7 +745,7 @@ private struct ViewerView: View {
                 ZStack {
                     if !settings.viewerGlass { Color.black }
                     if let image = model.image {
-                        ImageCanvas(image: image, zoom: model.zoom, glass: settings.viewerGlass,
+                        ImageCanvas(image: image, animation: reduceMotion ? nil : model.animation, zoom: model.zoom, glass: settings.viewerGlass,
                                     name: model.current?.lastPathComponent ?? "",
                                     step: { model.step($0) }, zoomedIn: { model.wantFullSize() })
                     } else if model.failed {
@@ -1123,6 +1150,7 @@ private struct WindowTitle: NSViewRepresentable {
 /// between fitting the window and actual size. While fitting, resizing the window refits.
 private struct ImageCanvas: NSViewRepresentable {
     let image: NSImage
+    let animation: ViewerAnimation?
     let zoom: ViewerModel.ZoomCommand
     let glass: Bool
     let name: String
@@ -1156,13 +1184,15 @@ private struct ImageCanvas: NSViewRepresentable {
         scroll.drawsBackground = !glass
         scroll.contentView.drawsBackground = !glass
         guard let view = scroll.documentView as? PictureView else { return }
-        if view.image !== image {
-            view.image = image
+        if view.still !== image {
+            view.still = image
+            if !view.isPlaying { view.image = image }
             view.setAccessibilityLabel(name)
             // Actual size = one picture pixel per point, as Preview shows it. The image's size is
             // the picture's own pixel size even when a smaller copy was decoded.
             if view.frame.size != image.size { view.frame = NSRect(origin: .zero, size: image.size) }
         }
+        view.play(animation)
         if scroll.lastSerial != zoom.serial {
             scroll.lastSerial = zoom.serial
             DispatchQueue.main.async { scroll.apply(zoom.kind) }
@@ -1260,6 +1290,44 @@ final class CenteringClipView: NSClipView {
 final class PictureView: NSImageView {
     var onDoubleClick: (() -> Void)?
     private var dragStart: NSPoint?
+    /// The picture as decoded; shown whenever no animation runs.
+    var still: NSImage?
+    private var playing: ViewerAnimation?
+    private var timer: Timer?
+    private var frame_ = 0
+    var isPlaying: Bool { playing != nil }
+
+    /// Shows the pictures of `animation` one after another, each for its delay, looping; nil
+    /// stops and shows the still picture again. Paused while the view is not in a window.
+    func play(_ animation: ViewerAnimation?) {
+        if let animation, animation.images.count > 1, animation.images.count == animation.delays.count {
+            if playing?.images.first === animation.images.first { return }
+            playing = animation
+            frame_ = 0
+            show()
+        } else if playing != nil {
+            playing = nil
+            timer?.invalidate(); timer = nil
+            image = still
+        }
+    }
+
+    private func show() {
+        timer?.invalidate(); timer = nil
+        guard let playing, window != nil else { return }
+        image = playing.images[frame_]
+        let delay = playing.delays[frame_]
+        frame_ = (frame_ + 1) % playing.images.count
+        let t = Timer(timeInterval: delay, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.show() } }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if playing != nil { show() } else { timer?.invalidate(); timer = nil }
+    }
+
 
     override var acceptsFirstResponder: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

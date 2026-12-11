@@ -675,3 +675,7 @@ The app is called Bamboo Files (menu bar, Dock, Finder, "build/Bamboo Files.app"
 - Should the mount keeper also run when Bamboo is closed (menu bar item or login item)?
 - Which icon variant (1 mat, 2 stalks, 3 smooth), and what to change on it?
 - Should Bamboo be able to replace Finder as the default folder handler (opening folders from other apps in Bamboo)?
+
+### Animated pictures (David 2026-12-11)
+- `decodeAnimation` returns every picture of a file ImageIO reports with several pictures and a delay (GIF always; animated PNG, WebP, HEICS take the same path). Limits, checked before decoding: 1000 pictures, 256 Mpixel in all (1 GB BGRA). Over a limit the viewer keeps the first picture. Each picture is one IOSurface in one reply, scaled to the screen size like the still. The strip and the inspector use the first picture only. With Reduce Motion on, the viewer shows the still.
+- The service exits when one request has run for 90 s (Watchdog); launchd starts it clean. Stuck threads from ended connections cannot pile up. `stall` exists only in the test build (-D DECODER_TESTING).

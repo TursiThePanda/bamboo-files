@@ -14,10 +14,10 @@ SWIFTC_EXTRA=${BAMBOO_SWIFTC_FLAGS:-}
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/XPCServices"
 # shellcheck disable=SC2086
-swiftc -O $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+swiftc -O $SWIFTC_EXTRA -D DECODER_TESTING -swift-version 5 -target arm64-apple-macos26.0 \
     "$SRC/Spike/images/main.swift" "$ROOT/app/Sources/DecoderClient.swift" "$SRC/DecoderProtocol.swift" \
     -o "$APP/Contents/MacOS/Images"
-"$ROOT/scripts/build-decoder.sh" "$APP/Contents/XPCServices"
+DECODER_FLAGS="-D DECODER_TESTING" "$ROOT/scripts/build-decoder.sh" "$APP/Contents/XPCServices"
 printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>' \
     '<key>CFBundleIdentifier</key><string>cz.red-panda.bamboo.images</string>' \
     '<key>CFBundleExecutable</key><string>Images</string><key>CFBundlePackageType</key><string>APPL</string>' \

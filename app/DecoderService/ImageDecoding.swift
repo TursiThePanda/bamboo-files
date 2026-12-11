@@ -92,6 +92,82 @@ enum ImageDecoding {
         return (surface, w > 0 ? w : image.width, h > 0 ? h : image.height)
     }
 
+    static let maxFrames = 1000
+    /// Pixels of all pictures together, 256 million = 1 GB in BGRA.
+    static let maxAnimationPixels = 256 << 20
+
+    /// The delay of picture `i` in seconds, from the dictionary of whichever format ImageIO
+    /// reports it in; nil when the picture has none (a plain multi-picture file, such as a
+    /// multi-page TIFF or a burst HEIC).
+    static func delay(_ source: CGImageSource, _ i: Int) -> Double? {
+        guard let p = CGImageSourceCopyPropertiesAtIndex(source, i, nil) as? [CFString: Any] else { return nil }
+        let keys: [(CFString, CFString, CFString)] = [
+            (kCGImagePropertyGIFDictionary, kCGImagePropertyGIFUnclampedDelayTime, kCGImagePropertyGIFDelayTime),
+            (kCGImagePropertyPNGDictionary, kCGImagePropertyAPNGUnclampedDelayTime, kCGImagePropertyAPNGDelayTime),
+            (kCGImagePropertyWebPDictionary, kCGImagePropertyWebPUnclampedDelayTime, kCGImagePropertyWebPDelayTime),
+            (kCGImagePropertyHEICSDictionary, kCGImagePropertyHEICSUnclampedDelayTime, kCGImagePropertyHEICSDelayTime),
+        ]
+        for (dictionary, unclamped, clamped) in keys {
+            guard let d = p[dictionary] as? [CFString: Any] else { continue }
+            if let t = (d[unclamped] as? Double) ?? (d[clamped] as? Double) { return t }
+        }
+        return nil
+    }
+
+    /// Every picture of an animated file, within the limits (count, total pixels); nil otherwise.
+    /// Pictures are upright, scaled so the long side is at most `maxPixels`.
+    static func decodeAnimation(_ file: FileHandle, maxPixels: Int) -> (surfaces: [IOSurface], delays: [Double], width: Int, height: Int)? {
+        guard let opened = open(file) else { return nil }
+        defer { withExtendedLifetime(opened.data) {} }
+        let source = opened.source
+        let count = CGImageSourceGetCount(source)
+        guard count > 1, count <= maxFrames, delay(source, 0) != nil,
+              let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int,
+              w > 0, h > 0, w <= largestDecode, h <= largestDecode else { return nil }
+        let longest = max(w, h)
+        let cap = min(longest, maxPixels, largestDecode)
+        // The size every picture is made at, and the limit on all of them together, before any is decoded.
+        let scale = Double(cap) / Double(longest)
+        let fw = max(1, Int((Double(w) * scale).rounded())), fh = max(1, Int((Double(h) * scale).rounded()))
+        guard fw * fh <= maxAnimationPixels / count else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: cap,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        var surfaces: [IOSurface] = [], delays: [Double] = []
+        var total = 0
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        for i in 0..<count {
+            guard let d = delay(source, i),
+                  let image = CGImageSourceCreateThumbnailAtIndex(source, i, options as CFDictionary),
+                  image.width > 0, image.height > 0, image.width <= largestDecode, image.height <= largestDecode else { return nil }
+            total += image.width * image.height
+            guard total <= maxAnimationPixels,
+                  let surface = IOSurface(properties: [
+                    .width: image.width, .height: image.height, .bytesPerElement: 4,
+                    .pixelFormat: 0x42475241 /* 'BGRA' */,
+                  ]) else { return nil }
+            surface.lock(options: [], seed: nil)
+            let drawn: Bool
+            if let ctx = CGContext(data: surface.baseAddress, width: image.width, height: image.height,
+                                   bitsPerComponent: 8, bytesPerRow: surface.bytesPerRow, space: space,
+                                   bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue) {
+                let rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+                ctx.clear(rect)
+                ctx.draw(image, in: rect)
+                drawn = true
+            } else { drawn = false }
+            surface.unlock(options: [], seed: nil)
+            guard drawn else { return nil }
+            surfaces.append(surface)
+            delays.append(d)
+        }
+        return (surfaces, delays, w, h)
+    }
+
     /// ImageIO can write a new orientation into these without decoding the pixels.
     static let rotatable: Set<String> = ["public.jpeg", "public.heic", "public.heif", "public.png",
                                          "public.tiff", "com.adobe.photoshop-image"]

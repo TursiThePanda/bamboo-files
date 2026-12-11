@@ -25,33 +25,86 @@ final class Decoder: NSObject, DecoderProtocol {
     }
 
     func crash() { abort() }
-    func stall(seconds: Int, reply: @escaping () -> Void) { sleep(UInt32(max(0, min(seconds, 120)))); reply() }
+#if DECODER_TESTING
+    func stall(seconds: Int, reply: @escaping () -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
+        sleep(UInt32(max(0, min(seconds, 120)))); reply()
+    }
+#endif
 
     func imageInfo(of file: FileHandle, reply: @escaping (Data?) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
         reply(ImageDecoding.info(file))
     }
 
     func decodeImage(of file: FileHandle, maxPixels: Int, fromImageAlways: Bool,
                      reply: @escaping (IOSurface?, Int, Int) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
         guard maxPixels > 0, let r = ImageDecoding.decode(file, maxPixels: maxPixels, fromImageAlways: fromImageAlways)
         else { reply(nil, 0, 0); return }
         reply(r.0, r.1, r.2)
     }
 
+    func decodeAnimation(of file: FileHandle, maxPixels: Int, reply: @escaping ([IOSurface]?, [NSNumber], Int, Int) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
+        guard maxPixels > 0, let r = ImageDecoding.decodeAnimation(file, maxPixels: maxPixels) else { reply(nil, [], 0, 0); return }
+        reply(r.surfaces, r.delays.map { NSNumber(value: $0) }, r.width, r.height)
+    }
+
     func rotateImage(of file: FileHandle, to output: FileHandle, orientation: Int, reply: @escaping (Bool) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
         reply((1...8).contains(orientation) && ImageDecoding.rotate(file, to: output, orientation: orientation))
+    }
+}
+
+/// A request that never ends (a codec bug, a crafted file) holds a thread of this process, and the
+/// app ending its connection does not free it. When one has run for `limit` seconds the service
+/// exits, and launchd starts it clean at the next call. Callers in flight get an error and the
+/// app tries them once more.
+enum Watchdog {
+    static let limit = 90.0
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var running: [Int: Double] = [:]
+    nonisolated(unsafe) private static var serial = 0
+    nonisolated(unsafe) private static var timer: DispatchSourceTimer?
+
+    private static var now: Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
+
+    static func begin() -> Int {
+        lock.lock(); defer { lock.unlock() }
+        serial += 1
+        running[serial] = now
+        return serial
+    }
+
+    static func end(_ token: Int) {
+        lock.lock(); running[token] = nil; lock.unlock()
+    }
+
+    static func start() {
+        let t = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+        t.schedule(deadline: .now() + 5, repeating: 5)
+        t.setEventHandler {
+            lock.lock()
+            let oldest = running.values.min()
+            lock.unlock()
+            if let oldest, now - oldest > limit { exit(1) }
+        }
+        t.resume()
+        timer = t
     }
 }
 
 final class Delegate: NSObject, NSXPCListenerDelegate {
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection c: NSXPCConnection) -> Bool {
-        c.exportedInterface = NSXPCInterface(with: DecoderProtocol.self)
+        c.exportedInterface = .decoder()
         c.exportedObject = Decoder()
         c.resume()
         return true
     }
 }
 
+Watchdog.start()
 let delegate = Delegate()
 let listener = NSXPCListener.service()
 listener.delegate = delegate

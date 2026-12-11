@@ -58,6 +58,34 @@ for pic in pictures {
     }
 }
 check(!DecoderClient.rotateImage(garbage, to: URL(fileURLWithPath: tmp + "/g-out"), orientation: 6), "garbage file: rotate refused")
+// Animated GIFs: all pictures with their delays; a file over the picture limit gives nil (the
+// viewer then shows the first picture); a still GIF gives nil.
+func makeGIF(frames: Int, size: Int, delay: Double, to path: String) -> URL {
+    let url = URL(fileURLWithPath: path)
+    let d = CGImageDestinationCreateWithURL(url as CFURL, "com.compuserve.gif" as CFString, frames, nil)!
+    CGImageDestinationSetProperties(d, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+    let space = CGColorSpaceCreateDeviceRGB()
+    for i in 0..<frames {
+        let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(red: CGFloat(i % 7) / 7, green: 0.5, blue: CGFloat(i % 5) / 5, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+        CGImageDestinationAddImage(d, ctx.makeImage()!, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay]] as CFDictionary)
+    }
+    CGImageDestinationFinalize(d)
+    return url
+}
+let gif = makeGIF(frames: 12, size: 64, delay: 0.1, to: tmp + "/anim.gif")
+let anim = DecoderClient.decodeAnimation(gif, maxPixels: 4096)
+check(anim?.frames.count == 12, "animated GIF: 12 pictures")
+check(anim.map { $0.delays.allSatisfy { abs($0 - 0.1) < 0.001 } } == true, "animated GIF: delays kept")
+check(anim?.width == 64 && anim?.height == 64, "animated GIF: stored size")
+check(DecoderClient.decodeAnimation(gif, maxPixels: 16)?.frames.first?.width == 16, "animated GIF: scaled to the pixel limit")
+check(DecoderClient.decodeAnimation(makeGIF(frames: 1, size: 64, delay: 0.1, to: tmp + "/still.gif"), maxPixels: 4096) == nil, "still GIF: no animation")
+check(DecoderClient.decodeAnimation(makeGIF(frames: 1001, size: 4, delay: 0.1, to: tmp + "/many.gif"), maxPixels: 4096) == nil, "1001 pictures: over the limit, nil")
+check(DecoderClient.decodeAnimation(makeGIF(frames: 5, size: 8000, delay: 0.1, to: tmp + "/big.gif"), maxPixels: 8000) == nil, "5 pictures of 64 Mpixel: over the pixel limit, nil")
+check(DecoderClient.imageInfo(gif) != nil, "after the animation checks: service answers")
+
 // A hung request: the call gives up, the connection is ended, and the service answers again at
 // once, also after many stalls (they must not take all of its threads).
 if let first = pictures.first {
