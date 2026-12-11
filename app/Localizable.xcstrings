@@ -19001,6 +19001,9 @@
         }
       }
     },
+    "Not saved: it disappears when the network changes. Click to save it as a server." : {
+
+    },
     "Nothing is lost: a copy is in Unsent Files. Click to open them in Bamboo Files." : {
       "localizations" : {
         "cs" : {
