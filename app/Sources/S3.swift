@@ -228,16 +228,22 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     }
 
     private func allKeys(bucket: String, prefix: String) throws -> [String] {
-        var keys: [String] = []
+        try allObjects(bucket: bucket, prefix: prefix).map(\.key)
+    }
+
+    private func allObjects(bucket: String, prefix: String) throws -> [(key: String, size: Int64)] {
+        var objects: [(key: String, size: Int64)] = []
         var token: String?
         repeat {
             var query = [("list-type", "2"), ("prefix", prefix), ("max-keys", "1000")]
             if let token { query.append(("continuation-token", token)) }
             let xml = try XMLTree(try send("GET", bucket: bucket, key: "", query: query).data)
-            keys += xml.all("Contents").compactMap { $0.child("Key")?.text }
+            objects += xml.all("Contents").compactMap { c in
+                c.child("Key")?.text.map { (key: $0, size: Int64(c.child("Size")?.text ?? "") ?? 0) }
+            }
             token = xml.first("IsTruncated")?.text == "true" ? xml.first("NextContinuationToken")?.text : nil
         } while token != nil
-        return keys
+        return objects
     }
 
     /// S3 cannot rename: copy on the server, then delete. A folder is every object under it.
@@ -245,22 +251,79 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         let (fb, fk) = split(from)
         let (tb, tk) = split(to)
         guard let fb, let tb, !fk.isEmpty, !tk.isEmpty else { throw S3Error.unsupported(String(localized: "A bucket cannot be renamed.")) }
-        if !fk.hasSuffix("/"), (try? send("HEAD", bucket: fb, key: fk)) != nil {
-            try copyObject(fb, fk, tb, tk)
+        if !fk.hasSuffix("/"), let head = try? send("HEAD", bucket: fb, key: fk) {
+            let size = Int64(head.response.value(forHTTPHeaderField: "Content-Length") ?? "") ?? 0
+            try copyObject(fb, fk, tb, tk, size: size, contentType: head.response.value(forHTTPHeaderField: "Content-Type"))
             _ = try send("DELETE", bucket: fb, key: fk)
             return
         }
         let fromPrefix = fk.hasSuffix("/") ? fk : fk + "/"
         let toPrefix = tk.hasSuffix("/") ? tk : tk + "/"
-        for key in try allKeys(bucket: fb, prefix: fromPrefix) {
-            try copyObject(fb, key, tb, toPrefix + key.dropFirst(fromPrefix.count))
-            _ = try send("DELETE", bucket: fb, key: key)
+        for object in try allObjects(bucket: fb, prefix: fromPrefix) {
+            try copyObject(fb, object.key, tb, toPrefix + object.key.dropFirst(fromPrefix.count), size: object.size, contentType: nil)
+            _ = try send("DELETE", bucket: fb, key: object.key)
         }
     }
 
-    private func copyObject(_ fb: String, _ fk: String, _ tb: String, _ tk: String) throws {
-        let source = "/" + fb + "/" + Self.encode(fk, keepSlash: true)
-        _ = try send("PUT", bucket: tb, key: tk, headers: ["x-amz-copy-source": source])
+    /// One request up to 5 GB; bigger objects in parts (see S3ServerCopy).
+    private func copyObject(_ fb: String, _ fk: String, _ tb: String, _ tk: String, size: Int64, contentType: String?) throws {
+        try S3ServerCopy.copy(size: size, using: HTTPCopy(client: self, fb: fb, fk: fk, tb: tb, tk: tk, contentType: contentType))
+    }
+
+    private struct HTTPCopy: S3CopyTransport {
+        let client: S3Client
+        let fb: String, fk: String, tb: String, tk: String
+        let contentType: String?
+
+        private var source: String { "/" + fb + "/" + S3Client.encode(fk, keepSlash: true) }
+
+        func copyWhole() throws {
+            // S3 can answer 200 with an error inside the body.
+            let r = try client.send("PUT", bucket: tb, key: tk, headers: ["x-amz-copy-source": source])
+            try S3Client.throwIfErrorBody(r.data)
+        }
+
+        func startUpload() throws -> String {
+            var headers = client.storageHeaders
+            if let contentType, !contentType.isEmpty { headers["content-type"] = contentType }
+            let start = try XMLTree(try client.send("POST", bucket: tb, key: tk, query: [("uploads", "")], headers: headers, body: Data()).data)
+            guard let id = start.first("UploadId")?.text else { throw S3Error.unsupported(String(localized: "The server did not start the upload.")) }
+            return id
+        }
+
+        func copyPart(uploadID: String, number: Int, range: ClosedRange<Int64>) throws -> String {
+            let r = try client.send("PUT", bucket: tb, key: tk,
+                                    query: [("partNumber", String(number)), ("uploadId", uploadID)],
+                                    headers: ["x-amz-copy-source": source,
+                                              "x-amz-copy-source-range": "bytes=\(range.lowerBound)-\(range.upperBound)"])
+            let tree = try XMLTree(r.data)
+            if let code = tree.first("Code")?.text { throw S3Error.service(200, code, tree.first("Message")?.text ?? "") }
+            guard let etag = tree.first("ETag")?.text ?? r.response.value(forHTTPHeaderField: "ETag") else {
+                throw S3Error.unsupported(String(localized: "A part was not accepted."))
+            }
+            return etag
+        }
+
+        func complete(uploadID: String, etags: [String]) throws {
+            var xml = "<CompleteMultipartUpload>"
+            for (i, etag) in etags.enumerated() {
+                xml += "<Part><PartNumber>\(i + 1)</PartNumber><ETag>\(etag.replacingOccurrences(of: "&", with: "&amp;"))</ETag></Part>"
+            }
+            xml += "</CompleteMultipartUpload>"
+            let r = try client.send("POST", bucket: tb, key: tk, query: [("uploadId", uploadID)], body: Data(xml.utf8))
+            try S3Client.throwIfErrorBody(r.data)
+        }
+
+        func abort(uploadID: String) {
+            _ = try? client.send("DELETE", bucket: tb, key: tk, query: [("uploadId", uploadID)])
+        }
+    }
+
+    private static func throwIfErrorBody(_ data: Data) throws {
+        let tree = try XMLTree(data)
+        if let code = tree.first("Code")?.text {
+            throw S3Error.service(200, code, tree.first("Message")?.text ?? "")
+        }
     }
 
     func setPermissions(_ path: String, _ mode: UInt32) throws {
@@ -288,7 +351,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         try multipartUpload(local, size: size, bucket: bucket, key: key, progress: progress)
     }
 
-    private var storageHeaders: [String: String] {
+    fileprivate var storageHeaders: [String: String] {
         let cls = Settings.sharedS3StorageClass
         return cls.isEmpty || cls == "STANDARD" ? [:] : ["x-amz-storage-class": cls]
     }

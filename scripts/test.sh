@@ -18,3 +18,7 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/SafeReplace/main.swift" \
     -o "$OUT/safe-replace-tests"
 "$OUT/safe-replace-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Tests/S3ServerCopy/main.swift" \
+    -o "$OUT/s3-server-copy-tests"
+"$OUT/s3-server-copy-tests"

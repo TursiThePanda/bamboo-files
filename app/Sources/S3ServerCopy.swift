@@ -1,0 +1,55 @@
+import Foundation
+
+// Copying one S3 object to another key on the server. A single CopyObject request is limited to
+// 5 GB; bigger objects are copied in parts (CreateMultipartUpload, UploadPartCopy, Complete).
+// The logic is here, apart from the HTTP, so it can be tested without a network.
+
+/// The server calls a copy needs. S3Client implements it over HTTP; the tests use a fake.
+protocol S3CopyTransport {
+    func copyWhole() throws
+    func startUpload() throws -> String
+    func copyPart(uploadID: String, number: Int, range: ClosedRange<Int64>) throws -> String
+    func complete(uploadID: String, etags: [String]) throws
+    func abort(uploadID: String)
+}
+
+enum S3ServerCopy {
+    /// What one CopyObject request can copy: 5 GiB.
+    static let singleLimit: Int64 = 5 * 1_073_741_824
+    /// Size of the parts of a big copy (a part may be 5 MiB to 5 GiB).
+    static let partSize: Int64 = 1_073_741_824
+    static let maxParts: Int64 = 10_000
+
+    /// Byte ranges of the parts, all of `partSize` except a shorter last one. The part size grows
+    /// when the object would need more than S3's 10 000 parts.
+    static func ranges(size: Int64, partSize: Int64 = partSize) -> [ClosedRange<Int64>] {
+        guard size > 0 else { return [] }
+        let step = max(partSize, (size + maxParts - 1) / maxParts)
+        var out: [ClosedRange<Int64>] = []
+        var start: Int64 = 0
+        while start < size {
+            let end = min(start + step, size) - 1
+            out.append(start...end)
+            start = end + 1
+        }
+        return out
+    }
+
+    static func copy(size: Int64, using transport: S3CopyTransport) throws {
+        if size <= singleLimit {
+            try transport.copyWhole()
+            return
+        }
+        let uploadID = try transport.startUpload()
+        do {
+            var etags: [String] = []
+            for (i, range) in ranges(size: size).enumerated() {
+                etags.append(try transport.copyPart(uploadID: uploadID, number: i + 1, range: range))
+            }
+            try transport.complete(uploadID: uploadID, etags: etags)
+        } catch {
+            transport.abort(uploadID: uploadID)
+            throw error
+        }
+    }
+}
