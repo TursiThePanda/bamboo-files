@@ -16,16 +16,19 @@ final class FakeServer: S3CopyTransport {
     var failOnPart: Int?
     var wholeCopies = 0
     var started = 0
+    var startHeaders: [String: String]?
+    var wholeClass: String?
     var parts: [(Int, ClosedRange<Int64>)] = []
     var completed: [String]?
     var aborted = false
     init(size: Int64) { self.size = size }
 
-    func copyWhole() throws {
+    func copyWhole(storageClass: String?) throws {
+        wholeClass = storageClass
         guard size <= 5 * GiB else { throw Boom() }
         wholeCopies += 1
     }
-    func startUpload() throws -> String { started += 1; return "up1" }
+    func startUpload(headers: [String: String]) throws -> String { started += 1; startHeaders = headers; return "up1" }
     func copyPart(uploadID: String, number: Int, range: ClosedRange<Int64>) throws -> String {
         if number == failOnPart { throw Boom() }
         parts.append((number, range))
@@ -58,14 +61,14 @@ do {
 // Small object: one plain copy.
 do {
     let s = FakeServer(size: 5 * GiB)
-    try S3ServerCopy.copy(size: s.size, using: s)
+    try S3ServerCopy.copy(size: s.size, sourceStorageClass: nil, userStorageClass: "", head: { [:] }, using: s)
     check(s.wholeCopies == 1 && s.started == 0, "an object of exactly 5 GiB is copied in one request")
 }
 
 // Big object: the fake would refuse a single copy, so the parts must carry it.
 do {
     let s = FakeServer(size: 12 * GiB + 5)
-    try S3ServerCopy.copy(size: s.size, using: s)
+    try S3ServerCopy.copy(size: s.size, sourceStorageClass: nil, userStorageClass: "", head: { [:] }, using: s)
     check(s.wholeCopies == 0, "a big object is not sent as a single copy")
     check(s.parts.map { $0.0 } == Array(1...13), "parts are numbered from 1 in order")
     check(s.completed == (1...13).map { "etag\($0)" }, "the upload is completed with every part's ETag")
@@ -77,9 +80,44 @@ do {
     let s = FakeServer(size: 12 * GiB)
     s.failOnPart = 3
     var thrown = false
-    do { try S3ServerCopy.copy(size: s.size, using: s) } catch { thrown = true }
+    do { try S3ServerCopy.copy(size: s.size, sourceStorageClass: nil, userStorageClass: "", head: { [:] }, using: s) } catch { thrown = true }
     check(thrown, "a failed part is reported")
     check(s.aborted && s.completed == nil, "and the upload is aborted, not completed")
+}
+
+// A copy in parts carries the source's metadata and storage class into CreateMultipartUpload.
+do {
+    let head = ["Content-Type": "video/mp4", "content-disposition": "attachment", "Cache-Control": "max-age=60",
+                "Content-Encoding": "gzip", "Content-Language": "cs", "Expires": "Thu, 01 Jan 2099 00:00:00 GMT",
+                "X-Amz-Meta-Owner": "david", "x-amz-storage-class": "GLACIER_IR",
+                "Content-Length": "123", "ETag": "\"abc\"", "Last-Modified": "now"]
+    let s = FakeServer(size: 6 * GiB)
+    try S3ServerCopy.copy(size: s.size, sourceStorageClass: "GLACIER_IR", userStorageClass: "", head: { head }, using: s)
+    let h = s.startHeaders ?? [:]
+    check(h["content-type"] == "video/mp4" && h["content-disposition"] == "attachment" && h["cache-control"] == "max-age=60",
+          "Content-Type, Content-Disposition and Cache-Control reach CreateMultipartUpload")
+    check(h["content-encoding"] == "gzip" && h["content-language"] == "cs" && h["expires"] == head["Expires"],
+          "Content-Encoding, Content-Language and Expires too")
+    check(h["x-amz-meta-owner"] == "david", "user metadata too")
+    check(h["x-amz-storage-class"] == "GLACIER_IR", "the source's storage class too")
+    check(h["content-length"] == nil && h["etag"] == nil && h["last-modified"] == nil, "but not headers that describe the response")
+
+    let u = FakeServer(size: 6 * GiB)
+    try S3ServerCopy.copy(size: u.size, sourceStorageClass: "GLACIER_IR", userStorageClass: "STANDARD_IA", head: { head }, using: u)
+    check(u.startHeaders?["x-amz-storage-class"] == "STANDARD_IA", "the user's storage class wins over the source's")
+}
+
+// A small copy keeps the source's storage class too, unless the user chose one.
+do {
+    let a = FakeServer(size: GiB)
+    try S3ServerCopy.copy(size: a.size, sourceStorageClass: "GLACIER_IR", userStorageClass: "", head: { [:] }, using: a)
+    check(a.wholeClass == "GLACIER_IR", "a single-request copy asks for the source's storage class")
+    let b = FakeServer(size: GiB)
+    try S3ServerCopy.copy(size: b.size, sourceStorageClass: "GLACIER_IR", userStorageClass: "ONEZONE_IA", head: { [:] }, using: b)
+    check(b.wholeClass == "ONEZONE_IA", "or the user's")
+    let c = FakeServer(size: GiB)
+    try S3ServerCopy.copy(size: c.size, sourceStorageClass: nil, userStorageClass: "", head: { [:] }, using: c)
+    check(c.wholeClass == nil, "STANDARD is left to the default")
 }
 
 exit(failures == 0 ? 0 : 1)
