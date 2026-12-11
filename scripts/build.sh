@@ -11,6 +11,13 @@ VERSION=$(cat "$ROOT/VERSION")
 BUILDNUM=$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 0)
 OPT="-O"
 DMG=0
+# Inside a sandbox (the Ailurus waker's) swiftc must not start its own sandbox-exec for macro
+# plugins: macOS cannot nest them, and the outer sandbox still applies. A sandbox is recognised by
+# sandbox-exec failing to start; BAMBOO_SWIFTC_FLAGS adds any other flags. Outside nothing changes.
+SANDBOXED=0
+sandbox-exec -p '(version 1)(allow default)' /usr/bin/true >/dev/null 2>&1 || SANDBOXED=1
+SWIFTC_EXTRA=${BAMBOO_SWIFTC_FLAGS:-}
+[ $SANDBOXED = 1 ] && SWIFTC_EXTRA="-disable-sandbox $SWIFTC_EXTRA"
 for arg in "$@"; do
     case $arg in
         --debug) OPT="-Onone -g" ;;
@@ -52,7 +59,7 @@ echo "Compiling Bamboo $VERSION ($BUILDNUM)"
 STRINGS="$BUILD/strings"
 rm -rf "$STRINGS" && mkdir -p "$STRINGS/app" "$STRINGS/agent"
 # shellcheck disable=SC2086
-swiftc $OPT -parse-as-library -swift-version 5 -strict-concurrency=complete -target arm64-apple-macos26.0 \
+swiftc $OPT $SWIFTC_EXTRA -parse-as-library -swift-version 5 -strict-concurrency=complete -target arm64-apple-macos26.0 \
     -emit-localized-strings -emit-localized-strings-path "$STRINGS/app" \
     -framework NetFS -framework Quartz -framework QuickLookThumbnailing \
     -F "$SPK" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
@@ -94,7 +101,7 @@ if [ -x "$DROIDMOUNT/scripts/build-helpers.sh" ] && [ $FUSE = 1 ]; then
     AGENT="$APP/Contents/Library/LoginItems/Bamboo Phones.app"
     mkdir -p "$AGENT/Contents/MacOS" "$AGENT/Contents/Resources"
     # shellcheck disable=SC2086
-    swiftc $OPT -parse-as-library -swift-version 5 -strict-concurrency=complete -target arm64-apple-macos26.0 \
+    swiftc $OPT $SWIFTC_EXTRA -parse-as-library -swift-version 5 -strict-concurrency=complete -target arm64-apple-macos26.0 \
         -emit-localized-strings -emit-localized-strings-path "$STRINGS/agent" \
         "$ROOT"/app/PhoneAgent/*.swift -o "$AGENT/Contents/MacOS/Bamboo Phones"
     sed -e "s/@VERSION@/$VERSION/g" "$ROOT/app/PhoneAgent/Info.plist" > "$AGENT/Contents/Info.plist"
@@ -154,7 +161,8 @@ sed -e "s/@VERSION@/$VERSION/g" -e "s|@FEED_URL@|$FEED_URL|g" -e "s|@ED_KEY@|$ED
 
 # Icon: the layered Icon Composer icon app/AppIcon.icon (follows light, dark, clear and tinted)
 # needs Xcode's actool. Without Xcode the flat app/AppIcon-1024.png is used.
-if xcrun --find actool >/dev/null 2>&1; then
+# actool needs CoreSimulatorService, which a sandbox blocks: the flat icon is used there.
+if [ $SANDBOXED = 0 ] && xcrun --find actool >/dev/null 2>&1; then
     rm -rf "$BUILD/actool" && mkdir -p "$BUILD/actool"
     xcrun actool "$ROOT/app/AppIcon.icon" --compile "$BUILD/actool" --platform macosx \
         --minimum-deployment-target 26.0 --app-icon AppIcon --target-device mac \
@@ -162,19 +170,22 @@ if xcrun --find actool >/dev/null 2>&1; then
     cp "$BUILD/actool/Assets.car" "$BUILD/actool/AppIcon.icns" "$APP/Contents/Resources/"
     /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$APP/Contents/Info.plist" 2>/dev/null \
         || /usr/libexec/PlistBuddy -c "Set :CFBundleIconName AppIcon" "$APP/Contents/Info.plist"
+elif [ $SANDBOXED = 1 ]; then
+    # sips and iconutil write to the user temp folder (not TMPDIR), which a sandbox blocks.
+    echo "sandbox: building without an app icon"
 else
     echo "actool not found (no Xcode): using the flat icon"
     ICONSET="$BUILD/AppIcon.iconset"
     rm -rf "$ICONSET" && mkdir -p "$ICONSET"
     for s in 16 32 128 256 512; do
-        sips -z $s $s "$ROOT/app/AppIcon-1024.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
         d=$((s * 2))
+        sips -z $s $s "$ROOT/app/AppIcon-1024.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
         sips -z $d $d "$ROOT/app/AppIcon-1024.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
     done
     iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 fi
 
-if [ $PHONES = 1 ]; then
+if [ $PHONES = 1 ] && [ -f "$APP/Contents/Resources/AppIcon.icns" ]; then
     cp "$APP/Contents/Resources/AppIcon.icns" "$AGENT/Contents/Resources/"
     [ -f "$APP/Contents/Resources/Assets.car" ] && cp "$APP/Contents/Resources/Assets.car" "$AGENT/Contents/Resources/"
 fi
@@ -197,7 +208,7 @@ codesign --force --sign - --options runtime --entitlements "$ROOT/app/Bamboo.ent
 echo "Built $APP"
 
 [ $DMG = 1 ] || exit 0
-stage=$(mktemp -d)
+stage=$(mktemp -d "${TMPDIR:-/tmp}/bamboo-dmg.XXXXXX")
 cp -R "$APP" "$stage/"
 ln -s /Applications "$stage/Applications"
 cp "$ROOT/docs/First launch.txt" "$stage/"

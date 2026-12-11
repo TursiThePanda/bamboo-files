@@ -2,10 +2,15 @@
 # Small headless tests: each test file is compiled with the few sources it needs and run.
 set -euo pipefail
 ROOT="${0:A:h:h}"
-OUT="$(mktemp -d)"
+# macOS mktemp ignores TMPDIR unless the template says where.
+OUT="$(mktemp -d "${TMPDIR:-/tmp}/bamboo-tests.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 
-swiftc -swift-version 5 -target arm64-apple-macos26.0 \
+# Inside a sandbox swiftc cannot nest sandbox-exec for macros (see build.sh).
+SWIFTC_EXTRA=(${=BAMBOO_SWIFTC_FLAGS:-})
+sandbox-exec -p '(version 1)(allow default)' /usr/bin/true >/dev/null 2>&1 || SWIFTC_EXTRA=(-disable-sandbox $SWIFTC_EXTRA)
+
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Tests/SavedList/main.swift" \
     -o "$OUT/saved-list-tests"
 "$OUT/saved-list-tests"
