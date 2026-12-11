@@ -12,6 +12,8 @@ import IOSurface
     func makeSurface(width: Int, height: Int, reply: @escaping (IOSurface?) -> Void)
     /// Kills the service the way a codec bug would.
     func crash()
+    /// Blocks a thread of the service for `seconds`, as a file that hangs the decoder would.
+    func stall(seconds: Int, reply: @escaping () -> Void)
 
     // Stage 2: pictures. The file arrives as a descriptor; nothing is opened by path.
 

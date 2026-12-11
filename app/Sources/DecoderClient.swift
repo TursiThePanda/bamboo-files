@@ -24,26 +24,58 @@ enum DecoderClient {
         if let shared { return shared }
         let c = NSXPCConnection(serviceName: "cz.red-panda.bamboo.decoder")
         c.remoteObjectInterface = NSXPCInterface(with: DecoderProtocol.self)
-        c.invalidationHandler = {
-            state.lock(); shared = nil; state.unlock()
+        c.invalidationHandler = { [weak c] in
+            state.lock(); if shared === c { shared = nil }; state.unlock()
         }
         c.resume()
         shared = c
         return c
     }
 
-    /// One call; nil when the service fails, is killed or does not answer within `timeout` seconds.
-    private static func call<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> T? {
+    /// Ends `c` and forgets it, so the next call gets a new connection and launchd starts the
+    /// service again; the stuck process goes with the old connection.
+    private static func drop(_ c: NSXPCConnection) {
+        state.lock(); if shared === c { shared = nil }; state.unlock()
+        c.invalidate()
+    }
+
+    private enum Outcome { case done, failed, timedOut }
+
+    /// One try: the value (nil when the service answered nil or failed) and how it ended.
+    private static func attempt<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> (T?, Outcome) {
         let sem = DispatchSemaphore(value: 0)
         let box = Box<T>()
-        let proxy = connection().remoteObjectProxyWithErrorHandler { _ in sem.signal() } as? DecoderProtocol
-        guard let proxy else { return nil }
+        let failed = Box<Bool>()
+        let c = connection()
+        let proxy = c.remoteObjectProxyWithErrorHandler { _ in failed.set(true); sem.signal() } as? DecoderProtocol
+        guard let proxy else { return (nil, .failed) }
         body(proxy) { value in
             if let value { box.set(value) }
             sem.signal()
         }
-        _ = sem.wait(timeout: .now() + timeout)
-        return box.value
+        if sem.wait(timeout: .now() + timeout) == .timedOut {
+            // The request keeps a thread of the service busy. A few stuck files would take all its
+            // threads and every later picture would wait for its own timeout, so end the connection.
+            drop(c)
+            return (box.value, box.value == nil ? .timedOut : .done)
+        }
+        return (box.value, failed.value == true ? .failed : .done)
+    }
+
+    /// One call; nil when the service fails, is killed or does not answer within `timeout` seconds.
+    /// A timeout ends the connection to the service (see `attempt`). Calls running on that
+    /// connection then fail through no fault of their own, so a failure (not a timeout) is
+    /// tried once more on a fresh connection.
+    private static func call<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> T? {
+        let (value, outcome) = attempt(timeout: timeout, body)
+        if outcome != .failed { return value }
+        return attempt(timeout: timeout, body).0
+    }
+
+    /// Test hook (scripts/decoder-images.sh): the service blocks for `seconds`; true if it answered.
+    nonisolated static func stall(seconds: Int, timeout: Double) -> Bool {
+        let ok: Bool? = call(timeout: timeout) { p, done in p.stall(seconds: seconds) { done(true) } }
+        return ok == true
     }
 
     /// A read-only handle on a regular file: never a pipe or a device (opening those could block

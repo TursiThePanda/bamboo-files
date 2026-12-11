@@ -58,6 +58,18 @@ for pic in pictures {
     }
 }
 check(!DecoderClient.rotateImage(garbage, to: URL(fileURLWithPath: tmp + "/g-out"), orientation: 6), "garbage file: rotate refused")
+// A hung request: the call gives up, the connection is ended, and the service answers again at
+// once, also after many stalls (they must not take all of its threads).
+if let first = pictures.first {
+    var t = now()
+    check(!DecoderClient.stall(seconds: 30, timeout: 1), "stalled request: call gives up")
+    check(DecoderClient.imageInfo(first) != nil, "after a timeout: next picture answers")
+    check(ms(now() - t) < 3000, "after a timeout: answered within 3 s of the call (took \(Int(ms(now() - t))) ms)")
+    for _ in 0..<8 { _ = DecoderClient.stall(seconds: 30, timeout: 0.3) }
+    t = now()
+    check(DecoderClient.imageInfo(first) != nil, "after 8 stalls: next picture answers")
+    check(ms(now() - t) < 1000, "after 8 stalls: answered within 1 s (took \(Int(ms(now() - t))) ms)")
+}
 try? FileManager.default.removeItem(atPath: tmp)
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

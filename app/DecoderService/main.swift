@@ -25,6 +25,7 @@ final class Decoder: NSObject, DecoderProtocol {
     }
 
     func crash() { abort() }
+    func stall(seconds: Int, reply: @escaping () -> Void) { sleep(UInt32(max(0, min(seconds, 120)))); reply() }
 
     func imageInfo(of file: FileHandle, reply: @escaping (Data?) -> Void) {
         reply(ImageDecoding.info(file))
