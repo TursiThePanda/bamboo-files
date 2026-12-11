@@ -181,6 +181,7 @@ struct Sidebar: View {
                         symbolRow(names.name(key, default: vol.name), symbol: "externaldrive.connected.to.line.below",
                                   rename: key) { names.set(key, $0) }
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
+                        unsavedMark { saveAsServer(vol) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
                     .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
@@ -200,6 +201,7 @@ struct Sidebar: View {
                                       symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack",
                                       rename: "host:\(host.name)") { names.set("host:\(host.name)", $0) }
                             ForEach(host.protocols.map(\.title).sorted(), id: \.self) { ProtocolBadge(text: $0) }
+                            unsavedMark { saveAsServer(host) }
                             // Empty status column, so the badges line up with the saved servers above.
                             Color.clear.frame(width: ProtocolBadge.statusWidth, height: 1)
                         }
@@ -208,6 +210,7 @@ struct Sidebar: View {
                             .sidebarTag(Row.host(host.name), tab: window.activeTab) { selectedRow }
                             .contextMenu {
                                 Button("Connect…") { connectHost(host) }
+                                Button("Save as Server…") { saveAsServer(host) }
                                 Button("Rename") { startRename("host:\(host.name)", names.name("host:\(host.name)", default: host.name)) }
                             }
                 }
@@ -472,6 +475,33 @@ struct Sidebar: View {
         Task {
             guard let url = await servers.connect(server) else { return }
             if newTab { window.activePane.newTab(url) } else { window.open(url) }
+        }
+    }
+
+    /// Marks a row that is not a saved server: it is gone after a network change or a restart.
+    /// The button opens the connect sheet filled in, to save it.
+    private func unsavedMark(save: @escaping () -> Void) -> some View {
+        Button(action: save) {
+            Image(systemName: "bookmark").font(.caption)
+                .accessibilityLabel(String(localized: "Save as Server…"))
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .help("Not saved: it disappears when the network changes. Click to save it as a server.")
+    }
+
+    /// A computer found on the network. SFTP needs the host name Bonjour resolves; the others
+    /// use the announced name with .local, as Server.isHost expects.
+    private func saveAsServer(_ host: NetworkBrowser.Host) {
+        let proto: NetProtocol = [.smb, .nfs, .webdav, .sftp].first { host.protocols.contains($0) } ?? .smb
+        let name = names.name("host:\(host.name)", default: host.name)
+        Task {
+            var address = host.name.replacingOccurrences(of: " ", with: "-") + ".local"
+            if proto == .sftp, let (resolved, port) = await BonjourResolver.resolve(name: host.name, type: "_sftp-ssh._tcp.") {
+                address = port == 22 ? resolved : "\(resolved):\(port)"
+            }
+            window.editingServer = Server(name: name, proto: proto, host: address, share: "")
+            window.showConnectSheet = true
         }
     }
 
