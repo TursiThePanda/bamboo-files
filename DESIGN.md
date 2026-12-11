@@ -564,7 +564,11 @@ Built: app/DecoderService (main.swift, DecoderProtocol.swift, Info.plist, Decode
 | IOSurface 256x256 / 1024x1024 / 4000x3000 back | 0.07 ms / 0.24 ms / 2.7 ms |
 | Crash: interruption handler called once, next call works with a new pid | yes, 15 to 34 ms including the restart |
 | Same after the app is copied (`--copy`) | yes |
-| Quarantined app, App Translocation, Sparkle update | not run yet; first step of stage 2 (`scripts/decoder-quarantine.sh`) |
+| Quarantined app run in place | yes (`scripts/decoder-quarantine.sh`, run by `spravce`, commit e99344f) |
+| App Translocation | not testable: Gatekeeper rejects the whole ad-hoc, un-notarized quarantined app (`spctl -a -vv`: rejected) before the service is reached; the same holds for Bamboo itself (first launch of a downloaded DMG needs "Open Anyway" or `xattr -d`, after which no quarantine applies) |
+| Sparkle-style replace (new build, new cdhash, quarantine kept) | yes, the service still starts after the replace |
+
+Conclusion of the quarantine check: the service adds no obstacle that Bamboo does not already have. Translocation would matter only with a notarized build, and then it applies to the app and its bundled service alike.
 
 The round trip is well below the estimates in "Preview speed" (0.1 to 0.3 ms); the cold start is a little above (30 to 80 ms), paid once. Decoding of real files is still unmeasured.
 
