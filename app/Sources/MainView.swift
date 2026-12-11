@@ -234,7 +234,15 @@ struct MainView: View {
             if let address = arguments["open"] as? String, !MainView.openedLaunchAddress {
                 MainView.openedLaunchAddress = true
                 if !address.contains("://") {
-                    window.open(URL(fileURLWithPath: (address as NSString).expandingTildeInPath))
+                    let url = URL(fileURLWithPath: (address as NSString).expandingTildeInPath)
+                    // A file is shown in its folder and selected, not opened as a folder.
+                    if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == false {
+                        let folder = url.deletingLastPathComponent()
+                        window.open(folder)
+                        window.activeTab.selection = [url.normalized]
+                    } else {
+                        window.open(url)
+                    }
                 } else if let url = URL(string: address) {
                     window.open(url)
                 }

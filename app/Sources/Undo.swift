@@ -34,17 +34,30 @@ enum FileUndo {
     static func moved(_ steps: [Step], action: String, in given: UndoManager? = nil) {
         let steps = steps.filter { $0.from.isFileURL && $0.to.isFileURL }
         guard !steps.isEmpty, let manager = given ?? current else { return }
+        moved(later: Task { steps }, action: action, in: manager)
+    }
+
+    /// `moved` for steps that are known only when an earlier undo or redo has finished: moving
+    /// back runs off the main thread (across volumes or on a share it is a copy that takes a
+    /// while), so the step that undoes it is registered at once and waits for that result.
+    private static func moved(later steps: Task<[Step], Never>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let back = steps.compactMap { step -> Step? in
-                    move(step.to, to: step.from) ? Step(from: step.to, to: step.from) : nil
-                }
-                if back.count < steps.count {
-                    Alerts.error(String(localized: "Some items could not be put back"),
-                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                let back = Task { @MainActor () -> [Step] in
+                    let steps = await steps.value
+                    let done = (try? await offMain {
+                        steps.compactMap { step -> Step? in
+                            move(step.to, to: step.from) ? Step(from: step.to, to: step.from) : nil
+                        }
+                    }) ?? []
+                    if done.count < steps.count {
+                        Alerts.error(String(localized: "Some items could not be put back"),
+                                     detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                    }
+                    return done
                 }
                 // Registered while undoing, this becomes the redo (and the other way round).
-                moved(back, action: action, in: manager)
+                moved(later: back, action: action, in: manager)
             }
         }
         manager.setActionName(action)
@@ -145,16 +158,25 @@ enum FileUndo {
     /// A batch rename. Undo and Redo run through `moveAll`, so swapped names go back as well.
     static func renamed(_ steps: [Step], action: String, in given: UndoManager? = nil) {
         guard !steps.isEmpty, let manager = given ?? current else { return }
+        renamed(later: Task { steps }, action: action, in: manager)
+    }
+
+    /// As `moved(later:)`: a long batch on a share is put back off the main thread.
+    private static func renamed(later steps: Task<[Step], Never>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let result = moveAll(steps.map { Step(from: $0.to, to: $0.from) })
-                let back = result.done + result.elsewhere
-                if !result.elsewhere.isEmpty { reportElsewhere(result.elsewhere) }
-                if back.count < steps.count {
-                    Alerts.error(String(localized: "Some items could not be put back"),
-                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                let back = Task { @MainActor () -> [Step] in
+                    let steps = await steps.value
+                    let result = (try? await offMain { moveAll(steps.map { Step(from: $0.to, to: $0.from) }) }) ?? MoveResult()
+                    let back = result.done + result.elsewhere
+                    if !result.elsewhere.isEmpty { reportElsewhere(result.elsewhere) }
+                    if back.count < steps.count {
+                        Alerts.error(String(localized: "Some items could not be put back"),
+                                     detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                    }
+                    return back
                 }
-                renamed(back, action: action, in: manager)
+                renamed(later: back, action: action, in: manager)
             }
         }
         manager.setActionName(action)
@@ -262,7 +284,7 @@ enum FileUndo {
         manager.setActionName(action)
     }
 
-    private static func move(_ source: URL, to target: URL) -> Bool {
+    private nonisolated static func move(_ source: URL, to target: URL) -> Bool {
         let fm = FileManager.default
         // Not fileExists, which follows links: a link that points nowhere is an item too.
         guard exists(source), !exists(target) else { return false }
