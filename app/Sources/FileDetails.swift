@@ -44,8 +44,7 @@ enum FileDetails {
     // MARK: Image
 
     private static func image(_ url: URL) -> DetailGroup? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
+        guard let p = DecoderClient.imageInfo(url) else { return nil }
         var rows: [DetailRow] = []
         func add(_ label: String, _ value: String?) { if let value, !value.isEmpty { rows.append(DetailRow(label: label, value: value)) } }
 

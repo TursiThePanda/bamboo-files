@@ -1,0 +1,94 @@
+import Foundation
+import ImageIO
+import IOSurface
+import CoreGraphics
+
+/// ImageIO work of the service (BAM-8 stage 2). Only this process parses the bytes.
+enum ImageDecoding {
+    static let largestDecode = 16384
+    static let largestFile = 2 << 30
+
+    /// The file's bytes mapped read-only; the service has a descriptor, not a path.
+    static func map(_ file: FileHandle) -> Data? {
+        var st = stat()
+        guard fstat(file.fileDescriptor, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG,
+              st.st_size > 0, st.st_size <= largestFile else { return nil }
+        let size = Int(st.st_size)
+        guard let p = mmap(nil, size, PROT_READ, MAP_PRIVATE, file.fileDescriptor, 0), p != MAP_FAILED else { return nil }
+        return Data(bytesNoCopy: p, count: size, deallocator: .unmap)
+    }
+
+    /// The source and the mapped bytes it reads; keep the Data alive while the source is used.
+    static func open(_ file: FileHandle) -> (source: CGImageSource, data: Data)? {
+        guard let data = map(file),
+              let s = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        return (s, data)
+    }
+
+    /// Only property-list types, bounded: the app need not trust the shape of the reply.
+    static func plain(_ value: Any, depth: Int = 0, budget: inout Int) -> Any? {
+        budget -= 1
+        if budget < 0 || depth > 5 { return nil }
+        switch value {
+        case let s as String: return String(s.prefix(1000))
+        case let n as NSNumber: return n
+        case let a as [Any]:
+            return a.prefix(256).compactMap { plain($0, depth: depth + 1, budget: &budget) }
+        case let d as [AnyHashable: Any]:
+            var out: [String: Any] = [:]
+            for (k, v) in d.prefix(256) {
+                guard let key = k as? String, let clean = plain(v, depth: depth + 1, budget: &budget) else { continue }
+                out[String(key.prefix(200))] = clean
+            }
+            return out
+        default: return nil
+        }
+    }
+
+    static func info(_ file: FileHandle) -> Data? {
+        guard let opened = open(file) else { return nil }
+        let source = opened.source
+        guard let type = CGImageSourceGetType(source) as String?,
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any] else { return nil }
+        var budget = 4000
+        guard var clean = plain(props, budget: &budget) as? [String: Any] else { return nil }
+        clean["bamboo.type"] = type
+        clean["bamboo.count"] = CGImageSourceGetCount(source)
+        withExtendedLifetime(opened.data) {}
+        return try? PropertyListSerialization.data(fromPropertyList: clean, format: .binary, options: 0)
+    }
+
+    static func decode(_ file: FileHandle, maxPixels: Int, fromImageAlways: Bool) -> (IOSurface, Int, Int)? {
+        guard let opened = open(file) else { return nil }
+        defer { withExtendedLifetime(opened.data) {} }
+        let source = opened.source
+        let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let w = p?[kCGImagePropertyPixelWidth] as? Int ?? 0, h = p?[kCGImagePropertyPixelHeight] as? Int ?? 0
+        guard w <= largestDecode, h <= largestDecode else { return nil }
+        let longest = max(w, h)
+        let cap = min(maxPixels, largestDecode)
+        let options: [CFString: Any] = [
+            fromImageAlways ? kCGImageSourceCreateThumbnailFromImageAlways : kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: longest > 0 ? min(longest, cap) : cap,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              image.width > 0, image.height > 0, image.width <= largestDecode, image.height <= largestDecode,
+              let surface = IOSurface(properties: [
+                .width: image.width, .height: image.height, .bytesPerElement: 4,
+                .pixelFormat: 0x42475241 /* 'BGRA' */,
+              ]) else { return nil }
+        surface.lock(options: [], seed: nil)
+        defer { surface.unlock(options: [], seed: nil) }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: surface.baseAddress, width: image.width, height: image.height,
+                                  bitsPerComponent: 8, bytesPerRow: surface.bytesPerRow, space: space,
+                                  bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue)
+        else { return nil }
+        let rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        ctx.clear(rect)
+        ctx.draw(image, in: rect)
+        return (surface, w > 0 ? w : image.width, h > 0 ? h : image.height)
+    }
+}

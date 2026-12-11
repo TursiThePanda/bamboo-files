@@ -455,74 +455,36 @@ enum ImageFile {
     /// "height × width" for a picture whose orientation tag turns it on its side (5 to 8), in the
     /// form the details use; nil for one stored the way it is shown.
     nonisolated static func turnedDimensions(_ url: URL) -> String? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+        guard let p = DecoderClient.imageInfo(url),
               let orientation = p[kCGImagePropertyOrientation] as? Int, (5...8).contains(orientation),
               let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int else { return nil }
         return "\(h) × \(w)"
     }
 
     nonisolated static func canRotate(_ url: URL) -> Bool {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let type = CGImageSourceGetType(source) as String? else { return false }
-        return rotatable.contains(type) && CGImageSourceGetCount(source) == 1
+        guard let p = DecoderClient.imageInfo(url), let type = p[DecoderClient.typeKey] as? String else { return false }
+        return rotatable.contains(type) && (p[DecoderClient.countKey] as? Int) == 1
     }
 
     /// The largest picture decoded at all (16384 pixels on the long side, about 1 GB): beyond
     /// that a crafted or huge file would take the Mac's memory.
     static let largestDecode = 16384
 
-    /// The picture upright (its orientation tag applied), at most `maxPixels` on its long side.
-    /// The image keeps the picture's real size in points, so actual size stays one pixel per
-    /// point whatever was decoded. GIFs keep their animation.
+    /// The picture upright (its orientation tag applied), at most `maxPixels` on its long side,
+    /// decoded in the sandboxed decoder service (DESIGN.md). The image keeps the picture's real
+    /// size in points, so actual size stays one pixel per point whatever was decoded. An animated
+    /// picture shows its first frame (the service returns one bitmap).
     nonisolated static func decode(_ url: URL, maxPixels: Int) -> NSImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let w = p?[kCGImagePropertyPixelWidth] as? Int ?? 0, h = p?[kCGImagePropertyPixelHeight] as? Int ?? 0
-        if CGImageSourceGetCount(source) > 1 {
-            // Animated pictures go through NSImage; refuse ones too large to hold, and ones that
-            // do not say their size until NSImage has read them and shows how large they are.
-            guard w <= largestDecode, h <= largestDecode, let image = NSImage(contentsOf: url) else { return nil }
-            if let rep = image.representations.first, rep.pixelsWide > 0, rep.pixelsHigh > 0 {
-                guard rep.pixelsWide <= largestDecode, rep.pixelsHigh <= largestDecode else { return nil }
-                image.size = NSSize(width: rep.pixelsWide, height: rep.pixelsHigh)
-            }
-            return image
-        }
-        if w <= 0 || h <= 0 {
-            // A still picture that does not say its size: decoded capped like any other, at the
-            // size it comes out at (there is no real size to keep).
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: min(maxPixels, largestDecode),
-                kCGImageSourceShouldCacheImmediately: true,
-            ]
-            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-            return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
-        }
-        let longest = max(w, h)
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: min(longest, maxPixels, largestDecode),
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        let scale = CGFloat(longest) / CGFloat(max(image.width, image.height))
-        return NSImage(cgImage: image, size: NSSize(width: (CGFloat(image.width) * scale).rounded(),
-                                                   height: (CGFloat(image.height) * scale).rounded()))
+        guard let r = DecoderClient.decodeImage(url, maxPixels: min(maxPixels, largestDecode)) else { return nil }
+        let longest = max(r.width, r.height)
+        let scale = longest > 0 ? CGFloat(longest) / CGFloat(max(r.image.width, r.image.height)) : 1
+        return NSImage(cgImage: r.image, size: NSSize(width: (CGFloat(r.image.width) * scale).rounded(),
+                                                     height: (CGFloat(r.image.height) * scale).rounded()))
     }
 
     nonisolated static func thumbnail(_ url: URL, size: Int) -> NSImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: size,
-        ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        guard let r = DecoderClient.decodeImage(url, maxPixels: size, fromImageAlways: false) else { return nil }
+        return NSImage(cgImage: r.image, size: NSSize(width: r.image.width, height: r.image.height))
     }
 
     /// The backdrop: a small thumbnail blurred once here. A live SwiftUI blur over the whole

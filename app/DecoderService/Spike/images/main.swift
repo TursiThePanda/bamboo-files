@@ -1,0 +1,50 @@
+import Foundation
+import CoreGraphics
+import ImageIO
+
+// BAM-8 stage 2 check client (scripts/decoder-images.sh). Runs the app's real DecoderClient against
+// the service: pictures given as arguments, then a garbage, an empty and a truncated file, then a
+// crash of the service followed by one more picture. Not shipped.
+func ms(_ t: UInt64) -> Double { Double(t) / 1e6 }
+func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
+
+var failures = 0
+func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(what)"); if !ok { failures += 1 } }
+
+let tmp = NSTemporaryDirectory() + "decoder-images-\(getpid())"
+try? FileManager.default.createDirectory(atPath: tmp, withIntermediateDirectories: true)
+let pictures = CommandLine.arguments.dropFirst().map { URL(fileURLWithPath: $0) }
+
+for url in pictures {
+    let t0 = now()
+    let info = DecoderClient.imageInfo(url)
+    let t1 = now()
+    let big = DecoderClient.decodeImage(url, maxPixels: 4096)
+    let t2 = now()
+    let small = DecoderClient.decodeImage(url, maxPixels: 128, fromImageAlways: false)
+    let t3 = now()
+    print(String(format: "%@: info %.1f ms, decode<=4096 %.1f ms, thumb<=128 %.1f ms", url.lastPathComponent, ms(t1 - t0), ms(t2 - t1), ms(t3 - t2)))
+    check(info?[kCGImagePropertyPixelWidth] != nil, "\(url.lastPathComponent): properties include the size")
+    check(big != nil && max(big!.image.width, big!.image.height) <= 4096, "\(url.lastPathComponent): decoded within the limit")
+    check(small != nil && max(small!.image.width, small!.image.height) <= 128, "\(url.lastPathComponent): thumbnail within the limit")
+}
+
+// Bad files must give nil, and the connection must stay usable.
+let garbage = URL(fileURLWithPath: tmp + "/garbage.jpg")
+try! Data((0..<4096).map { UInt8(($0 &* 31) & 0xff) }).write(to: garbage)
+let empty = URL(fileURLWithPath: tmp + "/empty.png")
+try! Data().write(to: empty)
+check(DecoderClient.imageInfo(garbage) == nil, "garbage file: no properties")
+check(DecoderClient.decodeImage(garbage, maxPixels: 512) == nil, "garbage file: no image")
+check(DecoderClient.decodeImage(empty, maxPixels: 512) == nil, "empty file: no image")
+check(DecoderClient.imageInfo(URL(fileURLWithPath: tmp + "/missing.jpg")) == nil, "missing file: no properties")
+if let first = pictures.first, let data = try? Data(contentsOf: first), data.count > 64 {
+    let cut = URL(fileURLWithPath: tmp + "/truncated" + (first.pathExtension.isEmpty ? "" : "." + first.pathExtension))
+    try! data.prefix(data.count / 3).write(to: cut)
+    _ = DecoderClient.decodeImage(cut, maxPixels: 512)   // may give a partial picture or nil; it must return
+    check(true, "truncated file: returned")
+    check(DecoderClient.imageInfo(first) != nil, "service still answers after the bad files")
+}
+try? FileManager.default.removeItem(atPath: tmp)
+print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
+exit(failures == 0 ? 0 : 1)

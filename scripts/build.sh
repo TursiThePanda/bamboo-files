@@ -63,7 +63,7 @@ swiftc $OPT $SWIFTC_EXTRA -parse-as-library -swift-version 5 -strict-concurrency
     -emit-localized-strings -emit-localized-strings-path "$STRINGS/app" \
     -framework NetFS -framework Quartz -framework QuickLookThumbnailing \
     -F "$SPK" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
-    "$ROOT"/app/Sources/*.swift -o "$APP/Contents/MacOS/Bamboo Files"
+    "$ROOT"/app/Sources/*.swift "$ROOT/app/DecoderService/DecoderProtocol.swift" -o "$APP/Contents/MacOS/Bamboo Files"
 ditto "$SPK/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 
 # Android phones: Droidmount's programs (simple-mtpfs, android-automount, fskit-probe), unchanged,

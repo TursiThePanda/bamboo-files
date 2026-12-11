@@ -12,4 +12,15 @@ import IOSurface
     func makeSurface(width: Int, height: Int, reply: @escaping (IOSurface?) -> Void)
     /// Kills the service the way a codec bug would.
     func crash()
+
+    // Stage 2: pictures. The file arrives as a descriptor; nothing is opened by path.
+
+    /// ImageIO's properties of the first picture as a binary property list (bounded), with the
+    /// extra keys "bamboo.type" (UTI) and "bamboo.count" (pictures in the file). nil: not a picture.
+    func imageInfo(of file: FileHandle, reply: @escaping (Data?) -> Void)
+    /// The first picture upright, at most `maxPixels` on its long side, as a BGRA sRGB surface,
+    /// with the picture's own stored size (width, height). `fromImageAlways` false lets an
+    /// embedded thumbnail be used.
+    func decodeImage(of file: FileHandle, maxPixels: Int, fromImageAlways: Bool,
+                     reply: @escaping (IOSurface?, Int, Int) -> Void)
 }

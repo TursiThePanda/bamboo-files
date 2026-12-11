@@ -25,6 +25,17 @@ final class Decoder: NSObject, DecoderProtocol {
     }
 
     func crash() { abort() }
+
+    func imageInfo(of file: FileHandle, reply: @escaping (Data?) -> Void) {
+        reply(ImageDecoding.info(file))
+    }
+
+    func decodeImage(of file: FileHandle, maxPixels: Int, fromImageAlways: Bool,
+                     reply: @escaping (IOSurface?, Int, Int) -> Void) {
+        guard maxPixels > 0, let r = ImageDecoding.decode(file, maxPixels: maxPixels, fromImageAlways: fromImageAlways)
+        else { reply(nil, 0, 0); return }
+        reply(r.0, r.1, r.2)
+    }
 }
 
 final class Delegate: NSObject, NSXPCListenerDelegate {

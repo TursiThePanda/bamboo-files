@@ -216,8 +216,7 @@ enum BatchRename {
         f.dateFormat = "yyyy:MM:dd HH:mm:ss"
         var dates: [URL: Date] = [:]
         for url in urls {
-            guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
-                  let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            guard let props = DecoderClient.imageInfo(url),
                   let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any],
                   let text = (exif[kCGImagePropertyExifDateTimeOriginal] ?? exif[kCGImagePropertyExifDateTimeDigitized]) as? String,
                   let date = f.date(from: text) else { continue }
