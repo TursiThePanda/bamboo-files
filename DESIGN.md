@@ -506,6 +506,65 @@ ImageViewer.swift. One window that steps through the pictures of a local folder 
 - Trash, move (favourites or a chosen folder), rotate and rename register with the browser window's undo manager, so Edit > Undo works from the viewer.
 - Not yet: server and phone folders (local only), saving other formats rotated, the strip after an undo of trash or rename (the viewer's list is not refreshed).
 
+## Sandboxed decoder service (proposal, BAM-8, 2026-12-11)
+
+Design only; no code yet. It waits for David's go (at 0.6.0 he said: fix everything except the decoder).
+
+### Problem
+Since 0.6.0 Bamboo itself parses pictures (ImageIO in ImageViewer, FileDetails, BatchRename), PDFs (PDFKit in FileDetails) and audio and video (AVFoundation in FileDetails) on every selection. Bamboo has Full Disk Access and no sandbox, so a parser bug triggered by a file from a server, a downloaded archive or a phone runs with everything the user has. Until 0.5.4 only Quick Look did this, in its own sandbox. The size limits already added make memory exhaustion harder, not a codec exploit.
+
+### What goes into the service
+One helper, `Bamboo Decoder.xpc` (in Contents/XPCServices of the app; App Sandbox, no network, hardened runtime, no other entitlement). It does the parsing of untrusted bytes by large, historically buggy codecs:
+- Images: type and size check, properties (EXIF, TIFF, GPS, orientation), decoding to a bitmap at a requested pixel size (CGImageSourceCreateThumbnailAtIndex) for the viewer, its strip, batch rename dates and the inspector.
+- PDF: page count, document attributes, first-page render for the preview.
+- Audio and video: AVURLAsset facts (duration, tracks, codecs, tags) and a poster frame.
+- Rotate (CGImageDestinationCopyImageSource) parses and writes, so it goes in too: the service gets a read handle and a write handle to a temporary file; the app keeps the atomic replace, the xattr copy and Undo.
+
+Stays out:
+- Icon-view thumbnails and the space-bar preview: QLThumbnailGenerator and QLPreviewPanel already decode in Quick Look's own sandbox; Bamboo receives a finished image.
+- App bundle details: Info.plist is a small plist read with PropertyListSerialization and a size cap, in the app; the architectures come from a few bytes of Mach-O header, bounds-checked.
+- Text statistics and checksums: plain bytes, no parser.
+
+### How data is passed
+- NSXPCConnection with a small @objc protocol; the service is private to the bundle and the app is its only client.
+- The sandbox cannot open the user's files, so the app opens the file read-only (regular file, no pipe, size cap, as now) and sends an NSFileHandle, which travels as a file descriptor. The service never gets a path it could open, cannot be told to read another file, and Bamboo's Full Disk Access is not lent to it. A path may be sent for display only.
+- Results are plain values: a property dictionary of property-list types (the app caps key count and string length on receipt) and bitmaps. A bitmap is an IOSurface (NSXPCConnection carries it securely); the app wraps it in a CGImage without a copy. No encoded image comes back, so the app never runs a decoder on the service's output. The pixel format is fixed (BGRA 8 bit, sRGB): the service converts wide-gamut and 16-bit sources. At most 16384 px a side as today (largestDecode), enforced in the service and checked again in the app.
+- Every request has an id and a time limit (images 10 s, PDF and media 15 s) and can be cancelled.
+- If the service crashes, hangs or is killed, launchd starts it again on the next call. The app shows the file with its icon and "Preview unavailable", as for a damaged file, and is never taken down. That is the point.
+- Memory: the service runs with a limit (RLIMIT_AS about 2 GB), so a decompression bomb ends the service, not the app.
+
+### Preview speed
+Cost per request: one XPC round trip (about 0.1 to 0.3 ms expected), one fd pass, one IOSurface hand-over. Decoding dominates, as now.
+- The app keeps one connection, so the service stays warm; a cold start (about 30 to 80 ms expected) is paid once.
+- The service decodes several files at once (a queue of up to 4, bounded by the active cores). A bad file holds only its own slot until its time limit. If it kills the process, the other requests in flight at that moment are repeated once, then reported failed.
+- The viewer's prefetch of neighbours is as today, asking the service. The NSCache (400 thumbnails) stays in the app, so a cache hit never crosses the boundary.
+- To measure before accepting: a folder of 1000 JPEGs of 12 MP (scroll the strip), a 200 MB TIFF, a 300-page PDF and a 4K video, through the service against today's. Accept if time to first picture is within 15 % and the app's memory peak drops. The numbers above are estimates, not measurements.
+
+### Build and signing
+Bamboo is built with swiftc (scripts/build.sh), not Xcode, and signed ad hoc. An XPC service is a small bundle (Contents/MacOS/executable, Info.plist with CFBundlePackageType XPC! and an identifier under cz.red-panda.bamboo). build.sh would compile it with swiftc, fill the plist, and sign it ad hoc with --options runtime and an entitlements file holding com.apple.security.app-sandbox, before the app is signed (the same order as the phone agent). launchd finds a service by its bundle, so no Developer ID should be needed. Open point, to be proved first: that a sandboxed, ad-hoc signed service starts under an ad-hoc signed app on macOS 26, also after the app is moved, quarantined (App Translocation) or updated by Sparkle. The connection checks the peer with a code requirement (identifier only until there is a real signature).
+
+### Stages
+1. Spike: an empty service; a call with an fd, an IOSurface back, a crash and restart; build.sh integration; the round trip measured. Nothing else is built until this works.
+2. Images (viewer, strip, batch rename, inspector EXIF) and rotate.
+3. PDF and media details and poster frames.
+4. Remove the direct ImageIO, PDFKit and AVFoundation calls from the app; test.sh fails if one appears outside the service (a grep).
+Each stage is a normal commit with unit tests: a corrupt, a truncated and an oversized file of every type through the service must give an error and leave the app running.
+
+### What this does not give
+- The system itself decodes in the app when it draws a file icon or an NSImage in a cell; those paths stay.
+- The app is still not sandboxed, and the askpass question stays (see Security). The service lowers the damage of a parser bug; it does not prevent the bug.
+- A server file is parsed only after it is downloaded to the cache, as now.
+
+### Rejected
+- **Sandboxing the whole app.** Bamboo browses everything, mounts shares and runs ssh, 7-Zip and terminals; the entitlements would make it another app.
+- **Quick Look for everything.** It gives no metadata (EXIF, codecs) and no control of size, pixel format or time limit, and the viewer needs the pixels.
+- **A helper started with Process and a pipe (like the phone agent), sandboxed with sandbox_init.** The API is deprecated, and there is no launchd restart, no peer check, no fd or IOSurface passing as simple as XPC's.
+- **Sending the file's bytes over XPC.** Doubles the memory for a 200 MB file and reads what the decoder may not need. An fd lets the service read only what it asks for.
+- **A path plus a security-scoped bookmark or a temporary-exception entitlement.** More moving parts and a wider sandbox; a passed fd is the least that works.
+- **Sending an encoded PNG back.** The app would run a decoder on the service's output, which brings the problem back. A fixed-format IOSurface needs none.
+- **A memory-safe decoder written for the app.** A new codec for every format (HEIC, RAW, PDF, video) is years of work; the system's decoders are the ones users expect.
+- **Limits only.** Done already; they stop memory exhaustion, not a codec bug.
+
 ## Batch rename (built 2026-12-06)
 
 BatchRename.swift. A sheet over the browser window for the selected items of one local folder.
