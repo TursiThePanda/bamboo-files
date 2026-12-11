@@ -19001,9 +19001,7 @@
         }
       }
     },
-    "Not saved: it disappears when the network changes. Click to save it as a server." : {
-
-    },
+    "Not saved: it disappears when the network changes. Click to save it as a server." : {},
     "Nothing is lost: a copy is in Unsent Files. Click to open them in Bamboo Files." : {
       "localizations" : {
         "cs" : {
@@ -34224,7 +34222,14 @@
           }
         }
       }
-    }
+    },
+    "Your saved %@ could not be read" : {},
+    "Bamboo kept a copy of the unreadable data. Changes are not saved while it stays unreadable. Starting a new list replaces the stored one." : {},
+    "Don’t Save" : {},
+    "Start a New List" : {},
+    "servers" : {},
+    "favourites" : {},
+    "tags" : {}
   },
   "version" : "1.0"
 }

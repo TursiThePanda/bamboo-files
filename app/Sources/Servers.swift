@@ -125,17 +125,17 @@ final class ServerStore: ObservableObject {
     static let shared = ServerStore()
     private let key = "servers"
 
-    @Published var servers: [Server] { didSet { save() } }
+    @Published var servers: [Server] { didSet { writer.save(servers) } }
     @Published private(set) var states: [UUID: ServerState] = [:]
     /// Servers the user disconnected in Bamboo: the keeper leaves them alone until the next manual connect.
     private var paused: Set<UUID> = []
 
+    private let writer: SavedList.Writer<Server>
+
     private init() {
-        if let saved = SavedList.load(Server.self, key: key) {
-            servers = saved
-        } else {
-            servers = []
-        }
+        let saved = SavedList.load(Server.self, key: key) ?? []
+        writer = SavedList.Writer(key: key, base: saved) { SavedListAlert.askStartOver(String(localized: "servers")) }
+        servers = saved
         for server in servers { registerRemote(server) }
     }
 
@@ -298,10 +298,6 @@ final class ServerStore: ObservableObject {
     func pinCertificate(_ fingerprint: String, for id: UUID) {
         guard let i = servers.firstIndex(where: { $0.id == id }) else { return }
         servers[i].certificateSHA256 = fingerprint
-    }
-
-    private func save() {
-        if let data = try? JSONEncoder().encode(servers) { UserDefaults.standard.set(data, forKey: key) }
     }
 }
 

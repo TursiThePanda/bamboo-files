@@ -54,6 +54,65 @@ check(defaults.data(forKey: "tagList.backup") == nil, "missing key makes no back
 defaults.set(Data("[]".utf8), forKey: "empty")
 check(SavedList.load(Entry.self, key: "empty", defaults: defaults) == [], "empty list loads as empty")
 
+// MARK: Writing from more than one instance
+
+struct Item: Codable, Equatable, Identifiable {
+    var id: String
+    var name: String
+}
+func stored(_ key: String) -> [Item]? { defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([Item].self, from: $0) } }
+func names(_ key: String) -> [String] { (stored(key) ?? []).map(\.name) }
+
+// Two instances start from the same list and each makes a change: both changes survive.
+let a1 = Item(id: "1", name: "NAS"), b1 = Item(id: "2", name: "Pi")
+defaults.set(try JSONEncoder().encode([a1, b1]), forKey: "two")
+let first = SavedList.Writer<Item>(key: "two", base: [a1, b1], defaults: defaults)
+let second = SavedList.Writer<Item>(key: "two", base: [a1, b1], defaults: defaults)
+first.save([a1, b1, Item(id: "3", name: "Cloud")])
+second.save([a1, Item(id: "2", name: "Pi 2")])
+check(names("two") == ["NAS", "Pi 2", "Cloud"], "second instance renames one and deletes none of the first's additions")
+second.save([Item(id: "2", name: "Pi 2")])
+check(names("two") == ["Pi 2", "Cloud"], "second instance deletes only its own entry")
+first.save([a1, b1, Item(id: "3", name: "Cloud"), Item(id: "4", name: "Box")])
+check(names("two") == ["Pi 2", "Cloud", "Box"], "first instance adds without bringing back what the second deleted")
+
+// An instance that started with an empty list does not wipe the stored one.
+defaults.set(try JSONEncoder().encode([a1, b1]), forKey: "stale")
+let stale = SavedList.Writer<Item>(key: "stale", base: [], defaults: defaults)
+stale.save([Item(id: "9", name: "New")])
+check(names("stale") == ["NAS", "Pi", "New"], "instance with an empty list only adds its entry")
+
+// Unreadable data: nothing is written, the data is backed up, and a change after it does not replace it.
+defaults.set(garbage, forKey: "bad")
+var asked = 0
+let blocked = SavedList.Writer<Item>(key: "bad", base: [], defaults: defaults) { asked += 1; return false }
+check(blocked.blocked, "unreadable data blocks saving")
+blocked.save([Item(id: "1", name: "X")])
+blocked.save([Item(id: "1", name: "X"), Item(id: "2", name: "Y")])
+check(defaults.data(forKey: "bad") == garbage, "a change after unreadable data leaves the data alone")
+check(defaults.data(forKey: "bad.backup") == garbage, "unreadable data is backed up on the blocked save")
+check(asked == 1, "the person is asked once")
+
+// Saying yes starts a new list over the unreadable one (the backup stays).
+defaults.set(garbage, forKey: "bad2")
+let agreed = SavedList.Writer<Item>(key: "bad2", base: [], defaults: defaults) { true }
+agreed.save([Item(id: "1", name: "X")])
+check(names("bad2") == ["X"], "agreeing writes a new list")
+check(defaults.data(forKey: "bad2.backup") == garbage, "the old data stays in the backup")
+
+// An instance that is blocked on its own empty start does not write [] over data that became readable.
+defaults.removeObject(forKey: "late")
+let late = SavedList.Writer<Item>(key: "late", base: [], defaults: defaults)
+defaults.set(try JSONEncoder().encode([a1]), forKey: "late")
+late.save([])
+check(names("late") == ["NAS"], "saving an unchanged empty list keeps another instance's entries")
+
+// Moving entries keeps the instance's order.
+defaults.set(try JSONEncoder().encode([a1, b1]), forKey: "move")
+let mover = SavedList.Writer<Item>(key: "move", base: [a1, b1], defaults: defaults)
+mover.save([b1, a1])
+check(names("move") == ["Pi", "NAS"], "reordering is saved")
+
 cleanUp()
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

@@ -14,14 +14,14 @@ final class FavoritesStore: ObservableObject {
     static let shared = FavoritesStore()
     private let key = "favorites"
 
-    @Published var items: [Favorite] { didSet { save() } }
+    @Published var items: [Favorite] { didSet { writer.save(items) } }
+
+    private let writer: SavedList.Writer<Favorite>
 
     private init() {
-        if let saved = SavedList.load(Favorite.self, key: key) {
-            items = saved
-        } else {
-            items = FavoritesStore.defaults()
-        }
+        let saved = SavedList.load(Favorite.self, key: key)
+        writer = SavedList.Writer(key: key, base: saved ?? []) { SavedListAlert.askStartOver(String(localized: "favourites")) }
+        items = saved ?? FavoritesStore.defaults()
     }
 
     static func defaults() -> [Favorite] {
@@ -55,9 +55,5 @@ final class FavoritesStore: ObservableObject {
     func rename(_ id: Favorite.ID, to name: String) {
         guard let i = items.firstIndex(where: { $0.id == id }), !name.isEmpty else { return }
         items[i].name = name
-    }
-
-    private func save() {
-        if let data = try? JSONEncoder().encode(items) { UserDefaults.standard.set(data, forKey: key) }
     }
 }

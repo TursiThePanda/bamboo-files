@@ -39,8 +39,12 @@ final class TagStore: ObservableObject {
     /// In the order shown in the sidebar and the Tags menu; edited in Settings > Tags.
     @Published private(set) var tags: [Tag] = []
 
+    private let writer: SavedList.Writer<Tag>
+
     private init() {
-        if let saved = SavedList.load(Tag.self, key: key) {
+        let stored = SavedList.load(Tag.self, key: key)
+        writer = SavedList.Writer(key: key, base: stored ?? []) { SavedListAlert.askStartOver(String(localized: "tags")) }
+        if let saved = stored {
             tags = saved
         } else {
             // First run: the system's colour tags in the user's language, then the tags Bamboo
@@ -55,9 +59,7 @@ final class TagStore: ObservableObject {
         }
     }
 
-    private func save() {
-        if let data = try? JSONEncoder().encode(tags) { UserDefaults.standard.set(data, forKey: key) }
-    }
+    private func save() { writer.save(tags) }
 
     func color(for name: String) -> NSColor? {
         if let tag = tags.first(where: { $0.name == name }) { return tag.color }
