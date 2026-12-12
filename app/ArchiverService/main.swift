@@ -60,27 +60,31 @@ enum Clone {
     }
 
     /// Copies the file behind `fd` into `dir/name`: an APFS clone when possible, else a plain copy.
-    static func into(_ dir: URL, name: String, from fd: Int32) -> Bool {
-        guard safe(name) else { return false }
+    /// nil when it worked, else the failing step and errno.
+    static func into(_ dir: URL, name: String, from fd: Int32) -> String? {
+        func fail(_ step: String) -> String { "\(step): errno \(errno) (\(String(cString: strerror(errno))))" }
+        guard safe(name) else { return "unsafe file name" }
         var st = stat()
-        guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return false }
+        guard fstat(fd, &st) == 0 else { return fail("fstat on the received descriptor") }
+        guard (st.st_mode & S_IFMT) == S_IFREG else { return "the received descriptor is not a regular file" }
         let dirFD = Darwin.open(dir.path, O_RDONLY | O_DIRECTORY)
-        guard dirFD >= 0 else { return false }
+        guard dirFD >= 0 else { return fail("open the session folder \(dir.path)") }
         defer { Darwin.close(dirFD) }
-        if fclonefileat(fd, dirFD, name, 0) == 0 { return true }
+        if fclonefileat(fd, dirFD, name, 0) == 0 { return nil }
+        let cloneError = fail("fclonefileat")
         let out = openat(dirFD, name, O_WRONLY | O_CREAT | O_EXCL, 0o600)
-        guard out >= 0 else { return false }
+        guard out >= 0 else { return cloneError + "; copy: " + fail("openat") }
         defer { Darwin.close(out) }
         var buffer = [UInt8](repeating: 0, count: 1 << 20)
         var offset: off_t = 0
         while true {
             let n = pread(fd, &buffer, buffer.count, offset)
-            if n < 0 { return false }
-            if n == 0 { return true }
+            if n < 0 { return cloneError + "; copy: " + fail("pread") }
+            if n == 0 { return nil }
             var written = 0
             while written < n {
                 let w = buffer.withUnsafeBytes { write(out, $0.baseAddress! + written, n - written) }
-                if w <= 0 { return false }
+                if w <= 0 { return cloneError + "; copy: " + fail("write") }
                 written += w
             }
             offset += off_t(n)
@@ -101,16 +105,19 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
     /// A bomb must not fill the disk: below this much free space 7-Zip is stopped.
     static let floorBytes: Int64 = 2 << 30
 
-    func prepare(session id: String, names: [String], parts: [FileHandle], reply: @escaping (Bool) -> Void) {
-        guard !names.isEmpty, names.count == parts.count, names.count <= 999, let s = Sessions.create(id) else { reply(false); return }
+    func prepare(session id: String, names: [String], parts: [FileHandle], reply: @escaping (String) -> Void) {
+        guard !names.isEmpty, names.count == parts.count, names.count <= 999 else {
+            reply("received \(parts.count) handles for \(names.count) names"); return
+        }
+        guard let s = Sessions.create(id) else { reply("cannot create the session folder in \(Sessions.base.path)"); return }
         mine.lock(); ids.insert(id); mine.unlock()
         for (name, part) in zip(names, parts) {
-            guard Clone.into(s.input, name: name, from: part.fileDescriptor) else {
-                Sessions.remove(id); reply(false); return
+            if let error = Clone.into(s.input, name: name, from: part.fileDescriptor) {
+                Sessions.remove(id); reply(error); return
             }
         }
         s.archive = s.input.appendingPathComponent(names[0])
-        reply(true)
+        reply("")
     }
 
     func isEncrypted(session id: String, reply: @escaping (Bool) -> Void) {
@@ -186,7 +193,7 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
 
 final class Delegate: NSObject, NSXPCListenerDelegate {
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection c: NSXPCConnection) -> Bool {
-        c.exportedInterface = NSXPCInterface(with: ArchiverProtocol.self)
+        c.exportedInterface = NSXPCInterface.archiver()
         let archiver = Archiver()
         c.exportedObject = archiver
         // When the app goes away (or crashes), whatever it left running stops and is deleted.

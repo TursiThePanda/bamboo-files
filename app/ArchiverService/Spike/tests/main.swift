@@ -28,7 +28,7 @@ func text(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8)
 func unpack(_ name: String, password: String? = nil, _ body: (ArchiverSession.Outcome) -> Void) {
     let s = ArchiverSession()
     defer { s.close() }
-    guard s.prepare(fixtures.appendingPathComponent(name)) else { check("\(name): prepare", false); return }
+    guard s.prepare(fixtures.appendingPathComponent(name)) else { check("\(name): prepare", false, s.lastError); return }
     body(s.extract(password: password, cancelled: { false }))
 }
 
@@ -47,7 +47,7 @@ for name in ["plain.zip", "plain.7z", "plain.tar.gz", "split.7z.001", "plain.rar
 do {
     let s = ArchiverSession()
     defer { s.close() }
-    check("secret.zip prepare", s.prepare(fixtures.appendingPathComponent("secret.zip")))
+    check("secret.zip prepare", s.prepare(fixtures.appendingPathComponent("secret.zip")), s.lastError)
     check("secret.zip is encrypted", s.isEncrypted() == true)
     if case .needsPassword = s.extract(password: "wrong", cancelled: { false }) { check("wrong password is refused", true) }
     else { check("wrong password is refused", false) }
@@ -57,7 +57,7 @@ do {
 do {
     let s = ArchiverSession()
     defer { s.close() }
-    check("plain.zip prepare", s.prepare(fixtures.appendingPathComponent("plain.zip")))
+    check("plain.zip prepare", s.prepare(fixtures.appendingPathComponent("plain.zip")), s.lastError)
     check("plain.zip is not encrypted", s.isEncrypted() == false)
 }
 
@@ -115,7 +115,7 @@ if let other {
 if fm.fileExists(atPath: fixtures.appendingPathComponent("big.7z").path) {
     do {
         let s = ArchiverSession()
-        check("big.7z prepare", s.prepare(fixtures.appendingPathComponent("big.7z")))
+        check("big.7z prepare", s.prepare(fixtures.appendingPathComponent("big.7z")), s.lastError)
         let start = Date()
         let o = s.extract(password: nil, cancelled: { Date().timeIntervalSince(start) > 0.3 })
         if case .cancelled = o { check("cancel stops the extraction", true) } else { check("cancel stops the extraction", false, "\(o)") }

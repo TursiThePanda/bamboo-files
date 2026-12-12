@@ -16,11 +16,13 @@ final class ArchiverSession: @unchecked Sendable {
     private let connection: NSXPCConnection
     private let lock = NSLock()
     private var dead = false
+    /// Why the last prepare failed (the step and errno), for the tests.
+    private(set) var lastError = ""
 
     /// Opens the connection. nil if the service cannot be reached.
     init() {
         connection = NSXPCConnection(serviceName: "cz.red-panda.bamboo.archiver")
-        connection.remoteObjectInterface = NSXPCInterface(with: ArchiverProtocol.self)
+        connection.remoteObjectInterface = NSXPCInterface.archiver()
         connection.resume()
     }
 
@@ -70,10 +72,11 @@ final class ArchiverSession: @unchecked Sendable {
 
     /// Hands the archive (all parts of a split set) to the service.
     func prepare(_ archive: URL) -> Bool {
-        guard let (names, files) = Self.handles(for: archive) else { return false }
-        let ok: Bool? = call { p, done in p.prepare(session: id, names: names, parts: files) { done($0) } }
+        guard let (names, files) = Self.handles(for: archive) else { lastError = "cannot open \(archive.path): errno \(errno)"; return false }
+        let error: String? = call { p, done in p.prepare(session: id, names: names, parts: files) { done($0) } }
         withExtendedLifetime(files) {}
-        return ok == true
+        lastError = error ?? "the archive service did not answer"
+        return error == ""
     }
 
     /// True when a password is needed; nil when the service could not tell.

@@ -6,8 +6,8 @@ import Foundation
 @objc protocol ArchiverProtocol {
     /// Hands a session its archive: `parts` are read-only handles on the archive (several for a
     /// split set, in order), `names` their file names. Each is cloned (or copied) into the
-    /// session's folder under its name. Replies whether that worked.
-    func prepare(session: String, names: [String], parts: [FileHandle], reply: @escaping (Bool) -> Void)
+    /// session's folder under its name. Replies with an empty string when it worked, else the failing step and errno.
+    func prepare(session: String, names: [String], parts: [FileHandle], reply: @escaping (String) -> Void)
     /// True when the archive needs a password (names hidden, or a file in it is encrypted).
     func isEncrypted(session: String, reply: @escaping (Bool) -> Void)
     /// Unpacks into the session's output folder. `status`: 0 done, 1 wrong or missing password,
@@ -20,6 +20,17 @@ import Foundation
     /// Test build only: whether the service can read, and write next to, a path outside its container.
     func probe(path: String, reply: @escaping (Bool, Bool) -> Void)
 #endif
+}
+
+extension NSXPCInterface {
+    /// File handles inside an array must be allowed explicitly, on both ends of the connection.
+    static func archiver() -> NSXPCInterface {
+        let i = NSXPCInterface(with: ArchiverProtocol.self)
+        let prepare = #selector(ArchiverProtocol.prepare(session:names:parts:reply:))
+        i.setClasses(NSSet(array: [NSArray.self, NSString.self]) as! Set<AnyHashable>, for: prepare, argumentIndex: 1, ofReply: false)
+        i.setClasses(NSSet(array: [NSArray.self, FileHandle.self]) as! Set<AnyHashable>, for: prepare, argumentIndex: 2, ofReply: false)
+        return i
+    }
 }
 
 enum ArchiverStatus {
