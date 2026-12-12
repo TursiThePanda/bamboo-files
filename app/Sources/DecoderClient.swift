@@ -6,7 +6,8 @@ import ImageIO
 /// The app's side of "Bamboo Decoder.xpc" (DESIGN.md "Sandboxed decoder service"). Untrusted
 /// pictures are parsed there, in a sandbox that has no path to open, only the descriptor passed
 /// here. A crash or a hang of the service gives nil, never takes the app with it.
-XX
+/// The calls block their thread: call them from `offMainBlocking` (a Dispatch thread), never from
+/// the main thread or the cooperative pool of Swift concurrency (BAM-31).
 enum DecoderClient {
     private static let state = NSLock()
     nonisolated(unsafe) private static var shared: NSXPCConnection?
