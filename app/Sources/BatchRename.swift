@@ -334,7 +334,7 @@ struct BatchRenameSheet: View {
             others = (try? await offMain { BatchRename.otherNames(in: folder, except: names) }) ?? []
             othersRead = true
             let pictures = items.filter { ImageViewer.isImage($0) }.map(\.url)
-            taken = (try? await offMain { BatchRename.takenDates(pictures) }) ?? [:]
+            taken = (try? await offMainBlocking { BatchRename.takenDates(pictures) }) ?? [:]
             datesRead = true
         }
         .onChange(of: steps) { _, new in BatchRename.savedSteps = new }

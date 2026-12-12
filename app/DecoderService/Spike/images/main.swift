@@ -9,6 +9,11 @@ func ms(_ t: UInt64) -> Double { Double(t) / 1e6 }
 func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
 
 var failures = 0
+final class ManagedAtomicCounter: @unchecked Sendable {
+    private let l = NSLock(); private var n = 0
+    func add() { l.lock(); n += 1; l.unlock() }
+    var value: Int { l.lock(); defer { l.unlock() }; return n }
+}
 func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(what)"); if !ok { failures += 1 } }
 
 let tmp = NSTemporaryDirectory() + "decoder-images-\(getpid())"
@@ -97,6 +102,41 @@ if let first = pictures.first {
     t = now()
     check(DecoderClient.imageInfo(first) != nil, "after 8 stalls: next picture answers")
     check(ms(now() - t) < 1000, "after 8 stalls: answered within 1 s (took \(Int(ms(now() - t))) ms)")
+}
+// BAM-31: a strip of thumbnails (60 at once) next to the picture the user opened must all
+// answer.
+if let first = pictures.first {
+    // The strip as the app runs it: one Task per thumbnail, each through offMainBlocking (the
+    // viewer's `.task { offMainBlocking { ImageFile.thumbnail } }`), next to the opened picture.
+    // A ticker on the cooperative pool must keep running meanwhile: nothing there may block.
+    let t = now()
+    let burst = 60
+    let okCount = ManagedAtomicCounter()
+    let ticks = ManagedAtomicCounter()
+    let stop = ManagedAtomicCounter()
+    let ticker = Task.detached {
+        while stop.value == 0 { ticks.add(); try? await Task.sleep(nanoseconds: 20_000_000) }
+    }
+    var mainOK = false
+    await withTaskGroup(of: Int.self) { g in
+        for _ in 0..<burst {
+            g.addTask {
+                let r = try? await offMainBlocking(qos: .utility) { DecoderClient.decodeImage(first, maxPixels: 128, fromImageAlways: false) != nil }
+                return r == true ? 1 : 0
+            }
+        }
+        g.addTask {
+            let r = try? await offMainBlocking { DecoderClient.decodeImage(first, maxPixels: 4096) != nil }
+            return r == true ? 100 : 0
+        }
+        for await v in g { if v == 100 { mainOK = true } else if v == 1 { okCount.add() } }
+    }
+    stop.add()
+    _ = await ticker.value
+    check(mainOK, "burst: the opened picture decodes while thumbnails run")
+    check(okCount.value == burst, "burst: all \(burst) thumbnails came (\(okCount.value))")
+    check(ms(now() - t) < 20000, "burst: done within 20 s (took \(Int(ms(now() - t))) ms)")
+    check(ticks.value >= 5, "burst: the cooperative pool kept running (\(ticks.value) ticks)")
 }
 try? FileManager.default.removeItem(atPath: tmp)
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")

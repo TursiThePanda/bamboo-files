@@ -52,18 +52,20 @@ enum ImageViewer {
     /// undo step (say the rename before it) finds the file already turned.
     private static func turnBack(_ url: URL, clockwise: Bool) {
         let done = DispatchSemaphore(value: 0)
-        let work = Task.detached(priority: .userInitiated) { () -> Error? in
-            defer { done.signal() }
-            do { try ImageFile.rotate(url, clockwise: clockwise); return nil } catch { return error }
-        }
-        _ = done.wait(timeout: .now() + 0.25)
-        Task {
-            let error = await work.value
-            model?.refresh(url)
-            if let error {
-                Alerts.error(String(localized: "Could not rotate “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
+        // A Dispatch thread, not a Task: the turn waits for the decoder service (BAM-31).
+        DispatchQueue.global(qos: .userInitiated).async {
+            var failure: Error?
+            do { try ImageFile.rotate(url, clockwise: clockwise) } catch { failure = error }
+            done.signal()
+            let error = failure
+            Task { @MainActor in
+                model?.refresh(url)
+                if let error {
+                    Alerts.error(String(localized: "Could not rotate “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
+                }
             }
         }
+        _ = done.wait(timeout: .now() + 0.25)
     }
 
     static func isImage(_ item: FileItem) -> Bool {
@@ -268,7 +270,7 @@ final class ViewerModel: ObservableObject {
         let wanted = [index, index + 1, index - 1].filter(urls.indices.contains).map { urls[$0] }
         loadTask = Task {
             for target in wanted where cache[target] == nil {
-                let decoded = (try? await offMain { ImageFile.decode(target, maxPixels: limit) }) ?? nil
+                let decoded = (try? await offMainBlocking { ImageFile.decode(target, maxPixels: limit) }) ?? nil
                 if Task.isCancelled { return }
                 if let decoded { cache[target] = decoded }
                 if target == current {
@@ -283,12 +285,12 @@ final class ViewerModel: ObservableObject {
         animation = nil
         animationTask?.cancel()
         animationTask = Task {
-            let found = (try? await offMain(priority: .utility) { ImageFile.animation(url, maxPixels: limit) }) ?? nil
+            let found = (try? await offMainBlocking(qos: .utility) { ImageFile.animation(url, maxPixels: limit) }) ?? nil
             if !Task.isCancelled, url == current { animation = found }
         }
         backdropTask?.cancel()
         backdropTask = Task {
-            let small = (try? await offMain(priority: .utility) { ImageFile.thumbnail(url, size: 96).flatMap(ImageFile.blurred) }) ?? nil
+            let small = (try? await offMainBlocking(qos: .utility) { ImageFile.thumbnail(url, size: 96).flatMap(ImageFile.blurred) }) ?? nil
             if !Task.isCancelled, url == current { backdrop = small }
         }
         details = nil
@@ -297,7 +299,7 @@ final class ViewerModel: ObservableObject {
         rotatable = false
         infoTask?.cancel()
         infoTask = Task {
-            let facts = try? await offMain(priority: .utility) { () -> (Bool, Int64?, Date?, String?) in
+            let facts = try? await offMainBlocking(qos: .utility) { () -> (Bool, Int64?, Date?, String?) in
                 var fresh = url
                 fresh.removeAllCachedResourceValues()
                 let v = try? fresh.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
@@ -324,7 +326,7 @@ final class ViewerModel: ObservableObject {
               rep.pixelsWide < Int(shown.size.width.rounded()) || rep.pixelsHigh < Int(shown.size.height.rounded()) else { return }
         sharp = url
         sharpTask = Task {
-            let full = (try? await offMain { ImageFile.decode(url, maxPixels: ImageFile.largestDecode) }) ?? nil
+            let full = (try? await offMainBlocking { ImageFile.decode(url, maxPixels: ImageFile.largestDecode) }) ?? nil
             if !Task.isCancelled, url == current, let full { image = full }
         }
     }
@@ -346,7 +348,7 @@ final class ViewerModel: ObservableObject {
         guard let url = current, rotatable else { return }
         Task {
             do {
-                try await offMain { try ImageFile.rotate(url, clockwise: clockwise) }
+                try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }
                 ImageViewer.rotated(url, clockwise: clockwise)
             } catch {
                 message = error.localizedDescription
@@ -1078,7 +1080,7 @@ private struct ThumbnailStrip: View {
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(selected ? Color.accentColor : .clear, lineWidth: 2))
             .task(id: "\(url.path)#\(model.revisions[url] ?? 0)") {
                 if let cached = model.thumbnails.object(forKey: url as NSURL) { image = cached; return }
-                let made = (try? await offMain(priority: .utility) { ImageFile.thumbnail(url, size: 128) }) ?? nil
+                let made = (try? await offMainBlocking(qos: .utility) { ImageFile.thumbnail(url, size: 128) }) ?? nil
                 // A thumbnail made before a rotation must not replace the new one.
                 guard !Task.isCancelled, let made else { return }
                 model.thumbnails.setObject(made, forKey: url as NSURL)
