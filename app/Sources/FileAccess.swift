@@ -1,4 +1,5 @@
 import AppKit
+import Security
 import SwiftUI
 
 /// Full Disk Access. Without it macOS asks once for each protected place Bamboo Files opens:
@@ -33,10 +34,59 @@ enum FileAccess {
     }
 
     private static let offeredKey = "offeredFullDiskAccess"
+    private static let resetKey = "resetFullDiskAccessForCertificate"
+
+    /// Whether this running copy is signed with a certificate. Read from the running code's own
+    /// designated requirement: an ad-hoc signature has only `cdhash H"..."`, a certificate one
+    /// names the certificate. Not a build flag, so a copy re-signed ad hoc is told apart too.
+    static var isSignedWithCertificate: Bool {
+        var code: SecCode?
+        var staticCode: SecStaticCode?
+        var requirement: SecRequirement?
+        var text: CFString?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
+              SecCodeCopyDesignatedRequirement(staticCode, [], &requirement) == errSecSuccess, let requirement,
+              SecRequirementCopyString(requirement, [], &text) == errSecSuccess, let text else { return false }
+        return (text as String).contains("certificate")
+    }
+
+    /// Up to 0.6.x the grant was recorded against the ad-hoc requirement `identifier "..."`, which
+    /// a copy of the app signed by anybody satisfies. Once, at the first launch signed with a
+    /// certificate, delete that record so the user grants access again, now to the real signature.
+    /// Never on an ad-hoc build, never twice. Returns true if the record was removed and the
+    /// offer must be shown again.
+    private static func resetOldGrantOnce() -> Bool {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: resetKey), isSignedWithCertificate else { return false }
+        defaults.set(true, forKey: resetKey)
+        guard hasFullDiskAccess, let id = Bundle.main.bundleIdentifier else { return false }
+        let tccutil = Process()
+        tccutil.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        tccutil.arguments = ["reset", "SystemPolicyAllFiles", id]
+        tccutil.standardOutput = FileHandle.nullDevice
+        tccutil.standardError = FileHandle.nullDevice
+        if (try? tccutil.run()) != nil {
+            tccutil.waitUntilExit()
+            if tccutil.terminationStatus == 0 { return true }
+        }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Turn Full Disk Access on again")
+        alert.informativeText = String(localized: """
+            This version of Bamboo Files is signed with a certificate. Full Disk Access given to an \
+            earlier version still follows the old, weaker signature. In System Settings > Privacy & \
+            Security > Full Disk Access, remove Bamboo Files with the minus button, then add it again.
+            """)
+        alert.addButton(withTitle: String(localized: "Open System Settings"))
+        alert.addButton(withTitle: String(localized: "Not Now"))
+        if alert.runModal() == .alertFirstButtonReturn { openSettings() }
+        return false
+    }
 
     /// Once, at the first launch without Full Disk Access: explain it and offer the settings page.
     static func offerOnce() {
         let defaults = UserDefaults.standard
+        if resetOldGrantOnce() { defaults.set(false, forKey: offeredKey) }
         guard !defaults.bool(forKey: offeredKey), !hasFullDiskAccess else { return }
         defaults.set(true, forKey: offeredKey)
         let alert = NSAlert()
