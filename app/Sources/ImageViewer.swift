@@ -168,6 +168,8 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var urls: [URL]
     @Published private(set) var index: Int
     @Published private(set) var image: NSImage?
+    /// The animation of the current picture, once the service has decoded it; the still is shown until then.
+    @Published private(set) var animation: ViewerAnimation?
     /// A small copy of the picture, blurred behind it.
     @Published private(set) var backdrop: NSImage?
     @Published var fullScreen = false
@@ -218,6 +220,7 @@ final class ViewerModel: ObservableObject {
     private var infoTask: Task<Void, Never>?
     private var backdropTask: Task<Void, Never>?
     private var sharpTask: Task<Void, Never>?
+    private var animationTask: Task<Void, Never>?
 
     struct ZoomCommand: Equatable { enum Kind { case fit, actual, zoomIn, zoomOut }; var kind: Kind; var serial: Int }
 
@@ -277,6 +280,12 @@ final class ViewerModel: ObservableObject {
             let keep = Set(wanted)
             cache = cache.filter { keep.contains($0.key) }
         }
+        animation = nil
+        animationTask?.cancel()
+        animationTask = Task {
+            let found = (try? await offMain(priority: .utility) { ImageFile.animation(url, maxPixels: limit) }) ?? nil
+            if !Task.isCancelled, url == current { animation = found }
+        }
         backdropTask?.cancel()
         backdropTask = Task {
             let small = (try? await offMain(priority: .utility) { ImageFile.thumbnail(url, size: 96).flatMap(ImageFile.blurred) }) ?? nil
@@ -310,7 +319,7 @@ final class ViewerModel: ObservableObject {
 
     /// Zoomed past the fitted size: the current picture at its full size, so it stays sharp.
     func wantFullSize() {
-        guard let url = current, sharp != url, let shown = image, !failed,
+        guard let url = current, sharp != url, animation == nil, let shown = image, !failed,
               let rep = shown.representations.first,
               rep.pixelsWide < Int(shown.size.width.rounded()) || rep.pixelsHigh < Int(shown.size.height.rounded()) else { return }
         sharp = url
@@ -447,6 +456,12 @@ final class ViewerModel: ObservableObject {
 
 // MARK: - Files
 
+/// The pictures of an animated file and how long each one stays.
+struct ViewerAnimation: @unchecked Sendable {
+    let images: [NSImage]
+    let delays: [Double]
+}
+
 enum ImageFile {
     /// ImageIO can write a new orientation into these without decoding the pixels.
     private static let rotatable: Set<String> = ["public.jpeg", "public.heic", "public.heif", "public.png",
@@ -455,74 +470,48 @@ enum ImageFile {
     /// "height × width" for a picture whose orientation tag turns it on its side (5 to 8), in the
     /// form the details use; nil for one stored the way it is shown.
     nonisolated static func turnedDimensions(_ url: URL) -> String? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+        guard let p = DecoderClient.imageInfo(url),
               let orientation = p[kCGImagePropertyOrientation] as? Int, (5...8).contains(orientation),
               let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int else { return nil }
         return "\(h) × \(w)"
     }
 
     nonisolated static func canRotate(_ url: URL) -> Bool {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let type = CGImageSourceGetType(source) as String? else { return false }
-        return rotatable.contains(type) && CGImageSourceGetCount(source) == 1
+        guard let p = DecoderClient.imageInfo(url), let type = p[DecoderClient.typeKey] as? String else { return false }
+        return rotatable.contains(type) && (p[DecoderClient.countKey] as? Int) == 1
     }
 
     /// The largest picture decoded at all (16384 pixels on the long side, about 1 GB): beyond
     /// that a crafted or huge file would take the Mac's memory.
     static let largestDecode = 16384
 
-    /// The picture upright (its orientation tag applied), at most `maxPixels` on its long side.
-    /// The image keeps the picture's real size in points, so actual size stays one pixel per
-    /// point whatever was decoded. GIFs keep their animation.
+    /// The picture upright (its orientation tag applied), at most `maxPixels` on its long side,
+    /// decoded in the sandboxed decoder service (DESIGN.md). The image keeps the picture's real
+    /// size in points, so actual size stays one pixel per point whatever was decoded. An animated
+    /// picture shows its first frame (the service returns one bitmap).
     nonisolated static func decode(_ url: URL, maxPixels: Int) -> NSImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let w = p?[kCGImagePropertyPixelWidth] as? Int ?? 0, h = p?[kCGImagePropertyPixelHeight] as? Int ?? 0
-        if CGImageSourceGetCount(source) > 1 {
-            // Animated pictures go through NSImage; refuse ones too large to hold, and ones that
-            // do not say their size until NSImage has read them and shows how large they are.
-            guard w <= largestDecode, h <= largestDecode, let image = NSImage(contentsOf: url) else { return nil }
-            if let rep = image.representations.first, rep.pixelsWide > 0, rep.pixelsHigh > 0 {
-                guard rep.pixelsWide <= largestDecode, rep.pixelsHigh <= largestDecode else { return nil }
-                image.size = NSSize(width: rep.pixelsWide, height: rep.pixelsHigh)
-            }
-            return image
-        }
-        if w <= 0 || h <= 0 {
-            // A still picture that does not say its size: decoded capped like any other, at the
-            // size it comes out at (there is no real size to keep).
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: min(maxPixels, largestDecode),
-                kCGImageSourceShouldCacheImmediately: true,
-            ]
-            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-            return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
-        }
-        let longest = max(w, h)
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: min(longest, maxPixels, largestDecode),
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        let scale = CGFloat(longest) / CGFloat(max(image.width, image.height))
-        return NSImage(cgImage: image, size: NSSize(width: (CGFloat(image.width) * scale).rounded(),
-                                                   height: (CGFloat(image.height) * scale).rounded()))
+        guard let r = DecoderClient.decodeImage(url, maxPixels: min(maxPixels, largestDecode)) else { return nil }
+        let longest = max(r.width, r.height)
+        let scale = longest > 0 ? CGFloat(longest) / CGFloat(max(r.image.width, r.image.height)) : 1
+        return NSImage(cgImage: r.image, size: NSSize(width: (CGFloat(r.image.width) * scale).rounded(),
+                                                     height: (CGFloat(r.image.height) * scale).rounded()))
+    }
+
+    /// The pictures of an animated file (a GIF; animated PNG, WebP and HEICS when the service finds them
+    /// the same way) with their delays, sized like `decode`; nil for a still picture or a file over
+    /// the service's limits (the first picture is shown then).
+    nonisolated static func animation(_ url: URL, maxPixels: Int) -> ViewerAnimation? {
+        guard let r = DecoderClient.decodeAnimation(url, maxPixels: min(maxPixels, largestDecode)),
+              let first = r.frames.first else { return nil }
+        let longest = max(r.width, r.height)
+        let scale = longest > 0 ? CGFloat(longest) / CGFloat(max(first.width, first.height)) : 1
+        let size = NSSize(width: (CGFloat(first.width) * scale).rounded(), height: (CGFloat(first.height) * scale).rounded())
+        return ViewerAnimation(images: r.frames.map { NSImage(cgImage: $0, size: size) }, delays: r.delays)
     }
 
     nonisolated static func thumbnail(_ url: URL, size: Int) -> NSImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: size,
-        ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        guard let r = DecoderClient.decodeImage(url, maxPixels: size, fromImageAlways: false) else { return nil }
+        return NSImage(cgImage: r.image, size: NSSize(width: r.image.width, height: r.image.height))
     }
 
     /// The backdrop: a small thumbnail blurred once here. A live SwiftUI blur over the whole
@@ -580,22 +569,14 @@ enum ImageFile {
         // Through a link the file itself is turned (replacing the link would fail).
         let url = given.resolvingSymlinksInPath()
         let identity = FileIdentity(url)
-        guard identity != nil, canRotate(url), let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let type = CGImageSourceGetType(source) else { throw Failure.unsupported }
-        let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let now = (p?[kCGImagePropertyOrientation] as? Int) ?? 1
+        guard identity != nil, canRotate(url), let info = DecoderClient.imageInfo(url) else { throw Failure.unsupported }
+        let now = (info[kCGImagePropertyOrientation] as? Int) ?? 1
         let next = turned(now, clockwise: clockwise)
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, type, 1, nil) else { throw Failure.unsupported }
-        let options: [CFString: Any] = [kCGImageDestinationOrientation: next]
-        var error: Unmanaged<CFError>?
-        guard CGImageDestinationCopyImageSource(destination, source, options as CFDictionary, &error) else {
-            throw error?.takeRetainedValue() ?? Failure.unsupported
-        }
         let folder = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let temporary = folder.appendingPathComponent(url.lastPathComponent)
-        try data.write(to: temporary, options: .atomic)
+        // The sandboxed service turns the picture and writes it into this file through a handle.
+        guard DecoderClient.rotateImage(url, to: temporary, orientation: next) else { throw Failure.unsupported }
         // The turned copy gets the original's extended attributes (quarantine, where it came
         // from, tags); replaceItemAt keeps only some of them.
         copyAttributes(from: url, to: temporary)
@@ -764,7 +745,7 @@ private struct ViewerView: View {
                 ZStack {
                     if !settings.viewerGlass { Color.black }
                     if let image = model.image {
-                        ImageCanvas(image: image, zoom: model.zoom, glass: settings.viewerGlass,
+                        ImageCanvas(image: image, animation: reduceMotion ? nil : model.animation, zoom: model.zoom, glass: settings.viewerGlass,
                                     name: model.current?.lastPathComponent ?? "",
                                     step: { model.step($0) }, zoomedIn: { model.wantFullSize() })
                     } else if model.failed {
@@ -1169,6 +1150,7 @@ private struct WindowTitle: NSViewRepresentable {
 /// between fitting the window and actual size. While fitting, resizing the window refits.
 private struct ImageCanvas: NSViewRepresentable {
     let image: NSImage
+    let animation: ViewerAnimation?
     let zoom: ViewerModel.ZoomCommand
     let glass: Bool
     let name: String
@@ -1202,13 +1184,15 @@ private struct ImageCanvas: NSViewRepresentable {
         scroll.drawsBackground = !glass
         scroll.contentView.drawsBackground = !glass
         guard let view = scroll.documentView as? PictureView else { return }
-        if view.image !== image {
-            view.image = image
+        if view.still !== image {
+            view.still = image
+            if !view.isPlaying { view.image = image }
             view.setAccessibilityLabel(name)
             // Actual size = one picture pixel per point, as Preview shows it. The image's size is
             // the picture's own pixel size even when a smaller copy was decoded.
             if view.frame.size != image.size { view.frame = NSRect(origin: .zero, size: image.size) }
         }
+        view.play(animation)
         if scroll.lastSerial != zoom.serial {
             scroll.lastSerial = zoom.serial
             DispatchQueue.main.async { scroll.apply(zoom.kind) }
@@ -1306,6 +1290,44 @@ final class CenteringClipView: NSClipView {
 final class PictureView: NSImageView {
     var onDoubleClick: (() -> Void)?
     private var dragStart: NSPoint?
+    /// The picture as decoded; shown whenever no animation runs.
+    var still: NSImage?
+    private var playing: ViewerAnimation?
+    private var timer: Timer?
+    private var frame_ = 0
+    var isPlaying: Bool { playing != nil }
+
+    /// Shows the pictures of `animation` one after another, each for its delay, looping; nil
+    /// stops and shows the still picture again. Paused while the view is not in a window.
+    func play(_ animation: ViewerAnimation?) {
+        if let animation, animation.images.count > 1, animation.images.count == animation.delays.count {
+            if playing?.images.first === animation.images.first { return }
+            playing = animation
+            frame_ = 0
+            show()
+        } else if playing != nil {
+            playing = nil
+            timer?.invalidate(); timer = nil
+            image = still
+        }
+    }
+
+    private func show() {
+        timer?.invalidate(); timer = nil
+        guard let playing, window != nil else { return }
+        image = playing.images[frame_]
+        let delay = playing.delays[frame_]
+        frame_ = (frame_ + 1) % playing.images.count
+        let t = Timer(timeInterval: delay, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.show() } }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if playing != nil { show() } else { timer?.invalidate(); timer = nil }
+    }
+
 
     override var acceptsFirstResponder: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

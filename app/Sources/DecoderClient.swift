@@ -1,0 +1,243 @@
+import Foundation
+import CoreGraphics
+import IOSurface
+import ImageIO
+
+/// The app's side of "Bamboo Decoder.xpc" (DESIGN.md "Sandboxed decoder service"). Untrusted
+/// pictures are parsed there, in a sandbox that has no path to open, only the descriptor passed
+/// here. A crash or a hang of the service gives nil, never takes the app with it.
+/// The calls block, so call them off the main thread (ImageFile's callers already do).
+enum DecoderClient {
+    private static let state = NSLock()
+    nonisolated(unsafe) private static var shared: NSXPCConnection?
+
+    private final class Box<T>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored: T?
+        var value: T? { lock.lock(); defer { lock.unlock() }; return stored }
+        func set(_ v: T) { lock.lock(); stored = v; lock.unlock() }
+    }
+
+    private static func connection() -> NSXPCConnection {
+        state.lock()
+        defer { state.unlock() }
+        if let shared { return shared }
+        let c = NSXPCConnection(serviceName: "cz.red-panda.bamboo.decoder")
+        c.remoteObjectInterface = .decoder()
+        c.invalidationHandler = { [weak c] in
+            state.lock(); if shared === c { shared = nil }; state.unlock()
+        }
+        c.resume()
+        shared = c
+        return c
+    }
+
+    /// Ends `c` and forgets it, so the next call gets a new connection and launchd starts the
+    /// service again; the stuck process goes with the old connection.
+    private static func drop(_ c: NSXPCConnection) {
+        state.lock(); if shared === c { shared = nil }; state.unlock()
+        c.invalidate()
+    }
+
+    private enum Outcome { case done, failed, timedOut }
+
+    /// One try: the value (nil when the service answered nil or failed) and how it ended.
+    private static func attempt<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> (T?, Outcome) {
+        let sem = DispatchSemaphore(value: 0)
+        let box = Box<T>()
+        let failed = Box<Bool>()
+        let c = connection()
+        let proxy = c.remoteObjectProxyWithErrorHandler { _ in failed.set(true); sem.signal() } as? DecoderProtocol
+        guard let proxy else { return (nil, .failed) }
+        body(proxy) { value in
+            if let value { box.set(value) }
+            sem.signal()
+        }
+        if sem.wait(timeout: .now() + timeout) == .timedOut {
+            // The request keeps a thread of the service busy. A few stuck files would take all its
+            // threads and every later picture would wait for its own timeout, so end the connection.
+            drop(c)
+            return (box.value, box.value == nil ? .timedOut : .done)
+        }
+        return (box.value, failed.value == true ? .failed : .done)
+    }
+
+    /// One call; nil when the service fails, is killed or does not answer within `timeout` seconds.
+    /// A timeout ends the connection to the service (see `attempt`). Calls running on that
+    /// connection then fail through no fault of their own, so a failure (not a timeout) is
+    /// tried once more on a fresh connection.
+    private static func call<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> T? {
+        let (value, outcome) = attempt(timeout: timeout, body)
+        if outcome != .failed { return value }
+        return attempt(timeout: timeout, body).0
+    }
+
+#if DECODER_TESTING
+    /// Test hook (scripts/decoder-images.sh): the service blocks for `seconds`; true if it answered.
+    nonisolated static func stall(seconds: Int, timeout: Double) -> Bool {
+        let ok: Bool? = call(timeout: timeout) { p, done in p.stall(seconds: seconds) { done(true) } }
+        return ok == true
+    }
+#endif
+
+    /// A read-only handle on a regular file: never a pipe or a device (opening those could block
+    /// or have effects), and the size is capped as the service caps it.
+    private static func open(_ url: URL) -> FileHandle? {
+        let fd = Darwin.open(url.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { return nil }
+        var st = stat()
+        guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_size > 0, st.st_size <= (2 << 30) else {
+            Darwin.close(fd)
+            return nil
+        }
+        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    }
+
+    // MARK: Pictures
+
+    /// ImageIO's properties of the first picture (keys as ImageIO's constants), plus `typeKey`
+    /// and `countKey`. nil: not a picture, or the service could not read it.
+    nonisolated(unsafe) static let typeKey = "bamboo.type" as CFString
+    nonisolated(unsafe) static let countKey = "bamboo.count" as CFString
+
+    nonisolated static func imageInfo(_ url: URL) -> [CFString: Any]? {
+        guard let file = open(url) else { return nil }
+        let data: Data? = call(timeout: 10) { p, done in p.imageInfo(of: file) { done($0) } }
+        withExtendedLifetime(file) {}
+        guard let data, data.count < 1 << 20,
+              let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any]
+        else { return nil }
+        return keyed(plist)
+    }
+
+    private nonisolated static func keyed(_ d: [String: Any]) -> [CFString: Any] {
+        var out: [CFString: Any] = [:]
+        for (k, v) in d { out[k as CFString] = convert(v) }
+        return out
+    }
+
+    private nonisolated static func convert(_ v: Any) -> Any {
+        if let d = v as? [String: Any] { return keyed(d) }
+        if let a = v as? [Any] { return a.map(convert) }
+        return v
+    }
+
+    /// The picture upright at most `maxPixels` on its long side, and its stored size.
+    nonisolated static func decodeImage(_ url: URL, maxPixels: Int, fromImageAlways: Bool = true) -> (image: CGImage, width: Int, height: Int)? {
+        guard let file = open(url) else { return nil }
+        struct Result: @unchecked Sendable { let surface: IOSurface; let w: Int; let h: Int }
+        let r: Result? = call(timeout: 10) { p, done in
+            p.decodeImage(of: file, maxPixels: maxPixels, fromImageAlways: fromImageAlways) { s, w, h in
+                done(s.map { Result(surface: $0, w: w, h: h) })
+            }
+        }
+        withExtendedLifetime(file) {}
+        guard let r, let image = cgImage(r.surface) else { return nil }
+        return (image, r.w, r.h)
+    }
+
+    /// The pictures of an animated file with their delays, or nil (not animated, over the limits,
+    /// or the service failed): then the viewer keeps the first picture. Frames are wrapped without
+    /// a copy, as in `decodeImage`.
+    nonisolated static func decodeAnimation(_ url: URL, maxPixels: Int) -> (frames: [CGImage], delays: [Double], width: Int, height: Int)? {
+        guard let file = open(url) else { return nil }
+        struct Result: @unchecked Sendable { let surfaces: [IOSurface]; let delays: [NSNumber]; let w: Int; let h: Int }
+        let r: Result? = call(timeout: 30) { p, done in
+            p.decodeAnimation(of: file, maxPixels: maxPixels) { s, d, w, h in
+                done(s.map { Result(surfaces: $0, delays: d, w: w, h: h) })
+            }
+        }
+        withExtendedLifetime(file) {}
+        guard let r, r.surfaces.count > 1, r.surfaces.count <= maxFrames, r.delays.count == r.surfaces.count else { return nil }
+        var frames: [CGImage] = []
+        for s in r.surfaces {
+            guard let image = cgImage(s) else { return nil }
+            frames.append(image)
+        }
+        return (frames, r.delays.map { min(max($0.doubleValue, 0.02), 60) }, r.w, r.h)
+    }
+
+    /// The most pictures the app takes from one animation (the service caps them too).
+    static let maxFrames = 1000
+
+    /// Has the service write `url`'s picture with `orientation` into `output` (a file the app
+    /// made); true when it reports the whole file written.
+    nonisolated static func rotateImage(_ url: URL, to output: URL, orientation: Int) -> Bool {
+        guard let file = open(url) else { return false }
+        let fd = Darwin.open(output.path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { return false }
+        let out = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        let ok: Bool? = call(timeout: 60) { p, done in p.rotateImage(of: file, to: out, orientation: orientation) { done($0) } }
+        withExtendedLifetime(file) {}
+        withExtendedLifetime(out) {}
+        return ok == true
+    }
+
+    // MARK: PDF and media
+
+    private nonisolated static func plist(_ data: Data?) -> [String: Any]? {
+        guard let data, data.count < 1 << 20,
+              let p = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else { return nil }
+        return p
+    }
+
+    /// PDF facts (keys as in `DecoderProtocol.pdfInfo`); nil: not a PDF, or the service failed.
+    nonisolated static func pdfInfo(_ url: URL) -> [String: Any]? {
+        guard let file = open(url) else { return nil }
+        let data: Data? = call(timeout: 15) { p, done in p.pdfInfo(of: file) { done($0) } }
+        withExtendedLifetime(file) {}
+        return plist(data)
+    }
+
+    /// The first page of a PDF on white, at most `maxPixels` on the long side.
+    nonisolated static func pdfPage(_ url: URL, maxPixels: Int) -> CGImage? {
+        guard let file = open(url) else { return nil }
+        struct Result: @unchecked Sendable { let surface: IOSurface }
+        let r: Result? = call(timeout: 15) { p, done in
+            p.pdfPage(of: file, maxPixels: maxPixels) { s, _, _ in done(s.map { Result(surface: $0) }) }
+        }
+        withExtendedLifetime(file) {}
+        return r.flatMap { cgImage($0.surface) }
+    }
+
+    /// Duration, tracks and tags of audio or video (keys as in `DecoderProtocol.mediaInfo`).
+    /// `typeHint` is the file's UTI identifier.
+    nonisolated static func mediaInfo(_ url: URL, typeHint: String) -> [String: Any]? {
+        guard let file = open(url) else { return nil }
+        let data: Data? = call(timeout: 15) { p, done in p.mediaInfo(of: file, typeHint: typeHint) { done($0) } }
+        withExtendedLifetime(file) {}
+        return plist(data)
+    }
+
+    /// A frame of a video, upright, at most `maxPixels` on the long side.
+    nonisolated static func mediaPoster(_ url: URL, typeHint: String, maxPixels: Int) -> CGImage? {
+        guard let file = open(url) else { return nil }
+        struct Result: @unchecked Sendable { let surface: IOSurface }
+        let r: Result? = call(timeout: 15) { p, done in
+            p.mediaPoster(of: file, typeHint: typeHint, maxPixels: maxPixels) { s, _, _ in done(s.map { Result(surface: $0) }) }
+        }
+        withExtendedLifetime(file) {}
+        return r.flatMap { cgImage($0.surface) }
+    }
+
+    /// Wraps the service's surface without a copy; the surface stays locked for reading until
+    /// the image is gone. Refuses anything but the fixed format (BGRA, 8 bit) and sane sizes.
+    private nonisolated static func cgImage(_ s: IOSurface) -> CGImage? {
+        let w = s.width, h = s.height
+        guard w > 0, h > 0, w <= 16384, h <= 16384, s.pixelFormat == 0x42475241, s.bytesPerElement == 4,
+              s.bytesPerRow >= w * 4, s.allocationSize >= s.bytesPerRow * h,
+              s.lock(options: .readOnly, seed: nil) == 0 else { return nil }
+        let held = Unmanaged.passRetained(s)
+        guard let provider = CGDataProvider(dataInfo: held.toOpaque(), data: s.baseAddress, size: s.bytesPerRow * h, releaseData: { info, _, _ in
+            let surface = Unmanaged<IOSurface>.fromOpaque(info!).takeRetainedValue()
+            surface.unlock(options: .readOnly, seed: nil)
+        }), let space = CGColorSpace(name: CGColorSpace.sRGB) else {
+            s.unlock(options: .readOnly, seed: nil)
+            held.release()
+            return nil
+        }
+        return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: s.bytesPerRow, space: space,
+                       bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue),
+                       provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+}
