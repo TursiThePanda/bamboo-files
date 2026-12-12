@@ -62,7 +62,25 @@ for pic in pictures {
         check(!DecoderClient.rotateImage(pic, to: out, orientation: 6), "\(pic.lastPathComponent): not rotatable, refused")
     }
 }
-check(!DecoderClient.rotateImage(garbage, to: URL(fileURLWithPath: tmp + "/g-out"), orientation: 6), "garbage file: rotate refused")
+// BAM-34: a HEIC with more than one image (phones add gain maps, bursts) is still turned.
+do {
+    let space = CGColorSpaceCreateDeviceRGB()
+    let ctx = CGContext(data: nil, width: 64, height: 32, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+    ctx.fill(CGRect(x: 0, y: 0, width: 32, height: 32))
+    let multi = URL(fileURLWithPath: tmp + "/multi.heic")
+    if let d = CGImageDestinationCreateWithURL(multi as CFURL, "public.heic" as CFString, 2, nil) {
+        CGImageDestinationAddImage(d, ctx.makeImage()!, nil)
+        CGImageDestinationAddImage(d, ctx.makeImage()!, nil)
+        if CGImageDestinationFinalize(d) {
+            let multiOut = URL(fileURLWithPath: tmp + "/multi-out.heic")
+            check(DecoderClient.rotateImage(multi, to: multiOut, orientation: 6), "two-image HEIC: rotate written")
+            check((DecoderClient.imageInfo(multiOut)?[kCGImagePropertyOrientation] as? Int) == 6, "two-image HEIC: turned file carries orientation 6")
+        }
+    }
+}
+check(!DecoderClient.rotateImage(garbage,to: URL(fileURLWithPath: tmp + "/g-out"), orientation: 6), "garbage file: rotate refused")
 // Animated GIFs: all pictures with their delays; a file over the picture limit gives nil (the
 // viewer then shows the first picture); a still GIF gives nil.
 func makeGIF(frames: Int, size: Int, delay: Double, to path: String) -> URL {
