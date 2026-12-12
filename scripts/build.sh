@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds "build/Bamboo Files.app" (arm64, ad-hoc signed).
+# Builds "build/Bamboo Files.app" (arm64; ad hoc signed, or with BAMBOO_SIGN_IDENTITY, see sign.sh).
 # Usage: scripts/build.sh [--debug] [--dmg]
 #   --dmg  also makes build/Bamboo-Files-<version>.dmg and its .sha256 (what a release ships)
 # BAMBOO_FEED_URL and BAMBOO_ED_KEY point the updater at another feed and key (local tests).
@@ -190,35 +190,11 @@ if [ $PHONES = 1 ] && [ -f "$APP/Contents/Resources/AppIcon.icns" ]; then
     [ -f "$APP/Contents/Resources/Assets.car" ] && cp "$APP/Contents/Resources/Assets.car" "$AGENT/Contents/Resources/"
 fi
 
-xattr -cr "$APP"
-codesign --force --sign - "$APP/Contents/MacOS/7zz" >/dev/null
-codesign --force --sign - --options runtime "$APP/Contents/Helpers/"* >/dev/null
-# The sandboxed decoder service (BAM-8, stage 1: empty, nothing calls it yet); signed by its own
-# script, so before the app, which seals it.
+# The sandboxed decoder service (BAM-8); signed by sign.sh with the rest.
 OPT="$OPT" "$ROOT/scripts/build-decoder.sh" "$APP/Contents/XPCServices"
-if [ $PHONES = 1 ]; then
-    # A login item, like the app, needs an identity that stays the same across updates.
-    codesign --force --sign - -r='designated => identifier "cz.red-panda.bamboo.phones"' "$AGENT" >/dev/null
-fi
-# Sparkle checks that an update is signed "the same" as the running app. An ad-hoc signature's
-# default requirement is the cdhash, which changes with every build, so the requirement is
-# pinned to the bundle identifier.
-# The hardened runtime stops other programs from loading code into Bamboo with dyld variables
-# (DYLD_INSERT_LIBRARIES), which would otherwise run with its Full Disk Access. See
-# app/Bamboo.entitlements for the one exception.
-codesign --force --sign - --options runtime --entitlements "$ROOT/app/Bamboo.entitlements" \
-    -r='designated => identifier "cz.red-panda.bamboo"' "$APP" >/dev/null
+# Ad hoc, or with the identity in BAMBOO_SIGN_IDENTITY (see scripts/sign.sh).
+sh "$ROOT/scripts/sign.sh" "$APP"
 echo "Built $APP"
 
 [ $DMG = 1 ] || exit 0
-stage=$(mktemp -d "${TMPDIR:-/tmp}/bamboo-dmg.XXXXXX")
-cp -R "$APP" "$stage/"
-ln -s /Applications "$stage/Applications"
-cp "$ROOT/docs/First launch.txt" "$stage/"
-dmg="$BUILD/Bamboo-Files-$VERSION.dmg"
-rm -f "$dmg"
-hdiutil create -volname "Bamboo Files $VERSION" -srcfolder "$stage" -format UDZO -ov "$dmg" >/dev/null
-rm -rf "$stage"
-# The checksum file names only the file, not the local path.
-(cd "$BUILD" && shasum -a 256 "$(basename "$dmg")" | tee "$(basename "$dmg").sha256")
-echo "Built $dmg"
+exec sh "$ROOT/scripts/make-dmg.sh"

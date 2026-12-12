@@ -16,6 +16,8 @@
 # runs third-party code (Homebrew, the configure scripts of libusb and libmtp) and gets no secret
 # and a read-only token. The publish job runs only for a real tag, checks the DMG against the
 # build's checksum, downloads Sparkle's tools again with their checksum, then signs and uploads.
+# The publish job also re-signs the app with the release certificate (secrets BAMBOO_SIGN_P12,
+# BAMBOO_SIGN_P12_PASSWORD) and makes the DMG again; the build job signs only ad hoc.
 # Actions are pinned to commits (the tag they had is in the comment).
 name: Release
 
@@ -133,6 +135,44 @@ jobs:
         run: |
           got=$(shasum -a 256 "build/Bamboo-Files-$V.dmg" | cut -d' ' -f1)
           if [ "$got" != "${{ needs.build.outputs.sha256 }}" ]; then echo "::error::DMG checksum differs from the build's"; exit 1; fi
+
+      # The build job signs ad hoc (it runs third-party code and must not see the certificate).
+      # Here the app is taken out of the checked DMG, signed with the release certificate (a
+      # self-signed code signing identity, secrets BAMBOO_SIGN_P12 = base64 of the .p12 and
+      # BAMBOO_SIGN_P12_PASSWORD) in a throwaway keychain, and the DMG is made again.
+      # scripts/sign.sh explains why.
+      - name: Sign the app with the release certificate
+        env:
+          P12: ${{ secrets.BAMBOO_SIGN_P12 }}
+          P12_PASSWORD: ${{ secrets.BAMBOO_SIGN_P12_PASSWORD }}
+        run: |
+          if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ]; then
+            echo "::error::secrets BAMBOO_SIGN_P12 and BAMBOO_SIGN_P12_PASSWORD are not set"; exit 1
+          fi
+          kc="$RUNNER_TEMP/bamboo-sign.keychain-db"
+          kcpw=$(uuidgen)
+          printf '%s' "$P12" | base64 -D > "$RUNNER_TEMP/sign.p12"
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$RUNNER_TEMP/sign.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/sign.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" >/dev/null
+          # the one identity in the throwaway keychain, by its SHA-1 fingerprint
+          ident=$(security find-identity -p codesigning "$kc" | sed -n 's/^ *1) \([0-9A-F]\{40\}\) .*/\1/p')
+          if [ -z "$ident" ]; then echo "::error::no code signing identity in the .p12"; exit 1; fi
+          mnt="$RUNNER_TEMP/dmg"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mnt" "build/Bamboo-Files-$V.dmg" >/dev/null
+          rm -rf "build/Bamboo Files.app"
+          ditto "$mnt/Bamboo Files.app" "build/Bamboo Files.app"
+          hdiutil detach "$mnt" >/dev/null
+          BAMBOO_SIGN_IDENTITY="$ident" BAMBOO_SIGN_KEYCHAIN="$kc" sh scripts/sign.sh "build/Bamboo Files.app"
+          # self-signed: codesign writes the certificate as "root" (the leaf is its own root)
+          want=$(printf '%s' "$ident" | tr 'A-F' 'a-f')
+          codesign -d -r- "build/Bamboo Files.app" 2>&1 | grep -Eq "certificate (leaf|root) = H\"$want\"" \
+            || { echo "::error::the app's requirement is not pinned to the release certificate"; exit 1; }
+          sh scripts/make-dmg.sh
+          security delete-keychain "$kc"
 
       - name: Sparkle's tools, checked again
         run: |

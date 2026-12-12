@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds "Bamboo Decoder.xpc", the sandboxed decoder service (DESIGN.md "Sandboxed decoder
 # service"), into the folder given: scripts/build-decoder.sh <XPCServices folder>
-# Signed ad hoc with the hardened runtime and the App Sandbox; sign the app after this.
+# Signed ad hoc here (so it runs on its own); scripts/sign.sh signs it again with the release identity.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DEST=${1:?usage: build-decoder.sh <XPCServices folder>}
