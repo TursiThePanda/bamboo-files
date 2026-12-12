@@ -587,6 +587,65 @@ The round trip is well below the estimates in "Preview speed" (0.1 to 0.3 ms); t
 - **A memory-safe decoder written for the app.** A new codec for every format (HEIC, RAW, PDF, video) is years of work; the system's decoders are the ones users expect.
 - **Limits only.** Done already; they stop memory exhaustion, not a codec bug.
 
+## 7-Zip in a sandbox (proposal, BAM-29, 2026-12-12)
+
+Design only; no code yet. It waits for David's go. Same line as the decoder service (BAM-8): the sandbox, not TCC, does the restricting, because an XPC service counts as part of the app for Full Disk Access.
+
+### Problem
+7zz is started with Process from the app, so it inherits Full Disk Access. An archive that exploits a 7zz bug (or a link or `../` entry that 7zz does not stop) reads or writes anything the user can. Reading an archive is the dangerous part: 7zz parses hostile bytes in C++.
+
+### Where 7zz runs today
+All in JobWorker.swift and Archives.swift, always as a child of the app:
+1. Extract (`x`) of 7z, rar and `.001` sets, and of encrypted zip/jar (extractWith7Zip). Output goes to a hidden folder in the destination, then the app moves it into place.
+2. Encryption check (`l -slt`, SevenZip.isEncrypted): runs before every such extract; it parses the archive too.
+3. Passwords: the same extract with the password on stdin; "wrong password" on stderr makes the app ask again.
+4. Compress (`a`): 7z, and ZIP/7z with a password or splitting. Reads the user's chosen files, writes the archive next to them.
+There is no 7zz listing for browsing or previews. ditto and tar (system tools) are not part of this task.
+
+### Design: a second XPC service, `Bamboo Archiver.xpc`
+Own bundle in Contents/XPCServices, App Sandbox, no network, hardened runtime, built and signed like the decoder (the build-decoder.sh pattern). The 7zz binary sits inside this bundle and the service starts it as a child; the child inherits the sandbox (needs `com.apple.security.inherit` on 7zz; to be proved in the spike).
+Why not the Decoder service: it has a 2 GB memory limit and short time limits; 7-Zip needs more memory and minutes of run time, and a crash of one must not take down the other's requests.
+
+Calls (private to the bundle, peer checked like the decoder):
+- `open(archiveFD, siblings, name)` gives a session id.
+- `isEncrypted(session)`, `extract(session, password?)` giving ok / needs password / wrong password / failed(text), `cancel(session)`, `close(session)`.
+The check and the extract share one hand-over of the archive, and a password retry does not hand it over again.
+
+### How the archive and the destination get in
+- Archive: the app opens it read-only (regular file, as for the decoder) and sends the file descriptor. The service never gets a path to open. 7zz needs a name and a seekable file; the spike decides between (a) `/dev/fd/N` through a symlink named like the archive inside the session folder (no copy, best), and (b) an APFS clone (`clonefile`) of the archive into the service's temporary folder, falling back to a copy when a clone is impossible (other volume). Split sets (`.001`, `.002`…) need all parts in one folder, so they take (b).
+- Destination: the sandbox cannot write to the user's folder, so 7zz extracts into the service's own temporary folder (its container). When it reports done, the app, not the service, moves the result to the destination: the same step as today (a single item as it is, several into a folder named after the archive, unique name, quarantine copied from the archive, `__MACOSX` and `.DS_Store` dropped). The app treats the tree as untrusted: it moves top-level items only, never follows or reads links, and caps the item count.
+- The service deletes its session folder on close, on cancel and at start-up (leftovers of a crash).
+- Password: sent over the private XPC connection and given to 7zz on stdin as now; the Keychain stays in the app.
+- Cancel: the app calls `cancel`; the service kills 7zz and its process group. If the app dies, the service is invalidated and does the same.
+- Disk: before extracting, the app reads the total size from the listing and checks the free space of the temporary folder; the service also stops 7zz when the volume falls below a floor (a bomb must not fill the disk).
+
+### What gets worse
+- Extra move: today the result is created next to the destination, so the final move is a rename. Now it is built in the container (home volume); to another volume (external disk, share) the finished files are copied, not renamed. That is slower and needs free space on the home volume for the whole unpacked archive. On the same volume the move is a rename or an APFS clone: no change.
+- Split sets, and archives where a clone is impossible, are copied once more before unpacking.
+- Start: about 90 ms the first time (measured for the decoder), then about 0.04 ms per call; negligible against unpacking.
+- Archives on servers: they are already downloaded to the local cache before opening, so nothing changes; an archive on a mounted share is read through the fd as before.
+- Big archives: 7zz may need several GB for a big 7z dictionary, so the service has no small memory limit; only cancel and the disk floor above. A bomb can still use memory and disk for a while, but cannot read or write outside the container.
+
+### Compress (open question for David)
+Compressing reads hand-picked files from anywhere, which a sandbox cannot see. No hostile bytes are parsed there; 7zz only compresses what the user chose. Proposal: **compress stays as it is** (a child of the app) in this task, and only reading archives moves to the sandbox. Sandboxing it too means cloning every source into the container first (a copy on other volumes, double disk use) for little gain. The same service can do it later.
+
+### Stages
+1. Spike (half a day): 7zz inside the sandboxed service starts under an ad-hoc signature with the inherit entitlement; opens the archive through the fd or symlink; writes only in the container; a link, a `../` entry or an absolute path cannot leave it; a read of `~/.ssh` fails.
+2. Service, client, extract, encryption check, passwords, cancel; build.sh integration; the app's move-out step with its checks.
+3. Tests: archives with a symlink to a file outside, `../evil`, an absolute path and a hard link; zip, 7z, rar, tar.gz, encrypted 7z (names hidden) and zip, wrong password then the right one, a split set, cancel, killing the service in the middle. Pass: nothing outside the container is read or written, and normal archives extract as before.
+4. Only after David's answer: compress.
+Estimate: 500 to 700 lines of Swift (service, client, move-out), a build script and tests; 3 to 4 working days with the spike.
+
+### Rejected
+- **Dropping Full Disk Access from the app.** Bamboo browses everything; that is the product.
+- **Sandboxing the whole app.** See the decoder section.
+- **sandbox_init or sandbox-exec on a child started with Process.** Deprecated; no launchd restart, no peer check, no fd passing.
+- **Letting the service write straight into the destination** (a sandbox extension or a temporary-exception path). Needs private API or a wide exception, and one bad archive could damage the whole destination folder. A temporary folder plus a move by the app is the least that works.
+- **Archive bytes through a pipe (`-si`).** Works only for streaming formats; 7z, rar and zip need to seek.
+- **Replacing 7zz with bsdtar/libarchive.** No 7z encryption, only part of RAR 5, and it is memory-unsafe C as well.
+- **A memory-safe extractor.** 7z, RAR (unRAR licence) and AES: years of work.
+- **Running 7zz inside the Decoder service.** Different limits, see above.
+
 ## Batch rename (built 2026-12-06)
 
 BatchRename.swift. A sheet over the browser window for the selected items of one local folder.
