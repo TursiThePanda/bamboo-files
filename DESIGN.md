@@ -626,7 +626,13 @@ The check and the extract share one hand-over of the archive, and a password ret
 - Archives on servers: they are already downloaded to the local cache before opening, so nothing changes; an archive on a mounted share is read through the fd as before.
 - Big archives: 7zz may need several GB for a big 7z dictionary, so the service has no small memory limit; only cancel and the disk floor above. A bomb can still use memory and disk for a while, but cannot read or write outside the container.
 
-### Compress (open question for David)
+### Built (2026-12-12, David approved; compress stays outside the sandbox)
+- Service: `app/ArchiverService` (protocol, main.swift, entitlements), client `app/Sources/ArchiverClient.swift`, used by `JobWorker.extract`. `scripts/build-archiver.sh` builds it with its own 7zz; `sign.sh` signs 7zz (app-sandbox + inherit) first, then the service.
+- **Spike decision: always clone.** `/dev/fd` was dropped without a trial: every `open` of `/dev/fd/N` shares one file offset, so a 7zz that opens the archive twice would read garbage, and `Process` does not hand a descriptor to the child. The service uses `fclonefileat` on the received descriptor (APFS: no data copy) and falls back to a plain copy. Not yet run on a Mac: `scripts/archiver-tests.sh` (needs launchd).
+- The app moves the service's output folder to its hidden folder in the destination (rename on the same volume, copy across volumes) and goes on as before.
+- Not done: item-count cap on the moved result (only top-level items are moved, links are never followed).
+
+### Compress (David: stays outside the sandbox)
 Compressing reads hand-picked files from anywhere, which a sandbox cannot see. No hostile bytes are parsed there; 7zz only compresses what the user chose. Proposal: **compress stays as it is** (a child of the app) in this task, and only reading archives moves to the sandbox. Sandboxing it too means cloning every source into the container first (a copy on other volumes, double disk use) for little gain. The same service can do it later.
 
 ### Stages
