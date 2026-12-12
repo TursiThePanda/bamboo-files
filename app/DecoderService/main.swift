@@ -55,6 +55,28 @@ final class Decoder: NSObject, DecoderProtocol {
         let t = Watchdog.begin(); defer { Watchdog.end(t) }
         reply((1...8).contains(orientation) && ImageDecoding.rotate(file, to: output, orientation: orientation))
     }
+
+    func pdfInfo(of file: FileHandle, reply: @escaping (Data?) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
+        reply(DocumentDecoding.pdfInfo(file))
+    }
+
+    func pdfPage(of file: FileHandle, maxPixels: Int, reply: @escaping (IOSurface?, Int, Int) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
+        guard maxPixels > 0, let r = DocumentDecoding.pdfPage(file, maxPixels: maxPixels) else { reply(nil, 0, 0); return }
+        reply(r.0, r.1, r.2)
+    }
+
+    func mediaInfo(of file: FileHandle, typeHint: String, reply: @escaping (Data?) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
+        reply(DocumentDecoding.mediaInfo(file, typeHint: typeHint))
+    }
+
+    func mediaPoster(of file: FileHandle, typeHint: String, maxPixels: Int, reply: @escaping (IOSurface?, Int, Int) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
+        guard maxPixels > 0, let r = DocumentDecoding.mediaPoster(file, typeHint: typeHint, maxPixels: maxPixels) else { reply(nil, 0, 0); return }
+        reply(r.0, r.1, r.2)
+    }
 }
 
 /// A request that never ends (a codec bug, a crafted file) holds a thread of this process, and the

@@ -173,6 +173,53 @@ enum DecoderClient {
         return ok == true
     }
 
+    // MARK: PDF and media
+
+    private nonisolated static func plist(_ data: Data?) -> [String: Any]? {
+        guard let data, data.count < 1 << 20,
+              let p = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else { return nil }
+        return p
+    }
+
+    /// PDF facts (keys as in `DecoderProtocol.pdfInfo`); nil: not a PDF, or the service failed.
+    nonisolated static func pdfInfo(_ url: URL) -> [String: Any]? {
+        guard let file = open(url) else { return nil }
+        let data: Data? = call(timeout: 15) { p, done in p.pdfInfo(of: file) { done($0) } }
+        withExtendedLifetime(file) {}
+        return plist(data)
+    }
+
+    /// The first page of a PDF on white, at most `maxPixels` on the long side.
+    nonisolated static func pdfPage(_ url: URL, maxPixels: Int) -> CGImage? {
+        guard let file = open(url) else { return nil }
+        struct Result: @unchecked Sendable { let surface: IOSurface }
+        let r: Result? = call(timeout: 15) { p, done in
+            p.pdfPage(of: file, maxPixels: maxPixels) { s, _, _ in done(s.map { Result(surface: $0) }) }
+        }
+        withExtendedLifetime(file) {}
+        return r.flatMap { cgImage($0.surface) }
+    }
+
+    /// Duration, tracks and tags of audio or video (keys as in `DecoderProtocol.mediaInfo`).
+    /// `typeHint` is the file's UTI identifier.
+    nonisolated static func mediaInfo(_ url: URL, typeHint: String) -> [String: Any]? {
+        guard let file = open(url) else { return nil }
+        let data: Data? = call(timeout: 15) { p, done in p.mediaInfo(of: file, typeHint: typeHint) { done($0) } }
+        withExtendedLifetime(file) {}
+        return plist(data)
+    }
+
+    /// A frame of a video, upright, at most `maxPixels` on the long side.
+    nonisolated static func mediaPoster(_ url: URL, typeHint: String, maxPixels: Int) -> CGImage? {
+        guard let file = open(url) else { return nil }
+        struct Result: @unchecked Sendable { let surface: IOSurface }
+        let r: Result? = call(timeout: 15) { p, done in
+            p.mediaPoster(of: file, typeHint: typeHint, maxPixels: maxPixels) { s, _, _ in done(s.map { Result(surface: $0) }) }
+        }
+        withExtendedLifetime(file) {}
+        return r.flatMap { cgImage($0.surface) }
+    }
+
     /// Wraps the service's surface without a copy; the surface stays locked for reading until
     /// the image is gone. Refuses anything but the fixed format (BGRA, 8 bit) and sane sizes.
     private nonisolated static func cgImage(_ s: IOSurface) -> CGImage? {

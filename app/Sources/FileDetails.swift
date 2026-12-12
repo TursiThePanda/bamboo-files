@@ -1,7 +1,7 @@
-import AVFoundation
+import AudioToolbox
+import CoreMedia
 import Foundation
 import ImageIO
-import PDFKit
 import UniformTypeIdentifiers
 
 /// What a file says about itself beyond its name and dates: EXIF of a photo, length and codec of
@@ -35,7 +35,7 @@ enum FileDetails {
         if isPackage, type?.conforms(to: .application) == true { return app(url) }
         guard let type else { return nil }
         if type.conforms(to: .image) { return image(url) }
-        if type.conforms(to: .audiovisualContent) { return await media(url, video: !type.conforms(to: .audio)) }
+        if type.conforms(to: .audiovisualContent) { return media(url, type: type, video: !type.conforms(to: .audio)) }
         if type.conforms(to: .pdf) { return pdf(url) }
         if type.conforms(to: .text) { return text(url) }
         return nil
@@ -112,44 +112,35 @@ enum FileDetails {
 
     // MARK: Audio and video
 
-    private static func media(_ url: URL, video: Bool) async -> DetailGroup? {
-        let asset = AVURLAsset(url: url)
+    private static func media(_ url: URL, type: UTType, video: Bool) -> DetailGroup? {
+        // The service parses the file; this only formats what it reports.
+        guard let info = DecoderClient.mediaInfo(url, typeHint: type.identifier) else { return nil }
         var rows: [DetailRow] = []
         func add(_ label: String, _ value: String?) { if let value, !value.isEmpty { rows.append(DetailRow(label: label, value: value)) } }
 
-        if let duration = try? await asset.load(.duration), duration.isNumeric, duration.seconds > 0 {
-            add(String(localized: "Duration"), durationText(duration.seconds))
-        }
-        if let track = try? await asset.loadTracks(withMediaType: .video).first,
-           let (size, fps, formats, rate) = try? await track.load(.naturalSize, .nominalFrameRate, .formatDescriptions, .estimatedDataRate) {
-            add(String(localized: "Dimensions"), "\(Int(size.width)) × \(Int(size.height))")
-            if fps > 0 { add(String(localized: "Frame rate"), "\(Double(fps).formatted(.number.precision(.fractionLength(0...2)))) fps") }
-            add(String(localized: "Video codec"), formats.first.map { codec(CMFormatDescriptionGetMediaSubType($0)) })
-            if rate > 0 { add(String(localized: "Video bit rate"), bitRate(Double(rate))) }
-        }
-        if let track = try? await asset.loadTracks(withMediaType: .audio).first,
-           let (formats, rate) = try? await track.load(.formatDescriptions, .estimatedDataRate) {
-            if let format = formats.first {
-                add(String(localized: "Audio codec"), codec(CMFormatDescriptionGetMediaSubType(format)))
-                if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee {
-                    let khz = (asbd.mSampleRate / 1000).formatted(.number.precision(.fractionLength(0...1)))
-                    let channels = asbd.mChannelsPerFrame == 1 ? String(localized: "mono")
-                        : asbd.mChannelsPerFrame == 2 ? String(localized: "stereo")
-                        : String(localized: "\(Int(asbd.mChannelsPerFrame)) channels")
-                    add(String(localized: "Audio"), "\(khz) kHz, \(channels)")
-                }
+        if let seconds = info["duration"] as? Double, seconds > 0 { add(String(localized: "Duration"), durationText(seconds)) }
+        if let v = info["video"] as? [String: Any] {
+            if let w = v["width"] as? Int, let h = v["height"] as? Int { add(String(localized: "Dimensions"), "\(w) × \(h)") }
+            if let fps = v["fps"] as? Double, fps > 0 {
+                add(String(localized: "Frame rate"), "\(fps.formatted(.number.precision(.fractionLength(0...2)))) fps")
             }
-            if rate > 0 { add(String(localized: "Audio bit rate"), bitRate(Double(rate))) }
+            add(String(localized: "Video codec"), (v["codec"] as? Int).map { codec(FourCharCode($0)) })
+            if let rate = v["rate"] as? Double, rate > 0 { add(String(localized: "Video bit rate"), bitRate(rate)) }
         }
-        if let metadata = try? await asset.load(.commonMetadata) {
-            for (id, label) in [(AVMetadataIdentifier.commonIdentifierTitle, String(localized: "Title")),
-                                (.commonIdentifierArtist, String(localized: "Artist")),
-                                (.commonIdentifierAlbumName, String(localized: "Album"))] {
-                if let item = AVMetadataItem.metadataItems(from: metadata, filteredByIdentifier: id).first {
-                    add(label, try? await item.load(.stringValue))
-                }
+        if let a = info["audio"] as? [String: Any] {
+            add(String(localized: "Audio codec"), (a["codec"] as? Int).map { codec(FourCharCode($0)) })
+            if let sampleRate = a["sampleRate"] as? Double, let channelCount = a["channels"] as? Int {
+                let khz = (sampleRate / 1000).formatted(.number.precision(.fractionLength(0...1)))
+                let channels = channelCount == 1 ? String(localized: "mono")
+                    : channelCount == 2 ? String(localized: "stereo")
+                    : String(localized: "\(channelCount) channels")
+                add(String(localized: "Audio"), "\(khz) kHz, \(channels)")
             }
+            if let rate = a["rate"] as? Double, rate > 0 { add(String(localized: "Audio bit rate"), bitRate(rate)) }
         }
+        add(String(localized: "Title"), info["title"] as? String)
+        add(String(localized: "Artist"), info["artist"] as? String)
+        add(String(localized: "Album"), info["album"] as? String)
         guard !rows.isEmpty else { return nil }
         return DetailGroup(title: video ? String(localized: "Video") : String(localized: "Audio"), rows: rows)
     }
@@ -183,16 +174,16 @@ enum FileDetails {
     // MARK: PDF
 
     private static func pdf(_ url: URL) -> DetailGroup? {
-        guard let doc = PDFDocument(url: url) else { return nil }
-        var rows = [DetailRow(label: String(localized: "Pages"), value: "\(doc.pageCount)")]
-        let attrs = doc.documentAttributes ?? [:]
-        for (key, label) in [(PDFDocumentAttribute.titleAttribute, String(localized: "Title")),
-                             (.authorAttribute, String(localized: "Author")),
-                             (.creatorAttribute, String(localized: "Created with"))] {
-            if let value = attrs[key] as? String, !value.isEmpty { rows.append(DetailRow(label: label, value: value)) }
+        guard let info = DecoderClient.pdfInfo(url), let pages = info["pages"] as? Int else { return nil }
+        var rows = [DetailRow(label: String(localized: "Pages"), value: "\(pages)")]
+        for (key, label) in [("title", String(localized: "Title")), ("author", String(localized: "Author")),
+                             ("creator", String(localized: "Created with"))] {
+            if let value = info[key] as? String, !value.isEmpty { rows.append(DetailRow(label: label, value: value)) }
         }
-        rows.append(DetailRow(label: String(localized: "PDF version"), value: "\(doc.majorVersion).\(doc.minorVersion)"))
-        if doc.isEncrypted { rows.append(DetailRow(label: String(localized: "Encrypted"), value: String(localized: "Yes"))) }
+        if let major = info["major"] as? Int, let minor = info["minor"] as? Int {
+            rows.append(DetailRow(label: String(localized: "PDF version"), value: "\(major).\(minor)"))
+        }
+        if info["encrypted"] as? Bool == true { rows.append(DetailRow(label: String(localized: "Encrypted"), value: String(localized: "Yes"))) }
         return DetailGroup(title: "PDF", rows: rows)
     }
 

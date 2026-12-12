@@ -42,6 +42,24 @@ import IOSurface
     /// the type itself (only formats ImageIO turns without decoding, one picture) and replies
     /// whether the whole file was written.
     func rotateImage(of file: FileHandle, to output: FileHandle, orientation: Int, reply: @escaping (Bool) -> Void)
+
+    // Stage 3: PDF and media.
+
+    /// Page count, version, encryption and the title, author and creator of a PDF, as a binary
+    /// property list with keys pages, major, minor, encrypted, locked, title, author, creator.
+    /// nil: not a PDF.
+    func pdfInfo(of file: FileHandle, reply: @escaping (Data?) -> Void)
+    /// The first page of a PDF on white, at most `maxPixels` on the long side, as a BGRA sRGB
+    /// surface, with its pixel size. nil: not a PDF, locked, or not drawable.
+    func pdfPage(of file: FileHandle, maxPixels: Int, reply: @escaping (IOSurface?, Int, Int) -> Void)
+    /// Duration, first video and audio track and tags of a media file as a binary property list
+    /// (keys duration, video {width, height, fps, rate, codec}, audio {codec, rate, sampleRate,
+    /// channels}, title, artist, album; codecs are four-character codes as numbers). `typeHint` is
+    /// the file's UTI as the app knows it from the name. nil: not media the system can open.
+    func mediaInfo(of file: FileHandle, typeHint: String, reply: @escaping (Data?) -> Void)
+    /// A frame of the first video track, upright, at most `maxPixels` on the long side, as a
+    /// BGRA sRGB surface with its pixel size. nil: no video track or not decodable.
+    func mediaPoster(of file: FileHandle, typeHint: String, maxPixels: Int, reply: @escaping (IOSurface?, Int, Int) -> Void)
 }
 
 extension NSXPCInterface {
@@ -52,6 +70,10 @@ extension NSXPCInterface {
         let selector = #selector(DecoderProtocol.decodeAnimation(of:maxPixels:reply:))
         i.setClasses(NSSet(array: [NSArray.self, IOSurface.self]) as! Set<AnyHashable>, for: selector, argumentIndex: 0, ofReply: true)
         i.setClasses(NSSet(array: [NSArray.self, NSNumber.self]) as! Set<AnyHashable>, for: selector, argumentIndex: 1, ofReply: true)
+        for sel in [#selector(DecoderProtocol.pdfPage(of:maxPixels:reply:)),
+                    #selector(DecoderProtocol.mediaPoster(of:typeHint:maxPixels:reply:))] {
+            i.setClasses(NSSet(array: [IOSurface.self]) as! Set<AnyHashable>, for: sel, argumentIndex: 0, ofReply: true)
+        }
         return i
     }
 }
