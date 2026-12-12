@@ -5403,9 +5403,7 @@
         }
       }
     },
-    "Bamboo kept a copy of the unreadable data. Changes are not saved while it stays unreadable. Starting a new list replaces the stored one." : {
-
-    },
+    "Bamboo kept a copy of the unreadable data. Changes are not saved while it stays unreadable. Starting a new list replaces the stored one." : {},
     "Before the name" : {
       "localizations" : {
         "cs" : {
@@ -10918,9 +10916,7 @@
         }
       }
     },
-    "Don’t Save" : {
-
-    },
+    "Don’t Save" : {},
     "Double-click on an archive extracts it" : {
       "localizations" : {
         "cs" : {
@@ -13620,53 +13616,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foldery pośrednie: %@"
-          }
-        }
-      }
-    },
-    "Folders still open in %@: %@" : {
-      "comment" : "First %@ is an app name (Finder or Bamboo Files), second the system's error message",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Složky jsou stále otevřené v aplikaci %@: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordner noch geöffnet in %@: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders still open in %1$@: %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carpetas todavía abiertas en %@: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dossiers encore ouverts dans %@ : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cartelle ancora aperte in %@: %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foldery nadal otwarte w aplikacji %@: %@"
           }
         }
       }
@@ -26426,9 +26375,7 @@
         }
       }
     },
-    "Start a New List" : {
-
-    },
+    "Start a New List" : {},
     "Step" : {
       "comment" : "Batch rename: how much the number grows from one item to the next",
       "localizations" : {
@@ -32851,9 +32798,7 @@
         }
       }
     },
-    "favourites" : {
-
-    },
+    "favourites" : {},
     "folders nested more than %lld deep (a link to itself?): %@" : {
       "comment" : "The number is a folder depth; %@ is a path",
       "localizations" : {
@@ -33674,9 +33619,7 @@
         }
       }
     },
-    "servers" : {
-
-    },
+    "servers" : {},
     "share.smb.field" : {
       "comment" : "Noun: the name of an SMB share (shared folder) on a server; label of a text field",
       "extractionState" : "manual",
@@ -33806,9 +33749,7 @@
         }
       }
     },
-    "tags" : {
-
-    },
+    "tags" : {},
     "the server" : {
       "comment" : "Stands in for user@host in the password dialogs",
       "localizations" : {
@@ -34443,42 +34384,42 @@
         }
       }
     },
-    "“Show in Finder” in other apps and folders opened from other apps come to Bamboo. Apps that are already open switch after they restart. The desktop and the Trash stay in Finder." : {
+    "“Show in Finder” in other apps opens Bamboo Files. Apps that are already open switch after they restart. Folders opened from the Dock, Spotlight or other apps stay in Finder, because macOS does not let any app take them over." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Zobrazit ve Finderu“ v jiných aplikacích a složky otevřené z jiných aplikací půjdou do Bamboo. Aplikace, které už běží, se přepnou po restartu. Plocha a koš zůstanou ve Finderu."
+            "value" : "„Zobrazit ve Finderu“ v jiných aplikacích otevře Bamboo Files. Aplikace, které už běží, se přepnou po restartu. Složky otevřené z Docku, ze Spotlightu nebo z jiných aplikací zůstávají ve Finderu, protože macOS je žádné jiné aplikaci nepředá."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Im Finder zeigen“ in anderen Apps und aus anderen Apps geöffnete Ordner landen in Bamboo. Bereits geöffnete Apps wechseln nach ihrem Neustart. Schreibtisch und Papierkorb bleiben im Finder."
+            "value" : "„Im Finder zeigen“ in anderen Apps öffnet Bamboo Files. Bereits geöffnete Apps wechseln nach ihrem Neustart. Ordner, die aus dem Dock, aus Spotlight oder aus anderen Apps geöffnet werden, bleiben im Finder, weil macOS sie keiner anderen App überlässt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Mostrar en Finder” en otras apps y las carpetas abiertas desde otras apps llegan a Bamboo. Las apps que ya están abiertas cambian cuando se reinician. El escritorio y la Papelera se quedan en el Finder."
+            "value" : "“Mostrar en Finder” en otras apps abre Bamboo Files. Las apps que ya están abiertas cambian cuando se reinician. Las carpetas abiertas desde el Dock, Spotlight u otras apps se quedan en el Finder, porque macOS no deja que otra app se encargue de ellas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Afficher dans le Finder » depuis d’autres apps et les dossiers ouverts depuis d’autres apps arrivent dans Bamboo. Les apps déjà ouvertes basculent après leur redémarrage. Le Bureau et la corbeille restent dans le Finder."
+            "value" : "« Afficher dans le Finder » depuis d’autres apps ouvre Bamboo Files. Les apps déjà ouvertes basculent après leur redémarrage. Les dossiers ouverts depuis le Dock, Spotlight ou d’autres apps restent dans le Finder, car macOS ne les confie à aucune autre app."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Mostra nel Finder” in altre app e le cartelle aperte da altre app arrivano in Bamboo. Le app già aperte passano a Bamboo dopo essere state riavviate. La scrivania e il Cestino restano nel Finder."
+            "value" : "“Mostra nel Finder” in altre app apre Bamboo Files. Le app già aperte passano a Bamboo Files dopo essere state riavviate. Le cartelle aperte dal Dock, da Spotlight o da altre app restano nel Finder, perché macOS non le affida a nessun’altra app."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Pokaż w Finderze” w innych aplikacjach oraz foldery otwierane z innych aplikacji trafią do Bamboo. Aplikacje, które są już otwarte, przełączą się po ponownym uruchomieniu. Biurko i Kosz pozostają w Finderze."
+            "value" : "„Pokaż w Finderze” w innych aplikacjach otwiera Bamboo Files. Aplikacje, które są już otwarte, przełączą się po ponownym uruchomieniu. Foldery otwierane z Docka, Spotlight lub innych aplikacji pozostają w Finderze, bo macOS nie pozwala przejąć ich żadnej innej aplikacji."
           }
         }
       }

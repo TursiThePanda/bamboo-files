@@ -21,7 +21,6 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     @ObservedObject private var settings = Settings.shared
     @State private var replacesFinder = DefaultFileViewer.isOn
-    @State private var viewerProblem: String?
     @ObservedObject private var tint = IconTint.shared
     /// Looked up once when Settings opens. As computed values they ran on every redraw (each
     /// step of the icon size sliders): LaunchServices queries and every terminal's Info.plist.
@@ -48,10 +47,10 @@ private struct GeneralSettings: View {
             Toggle("Use Bamboo Files instead of Finder", isOn: $replacesFinder)
                 .onChange(of: replacesFinder) { _, on in
                     guard on != DefaultFileViewer.isOn else { return }
-                    DefaultFileViewer.set(on) { problem in viewerProblem = problem }
+                    DefaultFileViewer.set(on)
                 }
-            Text(viewerProblem ?? String(localized: "“Show in Finder” in other apps and folders opened from other apps come to Bamboo. Apps that are already open switch after they restart. The desktop and the Trash stay in Finder."))
-                .font(.callout).foregroundStyle(viewerProblem == nil ? .secondary : Color.red)
+            Text("“Show in Finder” in other apps opens Bamboo Files. Apps that are already open switch after they restart. Folders opened from the Dock, Spotlight or other apps stay in Finder, because macOS does not let any app take them over.")
+                .font(.callout).foregroundStyle(.secondary)
             // A noun label with nominative values: "Open pictures in" + an option made a sentence
             // that only worked in English.
             Picker("Picture viewer", selection: $settings.imageApp) {
