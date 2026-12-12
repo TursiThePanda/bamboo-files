@@ -10,9 +10,9 @@ import Foundation
     func prepare(session: String, names: [String], parts: [FileHandle], reply: @escaping (String) -> Void)
     /// True when the archive needs a password (names hidden, or a file in it is encrypted).
     func isEncrypted(session: String, reply: @escaping (Bool) -> Void)
-    /// Unpacks into the session's output folder. `status`: 0 done, 1 wrong or missing password,
+    /// Unpacks into the session's output folder with `tool` (an ArchiverTool). `status`: 0 done, 1 wrong or missing password,
     /// 2 cancelled, 3 failed (`message` has the text). `output` is the folder, in the service's container.
-    func extract(session: String, password: String?, reply: @escaping (Int, String, String) -> Void)
+    func extract(session: String, tool: Int, password: String?, reply: @escaping (Int, String, String) -> Void)
     func cancel(session: String)
     /// Deletes the session's folder.
     func close(session: String)
@@ -31,6 +31,12 @@ extension NSXPCInterface {
         i.setClasses(NSSet(array: [NSArray.self, FileHandle.self]) as! Set<AnyHashable>, for: prepare, argumentIndex: 2, ofReply: false)
         return i
     }
+}
+
+/// What unpacks the archive in the service. The system tools are Apple-signed and take on the
+/// service's sandbox as its children; 7-Zip is signed to inherit it.
+enum ArchiverTool {
+    static let sevenZip = 0, ditto = 1, tar = 2
 }
 
 enum ArchiverStatus {

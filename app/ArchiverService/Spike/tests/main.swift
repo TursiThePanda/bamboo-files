@@ -25,17 +25,25 @@ func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "")
 func text(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8) }
 
 /// Unpacks `name` from the fixtures; returns the outcome, keeping the session open for `body`.
-func unpack(_ name: String, password: String? = nil, _ body: (ArchiverSession.Outcome) -> Void) {
+func unpack(_ name: String, tool: Int = ArchiverTool.sevenZip, password: String? = nil, _ body: (ArchiverSession.Outcome) -> Void) {
     let s = ArchiverSession()
     defer { s.close() }
     guard s.prepare(fixtures.appendingPathComponent(name)) else { check("\(name): prepare", false, s.lastError); return }
-    body(s.extract(password: password, cancelled: { false }))
+    body(s.extract(tool: tool, password: password, cancelled: { false }))
 }
 
 func found(_ o: ArchiverSession.Outcome) -> URL? { if case .done(let u) = o { return u }; return nil }
 
-// Normal archives: the same files as before. (.tar.gz is not here: the app unpacks tar formats with
-// bsdtar, and 7-Zip alone would only strip the .gz.)
+// The system tools in the service: ditto for an unencrypted zip, tar for tar formats (7-Zip alone
+// would only strip the .gz).
+for (name, tool) in [("plain.zip", ArchiverTool.ditto), ("plain.tar.gz", ArchiverTool.tar)] {
+    unpack(name, tool: tool) { o in
+        let u = found(o)
+        check("\(name) extracts (system tool)", u != nil && text(u!.appendingPathComponent("docs/hello.txt")) == "hello\n", "\(o)")
+    }
+}
+
+// Normal archives with 7-Zip.
 for name in ["plain.zip", "plain.7z", "split.7z.001", "plain.rar"] {
     guard fm.fileExists(atPath: fixtures.appendingPathComponent(name).path) else { print("skip  ", name, "(no fixture)"); continue }
     unpack(name) { o in
@@ -64,9 +72,11 @@ do {
 
 // Hostile archives: nothing outside the session folder is written, and links are left as links.
 let outside = fixtures.appendingPathComponent("outside")
-for name in ["evil.zip", "evil.tar", "evil.7z"] {
-    guard fm.fileExists(atPath: fixtures.appendingPathComponent(name).path) else { print("skip  ", name, "(no fixture)"); continue }
-    unpack(name) { o in
+for (file, tool) in [("evil.zip", ArchiverTool.sevenZip), ("evil.zip", ArchiverTool.ditto), ("evil.tar", ArchiverTool.sevenZip),
+                     ("evil.tar", ArchiverTool.tar), ("evil.7z", ArchiverTool.sevenZip)] {
+    guard fm.fileExists(atPath: fixtures.appendingPathComponent(file).path) else { print("skip  ", file, "(no fixture)"); continue }
+    let name = file + (tool == ArchiverTool.ditto ? " (ditto)" : tool == ArchiverTool.tar ? " (tar)" : "")
+    unpack(file, tool: tool) { o in
         // Whatever 7-Zip made of it (done or refused), the folder next to the archive stays clean.
         let leaked = ["escape.txt", "pwned.txt", "abs-escape.txt"].filter {
             fm.fileExists(atPath: outside.appendingPathComponent($0).path) || fm.fileExists(atPath: fixtures.appendingPathComponent($0).path)

@@ -120,24 +120,35 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
         reply("")
     }
 
+    // Both calls answer from a background queue: the connection delivers calls one at a time, and
+    // `cancel` must get through while an extraction runs.
     func isEncrypted(session id: String, reply: @escaping (Bool) -> Void) {
         guard let s = Sessions.get(id), let archive = s.archive else { reply(false); return }
-        // No -p: 7-Zip reads a password from stdin when it needs one; an empty stdin makes it give up.
-        let r = run(s, ["l", "-slt", "--", archive.path], input: nil)
-        reply(["Encrypted = +", "Cannot open encrypted archive", "Break signaled", "Wrong password"].contains { r.text.contains($0) })
+        DispatchQueue.global().async {
+            // No -p: 7-Zip reads a password from stdin when it needs one; an empty stdin makes it give up.
+            let r = self.run(s, Archiver.sevenZip, ["l", "-slt", "--", archive.path], input: nil)
+            reply(["Encrypted = +", "Cannot open encrypted archive", "Break signaled", "Wrong password"].contains { r.text.contains($0) })
+        }
     }
 
-    func extract(session id: String, password: String?, reply: @escaping (Int, String, String) -> Void) {
+    func extract(session id: String, tool: Int, password: String?, reply: @escaping (Int, String, String) -> Void) {
         guard let s = Sessions.get(id), let archive = s.archive else { reply(ArchiverStatus.failed, "No archive", ""); return }
-        // A retry with another password starts from an empty folder: a wrong one can leave broken files.
-        for item in (try? FileManager.default.contentsOfDirectory(at: s.output, includingPropertiesForKeys: nil)) ?? [] {
-            try? FileManager.default.removeItem(at: item)
+        DispatchQueue.global().async {
+            // A retry with another password starts from an empty folder: a wrong one can leave broken files.
+            for item in (try? FileManager.default.contentsOfDirectory(at: s.output, includingPropertiesForKeys: nil)) ?? [] {
+                try? FileManager.default.removeItem(at: item)
+            }
+            let r: (status: Int32, text: String)
+            switch tool {
+            case ArchiverTool.ditto: r = self.run(s, "/usr/bin/ditto", ["-x", "-k", archive.path, s.output.path], input: nil)
+            case ArchiverTool.tar: r = self.run(s, "/usr/bin/tar", ["-x", "-f", archive.path, "-C", s.output.path], input: nil)
+            default: r = self.run(s, Archiver.sevenZip, ["x", "-y", "-bso0", "-bsp0", "-o" + s.output.path, "--", archive.path], input: password)
+            }
+            if s.wasCancelled { reply(ArchiverStatus.cancelled, "", ""); return }
+            if r.status == 0 { reply(ArchiverStatus.done, "", s.output.path); return }
+            if r.text.localizedCaseInsensitiveContains("wrong password") { reply(ArchiverStatus.password, r.text, ""); return }
+            reply(ArchiverStatus.failed, r.text.isEmpty ? "extraction failed (\(r.status))" : r.text, "")
         }
-        let r = run(s, ["x", "-y", "-bso0", "-bsp0", "-o" + s.output.path, "--", archive.path], input: password)
-        if s.wasCancelled { reply(ArchiverStatus.cancelled, "", ""); return }
-        if r.status == 0 { reply(ArchiverStatus.done, "", s.output.path); return }
-        if r.text.localizedCaseInsensitiveContains("wrong password") { reply(ArchiverStatus.password, r.text, ""); return }
-        reply(ArchiverStatus.failed, r.text.isEmpty ? "7zz failed (\(r.status))" : r.text, "")
     }
 
     func cancel(session id: String) { Sessions.get(id)?.cancel() }
@@ -153,9 +164,9 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
     }
 #endif
 
-    private func run(_ s: Session, _ arguments: [String], input: String?) -> (status: Int32, text: String) {
+    private func run(_ s: Session, _ tool: String, _ arguments: [String], input: String?) -> (status: Int32, text: String) {
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: Archiver.sevenZip)
+        p.executableURL = URL(fileURLWithPath: tool)
         p.arguments = arguments
         let err = Pipe(), out = Pipe(), stdin = Pipe()
         p.standardError = err

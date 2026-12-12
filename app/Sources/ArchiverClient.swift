@@ -82,10 +82,10 @@ final class ArchiverSession: @unchecked Sendable {
     /// True when a password is needed; nil when the service could not tell.
     func isEncrypted() -> Bool? { call { p, done in p.isEncrypted(session: id) { done($0) } } }
 
-    func extract(password: String?, cancelled: @escaping () -> Bool) -> Outcome {
+    func extract(tool: Int = ArchiverTool.sevenZip, password: String?, cancelled: @escaping () -> Bool) -> Outcome {
         typealias Reply = (status: Int, message: String, output: String)
         let r: Reply? = call(cancelled: cancelled) { p, done in
-            p.extract(session: id, password: password) { done(($0, $1, $2)) }
+            p.extract(session: id, tool: tool, password: password) { done(($0, $1, $2)) }
         }
         guard let r else { return cancelled() ? .cancelled : .failed(String(localized: "The archive service stopped. Try again.")) }
         switch r.status {
