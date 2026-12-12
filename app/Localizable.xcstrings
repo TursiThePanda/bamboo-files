@@ -5403,6 +5403,9 @@
         }
       }
     },
+    "Bamboo kept a copy of the unreadable data. Changes are not saved while it stays unreadable. Starting a new list replaces the stored one." : {
+
+    },
     "Before the name" : {
       "localizations" : {
         "cs" : {
@@ -10914,6 +10917,9 @@
           }
         }
       }
+    },
+    "Don’t Save" : {
+
     },
     "Double-click on an archive extracts it" : {
       "localizations" : {
@@ -19001,7 +19007,46 @@
         }
       }
     },
-    "Not saved: it disappears when the network changes. Click to save it as a server." : {},
+    "Not saved: it disappears when the network changes. Click to save it as a server." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuloženo: po změně sítě zmizí. Kliknutím ho uložíte jako server."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gesichert: verschwindet, wenn sich das Netzwerk ändert. Zum Sichern als Server klicken."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No guardado: desaparece cuando cambia la red. Haz clic para guardarlo como servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non enregistré : disparaît quand le réseau change. Cliquez pour l’enregistrer comme serveur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non salvato: scompare quando cambia la rete. Fai clic per salvarlo come server."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niezachowany: znika po zmianie sieci. Kliknij, aby zachować go jako serwer."
+          }
+        }
+      }
+    },
     "Nothing is lost: a copy is in Unsent Files. Click to open them in Bamboo Files." : {
       "localizations" : {
         "cs" : {
@@ -26341,6 +26386,9 @@
         }
       }
     },
+    "Start a New List" : {
+
+    },
     "Step" : {
       "comment" : "Batch rename: how much the number grows from one item to the next",
       "localizations" : {
@@ -32196,6 +32244,9 @@
         }
       }
     },
+    "Your saved %@ could not be read" : {
+      "comment" : "%@ is a kind of list, such as servers"
+    },
     "ZIP keeps macOS details (tags, extended attributes) and opens everywhere. 7z and tar.xz are the smallest. The other formats are always in the Compress As menu, and Compress… adds a password and splitting into parts." : {
       "localizations" : {
         "cs" : {
@@ -32519,6 +32570,9 @@
           }
         }
       }
+    },
+    "favourites" : {
+
     },
     "folders nested more than %lld deep (a link to itself?): %@" : {
       "comment" : "The number is a folder depth; %@ is a path",
@@ -33340,6 +33394,9 @@
         }
       }
     },
+    "servers" : {
+
+    },
     "share.smb.field" : {
       "comment" : "Noun: the name of an SMB share (shared folder) on a server; label of a text field",
       "extractionState" : "manual",
@@ -33468,6 +33525,9 @@
           }
         }
       }
+    },
+    "tags" : {
+
     },
     "the server" : {
       "comment" : "Stands in for user@host in the password dialogs",
@@ -34222,14 +34282,7 @@
           }
         }
       }
-    },
-    "Your saved %@ could not be read" : {},
-    "Bamboo kept a copy of the unreadable data. Changes are not saved while it stays unreadable. Starting a new list replaces the stored one." : {},
-    "Don’t Save" : {},
-    "Start a New List" : {},
-    "servers" : {},
-    "favourites" : {},
-    "tags" : {}
+    }
   },
   "version" : "1.0"
 }
