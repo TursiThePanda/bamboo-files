@@ -99,8 +99,14 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
     /// own signature. The same check guards fskit-probe in Bamboo Files (PhoneService).
     /// It runs before every start of the watcher, so a swap while the agent runs is caught at
     /// the next restart; a swap in the instant between check and start is not (DESIGN.md).
+    private static let fuseLibraryPath = "/usr/local/lib/libfuse3.4.dylib"
+
+    /// Without the library there is nothing to check (and nothing to load): that is the normal
+    /// state of a Mac with macFUSE's file system but no libfuse, and the agent stays quiet.
+    private static var fuseLibraryExists: Bool { FileManager.default.fileExists(atPath: fuseLibraryPath) }
+
     private static var fuseLibraryIsGenuine: Bool {
-        let library = URL(fileURLWithPath: "/usr/local/lib/libfuse3.4.dylib").resolvingSymlinksInPath()
+        let library = URL(fileURLWithPath: fuseLibraryPath).resolvingSymlinksInPath()
         var code: SecStaticCode?
         var requirement: SecRequirement?
         let text = "anchor apple generic and certificate leaf[subject.OU] = \"3T5GSNBU6W\"" as CFString
@@ -115,13 +121,15 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
 
     private func startWatcher() {
         guard watcher == nil else { return }
+        // No library: quiet, as before this check existed (the timer looks again).
+        guard Self.fuseLibraryExists else { return }
         guard Self.fuseLibraryIsGenuine else {
             // Said once; the timer tries again every few seconds in case macFUSE is reinstalled.
             if !refusedLibrary {
                 refusedLibrary = true
-                NSLog("Bamboo Phones: /usr/local/lib/libfuse3.4.dylib is not signed by macFUSE; the phone watcher is not started")
+                NSLog("Bamboo Phones: /usr/local/lib/libfuse3.4.dylib exists but is not signed by macFUSE; the phone watcher is not started")
                 notify(String(localized: "Phones are not available"),
-                       String(localized: "The macFUSE library is missing or not signed by macFUSE. Reinstall macFUSE from Bamboo Files."))
+                       String(localized: "The macFUSE library is not signed by macFUSE. Reinstall macFUSE from Bamboo Files."))
             }
             return
         }

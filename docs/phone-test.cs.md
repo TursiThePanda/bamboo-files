@@ -1,12 +1,12 @@
-# Test telefonu s kontrolou libfuse (BAM-9)
+# Test telefonu bez macFUSE (BAM-9)
 
-Potřebuješ: nový Bamboo Files (tato větev), macFUSE s povoleným rozšířením, Android telefon s kabelem. Na Macu se budou objevovat okna.
+Výchozí cesta: telefony jdou přes MTP v Bamboo Files, macFUSE ani sudo nejsou potřeba. Potřebuješ: nový Bamboo Files (tato větev), Android telefon s kabelem. Na Macu se budou objevovat okna.
 
-1. Spusť Bamboo Files, v Nastavení zapni telefony. Zkontroluj, že Bamboo Phones běží (Monitor aktivity).
+1. Spusť Bamboo Files. Zkontroluj, že `/usr/local/lib/libfuse3.4.dylib` neexistuje (`ls /usr/local/lib | grep fuse`).
 2. Odemkni telefon, připoj kabelem, v USB oznámení vyber Přenos souborů.
-3. Má se objevit svazek telefonu v /Volumes a v postranním panelu Bamboo Files. Žádné oznámení „Telefony nejsou dostupné“.
+3. Telefon se objeví v postranním panelu Bamboo Files (MTP). Nepřijde žádné oznámení „Telefony nejsou dostupné“.
 4. Projdi složky (DCIM, Download), otevři náhled fotky.
 5. Zkopíruj soubor z Macu na telefon a jiný z telefonu na Mac; zkontroluj velikost a otevření.
-6. Vysuň telefon v Bamboo Files a vytáhni kabel; svazek zmizí, nic nezůstane v /Volumes.
-7. Negativní zkouška: v Terminálu `sudo mv /usr/local/lib/libfuse3.4.dylib /usr/local/lib/x.bak`, ukonči a znovu spusť Bamboo Phones. Telefon se nepřipojí a přijde oznámení „Telefony nejsou dostupné“. Pak soubor vrať zpět; do několika sekund se telefon připojí sám.
-8. Napiš, co jsi viděl; log agenta: `log show --last 5m --predicate 'process == "Bamboo Phones"'`.
+6. Vysuň telefon v Bamboo Files a vytáhni kabel; telefon z panelu zmizí.
+7. Po celou dobu nesmí přijít žádné oznámení od Bamboo Phones; log: `log show --last 5m --predicate 'process == "Bamboo Phones"'` nesmí obsahovat „is not signed by macFUSE“.
+8. Napiš, co jsi viděl.

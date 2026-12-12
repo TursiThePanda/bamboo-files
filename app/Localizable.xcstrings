@@ -28116,42 +28116,42 @@
         }
       }
     },
-    "The macFUSE library is missing or not signed by macFUSE. Reinstall macFUSE from Bamboo Files." : {
+    "The macFUSE library is not signed by macFUSE. Reinstall macFUSE from Bamboo Files." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Knihovna macFUSE chybí nebo není podepsaná macFUSE. Nainstalujte macFUSE znovu z Bamboo Files."
+            "value" : "Knihovna macFUSE není podepsaná macFUSE. Nainstalujte macFUSE znovu z Bamboo Files."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die macFUSE-Bibliothek fehlt oder ist nicht von macFUSE signiert. Installieren Sie macFUSE erneut über Bamboo Files."
+            "value" : "Die macFUSE-Bibliothek ist nicht von macFUSE signiert. Installieren Sie macFUSE erneut über Bamboo Files."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Falta la biblioteca de macFUSE o no está firmada por macFUSE. Vuelve a instalar macFUSE desde Bamboo Files."
+            "value" : "La biblioteca de macFUSE no está firmada por macFUSE. Vuelve a instalar macFUSE desde Bamboo Files."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La bibliothèque macFUSE est absente ou n’est pas signée par macFUSE. Réinstallez macFUSE depuis Bamboo Files."
+            "value" : "La bibliothèque macFUSE n’est pas signée par macFUSE. Réinstallez macFUSE depuis Bamboo Files."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La libreria macFUSE manca o non è firmata da macFUSE. Reinstalla macFUSE da Bamboo Files."
+            "value" : "La libreria macFUSE non è firmata da macFUSE. Reinstalla macFUSE da Bamboo Files."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brakuje biblioteki macFUSE lub nie jest podpisana przez macFUSE. Zainstaluj macFUSE ponownie z Bamboo Files."
+            "value" : "Biblioteka macFUSE nie jest podpisana przez macFUSE. Zainstaluj macFUSE ponownie z Bamboo Files."
           }
         }
       }
