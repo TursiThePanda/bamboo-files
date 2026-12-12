@@ -9,6 +9,11 @@ func ms(_ t: UInt64) -> Double { Double(t) / 1e6 }
 func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
 
 var failures = 0
+final class ManagedAtomicCounter: @unchecked Sendable {
+    private let l = NSLock(); private var n = 0
+    func add() { l.lock(); n += 1; l.unlock() }
+    var value: Int { l.lock(); defer { l.unlock() }; return n }
+}
 func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(what)"); if !ok { failures += 1 } }
 
 let tmp = NSTemporaryDirectory() + "decoder-images-\(getpid())"
@@ -97,6 +102,24 @@ if let first = pictures.first {
     t = now()
     check(DecoderClient.imageInfo(first) != nil, "after 8 stalls: next picture answers")
     check(ms(now() - t) < 1000, "after 8 stalls: answered within 1 s (took \(Int(ms(now() - t))) ms)")
+}
+// BAM-31: a strip of thumbnails (60 at once) next to the picture the user opened must all
+// answer.
+if let first = pictures.first {
+    let t = now()
+    let burst = 60
+    let group = DispatchGroup()
+    let okCount = ManagedAtomicCounter()
+    for _ in 0..<burst {
+        DispatchQueue.global(qos: .utility).async(group: group) {
+            if DecoderClient.decodeImage(first, maxPixels: 128, fromImageAlways: false) != nil { okCount.add() }
+        }
+    }
+    let main = DecoderClient.decodeImage(first, maxPixels: 4096)
+    check(main != nil, "burst: the opened picture decodes while thumbnails run")
+    group.wait()
+    check(okCount.value == burst, "burst: all \(burst) thumbnails came (\(okCount.value))")
+    check(ms(now() - t) < 20000, "burst: done within 20 s (took \(Int(ms(now() - t))) ms)")
 }
 try? FileManager.default.removeItem(atPath: tmp)
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")

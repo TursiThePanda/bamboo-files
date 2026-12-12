@@ -41,12 +41,40 @@ enum DecoderClient {
 
     private enum Outcome { case done, failed, timedOut }
 
+    // BAM-31: a cold service (first start after an install or an update, signature checks) can take
+    // longer than a call's timeout to answer its first request. The calls then timed out together,
+    // each timeout ended the connection (and with it the service), and the next round started cold
+    // again: no picture ever came. So the first call on a connection waits for the service to
+    // answer a trivial request, with its own long timeout; the others wait for that call, and their
+    // timeouts count only from the moment the service is up.
+    private static let warmLock = NSLock()
+    nonisolated(unsafe) private static var warmed: NSXPCConnection?
+
+    private static func warm(_ c: NSXPCConnection) -> Bool {
+        warmLock.lock()
+        defer { warmLock.unlock() }
+        if warmed === c { return true }
+        let sem = DispatchSemaphore(value: 0)
+        let ok = Box<Bool>()
+        guard let proxy = c.remoteObjectProxyWithErrorHandler({ _ in sem.signal() }) as? DecoderProtocol else { return false }
+        proxy.hello(probePath: "/") { _, _ in ok.set(true); sem.signal() }
+        if sem.wait(timeout: .now() + 60) == .timedOut { drop(c); return false }
+        guard ok.value == true else { return false }
+        warmed = c
+        return true
+    }
+
+    /// Thumbnails come dozens at a time; only a few of them may be in the service at once, so a
+    /// slow batch cannot starve the picture the user opened (which does not wait here).
+    private static let thumbnailSlots = DispatchSemaphore(value: 3)
+
     /// One try: the value (nil when the service answered nil or failed) and how it ended.
     private static func attempt<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> (T?, Outcome) {
         let sem = DispatchSemaphore(value: 0)
         let box = Box<T>()
         let failed = Box<Bool>()
         let c = connection()
+        guard warm(c) else { return (nil, .failed) }
         let proxy = c.remoteObjectProxyWithErrorHandler { _ in failed.set(true); sem.signal() } as? DecoderProtocol
         guard let proxy else { return (nil, .failed) }
         body(proxy) { value in
@@ -126,6 +154,9 @@ enum DecoderClient {
     nonisolated static func decodeImage(_ url: URL, maxPixels: Int, fromImageAlways: Bool = true) -> (image: CGImage, width: Int, height: Int)? {
         guard let file = open(url) else { return nil }
         struct Result: @unchecked Sendable { let surface: IOSurface; let w: Int; let h: Int }
+        let small = maxPixels <= 512
+        if small { thumbnailSlots.wait() }
+        defer { if small { thumbnailSlots.signal() } }
         let r: Result? = call(timeout: 10) { p, done in
             p.decodeImage(of: file, maxPixels: maxPixels, fromImageAlways: fromImageAlways) { s, w, h in
                 done(s.map { Result(surface: $0, w: w, h: h) })

@@ -23,5 +23,11 @@ printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
     '<key>CFBundleIdentifier</key><string>cz.red-panda.bamboo.images</string>' \
     '<key>CFBundleExecutable</key><string>Images</string><key>CFBundlePackageType</key><string>APPL</string>' \
     '</dict></plist>' > "$APP/Contents/Info.plist"
-codesign --force --sign - --options runtime "$APP" >/dev/null
+ID=${BAMBOO_SIGN_IDENTITY:--}   # BAM-31: set it to run against a service signed like a release
+if [ "$ID" != - ]; then
+    codesign --force --sign "$ID" --options runtime --entitlements "$SRC/Decoder.entitlements" "$APP/Contents/XPCServices/Bamboo Decoder.xpc" >/dev/null
+    codesign -d --entitlements - "$APP/Contents/XPCServices/Bamboo Decoder.xpc" 2>&1 | tail -3
+fi
+codesign --force --sign "$ID" --options runtime "$APP" >/dev/null
+pkill -f "Bamboo Decoder" 2>/dev/null || true   # cold start
 "$APP/Contents/MacOS/Images" "$@"
