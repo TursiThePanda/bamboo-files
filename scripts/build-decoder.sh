@@ -9,8 +9,9 @@ VERSION=$(cat "$ROOT/VERSION")
 OPT=${OPT:--O}
 SANDBOXED=0
 sandbox-exec -p '(version 1)(allow default)' /usr/bin/true >/dev/null 2>&1 || SANDBOXED=1
+[ -n "${ZSH_VERSION:-}" ] && setopt SH_WORD_SPLIT   # run as "zsh script": split $SWIFTC_EXTRA like sh does
 SWIFTC_EXTRA=${BAMBOO_SWIFTC_FLAGS:-}
-[ $SANDBOXED = 1 ] && SWIFTC_EXTRA="-disable-sandbox $SWIFTC_EXTRA"
+[ "$SANDBOXED" = 1 ] && SWIFTC_EXTRA="-disable-sandbox $SWIFTC_EXTRA"
 SRC="$ROOT/app/DecoderService"
 XPC="$DEST/Bamboo Decoder.xpc"
 rm -rf "$XPC"

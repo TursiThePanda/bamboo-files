@@ -41,10 +41,12 @@ enum FileAccess {
     /// names the certificate. Not a build flag, so a copy re-signed ad hoc is told apart too.
     static var isSignedWithCertificate: Bool {
         var code: SecCode?
+        var staticCode: SecStaticCode?
         var requirement: SecRequirement?
         var text: CFString?
         guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
-              SecCodeCopyDesignatedRequirement(code, [], &requirement) == errSecSuccess, let requirement,
+              SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
+              SecCodeCopyDesignatedRequirement(staticCode, [], &requirement) == errSecSuccess, let requirement,
               SecRequirementCopyString(requirement, [], &text) == errSecSuccess, let text else { return false }
         return (text as String).contains("certificate")
     }
