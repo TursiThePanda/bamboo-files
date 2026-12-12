@@ -173,14 +173,22 @@ enum ImageDecoding {
                                          "public.tiff", "com.adobe.photoshop-image"]
 
     static func rotate(_ file: FileHandle, to output: FileHandle, orientation: Int) -> Bool {
-        guard let opened = open(file), CGImageSourceGetCount(opened.source) == 1,
-              let type = CGImageSourceGetType(opened.source), rotatable.contains(type as String) else { return false }
+        guard let opened = open(file), let type = CGImageSourceGetType(opened.source), rotatable.contains(type as String) else { return false }
         defer { withExtendedLifetime(opened.data) {} }
+        // A picture with several frames would lose them (APNG, TIFF pages). HEIC and HEIF are the
+        // exception: phones store a gain map, a depth map or a burst as further images of the file,
+        // ImageIO counts them, and the copy keeps them (BAM-34: 0.7.0 refused those photos).
+        let several = ["public.heic", "public.heif"].contains(type as String)
+        guard several || CGImageSourceGetCount(opened.source) == 1 else { return false }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, type, 1, nil) else { return false }
         let options: [CFString: Any] = [kCGImageDestinationOrientation: orientation]
-        guard CGImageDestinationCopyImageSource(destination, opened.source, options as CFDictionary, nil),
-              data.length > 0 else { return false }
+        var error: Unmanaged<CFError>?
+        guard CGImageDestinationCopyImageSource(destination, opened.source, options as CFDictionary, &error),
+              data.length > 0 else {
+            NSLog("Bamboo Decoder: rotate of %@ failed: %@", type as String, String(describing: error?.takeRetainedValue()))
+            return false
+        }
         var st = stat()
         guard fstat(output.fileDescriptor, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return false }
         do {
