@@ -76,16 +76,6 @@ enum SevenZip {
 
     /// Extensions 7-Zip extracts better than bsdtar (bsdtar cannot decrypt 7z and reads RAR 5 only in part).
     static let preferred: Set<String> = ["7z", "rar", "001"]
-
-    /// True when the archive needs a password: its names are encrypted (7z with -mhe) or a file in it is.
-    /// Called off the main thread.
-    static func isEncrypted(_ archive: URL) -> Bool {
-        guard let path else { return false }
-        // No -p: 7-Zip reads a password from stdin when it needs one; an empty stdin makes it give up.
-        // ("-p" with nothing after it means an empty password when reading, but "ask" when writing.)
-        let text = Tool.run(path, ["l", "-slt", "--", archive.path]).output
-        return ["Encrypted = +", "Cannot open encrypted archive", "Break signaled", "Wrong password"].contains { text.contains($0) }
-    }
 }
 
 /// Passwords of archives, kept in the Keychain when Settings > Archives asks for it. When an

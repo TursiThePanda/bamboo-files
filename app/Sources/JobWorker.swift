@@ -363,13 +363,26 @@ final class JobWorker: @unchecked Sendable {
         publish { $0.currentName = archive.lastPathComponent }
         let cleanup: () -> Void = { try? fm.removeItem(at: work) }
         let ext = archive.pathExtension.lowercased()
-        let result: Result
-        if let sevenZip = SevenZip.path, SevenZip.preferred.contains(ext) || (["zip", "jar"].contains(ext) && SevenZip.isEncrypted(archive)) {
-            result = extractWith7Zip(sevenZip, archive, into: work)
-        } else if ext == "zip" {
-            result = runTool("/usr/bin/ditto", ["-x", "-k", archive.path, work.path], cleanup: cleanup)
+        var result: Result = .ok
+        // Every archive is parsed in the sandboxed archive service (BAM-29), never in this process:
+        // 7-Zip for its formats and encrypted zips, ditto for other zips, tar for the rest.
+        let session = ArchiverSession()
+        defer { session.close() }
+        guard session.prepare(archive) else {
+            cleanup()
+            return .failed(String(localized: "The archive could not be opened."))
+        }
+        let sevenZipFormat = SevenZip.preferred.contains(ext)
+        let isZip = ["zip", "jar"].contains(ext)
+        let encrypted: Bool? = sevenZipFormat || isZip ? session.isEncrypted() : false
+        if sevenZipFormat || (isZip && encrypted == true) {
+            result = extractWith7Zip(session, archive, encrypted: encrypted, into: work)
+        } else if isZip && encrypted == nil {
+            result = .failed(String(localized: "The archive service stopped. Try again."))
         } else {
-            result = runTool("/usr/bin/tar", ["-x", "-f", archive.path, "-C", work.path], cleanup: cleanup)
+            let tool = ext == "zip" ? ArchiverTool.ditto : ArchiverTool.tar
+            result = moveOut(session.extract(tool: tool, password: nil, cancelled: { self.job.cancelRequested }), to: work)
+                ?? .failed(String(localized: "The archive is encrypted."))
         }
         guard case .ok = result else { cleanup(); return result }
         // An archive from the internet passes its quarantine on, so an app inside it still gets
@@ -394,12 +407,33 @@ final class JobWorker: @unchecked Sendable {
         return .ok
     }
 
-    /// Extracts with 7-Zip. An encrypted archive is tried with the saved passwords first,
-    /// then the person is asked until the password fits or they cancel.
-    private func extractWith7Zip(_ tool: String, _ archive: URL, into work: URL) -> Result {
-        let base = ["x", "-y", "-bso0", "-bsp0", "-o" + work.path]
-        guard SevenZip.isEncrypted(archive) else {
-            return runTool(tool, base + ["--", archive.path]) {}
+    /// What the archive service made: moved to `work` (empty beforehand; across volumes the move is
+    /// a copy). From then on it is handled like the output of any other tool, and not trusted before.
+    /// nil: a password is needed.
+    private func moveOut(_ outcome: ArchiverSession.Outcome, to work: URL) -> Result? {
+        switch outcome {
+        case .done(let output):
+            let fm = FileManager.default
+            do {
+                try fm.removeItem(at: work)
+                try fm.moveItem(at: output, to: work)
+                return .ok
+            } catch { return .failed(error.localizedDescription) }
+        case .cancelled: return .cancelled
+        case .failed(let message): return .failed(message)
+        case .needsPassword: return nil
+        }
+    }
+
+    /// Extracts with 7-Zip in the archive service. An encrypted archive is tried with the saved
+    /// passwords first, then the person is asked until the password fits or they cancel.
+    /// 7-Zip unpacks in the service's container; what it made is moved to `work` here, and
+    /// from then on it is handled like the output of any other tool (and not trusted before).
+    private func extractWith7Zip(_ session: ArchiverSession, _ archive: URL, encrypted: Bool?, into work: URL) -> Result {
+        guard let encrypted else { return .failed(String(localized: "The archive service stopped. Try again.")) }
+        guard encrypted else {
+            return moveOut(session.extract(password: nil, cancelled: { self.job.cancelRequested }), to: work)
+                ?? .failed(String(localized: "The archive is encrypted."))
         }
         var useSaved = false
         DispatchQueue.main.sync { useSaved = MainActor.assumeIsolated { Settings.shared.rememberArchivePasswords } }
@@ -416,13 +450,9 @@ final class JobWorker: @unchecked Sendable {
                 guard let typed else { return .cancelled }
                 password = typed
             }
-            // Without -p 7-Zip reads the password from stdin.
-            let result = runTool(tool, base + ["--", archive.path], input: password) {}
-            if case .failed(let message) = result, message.localizedCaseInsensitiveContains("wrong password") {
-                // Start the next try from an empty folder: a wrong password can leave broken files.
-                for item in (try? FileManager.default.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? [] {
-                    try? FileManager.default.removeItem(at: item)
-                }
+            let outcome = session.extract(password: password, cancelled: { self.job.cancelRequested })
+            guard let result = moveOut(outcome, to: work) else {
+                // Wrong password: the service starts the next try from an empty folder.
                 if !fromKeychain { wrong = true }
                 continue
             }

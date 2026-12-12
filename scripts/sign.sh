@@ -56,6 +56,19 @@ if [ -d "$XPC" ]; then
         codesign "$@" --options runtime --entitlements "$ROOT/app/DecoderService/Decoder.entitlements" "$XPC" >/dev/null
     fi
 fi
+# The sandboxed archive service (BAM-29): its 7zz inherits the service's sandbox, so it is signed
+# first, with the inherit entitlements; then the service.
+XPC="$APP/Contents/XPCServices/Bamboo Archiver.xpc"
+if [ -d "$XPC" ]; then
+    codesign "$@" --options runtime --entitlements "$ROOT/app/ArchiverService/SevenZip.entitlements" \
+        "$XPC/Contents/MacOS/7zz" >/dev/null
+    if [ $ADHOC = 1 ]; then
+        codesign "$@" --options runtime --entitlements "$ROOT/app/ArchiverService/Archiver.entitlements" \
+            -r='designated => identifier "cz.red-panda.bamboo.archiver"' "$XPC" >/dev/null
+    else
+        codesign "$@" --options runtime --entitlements "$ROOT/app/ArchiverService/Archiver.entitlements" "$XPC" >/dev/null
+    fi
+fi
 # The hardened runtime stops other programs from loading code into Bamboo with dyld variables
 # (DYLD_INSERT_LIBRARIES), which would otherwise run with its Full Disk Access. See
 # app/Bamboo.entitlements for the one exception.
