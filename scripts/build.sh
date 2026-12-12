@@ -63,7 +63,7 @@ swiftc $OPT $SWIFTC_EXTRA -parse-as-library -swift-version 5 -strict-concurrency
     -emit-localized-strings -emit-localized-strings-path "$STRINGS/app" \
     -framework NetFS -framework Quartz -framework QuickLookThumbnailing \
     -F "$SPK" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
-    "$ROOT"/app/Sources/*.swift -o "$APP/Contents/MacOS/Bamboo Files"
+    "$ROOT"/app/Sources/*.swift "$ROOT/app/DecoderService/DecoderProtocol.swift" -o "$APP/Contents/MacOS/Bamboo Files"
 ditto "$SPK/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 
 # Android phones: Droidmount's programs (simple-mtpfs, android-automount, fskit-probe), unchanged,
@@ -190,6 +190,8 @@ if [ $PHONES = 1 ] && [ -f "$APP/Contents/Resources/AppIcon.icns" ]; then
     [ -f "$APP/Contents/Resources/Assets.car" ] && cp "$APP/Contents/Resources/Assets.car" "$AGENT/Contents/Resources/"
 fi
 
+# The sandboxed decoder service (BAM-8); signed by sign.sh with the rest.
+OPT="$OPT" "$ROOT/scripts/build-decoder.sh" "$APP/Contents/XPCServices"
 # Ad hoc, or with the identity in BAMBOO_SIGN_IDENTITY (see scripts/sign.sh).
 sh "$ROOT/scripts/sign.sh" "$APP"
 echo "Built $APP"

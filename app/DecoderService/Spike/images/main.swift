@@ -1,0 +1,103 @@
+import Foundation
+import CoreGraphics
+import ImageIO
+
+// BAM-8 stage 2 check client (scripts/decoder-images.sh). Runs the app's real DecoderClient against
+// the service: pictures given as arguments, then a garbage, an empty and a truncated file, then a
+// crash of the service followed by one more picture. Not shipped.
+func ms(_ t: UInt64) -> Double { Double(t) / 1e6 }
+func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
+
+var failures = 0
+func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(what)"); if !ok { failures += 1 } }
+
+let tmp = NSTemporaryDirectory() + "decoder-images-\(getpid())"
+try? FileManager.default.createDirectory(atPath: tmp, withIntermediateDirectories: true)
+let pictures = CommandLine.arguments.dropFirst().map { URL(fileURLWithPath: $0) }
+
+for url in pictures {
+    let t0 = now()
+    let info = DecoderClient.imageInfo(url)
+    let t1 = now()
+    let big = DecoderClient.decodeImage(url, maxPixels: 4096)
+    let t2 = now()
+    let small = DecoderClient.decodeImage(url, maxPixels: 128, fromImageAlways: false)
+    let t3 = now()
+    print(String(format: "%@: info %.1f ms, decode<=4096 %.1f ms, thumb<=128 %.1f ms", url.lastPathComponent, ms(t1 - t0), ms(t2 - t1), ms(t3 - t2)))
+    check(info?[kCGImagePropertyPixelWidth] != nil, "\(url.lastPathComponent): properties include the size")
+    check(big != nil && max(big!.image.width, big!.image.height) <= 4096, "\(url.lastPathComponent): decoded within the limit")
+    check(small != nil && max(small!.image.width, small!.image.height) <= 128, "\(url.lastPathComponent): thumbnail within the limit")
+}
+
+// Bad files must give nil, and the connection must stay usable.
+let garbage = URL(fileURLWithPath: tmp + "/garbage.jpg")
+try! Data((0..<4096).map { UInt8(($0 &* 31) & 0xff) }).write(to: garbage)
+let empty = URL(fileURLWithPath: tmp + "/empty.png")
+try! Data().write(to: empty)
+check(DecoderClient.imageInfo(garbage) == nil, "garbage file: no properties")
+check(DecoderClient.decodeImage(garbage, maxPixels: 512) == nil, "garbage file: no image")
+check(DecoderClient.decodeImage(empty, maxPixels: 512) == nil, "empty file: no image")
+check(DecoderClient.imageInfo(URL(fileURLWithPath: tmp + "/missing.jpg")) == nil, "missing file: no properties")
+if let first = pictures.first, let data = try? Data(contentsOf: first), data.count > 64 {
+    let cut = URL(fileURLWithPath: tmp + "/truncated" + (first.pathExtension.isEmpty ? "" : "." + first.pathExtension))
+    try! data.prefix(data.count / 3).write(to: cut)
+    _ = DecoderClient.decodeImage(cut, maxPixels: 512)   // may give a partial picture or nil; it must return
+    check(true, "truncated file: returned")
+    check(DecoderClient.imageInfo(first) != nil, "service still answers after the bad files")
+}
+// Rotation: the service writes the turned file into a handle the app opened; garbage is refused.
+for pic in pictures {
+    let out = URL(fileURLWithPath: tmp + "/turned-" + pic.lastPathComponent)
+    let was = DecoderClient.imageInfo(pic)?[kCGImagePropertyOrientation] as? Int ?? 1
+    if let t = DecoderClient.imageInfo(pic)?[DecoderClient.typeKey] as? String, ["public.jpeg", "public.heic", "public.png", "public.tiff"].contains(t) {
+        let next = was == 6 ? 8 : 6
+        check(DecoderClient.rotateImage(pic, to: out, orientation: next), "\(pic.lastPathComponent): rotate written")
+        check((DecoderClient.imageInfo(out)?[kCGImagePropertyOrientation] as? Int) == next, "\(pic.lastPathComponent): turned file carries orientation \(next)")
+    } else {
+        check(!DecoderClient.rotateImage(pic, to: out, orientation: 6), "\(pic.lastPathComponent): not rotatable, refused")
+    }
+}
+check(!DecoderClient.rotateImage(garbage, to: URL(fileURLWithPath: tmp + "/g-out"), orientation: 6), "garbage file: rotate refused")
+// Animated GIFs: all pictures with their delays; a file over the picture limit gives nil (the
+// viewer then shows the first picture); a still GIF gives nil.
+func makeGIF(frames: Int, size: Int, delay: Double, to path: String) -> URL {
+    let url = URL(fileURLWithPath: path)
+    let d = CGImageDestinationCreateWithURL(url as CFURL, "com.compuserve.gif" as CFString, frames, nil)!
+    CGImageDestinationSetProperties(d, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+    let space = CGColorSpaceCreateDeviceRGB()
+    for i in 0..<frames {
+        let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(red: CGFloat(i % 7) / 7, green: 0.5, blue: CGFloat(i % 5) / 5, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+        CGImageDestinationAddImage(d, ctx.makeImage()!, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay]] as CFDictionary)
+    }
+    CGImageDestinationFinalize(d)
+    return url
+}
+let gif = makeGIF(frames: 12, size: 64, delay: 0.1, to: tmp + "/anim.gif")
+let anim = DecoderClient.decodeAnimation(gif, maxPixels: 4096)
+check(anim?.frames.count == 12, "animated GIF: 12 pictures")
+check(anim.map { $0.delays.allSatisfy { abs($0 - 0.1) < 0.001 } } == true, "animated GIF: delays kept")
+check(anim?.width == 64 && anim?.height == 64, "animated GIF: stored size")
+check(DecoderClient.decodeAnimation(gif, maxPixels: 16)?.frames.first?.width == 16, "animated GIF: scaled to the pixel limit")
+check(DecoderClient.decodeAnimation(makeGIF(frames: 1, size: 64, delay: 0.1, to: tmp + "/still.gif"), maxPixels: 4096) == nil, "still GIF: no animation")
+check(DecoderClient.decodeAnimation(makeGIF(frames: 1001, size: 4, delay: 0.1, to: tmp + "/many.gif"), maxPixels: 4096) == nil, "1001 pictures: over the limit, nil")
+check(DecoderClient.decodeAnimation(makeGIF(frames: 5, size: 8000, delay: 0.1, to: tmp + "/big.gif"), maxPixels: 8000) == nil, "5 pictures of 64 Mpixel: over the pixel limit, nil")
+check(DecoderClient.imageInfo(gif) != nil, "after the animation checks: service answers")
+
+// A hung request: the call gives up, the connection is ended, and the service answers again at
+// once, also after many stalls (they must not take all of its threads).
+if let first = pictures.first {
+    var t = now()
+    check(!DecoderClient.stall(seconds: 30, timeout: 1), "stalled request: call gives up")
+    check(DecoderClient.imageInfo(first) != nil, "after a timeout: next picture answers")
+    check(ms(now() - t) < 3000, "after a timeout: answered within 3 s of the call (took \(Int(ms(now() - t))) ms)")
+    for _ in 0..<8 { _ = DecoderClient.stall(seconds: 30, timeout: 0.3) }
+    t = now()
+    check(DecoderClient.imageInfo(first) != nil, "after 8 stalls: next picture answers")
+    check(ms(now() - t) < 1000, "after 8 stalls: answered within 1 s (took \(Int(ms(now() - t))) ms)")
+}
+try? FileManager.default.removeItem(atPath: tmp)
+print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
+exit(failures == 0 ? 0 : 1)

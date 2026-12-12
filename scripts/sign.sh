@@ -46,6 +46,16 @@ if [ -d "$AGENT" ]; then
         codesign "$@" "$AGENT" >/dev/null
     fi
 fi
+# The sandboxed decoder service has its own entitlements (App Sandbox); signed before the app seals it.
+XPC="$APP/Contents/XPCServices/Bamboo Decoder.xpc"
+if [ -d "$XPC" ]; then
+    if [ $ADHOC = 1 ]; then
+        codesign "$@" --options runtime --entitlements "$ROOT/app/DecoderService/Decoder.entitlements" \
+            -r='designated => identifier "cz.red-panda.bamboo.decoder"' "$XPC" >/dev/null
+    else
+        codesign "$@" --options runtime --entitlements "$ROOT/app/DecoderService/Decoder.entitlements" "$XPC" >/dev/null
+    fi
+fi
 # The hardened runtime stops other programs from loading code into Bamboo with dyld variables
 # (DYLD_INSERT_LIBRARIES), which would otherwise run with its Full Disk Access. See
 # app/Bamboo.entitlements for the one exception.
