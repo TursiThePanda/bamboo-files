@@ -30548,6 +30548,46 @@
         }
       }
     },
+    "This version of Bamboo Files is signed with a certificate. Full Disk Access given to an earlier version still follows the old, weaker signature. In System Settings > Privacy & Security > Full Disk Access, remove Bamboo Files with the minus button, then add it again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tato verze Bamboo Files je podepsaná certifikátem. Plný přístup k disku udělený dřívější verzi se stále vztahuje na staré, slabší podepsání. V Nastavení systému > Soukromí a zabezpečení > Plný přístup k disku odeberte Bamboo Files tlačítkem minus a poté ho přidejte znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Version von Bamboo Files ist mit einem Zertifikat signiert. Der einer früheren Version erteilte Festplattenvollzugriff gilt noch für die alte, schwächere Signatur. Entfernen Sie Bamboo Files in Systemeinstellungen > Datenschutz & Sicherheit > Festplattenvollzugriff mit der Minus-Taste und fügen Sie es danach erneut hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de Bamboo Files está firmada con un certificado. El Acceso total al disco concedido a una versión anterior sigue ligado a la firma antigua, más débil. En Ajustes del Sistema > Privacidad y seguridad > Acceso total al disco, elimina Bamboo Files con el botón menos y vuelve a añadirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version de Bamboo Files est signée avec un certificat. L’accès complet au disque accordé à une version antérieure reste lié à l’ancienne signature, plus faible. Dans Réglages Système > Confidentialité et sécurité > Accès complet au disque, retirez Bamboo Files avec le bouton moins, puis ajoutez-le de nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa versione di Bamboo Files è firmata con un certificato. L’Accesso completo al disco concesso a una versione precedente è ancora legato alla vecchia firma, più debole. In Impostazioni di Sistema > Privacy e sicurezza > Accesso completo al disco, rimuovi Bamboo Files con il pulsante meno, poi aggiungilo di nuovo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta wersja Bamboo Files jest podpisana certyfikatem. Pełny dostęp do dysku przyznany wcześniejszej wersji nadal dotyczy starego, słabszego podpisu. W Ustawieniach systemowych > Prywatność i ochrona > Pełny dostęp do dysku usuń Bamboo Files przyciskiem minus, a następnie dodaj go ponownie."
+          }
+        }
+      }
+    },
     "Time Machine" : {
       "shouldTranslate" : false
     },
@@ -30707,6 +30747,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spróbuj ponownie"
+          }
+        }
+      }
+    },
+    "Turn Full Disk Access on again" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapněte znovu Plný přístup k disku"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Festplattenvollzugriff erneut aktivieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a activar el Acceso total al disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réactivez l’accès complet au disque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riattiva l’Accesso completo al disco"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włącz ponownie Pełny dostęp do dysku"
           }
         }
       }
