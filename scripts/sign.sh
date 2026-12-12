@@ -10,8 +10,9 @@
 # Why an identity: an ad-hoc signature can only be pinned to the bundle identifier, so any
 # local program signed ad hoc with the same identifier would be "Bamboo" to macOS and inherit
 # its Full Disk Access and its Keychain items. With a certificate the designated requirement
-# also holds the certificate's fingerprint (certificate leaf = H"..."), and only the holder of
-# the private key can satisfy it. The certificate is self-signed: Gatekeeper still warns on
+# also holds the certificate's SHA-1 fingerprint, and only the holder of the private key can
+# satisfy it. For a self-signed certificate the leaf is its own root, so codesign prints
+# certificate root = H"..." (certificate leaf = H"..." for a certificate with an issuer). The certificate is self-signed: Gatekeeper still warns on
 # first launch (only a Developer ID changes that); this is about identity across updates.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

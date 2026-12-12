@@ -167,8 +167,10 @@ jobs:
           ditto "$mnt/Bamboo Files.app" "build/Bamboo Files.app"
           hdiutil detach "$mnt" >/dev/null
           BAMBOO_SIGN_IDENTITY="$ident" BAMBOO_SIGN_KEYCHAIN="$kc" sh scripts/sign.sh "build/Bamboo Files.app"
-          codesign -d -r- "build/Bamboo Files.app" 2>&1 | grep -q 'certificate leaf = H"' \
-            || { echo "::error::the app's requirement has no certificate"; exit 1; }
+          # self-signed: codesign writes the certificate as "root" (the leaf is its own root)
+          want=$(printf '%s' "$ident" | tr 'A-F' 'a-f')
+          codesign -d -r- "build/Bamboo Files.app" 2>&1 | grep -Eq "certificate (leaf|root) = H\"$want\"" \
+            || { echo "::error::the app's requirement is not pinned to the release certificate"; exit 1; }
           sh scripts/make-dmg.sh
           security delete-keychain "$kc"
 
