@@ -93,10 +93,39 @@ final class PhoneAgent: NSObject, NSApplicationDelegate {
         if shouldWatch { startWatcher() } else { stopWatcher(wait: false) }
     }
 
+    /// The watcher and the file system it starts load macFUSE's library from /usr/local/lib, a
+    /// folder the user can write to. A file put there by other software would run inside a
+    /// process of this app, with Bamboo's Full Disk Access, so the library must carry macFUSE's
+    /// own signature. The same check guards fskit-probe in Bamboo Files (PhoneService).
+    /// It runs before every start of the watcher, so a swap while the agent runs is caught at
+    /// the next restart; a swap in the instant between check and start is not (DESIGN.md).
+    private static var fuseLibraryIsGenuine: Bool {
+        let library = URL(fileURLWithPath: "/usr/local/lib/libfuse3.4.dylib").resolvingSymlinksInPath()
+        var code: SecStaticCode?
+        var requirement: SecRequirement?
+        let text = "anchor apple generic and certificate leaf[subject.OU] = \"3T5GSNBU6W\"" as CFString
+        guard SecStaticCodeCreateWithPath(library as CFURL, [], &code) == errSecSuccess, let code,
+              SecRequirementCreateWithString(text, [], &requirement) == errSecSuccess else { return false }
+        return SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSCheckAllArchitectures), requirement) == errSecSuccess
+    }
+
+    private var refusedLibrary = false
+
     // MARK: The watcher
 
     private func startWatcher() {
         guard watcher == nil else { return }
+        guard Self.fuseLibraryIsGenuine else {
+            // Said once; the timer tries again every few seconds in case macFUSE is reinstalled.
+            if !refusedLibrary {
+                refusedLibrary = true
+                NSLog("Bamboo Phones: /usr/local/lib/libfuse3.4.dylib is not signed by macFUSE; the phone watcher is not started")
+                notify(String(localized: "Phones are not available"),
+                       String(localized: "The macFUSE library is missing or not signed by macFUSE. Reinstall macFUSE from Bamboo Files."))
+            }
+            return
+        }
+        refusedLibrary = false
         let process = Process()
         process.executableURL = helpers.appendingPathComponent("android-automount")
         process.arguments = [helpers.appendingPathComponent("simple-mtpfs").path]

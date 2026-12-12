@@ -309,6 +309,12 @@ Code is not copied from them without checking the licence first.
 - Pterodactyl (dunkeltech/pterodactyl): keyboard-driven dual-pane manager.
 - LanMount (wangxso/LanMount): menu bar app that mounts SMB through NetFS and keeps credentials in the Keychain.
 
+## Phones: signature check of libfuse (BAM-9, 2026-12-12)
+
+- Bamboo Files checks /usr/local/lib/libfuse3.4.dylib (SecStaticCodeCheckValidity, leaf OU 3T5GSNBU6W) before fskit-probe; Bamboo Phones now checks it too, before every start of android-automount (and so of simple-mtpfs). On failure the watcher is not started, one notification says so, and the agent tries again every 5 seconds (macFUSE may be reinstalled).
+- Not covered: a swap of the library between the check and the start (a race a static check cannot close without owning the folder), and a library that is genuine but old.
+- How others do it (from memory of the projects and Apple's documents; this run had no web access, so the links are not re-checked): macFUSE-based clients (sshfs, mount_osxfuse users) simply load libfuse and trust /usr/local/lib; fuse-t clients link libfuse-t the same way. Nobody checks the signature by hand. Apple's answer is the Hardened Runtime's library validation: dyld loads only libraries signed by Apple or by the same team as the process, and `com.apple.security.cs.disable-library-validation` switches it off (developer.apple.com, "Hardened Runtime"; TN3127 "Inside Code Signing: Requirements"). It does not fit here: Droidmount's helpers are ad-hoc signed and the library is signed by macFUSE's team, not ours, so validation would have to stay off and the explicit requirement above stands in for it.
+
 ## Rejected options and why
 
 - **Two panes by default (Total Commander style).** David does not use two panes day to day. Two panes stay available as an option.
