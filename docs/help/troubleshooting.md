@@ -30,7 +30,7 @@ A NAS or router with its own certificate is not trusted by the Mac. Edit the ser
 
 ## "Show in Finder" in another app still opens Finder
 
-After turning on "Use Bamboo Files instead of Finder", quit and reopen the other app. Apps read the setting when they start.
+After turning on "Open “Show in Finder” in Bamboo Files", quit and reopen the other app. Apps read the setting when they start.
 
 ## Something else
 

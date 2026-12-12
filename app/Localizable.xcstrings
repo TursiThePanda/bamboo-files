@@ -19917,6 +19917,46 @@
         }
       }
     },
+    "Open “Show in Finder” in Bamboo Files" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevírat „Zobrazit ve Finderu“ v Bamboo Files"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Im Finder zeigen“ in Bamboo Files öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir “Mostrar en Finder” en Bamboo Files"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir « Afficher dans le Finder » dans Bamboo Files"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri “Mostra nel Finder” in Bamboo Files"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwieraj „Pokaż w Finderze” w Bamboo Files"
+          }
+        }
+      }
+    },
     "Opening the backups…" : {
       "localizations" : {
         "cs" : {
@@ -31663,46 +31703,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Używaj aplikacji %@ dla wszystkich plików %@"
-          }
-        }
-      }
-    },
-    "Use Bamboo Files instead of Finder" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Používat Bamboo Files místo Finderu"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files statt Finder verwenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar Bamboo Files en lugar del Finder"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utiliser Bamboo Files à la place du Finder"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa Bamboo Files al posto del Finder"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Używaj Bamboo Files zamiast Findera"
           }
         }
       }

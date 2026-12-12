@@ -7,7 +7,7 @@ Okno Bamboo Files > Ustawienia… (⌘,) ma sześć kart. Otwiera się na karcie
 - **Język**: Język systemu stosuje kolejność z Ustawień systemowych > Ogólne > Język i region. Możesz też wybrać English, Čeština, Deutsch, Français, Polski, Español lub Italiano tylko dla Bamboo Files. Nowy język pojawi się po ponownym uruchomieniu Bamboo Files (Uruchom ponownie).
 - **Nowe foldery otwieraj w**: widok dla folderów, które nie były jeszcze otwierane.
 - **Pokazuj ukryte pliki**: to samo co ⇧⌘.
-- **Używaj Bamboo Files zamiast Findera**: zobacz [Bamboo Files zamiast Findera](instead-of-finder.md).
+- **Otwieraj „Pokaż w Finderze” w Bamboo Files**: zobacz [Bamboo Files zamiast Findera](instead-of-finder.md).
 - **Przeglądarka obrazów**: co otwiera obrazy: Bamboo Files, domyślna aplikacja macOS lub inna aplikacja. Zobacz [Obrazy](pictures.md).
 - **Tło przeglądarki obrazów w kolorach obrazu**: gdy opcja jest wyłączona, tło przeglądarki jest czarne.
 - **Polecenie Otwórz w Terminalu używa**: aplikacja terminala dla ⇧⌘T. Zobacz [Otwórz w Terminalu](terminal.md).

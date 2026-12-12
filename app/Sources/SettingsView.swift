@@ -44,7 +44,7 @@ private struct GeneralSettings: View {
                 ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
             }
             Toggle("Show hidden files", isOn: $settings.showHidden)
-            Toggle("Use Bamboo Files instead of Finder", isOn: $replacesFinder)
+            Toggle("Open “Show in Finder” in Bamboo Files", isOn: $replacesFinder)
                 .onChange(of: replacesFinder) { _, on in
                     guard on != DefaultFileViewer.isOn else { return }
                     DefaultFileViewer.set(on)

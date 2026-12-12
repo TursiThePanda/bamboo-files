@@ -30,7 +30,7 @@ Einem NAS oder Router mit eigenem Zertifikat vertraut der Mac nicht. Bearbeiten 
 
 ## „Im Finder zeigen“ in einer anderen App öffnet weiterhin den Finder
 
-Beenden Sie die andere App, nachdem Sie „Bamboo Files statt Finder verwenden“ eingeschaltet haben, und öffnen Sie sie erneut. Apps lesen die Einstellung beim Start.
+Beenden Sie die andere App, nachdem Sie „‚Im Finder zeigen‘ in Bamboo Files öffnen“ eingeschaltet haben, und öffnen Sie sie erneut. Apps lesen die Einstellung beim Start.
 
 ## Etwas anderes
 

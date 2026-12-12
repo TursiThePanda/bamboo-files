@@ -30,7 +30,7 @@ El Mac no confía en un NAS o router con su propio certificado. Edita el servido
 
 ## "Mostrar en Finder" en otra app sigue abriendo el Finder
 
-Después de activar "Usar Bamboo Files en lugar del Finder", sal de la otra app y vuelve a abrirla. Las apps leen el ajuste al iniciarse.
+Después de activar "Abrir “Mostrar en Finder” en Bamboo Files", sal de la otra app y vuelve a abrirla. Las apps leen el ajuste al iniciarse.
 
 ## Otra cosa
 

@@ -7,7 +7,7 @@ Bamboo Files > Settings… (⌘,) has six tabs. It opens on the tab you looked a
 - **Language**: System follows the order in System Settings > General > Language & Region. Or pick English, Čeština, Deutsch, Français, Polski, Español or Italiano for Bamboo Files only. The new language shows after Bamboo Files restarts (Restart Now).
 - **New folders open in**: the view for folders you have not opened before.
 - **Show hidden files**: the same as ⇧⌘.
-- **Use Bamboo Files instead of Finder**: see [Bamboo Files instead of Finder](instead-of-finder.md).
+- **Open “Show in Finder” in Bamboo Files**: see [Bamboo Files instead of Finder](instead-of-finder.md).
 - **Picture viewer**: what opens pictures: Bamboo Files, the default app of macOS or another app. See [Pictures](pictures.md).
 - **Image viewer background in the colours of the picture**: off makes the background of the viewer black.
 - **Open in Terminal uses**: the terminal app for ⇧⌘T. See [Open in Terminal](terminal.md).

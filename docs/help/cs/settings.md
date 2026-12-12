@@ -7,7 +7,7 @@ Okno Bamboo Files > Nastavení… (⌘,) má šest karet. Otevře se na té, kte
 - **Jazyk**: Podle systému se řídí pořadím jazyků v Nastavení systému > Obecné > Jazyk a oblast. Můžete také zvolit English, Čeština, Deutsch, Français, Polski, Español nebo Italiano jen pro Bamboo Files. Nový jazyk se projeví po restartu Bamboo Files (Restartovat).
 - **Nové složky otevírat v**: zobrazení pro složky, které jste ještě neotevřeli.
 - **Zobrazovat skryté soubory**: totéž co ⇧⌘.
-- **Používat Bamboo Files místo Finderu**: viz [Bamboo Files místo Finderu](instead-of-finder.md).
+- **Otevírat „Zobrazit ve Finderu“ v Bamboo Files**: viz [Bamboo Files místo Finderu](instead-of-finder.md).
 - **Prohlížeč obrázků**: čím se otevírají obrázky: Bamboo Files, výchozí aplikace macOS nebo jiná aplikace. Viz [Obrázky](pictures.md).
 - **Pozadí prohlížeče obrázků v barvách obrázku**: když je vypnuté, je pozadí prohlížeče černé.
 - **Příkaz Otevřít v Terminálu používá**: aplikace terminálu pro ⇧⌘T. Viz [Otevřít v Terminálu](terminal.md).

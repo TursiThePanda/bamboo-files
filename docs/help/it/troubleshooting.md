@@ -30,7 +30,7 @@ Il Mac non considera attendibile un NAS o un router con un proprio certificato. 
 
 ## "Mostra nel Finder" in un’altra app apre ancora il Finder
 
-Dopo aver attivato "Usa Bamboo Files al posto del Finder", chiudi e riapri l’altra app. Le app leggono l’impostazione all’avvio.
+Dopo aver attivato "Apri “Mostra nel Finder” in Bamboo Files", chiudi e riapri l’altra app. Le app leggono l’impostazione all’avvio.
 
 ## Altro
 

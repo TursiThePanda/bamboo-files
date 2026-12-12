@@ -30,7 +30,7 @@ Mac nie ufa NAS-owi ani routerowi z własnym certyfikatem. Edytuj serwer i zazna
 
 ## „Pokaż w Finderze” w innej aplikacji nadal otwiera Findera
 
-Po włączeniu opcji „Używaj Bamboo Files zamiast Findera” zamknij drugą aplikację i otwórz ją ponownie. Aplikacje odczytują to ustawienie przy uruchomieniu.
+Po włączeniu opcji „Otwieraj ‚Pokaż w Finderze’ w Bamboo Files” zamknij drugą aplikację i otwórz ją ponownie. Aplikacje odczytują to ustawienie przy uruchomieniu.
 
 ## Coś innego
 
