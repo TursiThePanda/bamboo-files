@@ -6,7 +6,7 @@ import ImageIO
 /// The app's side of "Bamboo Decoder.xpc" (DESIGN.md "Sandboxed decoder service"). Untrusted
 /// pictures are parsed there, in a sandbox that has no path to open, only the descriptor passed
 /// here. A crash or a hang of the service gives nil, never takes the app with it.
-/// The calls block, so call them off the main thread (ImageFile's callers already do).
+XX
 enum DecoderClient {
     private static let state = NSLock()
     nonisolated(unsafe) private static var shared: NSXPCConnection?
@@ -47,21 +47,48 @@ enum DecoderClient {
     // again: no picture ever came. So the first call on a connection waits for the service to
     // answer a trivial request, with its own long timeout; the others wait for that call, and their
     // timeouts count only from the moment the service is up.
-    private static let warmLock = NSLock()
-    nonisolated(unsafe) private static var warmed: NSXPCConnection?
+    // These waits block their thread, so the calls must come from Dispatch threads, never from the
+    // cooperative pool of Swift concurrency (see `offMainBlocking`). No lock is held while waiting.
+    private final class WarmUp: @unchecked Sendable {
+        enum State { case idle, running, ready, failed }
+        let cond = NSCondition()
+        var state = State.idle
+        func finish(_ s: State) { cond.lock(); if state == .running { state = s }; cond.broadcast(); cond.unlock() }
+    }
+    private static let warmState = NSLock()
+    nonisolated(unsafe) private static var warmUps: [ObjectIdentifier: WarmUp] = [:]
 
     private static func warm(_ c: NSXPCConnection) -> Bool {
-        warmLock.lock()
-        defer { warmLock.unlock() }
-        if warmed === c { return true }
-        let sem = DispatchSemaphore(value: 0)
-        let ok = Box<Bool>()
-        guard let proxy = c.remoteObjectProxyWithErrorHandler({ _ in sem.signal() }) as? DecoderProtocol else { return false }
-        proxy.hello(probePath: "/") { _, _ in ok.set(true); sem.signal() }
-        if sem.wait(timeout: .now() + 60) == .timedOut { drop(c); return false }
-        guard ok.value == true else { return false }
-        warmed = c
-        return true
+        warmState.lock()
+        let w: WarmUp
+        if let known = warmUps[ObjectIdentifier(c)] { w = known } else {
+            w = WarmUp()
+            warmUps[ObjectIdentifier(c)] = w
+        }
+        warmState.unlock()
+
+        w.cond.lock()
+        if w.state == .idle {
+            w.state = .running
+            w.cond.unlock()
+            if let proxy = c.remoteObjectProxyWithErrorHandler({ _ in w.finish(.failed) }) as? DecoderProtocol {
+                proxy.hello(probePath: "/") { _, _ in w.finish(.ready) }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 60) { [weak c] in
+                    w.cond.lock(); let stuck = w.state == .running; w.cond.unlock()
+                    if stuck { w.finish(.failed); if let c { drop(c) } }
+                }
+            } else {
+                w.finish(.failed)
+            }
+            w.cond.lock()
+        }
+        while w.state == .running { w.cond.wait() }
+        let ok = w.state == .ready
+        w.cond.unlock()
+        if !ok {   // the next call tries again (the connection may still be good after an interruption)
+            warmState.lock(); if warmUps[ObjectIdentifier(c)] === w { warmUps[ObjectIdentifier(c)] = nil }; warmState.unlock()
+        }
+        return ok
     }
 
     /// Thumbnails come dozens at a time; only a few of them may be in the service at once, so a

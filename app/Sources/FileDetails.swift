@@ -29,14 +29,20 @@ enum FileDetails {
         return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 
+    /// The decoder calls inside wait for another process: on a Dispatch thread, never on the
+    /// cooperative pool (BAM-31).
+    private static func blocking(_ work: @escaping @Sendable () -> DetailGroup?) async -> DetailGroup? {
+        (try? await offMainBlocking(qos: .utility, work)) ?? nil
+    }
+
     static func load(_ url: URL, isPackage: Bool) async -> DetailGroup? {
         guard url.isFileURL else { return nil }
         let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
         if isPackage, type?.conforms(to: .application) == true { return app(url) }
         guard let type else { return nil }
-        if type.conforms(to: .image) { return image(url) }
-        if type.conforms(to: .audiovisualContent) { return media(url, type: type, video: !type.conforms(to: .audio)) }
-        if type.conforms(to: .pdf) { return pdf(url) }
+        if type.conforms(to: .image) { return await blocking { image(url) } }
+        if type.conforms(to: .audiovisualContent) { return await blocking { media(url, type: type, video: !type.conforms(to: .audio)) } }
+        if type.conforms(to: .pdf) { return await blocking { pdf(url) } }
         if type.conforms(to: .text) { return text(url) }
         return nil
     }
