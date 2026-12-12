@@ -47,9 +47,9 @@ try:
 except Exception as e:
     print("note: evil.7z not made:", e)
 
-# About 400 MB that takes a few seconds to unpack: for cancel and the killed service.
+# About 1.5 GB (stored, so it is I/O bound) that takes a while to unpack: for cancel and the killed service.
 with open(src + "/random.bin", "wb") as f:
-    for _ in range(400):
+    for _ in range(1500):
         f.write(os.urandom(1 << 20))
 seven(["a", "-t7z", "-mx=0", "../big.7z", "random.bin"])
 os.remove(src + "/random.bin")

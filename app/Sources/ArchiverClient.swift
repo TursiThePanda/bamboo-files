@@ -59,7 +59,7 @@ final class ArchiverSession: @unchecked Sendable {
         }) as? ArchiverProtocol else { return nil }
         body(proxy) { value in box.set(value); sem.signal() }
         var sentCancel = false
-        while sem.wait(timeout: .now() + 0.2) == .timedOut {
+        while sem.wait(timeout: .now() + 0.05) == .timedOut {
             if !sentCancel, cancelled?() == true {
                 sentCancel = true
                 (connection.remoteObjectProxy as? ArchiverProtocol)?.cancel(session: id)

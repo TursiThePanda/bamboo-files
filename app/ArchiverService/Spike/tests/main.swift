@@ -34,8 +34,9 @@ func unpack(_ name: String, password: String? = nil, _ body: (ArchiverSession.Ou
 
 func found(_ o: ArchiverSession.Outcome) -> URL? { if case .done(let u) = o { return u }; return nil }
 
-// Normal archives: the same files as before.
-for name in ["plain.zip", "plain.7z", "plain.tar.gz", "split.7z.001", "plain.rar"] {
+// Normal archives: the same files as before. (.tar.gz is not here: the app unpacks tar formats with
+// bsdtar, and 7-Zip alone would only strip the .gz.)
+for name in ["plain.zip", "plain.7z", "split.7z.001", "plain.rar"] {
     guard fm.fileExists(atPath: fixtures.appendingPathComponent(name).path) else { print("skip  ", name, "(no fixture)"); continue }
     unpack(name) { o in
         let u = found(o)
@@ -117,20 +118,23 @@ if fm.fileExists(atPath: fixtures.appendingPathComponent("big.7z").path) {
         let s = ArchiverSession()
         check("big.7z prepare", s.prepare(fixtures.appendingPathComponent("big.7z")), s.lastError)
         let start = Date()
-        let o = s.extract(password: nil, cancelled: { Date().timeIntervalSince(start) > 0.3 })
+        let o = s.extract(password: nil, cancelled: { Date().timeIntervalSince(start) > 0.15 })
         if case .cancelled = o { check("cancel stops the extraction", true) } else { check("cancel stops the extraction", false, "\(o)") }
         s.close()
     }
     do {
         let s = ArchiverSession()
         _ = s.prepare(fixtures.appendingPathComponent("big.7z"))
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) {
+        let killed = DispatchSemaphore(value: 0)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.15) {
             let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill"); p.arguments = ["-9", "-f", "Bamboo Archiver"]
             try? p.run(); p.waitUntilExit()
+            killed.signal()
         }
         let o = s.extract(password: nil, cancelled: { false })
         if case .failed = o { check("killed service gives a failure, not a hang", true) } else { check("killed service gives a failure, not a hang", false, "\(o)") }
         s.close()
+        _ = killed.wait(timeout: .now() + 10)   // the kill must not land on the next test
     }
     unpack("plain.zip") { o in check("service works again after being killed", found(o) != nil, "\(o)") }
 }
