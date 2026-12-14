@@ -66,6 +66,7 @@ struct Sidebar: View {
                         row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
                         if vol.isEjectable { ejectButton(vol.url) }
                     }
+                    .help(vol.url.path)
                     .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
@@ -85,6 +86,7 @@ struct Sidebar: View {
                             symbolRow(vol.name, symbol: "smartphone")
                             ejectButton(vol.url)
                         }
+                        .help(vol.url.path)
                         .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(vol.url) }
@@ -122,6 +124,7 @@ struct Sidebar: View {
                     }
                 }
                 row(String(localized: "Trash"), icon: trash.icon)
+                    .help(trash.url.path)
                     .sidebarTag(Row.folder(trash.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Open") { window.open(trash.url) }
@@ -138,7 +141,16 @@ struct Sidebar: View {
             if settings.shows(.cloud), !clouds.drives.isEmpty {
             Section("Cloud", isExpanded: settings.expanded(.cloud)) {
                 ForEach(clouds.drives) { drive in
-                    row(drive.name, icon: drive.icon)
+                    // The provider's own picture, as Finder shows it: iCloud's cloud symbol, the
+                    // app icon of Google Drive, Dropbox... when installed, else a folder (BAM-40).
+                    Group {
+                        if drive.isICloud {
+                            symbolRow(drive.name, symbol: "icloud")
+                        } else {
+                            row(drive.name, icon: drive.appIcon ?? drive.icon)
+                        }
+                    }
+                        .help(drive.url.path)
                         .sidebarTag(Row.folder(drive.url), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(drive.url) }
