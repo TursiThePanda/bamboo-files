@@ -33,7 +33,9 @@ struct PreviewPane: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let item = selected.first {
                 Group {
-                    if item.url.isFileURL, !item.isBrowsable {
+                    if item.url.isFileURL, !item.isBrowsable, let media = MediaStill.kind(of: item.url) {
+                        MediaStill(url: item.url, kind: media, icon: item.icon)
+                    } else if item.url.isFileURL, !item.isBrowsable {
                         QLPreview(url: item.url)
                     } else {
                         // A folder: its icon in the theme colour (Quick Look draws the system's
@@ -57,6 +59,59 @@ struct PreviewPane: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+        }
+    }
+}
+
+/// Songs and films show a still picture, never a player (BAM-38, David's choice): a film a
+/// frame from the sandboxed decoder, a song its cover from Quick Look's thumbnail, else the
+/// file's icon. Quick Look's player started playing on a click and loaded every selected film
+/// before it showed anything. Space still plays the file in Quick Look.
+private struct MediaStill: View {
+    enum Kind { case video, audio }
+
+    let url: URL
+    let kind: Kind
+    let icon: NSImage
+    @State private var still: NSImage?
+
+    /// By the name only: asking the file for its type could stall on a sleeping share.
+    static func kind(of url: URL) -> Kind? {
+        guard let type = UTType(filenameExtension: url.pathExtension) else { return nil }
+        if type.conforms(to: .audio) { return .audio }
+        if type.conforms(to: .audiovisualContent) { return .video }
+        return nil
+    }
+
+    var body: some View {
+        Group {
+            if let still {
+                Image(nsImage: still).resizable().aspectRatio(contentMode: .fit)
+            } else {
+                Image(nsImage: icon).resizable().aspectRatio(contentMode: .fit)
+                    .frame(width: 128, height: 128)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityHidden(true)
+        .task(id: url) {
+            still = nil
+            still = await Self.picture(url, kind: kind)
+        }
+    }
+
+    private static func picture(_ url: URL, kind: Kind) async -> NSImage? {
+        switch kind {
+        case .audio:
+            return await Thumbnails.image(for: url, size: 256)
+        case .video:
+            let hint = UTType(filenameExtension: url.pathExtension)?.identifier ?? "public.movie"
+            struct Frame: @unchecked Sendable { let image: CGImage }
+            // The decoder waits for another process: on a Dispatch thread, never the cooperative pool.
+            guard let frame = try? await offMainBlocking(qos: .userInitiated, {
+                DecoderClient.mediaPoster(url, typeHint: hint, maxPixels: 800).map(Frame.init)
+            }) else { return nil }
+            return NSImage(cgImage: frame.image, size: .zero)
         }
     }
 }
