@@ -66,7 +66,9 @@ private struct QLPreview: NSViewRepresentable {
 
     func makeNSView(context: Context) -> QLPreviewView {
         let view = QLPreviewView(frame: .zero, style: .compact)!
-        view.autostarts = true
+        // Selecting a song or a film only shows it; it plays from the preview's own play
+        // button or from Space (Quick Look). With autostarts on, a click on a file played it.
+        view.autostarts = false
         view.shouldCloseWithWindow = false
         return view
     }
