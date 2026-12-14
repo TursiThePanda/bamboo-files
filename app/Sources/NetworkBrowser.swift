@@ -11,6 +11,8 @@ final class NetworkBrowser: ObservableObject {
         let name: String
         var protocols: Set<NetProtocol>
         var id: String { name }
+        /// In the order a click tries them (connect): SMB, NFS, WebDAV, SFTP.
+        var ordered: [NetProtocol] { NetProtocol.allCases.filter(protocols.contains) }
     }
 
     @Published private(set) var hosts: [Host] = []
@@ -55,8 +57,8 @@ final class NetworkBrowser: ObservableObject {
 
     /// Connects the way Finder does: macOS asks for the login and lets the user pick a share.
     func connect(_ host: Host) async -> URL? {
-        let proto: NetProtocol = host.protocols.contains(.smb) ? .smb : (host.protocols.contains(.nfs) ? .nfs
-            : (host.protocols.contains(.webdav) ? .webdav : .sftp))
+        // The sidebar shows this one as the host's badge, so the two must not drift apart.
+        let proto = host.ordered.first ?? .sftp
         if proto == .sftp {
             // ssh needs the computer's host name, which Bonjour gives when the service is resolved.
             // It cannot be guessed from the shown name: "Jarka’s MacBook Air" is Jarkas-MacBook-Air.local.
