@@ -96,7 +96,10 @@ private struct MediaStill: View {
         .accessibilityHidden(true)
         .task(id: url) {
             still = nil
-            still = await Self.picture(url, kind: kind)
+            let picture = await Self.picture(url, kind: kind)
+            // offMainBlocking does not stop on cancellation: a film's frame that comes after the
+            // selection moved on to a song must not cover the song's picture (BAM-38 review).
+            if !Task.isCancelled { still = picture }
         }
     }
 
