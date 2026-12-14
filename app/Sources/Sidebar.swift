@@ -39,6 +39,8 @@ struct Sidebar: View {
                 ForEach(favorites.items) { fav in
                     row(fav.name, icon: favoriteIcon(fav.path),
                         rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
+                        // Where the folder is on disk: a renamed favourite does not say (BAM-40).
+                        .help(fav.path)
                         .sidebarTag(Row.favorite(fav.id), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(fav.url) }
