@@ -121,4 +121,4 @@ The app lands in `build/Bamboo Files.app`. `scripts/build.sh --dmg` also makes t
 
 ## Licence
 
-PolyForm Noncommercial 1.0.0, see `LICENSE`. Free for personal and other non-commercial use; a company needs a separate written licence. Bundled third-party software (7-Zip, Sparkle) keeps its own licence, see `NOTICE.md`.
+Copyright (C) 2026 David Urban. Bamboo Files is free software under the GNU General Public License, version 3 or (at your option) any later version, see `LICENSE`. You may use it for any purpose, including at work, and share or change it; if you pass on a changed version, its source has to stay open under the same licence. Versions up to 0.7.0 were released under PolyForm Noncommercial 1.0.0. Bundled third-party software (7-Zip, Sparkle, Droidmount's helpers) keeps its own licence, see `NOTICE.md`.

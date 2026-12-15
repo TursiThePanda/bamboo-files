@@ -29,7 +29,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>Part of Bamboo Files. Copyright (c) 2026 David Urban. PolyForm Noncommercial 1.0.0.</string>
+	<string>Part of Bamboo Files. Copyright (c) 2026 David Urban. GNU GPL version 3 or later.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>

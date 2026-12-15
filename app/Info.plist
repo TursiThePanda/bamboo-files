@@ -50,7 +50,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 David Urban. PolyForm Noncommercial 1.0.0.</string>
+	<string>© 2026 David Urban. GNU GPL version 3 or later.</string>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>Bamboo Files shows and manages the files on your Desktop when you open it.</string>
 	<key>NSDocumentsFolderUsageDescription</key>

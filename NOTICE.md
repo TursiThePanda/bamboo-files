@@ -1,7 +1,7 @@
 # Third-party software in Bamboo Files
 
-Bamboo Files itself is under the PolyForm Noncommercial License 1.0.0 (`LICENSE`). The
-parts below are not; each keeps its own licence.
+Bamboo Files itself is under the GNU General Public License, version 3 or later (`LICENSE`).
+The parts below are not; each keeps its own licence.
 
 ## 7-Zip
 `7zz`, the official 7-Zip console program for macOS, unmodified, runs as a separate

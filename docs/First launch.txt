@@ -15,4 +15,4 @@ Bamboo Files: first launch
    when it needs it.
 
 Help: the Help menu in the app, or https://github.com/TursiThePanda/bamboo-files
-Licence: PolyForm Noncommercial 1.0.0 (free for personal use; companies ask first).
+Licence: GNU GPL version 3 or later (free software: use it anywhere, share and change it).
