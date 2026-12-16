@@ -686,7 +686,7 @@ enum ImageFile {
         guard size > 0 else { return }
         var names = [CChar](repeating: 0, count: size)
         guard listxattr(source.path, &names, size, XATTR_NOFOLLOW) == size else { return }
-        for name in names.split(separator: 0).map({ String(cString: Array($0) + [0]) }) {
+        for name in names.split(separator: 0).map({ String(decoding: $0.map { UInt8(bitPattern: $0) }, as: UTF8.self) }) {
             guard getxattr(target.path, name, nil, 0, 0, XATTR_NOFOLLOW) < 0 else { continue }
             let length = getxattr(source.path, name, nil, 0, 0, XATTR_NOFOLLOW)
             guard length >= 0 else { continue }

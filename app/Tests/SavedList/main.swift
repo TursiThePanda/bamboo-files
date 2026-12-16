@@ -8,13 +8,13 @@ struct Entry: Codable, Equatable {
     var kind: Kind
 }
 
-var failures = 0
+nonisolated(unsafe) var failures = 0   // the tests run on one thread
 func check(_ ok: Bool, _ what: String, line: Int = #line) {
     if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
 }
 
 let suite = "cz.red-panda.bamboo.tests.\(UUID().uuidString)"
-let defaults = UserDefaults(suiteName: suite)!
+nonisolated(unsafe) let defaults = UserDefaults(suiteName: suite)!
 /// exit() skips defer, so the test domain and its file are removed here before exiting.
 func cleanUp() {
     defaults.removePersistentDomain(forName: suite)

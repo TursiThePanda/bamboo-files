@@ -101,10 +101,15 @@ do {
     c.resume()
     let sem = DispatchSemaphore(value: 0)
     nonisolated(unsafe) var result: (Bool, Bool)?
+<<<<<<< HEAD
     guard let proxy = c.remoteObjectProxyWithErrorHandler({ _ in sem.signal() }) as? ArchiverProtocol else {
         print("no service proxy"); exit(1)
     }
     proxy.probe(path: outside.appendingPathComponent("secret.txt").path) { r, w in result = (r, w); sem.signal() }
+=======
+    let proxy = c.remoteObjectProxyWithErrorHandler { @Sendable _ in sem.signal() } as! ArchiverProtocol
+    proxy.probe(path: outside.appendingPathComponent("secret.txt").path) { @Sendable r, w in result = (r, w); sem.signal() }
+>>>>>>> a2fc2ee (BAM-10: build, tests and spikes in Swift 6 language mode)
     _ = sem.wait(timeout: .now() + 10)
     check("service cannot read outside its container", result?.0 == false, "\(String(describing: result))")
     check("service cannot write outside its container", result?.1 == false, "\(String(describing: result))")
