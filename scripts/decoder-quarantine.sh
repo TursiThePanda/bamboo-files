@@ -4,6 +4,7 @@
 # Needs a Mac outside the waker's sandbox (launchd lookups). Prints one line per case.
 # Usage: scripts/decoder-quarantine.sh
 set -eu
+sandbox-exec -p '(version 1)(allow default)' /usr/bin/true >/dev/null 2>&1 || { echo "needs a normal login session (not the waker sandbox): skipped" >&2; exit 77; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SPIKE="$ROOT/build/decoder-spike/Spike.app"
 [ -d "$SPIKE" ] || "$ROOT/scripts/decoder-spike.sh" >/dev/null
