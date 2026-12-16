@@ -154,7 +154,9 @@ if let first = pictures.first {
     check(mainOK, "burst: the opened picture decodes while thumbnails run")
     check(okCount.value == burst, "burst: all \(burst) thumbnails came (\(okCount.value))")
     check(ms(now() - t) < 20000, "burst: done within 20 s (took \(Int(ms(now() - t))) ms)")
-    check(ticks.value >= 5, "burst: the cooperative pool kept running (\(ticks.value) ticks)")
+    // BAM-35: relative to the burst's length (a fast burst may end within 71 ms): one tick per 80 ms, 5 at most.
+    let needTicks = min(5, max(1, Int(ms(now() - t)) / 80))
+    check(ticks.value >= needTicks, "burst: the cooperative pool kept running (\(ticks.value) ticks, needed \(needTicks))")
 }
 try? FileManager.default.removeItem(atPath: tmp)
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")

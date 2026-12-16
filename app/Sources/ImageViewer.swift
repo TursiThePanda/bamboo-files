@@ -254,6 +254,17 @@ final class ViewerModel: ObservableObject {
         Int(NSScreen.screens.map { max($0.frame.width, $0.frame.height) * $0.backingScaleFactor }.max() ?? 3000)
     }
 
+    /// Counts the steps through the folder (see `load`).
+    private final class Generation: @unchecked Sendable {
+        private let lock = NSLock()
+        private var n = 0
+        var value: Int { lock.lock(); defer { lock.unlock() }; return n }
+        func next() -> Int { lock.lock(); defer { lock.unlock() }; n += 1; return n }
+    }
+    private static let generation = Generation()
+    /// At most two picture decodes are in the service at once, so a burst of steps cannot fill it.
+    private static let decodeSlots = DispatchSemaphore(value: 2)
+
     /// Decodes the picture off the main thread; the neighbours are decoded too, so stepping is
     /// instant. Stepping on cancels what is no longer wanted.
     func load(fresh: Bool = false) {
@@ -266,11 +277,21 @@ final class ViewerModel: ObservableObject {
         image = cache[url]
         command(.fit)
         loadTask?.cancel()
+        // BAM-35: a decode in the service cannot be called back, but one that has not started
+        // can be skipped. Every step bumps the generation; queued work of an older one returns at once.
+        let generation = Self.generation.next()
         let limit = Self.screenPixels
         let wanted = [index, index + 1, index - 1].filter(urls.indices.contains).map { urls[$0] }
         loadTask = Task {
             for target in wanted where cache[target] == nil {
-                let decoded = (try? await offMainBlocking { ImageFile.decode(target, maxPixels: limit) }) ?? nil
+                // The picture shown comes first; the neighbours are only a prefetch and yield to it.
+                let qos: DispatchQoS.QoSClass = target == current ? .userInitiated : .utility
+                let decoded = (try? await offMainBlocking(qos: qos) { () -> NSImage? in
+                    Self.decodeSlots.wait()
+                    defer { Self.decodeSlots.signal() }
+                    guard Self.generation.value == generation else { return nil }
+                    return ImageFile.decode(target, maxPixels: limit)
+                }) ?? nil
                 if Task.isCancelled { return }
                 if let decoded { cache[target] = decoded }
                 if target == current {
@@ -285,11 +306,15 @@ final class ViewerModel: ObservableObject {
         animation = nil
         animationTask?.cancel()
         animationTask = Task {
+            // Stepping quickly: only the picture the user stays on asks for its extras.
+            guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
             let found = (try? await offMainBlocking(qos: .utility) { ImageFile.animation(url, maxPixels: limit) }) ?? nil
             if !Task.isCancelled, url == current { animation = found }
         }
         backdropTask?.cancel()
         backdropTask = Task {
+            // Stepping quickly: only the picture the user stays on asks for its extras.
+            guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
             let small = (try? await offMainBlocking(qos: .utility) { ImageFile.thumbnail(url, size: 96).flatMap(ImageFile.blurred) }) ?? nil
             if !Task.isCancelled, url == current { backdrop = small }
         }
@@ -299,6 +324,8 @@ final class ViewerModel: ObservableObject {
         rotatable = false
         infoTask?.cancel()
         infoTask = Task {
+            // Stepping quickly: only the picture the user stays on asks for its extras.
+            guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
             let facts = try? await offMainBlocking(qos: .utility) { () -> (Bool, Int64?, Date?, String?) in
                 var fresh = url
                 fresh.removeAllCachedResourceValues()
