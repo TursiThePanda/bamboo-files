@@ -14,6 +14,7 @@ final class JobWorker: @unchecked Sendable {
     private let password: String?
     private let encryptNames: Bool
     private let split: ArchiveSplit
+    private let convert: ConvertOptions?
     var finishedBytes: Int64 = 0
     var currentBytes: Int64 = 0
     private var lastUpdate = Date.distantPast
@@ -29,6 +30,7 @@ final class JobWorker: @unchecked Sendable {
         self.password = MainActor.assumeIsolated { job.password }
         self.encryptNames = MainActor.assumeIsolated { job.encryptNames }
         self.split = MainActor.assumeIsolated { job.split }
+        self.convert = MainActor.assumeIsolated { job.convert }
     }
 
     func run() -> Result {
@@ -467,7 +469,7 @@ final class JobWorker: @unchecked Sendable {
     /// taken); the original is never written. The service reads and writes the bytes into a
     /// temporary file, which takes its name only when it is complete.
     private func convertImages() -> Result {
-        guard let options = MainActor.assumeIsolated({ job.convert }) else { return .failed("") }
+        guard let options = convert else { return .failed("") }
         let fm = FileManager.default
         var errors: [String] = []
         publish { $0.totalBytes = Int64($0.sources.count) }

@@ -37,3 +37,10 @@ if grep -rnE "AVURLAsset|AVAssetImageGenerator|AVAssetReader|import AVFoundation
     echo "media parsing in the app: use DecoderClient.mediaInfo / mediaPoster" >&2
     exit 1
 fi
+
+# JobWorker.run() is on a worker thread: MainActor.assumeIsolated there traps (BAM-63). Job fields are
+# copied in init (called on the main thread); anything later hops with DispatchQueue.main first.
+if grep -n "assumeIsolated" "$ROOT/app/Sources/JobWorker.swift" | grep -v "self\.[a-zA-Z]* = MainActor" | grep -v "DispatchQueue.main"; then
+    echo "JobWorker: assumeIsolated off the main thread: copy the value in init instead" >&2
+    exit 1
+fi
