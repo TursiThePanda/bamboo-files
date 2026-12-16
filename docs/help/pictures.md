@@ -16,6 +16,14 @@ The viewer works in folders on this Mac and on mounted disks. Pictures on SFTP, 
 
 The background takes the colours of the picture. Settings > General has a switch for a plain black one.
 
+## Videos
+
+Videos in the folder (from a phone or a camera, say) are in the same strip and are stepped through like pictures. A video shows a play mark and its length in the strip. In the viewer it has the player's own controls: click the video or its play button to start it. A video does not start by itself, and its sound is off until you switch it on with the speaker button; it stays on for the next videos.
+
+Open the viewer from a picture, or select a video and choose File > Open in Image Viewer. A double-click on a video still opens it in the default app. The arrow keys and Space step to the neighbouring files, also over a video.
+
+Videos that macOS cannot play, such as MKV and AVI, show their first frame and a button to open the file in the default app. Rotate does not work on videos; the player already turns phone videos the right way up. Music is not played here: select it and press Space for Quick Look.
+
 ## Changing
 
 - **Rotate**: ⌘L turns the picture left, ⌘R right. Bamboo Files writes the new direction into the file and does not touch the picture itself, so nothing is lost. This works for JPEG, HEIC, PNG and TIFF. Other formats, such as GIF, WebP and RAW, cannot be rotated.

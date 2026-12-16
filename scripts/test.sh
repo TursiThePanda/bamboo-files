@@ -26,3 +26,10 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/Provenance.swift" "$ROOT/app/Tests/DownloadOrigin/main.swift" \
     -o "$OUT/download-origin-tests"
 "$OUT/download-origin-tests"
+
+# The app must not parse media itself (DESIGN.md, sandboxed decoder service): the service does, and
+# only AVPlayer (AVKit, to play a video) opens a file in the app.
+if grep -rnE "AVURLAsset|AVAssetImageGenerator|AVAssetReader|import AVFoundation" "$ROOT/app/Sources" | grep -v "DecoderClient.swift"; then
+    echo "media parsing in the app: use DecoderClient.mediaInfo / mediaPoster" >&2
+    exit 1
+fi
