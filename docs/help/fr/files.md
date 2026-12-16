@@ -10,6 +10,8 @@ Quand un fichier du même nom existe déjà, Bamboo demande : Remplacer, Ignorer
 
 Quand un fichier d’un dossier ne peut pas être copié, la copie de ce dossier s’arrête et Bamboo supprime ce qu’il a écrit, pour ne laisser aucun dossier à moitié copié. Un déplacement ne supprime jamais l’original avant que toute la copie soit arrivée.
 
+Maintenez un élément glissé environ une seconde au-dessus d’un dossier : le dossier s’ouvre et vous pouvez déposer l’élément plus profondément, comme dans le Finder.
+
 ## Sélectionner
 
 Cliquez sur un élément pour le sélectionner. Un ⇧-clic sélectionne tout jusqu’à cet élément, un ⌘-clic ajoute ou retire un élément, ⌘A sélectionne tout. Vous pouvez aussi tracer un rectangle en faisant glisser : dans la présentation Icônes, partez d’un espace vide ; dans la présentation Détails, partez de n’importe quel endroit d’une ligne, sauf de l’icône ou du nom. Un glissement qui part de l’icône ou du nom déplace les fichiers.
@@ -37,6 +39,14 @@ Ajoutez autant d’étapes que nécessaire. Elles s’appliquent de haut en bas 
 L’extension n’est pas touchée, sauf si vous activez Modifier aussi les extensions. Un nom inutilisable est en rouge, avec la raison à côté : un nom vide, un nom que deux éléments partageraient, un nom déjà présent dans le dossier. Renommer reste désactivé tant que tous les noms ne sont pas corrects.
 
 L’ensemble du changement de nom compte pour une étape dans Édition > Annuler. Il fonctionne dans les dossiers de ce Mac et sur les disques montés, pas sur les serveurs SFTP, FTP et S3 ni sur les téléphones, et pas dans Récents, les tags ou les résultats de recherche.
+
+## Faire pivoter des images
+
+Clic droit sur une ou plusieurs images > Faire pivoter à gauche ou Faire pivoter à droite les tourne sans ouvrir la visionneuse. Comme dans la visionneuse, seule l’orientation enregistrée dans le fichier change et l’image n’est pas recompressée. Les commandes sont proposées pour les fichiers JPEG, HEIC, PNG, TIFF et Photoshop. Un seul ⌘Z annule toutes les images tournées ensemble. Si une image ne peut pas être tournée, un message la nomme.
+
+## Convertir des images
+
+Clic droit sur une ou plusieurs images > Convert Image… ouvre une fenêtre avec le format (JPEG, HEIC ou PNG), la qualité, la taille (originale, 640, 1280, 2560 pixels ou le plus grand côté de votre choix) et Supprimer les métadonnées (EXIF, GPS), désactivé par défaut. Chaque résultat est un nouveau fichier à côté de l’original, nommé par exemple « photo 2.jpg » ; l’original n’est jamais modifié. Les images animées et à plusieurs pages (GIF, APNG, pages TIFF) et les photos RAW sont ignorées, et la file d’attente le signale. Les images sont lues et écrites par le décodeur isolé, pas par l’app elle-même.
 
 ## La corbeille
 

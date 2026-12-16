@@ -16,6 +16,14 @@ El visor funciona en carpetas de este Mac y en discos montados. Las imágenes de
 
 El fondo toma los colores de la imagen. Ajustes > General tiene una opción para un fondo negro liso.
 
+## Vídeos
+
+Los vídeos de la carpeta (de un teléfono o una cámara, por ejemplo) están en la misma tira y se recorren como las imágenes. En la tira, un vídeo muestra una marca de reproducción y su duración. En el visor tiene los controles propios del reproductor: un clic en el vídeo o en su botón de reproducir lo inicia. Un vídeo no empieza solo y su sonido está apagado hasta que lo activas con el botón del altavoz; sigue activado en los vídeos siguientes.
+
+Abre el visor desde una imagen, o selecciona un vídeo y elige Archivo > Abrir en el visor de imágenes. Un doble clic en un vídeo sigue abriéndolo en la app predeterminada. Las flechas y la barra espaciadora pasan a los archivos vecinos, también por encima de un vídeo.
+
+Los vídeos que macOS no puede reproducir, como MKV y AVI, muestran su primer fotograma y un botón que abre el archivo en la app predeterminada. Rotar no funciona con vídeos; el reproductor ya endereza los vídeos del teléfono. Aquí no se reproduce música: selecciónala y pulsa la barra espaciadora para la Vista rápida.
+
 ## Cambiar
 
 - **Rotar**: ⌘L gira la imagen a la izquierda, ⌘R a la derecha. Bamboo Files escribe la nueva orientación en el archivo y no toca la imagen en sí, así que no se pierde nada. Funciona con JPEG, HEIC, PNG y TIFF. Otros formatos, como GIF, WebP y RAW, no se pueden rotar.

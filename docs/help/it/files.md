@@ -10,6 +10,8 @@ Quando esiste già un file con lo stesso nome, Bamboo chiede: Sostituisci, Salta
 
 Quando un file dentro una cartella non può essere copiato, la copia di quella cartella si ferma e Bamboo rimuove ciò che ha scritto, così non resta una cartella copiata a metà. Uno spostamento non elimina mai l’originale prima che sia arrivata l’intera copia.
 
+Tieni un elemento trascinato per circa un secondo sopra una cartella: la cartella si apre e puoi rilasciare l’elemento più all’interno, come nel Finder.
+
 ## Selezionare
 
 Fai clic su un elemento per selezionarlo. ⇧-clic seleziona tutto fino a quell’elemento, ⌘-clic aggiunge o toglie un elemento, ⌘A seleziona tutto. Puoi anche trascinare un rettangolo: nella vista Icone parti da uno spazio vuoto, nella vista Dettagli parti da un punto qualsiasi di una riga, tranne l’icona o il nome. Un trascinamento che parte dall’icona o dal nome sposta i file.
@@ -37,6 +39,14 @@ Aggiungi tutti i passaggi che ti servono. Vengono eseguiti dall’alto e puoi sp
 L’estensione non viene toccata, a meno che tu non attivi Cambia anche le estensioni. Un nome che non si può usare è rosso, con il motivo accanto: un nome vuoto, un nome che due elementi avrebbero in comune, un nome che esiste già nella cartella. Rinomina resta disattivato finché tutti i nomi non sono a posto.
 
 L’intera rinomina è un solo passaggio per Composizione > Annulla. Funziona nelle cartelle su questo Mac e sui dischi montati, non sui server SFTP, FTP e S3 né sui telefoni, e nemmeno in Recenti, nei tag o nei risultati di ricerca.
+
+## Ruotare le immagini
+
+Clic destro su una o più immagini > Ruota a sinistra o Ruota a destra le gira senza aprire il visore. Come nel visore, cambia solo la direzione salvata nel file e l’immagine non viene ricompressa. I comandi sono offerti per i file JPEG, HEIC, PNG, TIFF e Photoshop. Un solo ⌘Z annulla tutte le immagini ruotate insieme. Se un’immagine non si può ruotare, un messaggio la nomina.
+
+## Convertire le immagini
+
+Clic destro su una o più immagini > Convert Image… apre una finestra con il formato (JPEG, HEIC o PNG), la qualità, la dimensione (originale, 640, 1280, 2560 pixel o un lato più lungo a tua scelta) e Rimuovi i metadati (EXIF, GPS), disattivato in partenza. Ogni risultato è un nuovo file accanto all’originale, con un nome come «photo 2.jpg»; l’originale non cambia mai. Le immagini animate e a più pagine (GIF, APNG, pagine TIFF) e le foto RAW vengono saltate, e la coda lo segnala. Le immagini sono lette e scritte dal decodificatore isolato, non dall’app stessa.
 
 ## Il Cestino
 

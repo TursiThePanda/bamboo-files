@@ -55,3 +55,5 @@ Cliquez sur Afficher les versions. Chaque version porte sa date et sa taille, et
 - **Remplacer** met l’ancienne version à la place du fichier, après avoir demandé confirmation. Le fichier qui s’y trouvait va dans la corbeille.
 
 Les deux peuvent être annulés avec ⌘Z. La restauration d’un gros dossier demande un moment ; Arrêter l’interrompt et supprime ce qui a déjà été écrit.
+
+Clic droit sur un fichier ou un dossier de ce Mac > Afficher les versions précédentes ouvre le volet d’aperçu sur cet élément, section dépliée, et liste aussitôt les versions.

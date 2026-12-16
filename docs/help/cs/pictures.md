@@ -16,6 +16,14 @@ Prohlížeč funguje ve složkách na tomto Macu a na připojených discích. Ob
 
 Pozadí přebírá barvy obrázku. V Nastavení > Obecné je přepínač, kterým ho změníte na černé.
 
+## Videa
+
+Videa ve složce (třeba z telefonu nebo fotoaparátu) jsou ve stejném pásu a procházíte je jako obrázky. V pásu má video značku přehrávání a délku. V prohlížeči má ovládací prvky přehrávače: kliknutím na video nebo na jeho tlačítko přehrávání ho spustíte. Video se samo nespustí a jeho zvuk je vypnutý, dokud ho nezapnete tlačítkem s reproduktorem; u dalších videí zůstane zapnutý.
+
+Prohlížeč otevřete z obrázku, nebo vyberte video a zvolte Soubor > Otevřít v prohlížeči obrázků. Dvojité kliknutí na video ho stále otevře ve výchozí aplikaci. Šipky a mezerník přecházejí na sousední soubory i přes video.
+
+Videa, která macOS nepřehraje, například MKV a AVI, ukážou první snímek a tlačítko, které soubor otevře ve výchozí aplikaci. Otočení u videí nefunguje; přehrávač otáčí videa z telefonu správně sám. Hudba se tu nepřehrává: vyberte ji a stiskněte mezerník pro Rychlý náhled.
+
 ## Úpravy
 
 - **Otočení**: ⌘L otočí obrázek doleva, ⌘R doprava. Bamboo Files zapíše do souboru nový směr a samotný obraz nemění, takže se nic neztratí. Funguje to pro JPEG, HEIC, PNG a TIFF. Jiné formáty, například GIF, WebP a RAW, otočit nelze.

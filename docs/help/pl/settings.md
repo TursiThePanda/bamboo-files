@@ -29,7 +29,7 @@ Format tworzony przez Kompresuj, czy dwukrotne kliknięcie rozpakowuje archiwum,
 
 ## Pasek boczny
 
-Które sekcje pokazuje pasek boczny: Ulubione, Ostatnie, Ten Mac, Chmura, Zdalne i Tagi.
+Które sekcje pokazuje pasek boczny: Ulubione, Ostatnie, Ten Mac, Chmura, Zdalne, Tagi i Wyszukiwania.
 
 ## Tagi
 

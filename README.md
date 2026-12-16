@@ -24,11 +24,13 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 **Browsing**
 - One or two panes, each with tabs
 - Details view with columns you choose (dates, size, kind, permissions, owner, group) and an icons view with thumbnails
-- Preview pane with an inspector, Quick Look on Space, pinch or ⌘+ and ⌘− for icon size
+- Preview pane with an inspector (⌘I), Quick Look on Space, pinch or ⌘+ and ⌘− for icon size
 - Select by dragging a rectangle over icons or rows
 - Sidebar with favourites, recent files, disks, the Trash, cloud drives, servers and Finder tags
+- Hold a dragged item over a folder and it opens
 - Back and forward with a two-finger swipe or the side buttons of a mouse
 - Search by name: Spotlight on your disks, its own walk on network shares
+- Saved searches in the sidebar, run again with a click
 
 ![Two panes with their own tabs: pictures as icons on the left, a folder as a list on the right](docs/screenshots/two-panes.png)
 
@@ -38,6 +40,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Rename many files at once (⇧F2): find and replace, numbering, dates, added text, upper and lower case, in steps you combine, with every new name shown before anything is renamed
 - Undo and Redo for copies, moves, renames, the Trash and changed permissions
 - Finder tags, Get Info with permissions and owner, Copy Path, Open With
+- Convert pictures to JPEG, HEIC or PNG, and rotate several at once, from the context menu
 - Duplicate (⌘D), New Folder with Selection (⌃⌘N), Go to Folder (⇧⌘G)
 - Open in Terminal (⇧⌘T) in your terminal of choice; on an SFTP server it opens ssh in that folder
 
@@ -49,12 +52,14 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - What a folder holds and how much room it takes
 - For pictures the camera, lens, exposure and place; for video and sound the length and format; for PDF the pages; for text the lines, words, encoding and line endings
 - Checksums: SHA-256, SHA-512, SHA-1 and MD5, with a field to compare against one you were given
-- Time Machine: the older versions of a file or folder, to look at, restore beside the file or put back in its place
+- Where a file came from, and the app that opens it, which you can change
+- Time Machine: the older versions of a file or folder (Show Older Versions in the context menu), to look at, restore beside the file or put back in its place
 
 ![A picture selected, and beside it the inspector with its preview, the General section and the permissions](docs/screenshots/inspector.png)
 
 **Pictures**
 - A viewer of its own for the pictures in a folder: arrow keys, zoom, a strip of thumbnails, full screen
+- Videos in the same strip, played in the viewer
 - Rotate, rename, move to a folder or to the Trash without leaving it
 
 ![The picture viewer stepping through a folder: the background takes the colours of each picture, the strip of thumbnails is at the bottom and the facts of the picture are on the right](docs/screenshots/image-viewer.gif)

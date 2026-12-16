@@ -12,6 +12,7 @@ Po lewej stronie jest pasek boczny. Po prawej jest folder, w którym jesteś, a 
 - **Chmura**: iCloud Drive oraz dyski aplikacji takich jak Google Drive czy Dropbox. Zobacz [Dyski w chmurze](cloud.md).
 - **Zdalne**: zachowane serwery, udziały zamontowane przez inne aplikacje i serwery ogłaszające się w sieci lokalnej. Przycisk + dodaje serwer. Zobacz [Serwery i foldery sieciowe](servers.md).
 - **Tagi**: tagi Findera. Kliknięcie pokazuje wszystkie pliki z danym tagiem.
+- **Wyszukiwania**: zapisane przez Ciebie wyszukiwania. Kliknięcie uruchamia je ponownie. Zobacz [Wyszukiwanie](search.md).
 
 Sekcje, których nie używasz, ukryjesz w Ustawieniach > Pasek boczny. Strzałką obok nazwy sekcji zwiniesz ją; Bamboo Files to zapamięta.
 

@@ -12,6 +12,7 @@ Vlevo je postranní panel. Vpravo je složka, ve které právě jste, a nad ní 
 - **Cloud**: iCloud Drive a disky aplikací jako Google Drive nebo Dropbox. Viz [Cloudové disky](cloud.md).
 - **Vzdálené**: uložené servery, sdílené složky připojené jinými aplikacemi a servery, které se ohlašují v místní síti. Tlačítkem + přidáte server. Viz [Servery a síťové složky](servers.md).
 - **Štítky**: štítky Finderu. Kliknutím na štítek zobrazíte všechny soubory, které ho mají.
+- **Hledání**: hledání, která jste uložili. Kliknutím ho spustíte znovu. Viz [Hledání](search.md).
 
 Sekce, které nepoužíváte, skryjete v Nastavení > Postranní panel. Šipkou vedle názvu sekce ji sbalíte; Bamboo Files si to zapamatuje.
 

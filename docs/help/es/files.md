@@ -10,6 +10,8 @@ Cuando ya hay un archivo con el mismo nombre, Bamboo pregunta: Reemplazar, Omiti
 
 Cuando un archivo de una carpeta no se puede copiar, la copia de esa carpeta se detiene y Bamboo elimina lo que había escrito, así que no queda ninguna carpeta copiada a medias. Un traslado nunca elimina el original antes de que haya llegado la copia completa.
 
+Si mantienes un elemento arrastrado sobre una carpeta durante aproximadamente un segundo, la carpeta se abre y puedes soltar el elemento más adentro, como en el Finder.
+
 ## Seleccionar
 
 Haz clic en un ítem para seleccionarlo. ⇧-clic selecciona todo hasta ese ítem, ⌘-clic añade o quita un ítem, ⌘A selecciona todo. También puedes arrastrar un rectángulo: en la vista Iconos empieza en un espacio vacío, en la vista Detalles empieza en cualquier punto de una fila salvo en el icono o el nombre. Un arrastre que empieza en el icono o el nombre mueve los archivos.
@@ -37,6 +39,14 @@ Añade tantos pasos como necesites. Se ejecutan desde arriba y puedes subirlos y
 La extensión no se toca, salvo que actives Cambiar también las extensiones. Un nombre que no se puede usar aparece en rojo, con el motivo al lado: un nombre vacío, un nombre que compartirían dos ítems, uno que ya está en la carpeta. Renombrar sigue desactivado hasta que todos los nombres son válidos.
 
 Todo el cambio de nombres es un solo paso para Edición > Deshacer. Funciona en carpetas de este Mac y en discos montados, no en servidores SFTP, FTP y S3 ni en teléfonos, y tampoco en Recientes, etiquetas o resultados de búsqueda.
+
+## Rotar imágenes
+
+Clic derecho en una o varias imágenes > Rotar a la izquierda o Rotar a la derecha las gira sin abrir el visor. Como en el visor, solo cambia la orientación guardada en el archivo y la imagen no se vuelve a comprimir. Los comandos se ofrecen para archivos JPEG, HEIC, PNG, TIFF y Photoshop. Un ⌘Z deshace todas las imágenes que se giraron juntas. Si una imagen no se puede girar, un mensaje la nombra.
+
+## Convertir imágenes
+
+Clic derecho en una o varias imágenes > Convert Image… abre una ventana con el formato (JPEG, HEIC o PNG), la calidad, el tamaño (original, 640, 1280, 2560 píxeles o el lado más largo que elijas) y Quitar metadatos (EXIF, GPS), que viene desactivado. Cada resultado es un archivo nuevo junto al original, con un nombre como «photo 2.jpg»; el original nunca cambia. Las imágenes animadas y de varias páginas (GIF, APNG, páginas TIFF) y las fotos RAW se omiten, y la cola lo indica. Las imágenes las lee y las escribe el decodificador aislado, no la propia app.
 
 ## La Papelera
 

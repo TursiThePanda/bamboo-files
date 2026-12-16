@@ -16,6 +16,14 @@ Der Betrachter funktioniert in Ordnern auf diesem Mac und auf aktivierten Volume
 
 Der Hintergrund nimmt die Farben des Bildes an. „Einstellungen > Allgemein“ hat einen Schalter für einen einfarbig schwarzen.
 
+## Videos
+
+Videos im Ordner (zum Beispiel vom Telefon oder von einer Kamera) stehen im selben Streifen und werden wie Bilder durchgeblättert. Ein Video zeigt im Streifen ein Wiedergabezeichen und seine Länge. Im Betrachter hat es die Bedienelemente des Players: Ein Klick auf das Video oder auf seine Wiedergabetaste startet es. Ein Video startet nicht von selbst, und sein Ton ist aus, bis Sie ihn mit der Lautsprechertaste einschalten; er bleibt für die nächsten Videos an.
+
+Öffnen Sie den Betrachter von einem Bild aus, oder wählen Sie ein Video und dann „Ablage > Im Bildbetrachter öffnen“. Ein Doppelklick auf ein Video öffnet es weiterhin in der Standard-App. Pfeiltasten und Leertaste springen auch über ein Video hinweg zu den Nachbardateien.
+
+Videos, die macOS nicht abspielen kann, etwa MKV und AVI, zeigen ihr erstes Bild und eine Taste, die die Datei in der Standard-App öffnet. Drehen funktioniert bei Videos nicht; der Player stellt Telefonvideos schon richtig. Musik wird hier nicht abgespielt: Wählen Sie sie aus und drücken Sie die Leertaste für die Übersicht.
+
 ## Ändern
 
 - **Drehen**: ⌘L dreht das Bild nach links, ⌘R nach rechts. Bamboo Files schreibt die neue Ausrichtung in die Datei und rührt das Bild selbst nicht an, sodass nichts verloren geht. Das funktioniert bei JPEG, HEIC, PNG und TIFF. Andere Formate wie GIF, WebP und RAW lassen sich nicht drehen.

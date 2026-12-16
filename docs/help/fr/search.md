@@ -7,3 +7,9 @@ Sur les disques de votre Mac, la recherche utilise l’index de Spotlight et est
 Échap ou le ✕ du champ ramène au dossier. Précédent ramène aussi au dossier où vous avez cherché.
 
 La recherche ne fonctionne pas encore sur les serveurs SFTP, FTP et S3.
+
+## Recherches enregistrées
+
+Le + à côté de la loupe dans le champ de recherche (Enregistrer la recherche) garde la recherche dans la barre latérale. Bamboo demande un nom et propose le texte et le dossier pour commencer. La recherche apparaît dans la section Recherches de la barre latérale, et un clic la relance dans le même dossier. Seuls le texte et le dossier sont enregistrés : les résultats sont donc toujours recomptés.
+
+Un clic droit sur une recherche enregistrée donne Ouvrir dans un nouvel onglet, Renommer et Retirer des recherches ; faites glisser pour réorganiser. Quand le dossier n’est pas disponible, par exemple un disque débranché, la recherche est estompée. La section apparaît dès que vous avez enregistré une recherche, et Réglages > Barre latérale peut la masquer.

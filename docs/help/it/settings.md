@@ -29,7 +29,7 @@ Il formato creato da Comprimi, se un doppio clic estrae un archivio, se l’arch
 
 ## Barra laterale
 
-Quali sezioni mostra la barra laterale: Preferiti, Recenti, Questo Mac, Cloud, Remoti e Tag.
+Quali sezioni mostra la barra laterale: Preferiti, Recenti, Questo Mac, Cloud, Remoti, Tag e Ricerche.
 
 ## Tag
 

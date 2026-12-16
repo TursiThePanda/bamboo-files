@@ -10,6 +10,8 @@ Wenn dort schon eine Datei mit demselben Namen liegt, fragt Bamboo: „Ersetzen�
 
 Wenn sich eine Datei in einem Ordner nicht kopieren lässt, bricht das Kopieren dieses Ordners ab und Bamboo entfernt, was es geschrieben hat, damit kein halb kopierter Ordner zurückbleibt. Beim Bewegen wird das Original nie gelöscht, bevor die ganze Kopie angekommen ist.
 
+Halten Sie ein gezogenes Objekt etwa eine Sekunde über einen Ordner, öffnet sich der Ordner, sodass Sie das Objekt tiefer darin ablegen können, wie im Finder.
+
 ## Auswählen
 
 Klicken Sie auf ein Objekt, um es auszuwählen. Ein ⇧-Klick wählt alles bis dorthin aus, ein ⌘-Klick fügt ein Objekt hinzu oder entfernt es, ⌘A wählt alles aus. Sie können auch ein Rechteck aufziehen: In der Symbolansicht beginnen Sie auf einer leeren Fläche, in der Detailansicht irgendwo in einer Zeile, nur nicht auf dem Symbol oder dem Namen. Ein Ziehen, das auf dem Symbol oder dem Namen beginnt, bewegt die Dateien.
@@ -37,6 +39,14 @@ Fügen Sie so viele Schritte hinzu, wie Sie brauchen. Sie laufen von oben nach u
 Die Endung bleibt unverändert, solange Sie „Auch Erweiterungen ändern“ nicht einschalten. Ein Name, der nicht verwendet werden kann, ist rot, mit dem Grund daneben: ein leerer Name, ein Name, den zwei Objekte bekämen, einer, der schon im Ordner vorhanden ist. „Umbenennen“ bleibt deaktiviert, bis jeder Name in Ordnung ist.
 
 Das ganze Umbenennen ist ein Schritt für „Bearbeiten > Widerrufen“. Es funktioniert in Ordnern auf diesem Mac und auf aktivierten Volumes, nicht auf SFTP-, FTP- und S3-Servern oder Telefonen und nicht in „Zuletzt benutzt“, Tags oder Suchergebnissen.
+
+## Bilder drehen
+
+Rechtsklick auf ein oder mehrere Bilder > Nach links drehen oder Nach rechts drehen dreht sie, ohne den Betrachter zu öffnen. Wie im Betrachter ändert sich nur die in der Datei gespeicherte Richtung, das Bild wird nicht neu komprimiert. Die Befehle gibt es für JPEG-, HEIC-, PNG-, TIFF- und Photoshop-Dateien. Ein ⌘Z macht alle gemeinsam gedrehten Bilder rückgängig. Lässt sich ein Bild nicht drehen, nennt eine Meldung es.
+
+## Bilder umwandeln
+
+Rechtsklick auf ein oder mehrere Bilder > Convert Image… öffnet ein Fenster mit dem Format (JPEG, HEIC oder PNG), der Qualität, der Größe (Original, 640, 1280, 2560 Pixel oder eine eigene längste Seite) und Metadaten entfernen (EXIF, GPS), was standardmäßig aus ist. Jedes Ergebnis ist eine neue Datei neben dem Original, benannt wie „photo 2.jpg“; das Original wird nie geändert. Animierte und mehrseitige Bilder (GIF, APNG, TIFF-Seiten) und RAW-Fotos werden übersprungen, und die Warteschlange meldet das. Die Bilder werden vom isolierten Decoder gelesen und geschrieben, nicht von der App selbst.
 
 ## Der Papierkorb
 

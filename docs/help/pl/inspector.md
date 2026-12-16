@@ -55,3 +55,5 @@ Kliknij Pokaż wersje. Każda wersja ma datę i wielkość, a ta, która jest id
 - **Zastąp** umieszcza starą wersję w miejscu pliku, po uprzednim pytaniu. Plik, który tam był, trafia do Kosza.
 
 Jedno i drugie można cofnąć za pomocą ⌘Z. Przywracanie dużego folderu trwa chwilę; Zatrzymaj przerywa je i usuwa to, co zostało już zapisane.
+
+Kliknięcie prawym przyciskiem jednego pliku lub folderu na tym Macu > Pokaż starsze wersje otwiera dla niego panel podglądu z rozwiniętą tą sekcją i od razu wypisuje wersje.

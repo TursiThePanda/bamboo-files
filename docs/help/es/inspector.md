@@ -55,3 +55,5 @@ Haz clic en Mostrar versiones. Cada versión tiene su fecha y su tamaño, y la q
 - **Reemplazar** pone la versión antigua en el lugar del archivo, después de preguntar. El archivo que estaba allí va a la Papelera.
 
 Las dos acciones se pueden deshacer con ⌘Z. Una carpeta grande tarda un rato en restaurarse; Detener lo interrumpe y elimina lo que se había escrito hasta ese momento.
+
+Clic derecho en un archivo o una carpeta de este Mac > Mostrar versiones anteriores abre el panel de vista previa sobre él con esta sección desplegada y enumera las versiones enseguida.

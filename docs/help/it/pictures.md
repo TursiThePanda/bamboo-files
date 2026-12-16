@@ -16,6 +16,14 @@ Il visore funziona nelle cartelle su questo Mac e sui dischi montati. Le immagin
 
 Lo sfondo prende i colori dell’immagine. In Impostazioni > Generali c’è un’opzione per uno sfondo nero uniforme.
 
+## Video
+
+I video della cartella (da un telefono o da una fotocamera, per esempio) stanno nella stessa striscia e si scorrono come le immagini. Nella striscia un video mostra un segno di riproduzione e la sua durata. Nel visore ha i comandi del lettore: un clic sul video o sul suo pulsante di riproduzione lo avvia. Un video non parte da solo e il suo audio è disattivato finché non lo attivi con il pulsante dell’altoparlante; resta attivo per i video successivi.
+
+Apri il visore da un’immagine, oppure seleziona un video e scegli File > Apri nel visore di immagini. Un doppio clic su un video lo apre ancora nell’app predefinita. Le frecce e la barra spaziatrice passano ai file vicini, anche oltre un video.
+
+I video che macOS non sa riprodurre, come MKV e AVI, mostrano il primo fotogramma e un pulsante che apre il file nell’app predefinita. Ruota non funziona sui video; il lettore raddrizza già i video del telefono. Qui la musica non viene riprodotta: selezionala e premi la barra spaziatrice per l’Anteprima.
+
 ## Modificare
 
 - **Ruota**: ⌘L gira l’immagine a sinistra, ⌘R a destra. Bamboo Files scrive il nuovo orientamento nel file e non tocca l’immagine stessa, quindi non si perde nulla. Funziona con JPEG, HEIC, PNG e TIFF. Altri formati, come GIF, WebP e RAW, non si possono ruotare.

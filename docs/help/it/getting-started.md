@@ -12,6 +12,7 @@ A sinistra c’è la barra laterale. A destra c’è la cartella in cui ti trovi
 - **Cloud**: iCloud Drive e le unità di app come Google Drive o Dropbox. Vedi [Unità cloud](cloud.md).
 - **Remoti**: i server salvati, le condivisioni montate da altre app e i server annunciati dalla tua rete locale. Il pulsante + aggiunge un server. Vedi [Server e cartelle di rete](servers.md).
 - **Tag**: i tag del Finder. Un clic elenca tutti i file con quel tag.
+- **Ricerche**: le ricerche che hai salvato. Un clic ne ripete una. Vedi [Ricerca](search.md).
 
 Impostazioni > Barra laterale nasconde le sezioni che non usi. Fai clic sulla freccia accanto al titolo di una sezione per comprimerla; Bamboo Files lo ricorda.
 

@@ -29,7 +29,7 @@ El formato que crea Comprimir, si un doble clic extrae un archivo comprimido, si
 
 ## Barra lateral
 
-Qué secciones muestra la barra lateral: Favoritos, Recientes, Este Mac, Nube, Remoto y Etiquetas.
+Qué secciones muestra la barra lateral: Favoritos, Recientes, Este Mac, Nube, Remoto, Etiquetas y Búsquedas.
 
 ## Etiquetas
 

@@ -29,7 +29,7 @@ Formát, který vytváří příkaz Komprimovat, jestli dvojité kliknutí archi
 
 ## Postranní panel
 
-Které sekce postranní panel zobrazuje: Oblíbené, Nedávné, Tento Mac, Cloud, Vzdálené a Štítky.
+Které sekce postranní panel zobrazuje: Oblíbené, Nedávné, Tento Mac, Cloud, Vzdálené, Štítky a Hledání.
 
 ## Štítky
 

@@ -29,7 +29,7 @@ Das Format, das „Komprimieren“ erzeugt, ob ein Doppelklick ein Archiv entpac
 
 ## Seitenleiste
 
-Welche Abschnitte die Seitenleiste zeigt: Favoriten, Zuletzt benutzt, Dieser Mac, Cloud, Remote und Tags.
+Welche Abschnitte die Seitenleiste zeigt: Favoriten, Zuletzt benutzt, Dieser Mac, Cloud, Remote, Tags und Suchen.
 
 ## Tags
 

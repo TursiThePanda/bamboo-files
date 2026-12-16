@@ -10,6 +10,8 @@ Když už v cíli soubor se stejným názvem je, Bamboo se zeptá: Nahradit, Př
 
 Když se některý soubor ve složce nepodaří zkopírovat, kopírování té složky se zastaví a Bamboo odstraní, co už zapsal, takže nikde nezůstane napůl zkopírovaná složka. Při přesunu se originál nikdy nesmaže dřív, než dorazí celá kopie.
 
+Podržíte-li přetahovanou položku asi vteřinu nad složkou, složka se otevře, takže položku můžete pustit hlouběji, stejně jako ve Finderu.
+
 ## Výběr
 
 Kliknutím položku vyberete. Kliknutí s ⇧ vybere všechno až po ni, kliknutí s ⌘ přidá nebo odebere jednu položku, ⌘A vybere vše. Vybírat můžete i tažením obdélníku: v zobrazení Ikony začněte na prázdném místě, v zobrazení Podrobnosti kdekoli v řádku mimo ikonu a název. Tažení, které začne na ikoně nebo názvu, soubory přesouvá.
@@ -37,6 +39,14 @@ Kroků přidejte, kolik potřebujete. Provádějí se odshora a můžete je poso
 Přípona zůstává, jak je, dokud nezapnete Měnit i příponu. Název, který použít nejde, je červený a vedle něj je důvod: prázdný název, název, který by měly dvě položky, nebo název, který už ve složce je. Tlačítko Přejmenovat je vypnuté, dokud nejsou všechny názvy v pořádku.
 
 Celé přejmenování je jeden krok pro Úpravy > Zpět. Funguje ve složkách na tomto Macu a na připojených discích, ne na serverech SFTP, FTP a S3 ani v telefonech, a ne v Posledních, ve štítcích a ve výsledcích hledání.
+
+## Otáčení obrázků
+
+Pravým kliknutím na jeden nebo více obrázků > Otočit doleva nebo Otočit doprava je otočíte, aniž byste otevírali prohlížeč. Stejně jako v prohlížeči se změní jen směr zapsaný v souboru a obrázek se znovu nekomprimuje. Příkazy se nabízejí u souborů JPEG, HEIC, PNG, TIFF a Photoshop. Jedno ⌘Z vrátí všechny obrázky, které se otočily společně. Když se některý obrázek otočit nepodaří, zpráva ho pojmenuje.
+
+## Převod obrázků
+
+Pravým kliknutím na jeden nebo více obrázků > Convert Image… otevře okno s formátem (JPEG, HEIC nebo PNG), kvalitou, velikostí (původní, 640, 1280, 2560 pixelů nebo vlastní délka delší strany) a volbou Odstranit metadata (EXIF, GPS), která je ve výchozím stavu vypnutá. Každý výsledek je nový soubor vedle originálu s názvem jako „photo 2.jpg“; originál se nikdy nezmění. Animované a vícestránkové obrázky (GIF, APNG, stránky TIFF) a fotografie RAW se přeskočí a fronta to oznámí. Obrázky čte a zapisuje izolovaný dekodér, ne samotná aplikace.
 
 ## Koš
 

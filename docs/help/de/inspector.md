@@ -55,3 +55,5 @@ Klicken Sie auf „Versionen anzeigen“. Jede Version hat ihr Datum und ihre Gr
 - **Datei durch diese Version ersetzen** setzt nach einer Rückfrage die alte Version an die Stelle der Datei. Die Datei, die dort war, kommt in den Papierkorb.
 
 Beides lässt sich mit ⌘Z widerrufen. Einen großen Ordner wiederherzustellen dauert eine Weile; „Stoppen“ bricht ab und entfernt, was bis dahin geschrieben wurde.
+
+Rechtsklick auf eine Datei oder einen Ordner auf diesem Mac > Ältere Versionen anzeigen öffnet den Vorschaubereich dafür mit aufgeklapptem Abschnitt und listet die Versionen sofort auf.

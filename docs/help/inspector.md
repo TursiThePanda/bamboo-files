@@ -55,3 +55,5 @@ Click Show Versions. Each version has its date and size, and the one that equals
 - **Replace** puts the old version in the file's place, after asking. The file that was there goes to the Trash.
 
 Both can be undone with ⌘Z. A big folder takes a while to restore; Stop ends it and removes what was written so far.
+
+Right-click one file or folder on this Mac > Show Older Versions opens the preview pane on it with this section unfolded and lists the versions at once.

@@ -12,6 +12,7 @@ On the left is the sidebar. On the right is the folder you are in, with a header
 - **Cloud**: iCloud Drive and the drives of apps such as Google Drive or Dropbox. See [Cloud drives](cloud.md).
 - **Remote**: saved servers, shares mounted by other apps, and servers your local network announces. The + adds a server. See [Servers and network folders](servers.md).
 - **Tags**: Finder's tags. A click lists every file with that tag.
+- **Searches**: the searches you saved. A click runs one again. See [Search](search.md).
 
 Settings > Sidebar hides the sections you do not use. Click the arrow next to a section's title to fold the section; Bamboo Files remembers it.
 

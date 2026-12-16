@@ -29,7 +29,7 @@ Le format que crée Compresser, si un double-clic extrait une archive, si l’ar
 
 ## Barre latérale
 
-Les sections affichées dans la barre latérale : Favoris, Récents, Ce Mac, Cloud, Distant et Tags.
+Les sections affichées dans la barre latérale : Favoris, Récents, Ce Mac, Cloud, Distant, Tags et Recherches.
 
 ## Tags
 

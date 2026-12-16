@@ -29,7 +29,7 @@ The format Compress makes, whether a double-click extracts an archive, whether t
 
 ## Sidebar
 
-Which sections the sidebar shows: Favourites, Recents, This Mac, Cloud, Remote and Tags.
+Which sections the sidebar shows: Favourites, Recents, This Mac, Cloud, Remote, Tags and Searches.
 
 ## Tags
 

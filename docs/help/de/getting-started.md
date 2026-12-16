@@ -12,6 +12,7 @@ Links ist die Seitenleiste. Rechts ist der Ordner, in dem Sie sich befinden, mit
 - **Cloud**: iCloud Drive und die Laufwerke von Apps wie Google Drive oder Dropbox. Siehe [Cloud-Laufwerke](cloud.md).
 - **Remote**: gesicherte Server, von anderen Apps aktivierte Freigaben und Server, die Ihr lokales Netzwerk ankündigt. Das + fügt einen Server hinzu. Siehe [Server und Netzwerkordner](servers.md).
 - **Tags**: die Tags des Finder. Ein Klick listet alle Dateien mit diesem Tag auf.
+- **Suchen**: die Suchen, die Sie gesichert haben. Ein Klick führt eine erneut aus. Siehe [Suche](search.md).
 
 „Einstellungen > Seitenleiste“ blendet die Abschnitte aus, die Sie nicht nutzen. Ein Klick auf den Pfeil neben dem Titel eines Abschnitts klappt ihn zu; Bamboo Files merkt sich das.
 

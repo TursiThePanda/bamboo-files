@@ -16,6 +16,14 @@ La visionneuse fonctionne dans les dossiers de ce Mac et sur les disques montés
 
 Le fond prend les couleurs de l’image. Réglages > Général propose une option pour un fond noir uni.
 
+## Vidéos
+
+Les vidéos du dossier (d’un téléphone ou d’un appareil photo, par exemple) sont dans la même bande et se parcourent comme les images. Dans la bande, une vidéo porte un repère de lecture et sa durée. Dans la visionneuse, elle a les commandes du lecteur : un clic sur la vidéo ou sur son bouton de lecture la démarre. Une vidéo ne démarre pas toute seule et son son est coupé jusqu’à ce que vous l’activiez avec le bouton du haut-parleur ; il reste activé pour les vidéos suivantes.
+
+Ouvrez la visionneuse depuis une image, ou sélectionnez une vidéo et choisissez Fichier > Ouvrir dans la visionneuse. Un double-clic sur une vidéo l’ouvre toujours dans l’app par défaut. Les flèches et la barre d’espace passent aux fichiers voisins, y compris en passant par une vidéo.
+
+Les vidéos que macOS ne sait pas lire, comme MKV et AVI, montrent leur première image et un bouton qui ouvre le fichier dans l’app par défaut. Faire pivoter ne fonctionne pas sur les vidéos ; le lecteur redresse déjà les vidéos de téléphone. La musique n’est pas lue ici : sélectionnez-la et appuyez sur la barre d’espace pour l’Aperçu rapide.
+
 ## Modifier
 
 - **Rotation** : ⌘L fait pivoter l’image à gauche, ⌘R à droite. Bamboo Files inscrit la nouvelle orientation dans le fichier sans toucher à l’image elle-même, donc rien n’est perdu. Cela fonctionne pour JPEG, HEIC, PNG et TIFF. Les autres formats, comme GIF, WebP et RAW, ne peuvent pas être pivotés.

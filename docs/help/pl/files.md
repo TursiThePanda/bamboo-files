@@ -10,6 +10,8 @@ Gdy plik o tej samej nazwie już istnieje, Bamboo pyta: Zastąp, Pomiń czy Zach
 
 Gdy pliku wewnątrz folderu nie można skopiować, kopiowanie tego folderu zostaje przerwane, a Bamboo usuwa to, co zapisał, więc nie zostaje folder skopiowany do połowy. Przenoszenie nigdy nie usuwa oryginału, zanim nie dotrze cała kopia.
 
+Przytrzymaj przeciągany element przez około sekundę nad folderem, a folder się otworzy, więc możesz upuścić element głębiej, tak jak w Finderze.
+
 ## Zaznaczanie
 
 Kliknij rzecz, aby ją zaznaczyć. Kliknięcie z ⇧ zaznacza wszystko aż do niej, kliknięcie z ⌘ dodaje lub usuwa jedną rzecz, ⌘A zaznacza wszystko. Możesz też przeciągnąć prostokąt: w widoku ikon zacznij na pustym miejscu, w widoku szczegółów zacznij w dowolnym miejscu wiersza poza ikoną i nazwą. Przeciąganie rozpoczęte na ikonie lub nazwie przenosi pliki.
@@ -37,6 +39,14 @@ Dodaj tyle kroków, ile potrzebujesz. Są wykonywane od góry i można je przesu
 Rozszerzenie pozostaje bez zmian, chyba że włączysz Zmieniaj też rozszerzenia. Nazwa, której nie można użyć, jest czerwona, a obok niej jest podany powód: pusta nazwa, nazwa, którą miałyby dwie rzeczy, albo nazwa, która już jest w folderze. Przycisk Zmień nazwę pozostaje nieaktywny, dopóki wszystkie nazwy nie będą poprawne.
 
 Cała zmiana nazw to jeden krok dla polecenia Edycja > Cofnij. Działa w folderach na tym Macu i na zamontowanych dyskach, ale nie na serwerach SFTP, FTP i S3 ani w telefonach, a także nie w Ostatnich, tagach i wynikach wyszukiwania.
+
+## Obracanie obrazów
+
+Kliknięcie prawym przyciskiem jednego lub kilku obrazów > Obróć w lewo albo Obróć w prawo obraca je bez otwierania przeglądarki. Tak jak w przeglądarce zmienia się tylko kierunek zapisany w pliku, a obraz nie jest ponownie kompresowany. Polecenia są dostępne dla plików JPEG, HEIC, PNG, TIFF i Photoshop. Jedno ⌘Z cofa wszystkie obrazy obrócone razem. Jeśli obrazu nie da się obrócić, komunikat go wymienia.
+
+## Konwersja obrazów
+
+Kliknięcie prawym przyciskiem jednego lub kilku obrazów > Convert Image… otwiera okno z formatem (JPEG, HEIC lub PNG), jakością, rozmiarem (oryginalny, 640, 1280, 2560 pikseli lub własna dłuższa krawędź) i opcją Usuń metadane (EXIF, GPS), domyślnie wyłączoną. Każdy wynik to nowy plik obok oryginału, nazwany na przykład „photo 2.jpg”; oryginał nigdy się nie zmienia. Obrazy animowane i wielostronicowe (GIF, APNG, strony TIFF) oraz zdjęcia RAW są pomijane, a kolejka to zgłasza. Obrazy odczytuje i zapisuje izolowany dekoder, nie sama aplikacja.
 
 ## Kosz
 

@@ -7,3 +7,9 @@ Auf den Volumes Ihres Mac nutzt die Suche den Spotlight-Index und ist sofort fer
 Esc oder das ✕ im Feld führt zurück zum Ordner. Auch „Zurück“ führt zurück zu dem Ordner, in dem Sie gesucht haben.
 
 Die Suche funktioniert auf SFTP-, FTP- und S3-Servern noch nicht.
+
+## Gesicherte Suchen
+
+Das + neben der Lupe im Suchfeld (Suche sichern) behält die Suche in der Seitenleiste. Bamboo fragt nach einem Namen und schlägt Text und Ordner vor. Die Suche erscheint im Abschnitt „Suchen“ der Seitenleiste, und ein Klick führt sie im selben Ordner erneut aus. Gesichert werden nur Text und Ordner, die Ergebnisse werden also immer neu gezählt.
+
+Mit Rechtsklick auf eine gesicherte Suche gibt es „In neuem Tab öffnen“, „Umbenennen“ und „Aus Suchen entfernen“; zum Umsortieren ziehen. Ist der Ordner nicht verfügbar, etwa weil eine Festplatte abgesteckt ist, erscheint die Suche abgeblendet. Der Abschnitt erscheint, sobald Sie eine Suche gesichert haben, und lässt sich unter Einstellungen > Seitenleiste ausblenden.

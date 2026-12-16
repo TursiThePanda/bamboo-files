@@ -16,6 +16,14 @@ Przeglądarka działa w folderach na tym Macu i na zamontowanych dyskach. Obrazy
 
 Tło przyjmuje kolory obrazu. W Ustawieniach > Ogólne jest przełącznik, którym można włączyć zwykłe czarne tło.
 
+## Filmy
+
+Filmy w folderze (na przykład z telefonu lub aparatu) są w tym samym pasku i przegląda się je jak obrazy. W pasku film ma znak odtwarzania i swoją długość. W przeglądarce ma własne elementy sterujące odtwarzacza: kliknięcie filmu lub jego przycisku odtwarzania go uruchamia. Film nie startuje sam, a jego dźwięk jest wyłączony, dopóki nie włączysz go przyciskiem z głośnikiem; przy następnych filmach pozostaje włączony.
+
+Otwórz przeglądarkę z obrazu albo zaznacz film i wybierz Plik > Otwórz w przeglądarce obrazów. Dwukrotne kliknięcie filmu nadal otwiera go w aplikacji domyślnej. Strzałki i spacja przechodzą do sąsiednich plików, także przez film.
+
+Filmy, których macOS nie odtworzy, na przykład MKV i AVI, pokazują pierwszą klatkę i przycisk otwierający plik w aplikacji domyślnej. Obracanie nie działa na filmach; odtwarzacz sam ustawia filmy z telefonu prawidłowo. Muzyka nie jest tu odtwarzana: zaznacz ją i naciśnij spację, by użyć Podglądu.
+
 ## Zmienianie
 
 - **Obrót**: ⌘L obraca obraz w lewo, ⌘R w prawo. Bamboo Files zapisuje w pliku nowy kierunek i nie rusza samego obrazu, więc nic nie ginie. Działa to dla formatów JPEG, HEIC, PNG i TIFF. Innych formatów, takich jak GIF, WebP i RAW, nie można obracać.

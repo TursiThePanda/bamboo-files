@@ -10,6 +10,8 @@ When a file with the same name is already there, Bamboo asks: Replace, Skip or K
 
 When a file inside a folder cannot be copied, the copy of that folder stops and Bamboo removes what it wrote, so no half-copied folder is left behind. A move never deletes the original before the whole copy has arrived.
 
+Hold a dragged item over a folder for about a second and the folder opens, so you can drop the item deeper inside, as in Finder.
+
 ## Selecting
 
 Click an item to select it. ⇧-click selects everything up to it, ⌘-click adds or removes one item, ⌘A selects all. You can also drag a rectangle: in the Icons view start on empty space, in the Details view start anywhere in a row except on the icon or the name. A drag that starts on the icon or the name moves the files.
@@ -37,6 +39,10 @@ Add as many steps as you need. They run from the top and you can move them up an
 The extension is left alone unless you turn on Change extensions too. A name that cannot be used is red, with the reason beside it: an empty name, a name two items would share, one that is already in the folder. Rename stays off until every name is fine.
 
 The whole rename is one step for Edit > Undo. It works in folders on this Mac and on mounted disks, not on SFTP, FTP and S3 servers or phones, and not in Recents, tags or search results.
+
+## Rotate pictures
+
+Right-click one or more pictures > Rotate Left or Rotate Right turns them without opening the viewer. As in the viewer, only the direction stored in the file changes and the picture is not recompressed. The items are offered for JPEG, HEIC, PNG, TIFF and Photoshop files. One ⌘Z takes back every picture that was turned together. If a picture cannot be turned, a message names it.
 
 ## Convert pictures
 

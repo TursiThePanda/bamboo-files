@@ -55,3 +55,5 @@ Fai clic su Mostra versioni. Ogni versione ha la sua data e la sua dimensione, e
 - **Sostituisci** mette la versione precedente al posto del file, dopo aver chiesto conferma. Il file che c’era va nel Cestino.
 
 Entrambe le operazioni si possono annullare con ⌘Z. Il ripristino di una cartella grande richiede un po’ di tempo; Interrompi lo ferma e rimuove ciò che è stato scritto fino a quel momento.
+
+Clic destro su un file o una cartella di questo Mac > Mostra versioni precedenti apre il pannello di anteprima su di esso, con questa sezione aperta, ed elenca subito le versioni.
