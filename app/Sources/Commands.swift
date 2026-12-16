@@ -249,7 +249,7 @@ private struct FileCommands: View {
         Button {
             if let tab, let item = tab.selectedItems.first { ImageViewer.open(item, among: tab.items) }
         } label: { Label("Open in Image Viewer", systemImage: "photo") }
-            .disabled(!(tab?.selectedItems.count == 1 && tab.map { ImageViewer.isImage($0.selectedItems[0]) } == true))
+            .disabled(!(tab?.selectedItems.count == 1 && tab.map { ImageViewer.isMedia($0.selectedItems[0]) } == true))
         // .disabled on a submenu does not dim it in the menu bar, so with nothing to open it is a
         // plain dimmed item instead.
         if let tab, local, tab.selectedItems.count == 1, !tab.selectedItems[0].isBrowsable {
