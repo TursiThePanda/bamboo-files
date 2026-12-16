@@ -42,5 +42,20 @@ check(origin?.app == "Safari" && origin?.date != nil, "the app and time are read
 removexattr(file.path, "com.apple.metadata:kMDItemWhereFroms", 0)
 check(DownloadOrigin.read(file)?.sources.isEmpty == true && DownloadOrigin.read(file)?.app == "Safari", "the mark alone is enough")
 
+// Marks written by someone hostile.
+let bidi = "https://a.example/\u{202E}gpj.exe\n\u{1B}[31m\u{200B}x"
+let huge = String(repeating: "a", count: 1_000_000)
+let big = try PropertyListSerialization.data(fromPropertyList: [huge], format: .binary, options: 0)
+_ = big.withUnsafeBytes { setxattr(file.path, "com.apple.metadata:kMDItemWhereFroms", $0.baseAddress, big.count, 0, 0) }
+check(DownloadOrigin.read(file)?.sources.isEmpty == true, "an oversized attribute is not read")
+
+check(DownloadOrigin.clean(bidi, limit: DownloadOrigin.maxAddress) == "https://a.example/gpj.exe[31mx", "control, bidi and zero-width characters are dropped")
+check(DownloadOrigin.clean(huge, limit: DownloadOrigin.maxAddress).count == DownloadOrigin.maxAddress, "a long address is cut")
+let many = try PropertyListSerialization.data(fromPropertyList: (0..<100).map { "https://example.com/\($0)" }, format: .binary, options: 0)
+_ = many.withUnsafeBytes { setxattr(file.path, "com.apple.metadata:kMDItemWhereFroms", $0.baseAddress, many.count, 0, 0) }
+check(DownloadOrigin.read(file)?.sources.count == DownloadOrigin.maxAddresses, "only a few addresses are kept")
+let evil = DownloadOrigin.parse(quarantine: "0083;5f3a1b2c;Sa\u{202E}fa\nri\(String(repeating: "x", count: 500));ID")
+check(evil.app?.count == DownloadOrigin.maxApp && evil.app?.hasPrefix("Safari") == true, "the app name is plain and short")
+
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")

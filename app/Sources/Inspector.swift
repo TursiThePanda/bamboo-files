@@ -75,7 +75,10 @@ struct InspectorView: View {
             let opened = url.isFileURL ? (try? await offMain { Spotlight.lastUsed(url.path) }) ?? nil : nil
             guard !Task.isCancelled else { return }
             lastOpened = opened
-            origin = try? await offMain { DownloadOrigin.read(url) }
+            let found = try? await offMain { DownloadOrigin.read(url) }
+            // A slow read for the file selected before must not show its origin for this one.
+            guard !Task.isCancelled else { return }
+            origin = found
             let loaded = await FileDetails.loadOffMain(url, isPackage: isPackage)
             // A slow file selected before must not show its details for this one.
             guard !Task.isCancelled else { return }

@@ -32,7 +32,7 @@ struct OpenWithControls: View {
                         do {
                             try await NSWorkspace.shared.setDefaultApplication(at: chosen, toOpen: type)
                             note = String(localized: "Done. Files of this type now open in \(chosen.deletingPathExtension().lastPathComponent).", comment: "%@ is an app name")
-                            load()
+                            await load()
                         } catch {
                             note = error.localizedDescription
                         }
@@ -47,19 +47,27 @@ struct OpenWithControls: View {
             if let note { Text(note).font(.callout).foregroundStyle(.secondary) }
         }
         // The inspector keeps this view while another file is selected.
-        .task(id: url) { load() }
+        .task(id: url) { await load() }
     }
 
-    private func load() {
-        type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
-        let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: url)
-        self.defaultApp = defaultApp
-        var list = NSWorkspace.shared.urlsForApplications(toOpen: url)
-        if let d = defaultApp { list.removeAll { $0 == d }; list.insert(d, at: 0) }
-        // The same app can be installed twice (for example in /Applications and in a build folder).
-        var seen = Set<String>()
-        apps = list.filter { seen.insert($0.lastPathComponent).inserted }
-        chosen = defaultApp ?? apps.first
+    /// Asked off the main thread: a slow or network volume must not freeze the window when the
+    /// selection changes.
+    private func load() async {
+        let url = url
+        let found = try? await offMain { () -> (UTType?, URL?, [URL]) in
+            let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
+            let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: url)
+            var list = NSWorkspace.shared.urlsForApplications(toOpen: url)
+            if let d = defaultApp { list.removeAll { $0 == d }; list.insert(d, at: 0) }
+            // The same app can be installed twice (for example in /Applications and in a build folder).
+            var seen = Set<String>()
+            return (type, defaultApp, list.filter { seen.insert($0.lastPathComponent).inserted })
+        }
+        guard !Task.isCancelled, let found else { return }
+        type = found.0
+        defaultApp = found.1
+        apps = found.2
+        chosen = found.1 ?? found.2.first
     }
 }
 
