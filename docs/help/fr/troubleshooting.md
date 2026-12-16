@@ -30,7 +30,7 @@ Le Mac ne fait pas confiance à un NAS ou à un routeur qui a son propre certifi
 
 ## « Afficher dans le Finder » dans une autre app ouvre toujours le Finder
 
-Après avoir activé « Utiliser Bamboo Files à la place du Finder », quittez puis rouvrez l’autre app. Les apps lisent le réglage à leur démarrage.
+Après avoir activé « Ouvrir “Afficher dans le Finder” dans Bamboo Files », quittez puis rouvrez l’autre app. Les apps lisent le réglage à leur démarrage.
 
 ## Autre chose
 

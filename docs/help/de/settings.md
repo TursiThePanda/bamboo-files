@@ -7,7 +7,7 @@
 - **Sprache**: „Systemsprache“ folgt der Reihenfolge in „Systemeinstellungen > Allgemein > Sprache & Region“. Oder wählen Sie English, Čeština, Deutsch, Français, Polski, Español oder Italiano nur für Bamboo Files. Die neue Sprache erscheint nach einem Neustart von Bamboo Files („Jetzt neu starten“).
 - **Ansicht neuer Ordner**: die Ansicht für Ordner, die Sie noch nicht geöffnet haben.
 - **Unsichtbare Dateien einblenden**: dasselbe wie ⇧⌘.
-- **Bamboo Files statt Finder verwenden**: siehe [Bamboo Files statt Finder](instead-of-finder.md).
+- **„Im Finder zeigen“ in Bamboo Files öffnen**: siehe [Bamboo Files statt Finder](instead-of-finder.md).
 - **Bildbetrachter**: was Bilder öffnet: Bamboo Files, die Standard-App von macOS oder eine andere App. Siehe [Bilder](pictures.md).
 - **Hintergrund des Bildbetrachters in den Farben des Bildes**: Ausgeschaltet ist der Hintergrund des Betrachters schwarz.
 - **„Im Terminal öffnen“ nutzt**: die Terminal-App für ⇧⌘T. Siehe [Im Terminal öffnen](terminal.md).

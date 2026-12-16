@@ -1,37 +1,30 @@
 import AppKit
-import UniformTypeIdentifiers
 
 /// Bamboo in place of Finder (David 2026-12-05), as far as macOS allows.
 ///
-/// Two switches, both set and cleared together from Settings > General:
-/// - NSFileViewer in the global defaults: the app NSWorkspace uses for "Show in Finder" /
-///   "Reveal in Finder" in every other app. It reads it when that app starts, so apps already
-///   running keep Finder until they are restarted.
-/// - The default app for folders (public.folder): `open ~/Documents`, a folder opened from
-///   another app, Open With.
-/// The desktop, the Trash in the Dock and some system dialogs stay Finder's; macOS gives them to
-/// no other app.
+/// NSFileViewer in the global defaults names the app NSWorkspace uses for "Show in Finder" /
+/// "Reveal in Finder" in every other app. It reads it when that app starts, so apps already
+/// running keep Finder until they are restarted.
+///
+/// The default app for folders (public.folder) cannot be changed since macOS 26: LaunchServices
+/// answers -50 (paramErr) even when the app is Finder, and a hand-written LSHandlers entry is
+/// removed at the next login (verified on macOS 27.2.1, 2026-12-12). So `open <folder>`, the Dock,
+/// Spotlight, the desktop and the Trash stay Finder's. Info.plist still lists public.folder
+/// (Viewer, Alternate) for Open With and drops on the Dock icon.
 @MainActor
 enum DefaultFileViewer {
     private static let key = "NSFileViewer" as CFString
     private static var bundleID: String { Bundle.main.bundleIdentifier ?? "cz.red-panda.bamboo" }
-    private static let finder = URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")
 
     static var isOn: Bool {
         let value = CFPreferencesCopyValue(key, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         return (value as? String) == bundleID
     }
 
-    static func set(_ on: Bool, done: @escaping @MainActor @Sendable (String?) -> Void) {
+    static func set(_ on: Bool) {
         CFPreferencesSetValue(key, on ? bundleID as CFString : nil,
                               kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
-        let app = on ? Bundle.main.bundleURL : finder
-        NSWorkspace.shared.setDefaultApplication(at: app, toOpen: .folder) { error in
-            let app = on ? "Finder" : "Bamboo Files"
-            let message = error.map { String(localized: "Folders still open in \(app): \($0.localizedDescription)", comment: "First %@ is an app name (Finder or Bamboo Files), second the system's error message") }
-            DispatchQueue.main.async { MainActor.assumeIsolated { done(message) } }
-        }
     }
 }
 

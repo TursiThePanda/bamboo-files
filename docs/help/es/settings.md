@@ -7,7 +7,7 @@ Bamboo Files > Ajustes… (⌘,) tiene seis pestañas. Se abre en la última pes
 - **Idioma**: Idioma del sistema sigue el orden de Ajustes del Sistema > General > Idioma y región. O elige English, Čeština, Deutsch, Français, Polski, Español o Italiano solo para Bamboo Files. El nuevo idioma aparece cuando Bamboo Files se reinicia (Reiniciar ahora).
 - **Las carpetas nuevas se abren en**: la vista de las carpetas que no has abierto antes.
 - **Mostrar archivos ocultos**: lo mismo que ⇧⌘.
-- **Usar Bamboo Files en lugar del Finder**: consulta [Bamboo Files en lugar del Finder](instead-of-finder.md).
+- **Abrir “Mostrar en Finder” en Bamboo Files**: consulta [Bamboo Files en lugar del Finder](instead-of-finder.md).
 - **Visor de imágenes**: qué abre las imágenes: Bamboo Files, la app por omisión de macOS u otra app. Consulta [Imágenes](pictures.md).
 - **Fondo del visor de imágenes con los colores de la imagen**: desactivado deja negro el fondo del visor.
 - **“Abrir en Terminal” usa**: la app de terminal para ⇧⌘T. Consulta [Abrir en Terminal](terminal.md).

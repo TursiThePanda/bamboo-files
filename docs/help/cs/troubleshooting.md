@@ -30,7 +30,7 @@ Mac nedůvěřuje NAS ani routeru s vlastním certifikátem. Upravte server a za
 
 ## „Zobrazit ve Finderu“ v jiné aplikaci pořád otevírá Finder
 
-Po zapnutí volby „Používat Bamboo Files místo Finderu“ ukončete druhou aplikaci a znovu ji otevřete. Aplikace si toto nastavení načítají při spuštění.
+Po zapnutí volby „Otevírat ‚Zobrazit ve Finderu‘ v Bamboo Files“ ukončete druhou aplikaci a znovu ji otevřete. Aplikace si toto nastavení načítají při spuštění.
 
 ## Něco jiného
 

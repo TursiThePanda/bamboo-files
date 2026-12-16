@@ -7,7 +7,7 @@ Bamboo Files > Réglages… (⌘,) comporte six onglets. La fenêtre s’ouvre s
 - **Langue** : Langue du système suit l’ordre défini dans Réglages Système > Général > Langue et région. Vous pouvez aussi choisir English, Čeština, Deutsch, Français, Polski, Español ou Italiano pour Bamboo Files uniquement. La nouvelle langue s’affiche après le redémarrage de Bamboo Files (Redémarrer maintenant).
 - **Présentation des nouveaux dossiers** : la présentation des dossiers que vous n’avez encore jamais ouverts.
 - **Afficher les fichiers masqués** : identique à ⇧⌘.
-- **Utiliser Bamboo Files à la place du Finder** : voir [Bamboo Files à la place du Finder](instead-of-finder.md).
+- **Ouvrir « Afficher dans le Finder » dans Bamboo Files** : voir [Bamboo Files à la place du Finder](instead-of-finder.md).
 - **Visionneuse d’images** : ce qui ouvre les images : Bamboo Files, l’app par défaut de macOS ou une autre app. Voir [Images](pictures.md).
 - **Fond de la visionneuse aux couleurs de l’image** : désactivé, le fond de la visionneuse est noir.
 - **« Ouvrir dans Terminal » utilise** : l’app de terminal pour ⇧⌘T. Voir [Ouvrir dans Terminal](terminal.md).
