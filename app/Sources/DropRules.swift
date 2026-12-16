@@ -24,7 +24,14 @@ enum DropRules {
         return Clipboard.fileURLs(on: pb)
     }
 
+    /// The top level of a phone lists its storages, not files: nothing can be put there, only
+    /// into a storage or a folder below it.
+    static func isPhoneRoot(_ folder: URL) -> Bool {
+        folder.isMTP && (folder.path.isEmpty || folder.path == "/")
+    }
+
     static func operation(_ info: NSDraggingInfo, into folder: URL) -> NSDragOperation {
+        if isPhoneRoot(folder) { return [] }
         let sources = urls(info)
         guard !sources.isEmpty else { return promises(info).isEmpty || !folder.isFileURL ? [] : .copy }
         if sources.allSatisfy({ $0.deletingLastPathComponent().normalized == folder.normalized }) { return [] }
@@ -60,6 +67,7 @@ enum DropRules {
     }
 
     static func perform(_ info: NSDraggingInfo, into folder: URL) -> Bool {
+        if isPhoneRoot(folder) { return false }
         let sources = urls(info)
         guard !sources.isEmpty else { return receivePromises(info, into: folder) }
         let op = operation(sources: sources, folder: folder, mask: info.draggingSourceOperationMask,
