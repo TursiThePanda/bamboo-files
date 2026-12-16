@@ -642,7 +642,9 @@ struct DetailsView: NSViewRepresentable {
             let over = (op == .on && row >= 0 && row < items.count && items[row].isBrowsable && !operation.isEmpty) ? target : nil
             springLoader.hover(over, stillOver: { [weak self, weak tableView] in
                 guard let self, let tableView, let window = tableView.window else { return false }
-                let hit = tableView.row(at: tableView.convert(window.mouseLocationOutsideOfEventStream, from: nil))
+                // Global location: the window's own is not kept current while a drag session runs.
+                let point = window.convertPoint(fromScreen: NSEvent.mouseLocation)
+                let hit = tableView.row(at: tableView.convert(point, from: nil))
                 return hit >= 0 && hit < self.items.count && self.items[hit].url == target
             }, open: { [weak self] url in self?.tab?.go(to: url) })
             return operation

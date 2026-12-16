@@ -763,4 +763,4 @@ The app is called Bamboo Files (menu bar, Dock, Finder, "build/Bamboo Files.app"
 
 ### Spring-loaded folders (BAM-45)
 
-A drag held about 0.9 s over a folder in the list or the icon grid opens it, as in Finder (SpringLoad.swift). The timer restarts when the drag moves to another folder and stops on drop; when it fires, the folder opens only if the left button is still down and the pointer is still over that folder. Not done: the sidebar and path bar, the Finder setting to turn it off or change the delay, and the Space key to open at once. Typechecked only; not tried by hand with a real drag.
+A drag held about 0.9 s over a folder in the list or the icon grid opens it, as in Finder (SpringLoad.swift). The timer restarts when the drag moves to another folder and stops on drop; when it fires, the folder opens only if the left button is still down and the pointer is still over that folder. Not done: the sidebar and path bar, the Finder setting to turn it off or change the delay, and the Space key to open at once. The timer runs in the common run-loop modes (a drag session is not in the default one). Typechecked only; not tried by hand with a real drag.

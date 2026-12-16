@@ -69,8 +69,11 @@ struct IconsView: View {
                             // Drags start in IconDragger (AppKit), so they carry the whole selection.
                             .onDrop(of: Self.dropTypes, isTargeted: Binding(get: { false }, set: { over in
                                 // Held over a folder, the drag opens it.
-                                spring.hover(over && item.isBrowsable ? item.url : nil, stillOver: { true },
-                                             open: { tab.go(to: $0) })
+                                if over && item.isBrowsable {
+                                    spring.hover(item.url, stillOver: { true }, open: { tab.go(to: $0) })
+                                } else {
+                                    spring.leave(item.url)
+                                }
                             })) { providers in
                                 spring.cancel()
                                 guard item.isBrowsable else { return false }
