@@ -44,7 +44,6 @@ struct IconsView: View {
     private var columns: [GridItem] { [GridItem(.adaptive(minimum: cellWidth, maximum: cellWidth * 1.35), spacing: 8)] }
 
     var body: some View {
-        let _ = Bench.count("IconsView.body")
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 10) {
@@ -55,7 +54,7 @@ struct IconsView: View {
                                      if inside { dragger.hovered = item } else if dragger.hovered?.url == item.url { dragger.hovered = nil }
                                  })
                             .id(item.url)
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.gridSpace)) } action: { Bench.count("IconCell.geometry"); dragger.frames[item.url] = $0 }
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.gridSpace)) } action: { dragger.frames[item.url] = $0 }
                             // A cell that left the grid (scrolled away, then sorted or resized
                             // to somewhere else) must not keep its old place: the selection
                             // rectangle also selected the icons that used to be under it.
