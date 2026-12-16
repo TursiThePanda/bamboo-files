@@ -73,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             _ = VolumesStore.shared
+            if let b = ProcessInfo.processInfo.environment["BAMBOO_BENCH"] { DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MainActor.assumeIsolated { Bench.run(b) } } }
             Quarantine.clearOwnBundle()
             _ = Updater.shared
             NSApp.registerUserInterfaceItemSearchHandler(HelpSearch.shared)
