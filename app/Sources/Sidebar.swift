@@ -39,6 +39,8 @@ struct Sidebar: View {
                 ForEach(favorites.items) { fav in
                     row(fav.name, icon: favoriteIcon(fav.path),
                         rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
+                        // Where the folder is on disk: a renamed favourite does not say (BAM-40).
+                        .help(fav.path)
                         .sidebarTag(Row.favorite(fav.id), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(fav.url) }
@@ -64,6 +66,7 @@ struct Sidebar: View {
                         row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
                         if vol.isEjectable { ejectButton(vol.url) }
                     }
+                    .help(vol.url.path)
                     .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
@@ -83,6 +86,7 @@ struct Sidebar: View {
                             symbolRow(vol.name, symbol: "smartphone")
                             ejectButton(vol.url)
                         }
+                        .help(vol.url.path)
                         .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(vol.url) }
@@ -120,6 +124,7 @@ struct Sidebar: View {
                     }
                 }
                 row(String(localized: "Trash"), icon: trash.icon)
+                    .help(trash.url.path)
                     .sidebarTag(Row.folder(trash.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Open") { window.open(trash.url) }
@@ -136,7 +141,16 @@ struct Sidebar: View {
             if settings.shows(.cloud), !clouds.drives.isEmpty {
             Section("Cloud", isExpanded: settings.expanded(.cloud)) {
                 ForEach(clouds.drives) { drive in
-                    row(drive.name, icon: drive.icon)
+                    // The provider's own picture, as Finder shows it: iCloud's cloud symbol, the
+                    // app icon of Google Drive, Dropbox... when installed, else a folder (BAM-40).
+                    Group {
+                        if drive.isICloud {
+                            symbolRow(drive.name, symbol: "icloud")
+                        } else {
+                            row(drive.name, icon: drive.appIcon ?? drive.icon)
+                        }
+                    }
+                        .help(drive.url.path)
                         .sidebarTag(Row.folder(drive.url), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(drive.url) }
@@ -184,6 +198,9 @@ struct Sidebar: View {
                         unsavedMark { saveAsServer(vol) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
+                    // The full name, which may be cut short, and the protocol (BAM-40).
+                    .help([names.name("volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)", default: vol.name),
+                           vol.protocolName].compactMap { $0 }.joined(separator: "\n"))
                     .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Rename") {
@@ -196,17 +213,23 @@ struct Sidebar: View {
                 }
                 // Servers announced on the local network that are not saved yet.
                 ForEach(network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }) { host in
+                        let title = names.name("host:\(host.name)", default: host.name)
+                        let offered = host.ordered.map(\.title)
                         HStack(spacing: 6) {
-                            symbolRow(names.name("host:\(host.name)", default: host.name),
-                                      symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack",
+                            symbolRow(title, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack",
                                       rename: "host:\(host.name)") { names.set("host:\(host.name)", $0) }
-                            ForEach(host.protocols.map(\.title).sorted(), id: \.self) { ProtocolBadge(text: $0) }
+                            // One badge, the protocol a click connects with, and "+N" for the rest:
+                            // four badges left no room for the name (BAM-40). The tooltip has them all.
+                            if let first = offered.first { ProtocolBadge(text: first) }
+                            if offered.count > 1 { ProtocolBadge(text: "+\(offered.count - 1)") }
                             unsavedMark { saveAsServer(host) }
                             // Empty status column, so the badges line up with the saved servers above.
                             Color.clear.frame(width: ProtocolBadge.statusWidth, height: 1)
                         }
                         .contentShape(Rectangle())
-                            .help(host.protocols.map(\.title).sorted().joined(separator: ", "))
+                            // The full name (it may be cut short) and every protocol the computer offers.
+                            // A String, not a literal: a literal would become a key in the string catalog.
+                            .help(title + "\n" + offered.joined(separator: ", "))
                             .sidebarTag(Row.host(host.name), tab: window.activeTab) { selectedRow }
                             .contextMenu {
                                 Button("Connect…") { connectHost(host) }
@@ -561,7 +584,8 @@ private struct ServerRow<Name: View>: View {
             .frame(width: ProtocolBadge.statusWidth)
         }
         .contentShape(Rectangle())
-        .help(server.displayAddress)
+        // Like the other Remote rows: the full name, then the protocol and the address (BAM-40).
+        .help(server.name + "\n" + server.proto.title + ": " + server.displayAddress)
     }
 }
 

@@ -13,6 +13,33 @@ final class CloudDrives: ObservableObject {
         let name: String
         var id: URL { url }
         @MainActor var icon: NSImage { FolderIcon.icon(forFile: url.path, isFolder: true) }
+        @MainActor var isICloud: Bool { url == CloudDrives.iCloudDrive }
+        /// The icon of the app that syncs the drive, if it is installed. Taken from the app on
+        /// this Mac, so Bamboo ships no one else's logo.
+        @MainActor var appIcon: NSImage? { CloudDrives.appIcon(provider: url.lastPathComponent) }
+    }
+
+    /// CloudStorage folder prefix -> bundle ids of the provider's Mac app (direct download first,
+    /// then the App Store build where it differs).
+    private static let apps: [String: [String]] = [
+        "GoogleDrive": ["com.google.drivefs"],
+        "Dropbox": ["com.getdropbox.dropbox"],
+        "OneDrive": ["com.microsoft.OneDrive", "com.microsoft.OneDrive-mac"],
+        "Box": ["com.box.desktop"],
+        "pCloudDrive": ["com.pcloud.pcloud.macos"],
+        "Nextcloud": ["com.nextcloud.desktopclient"],
+        "ProtonDrive": ["ch.protonmail.drive"],
+    ]
+    /// Misses are kept too: the sidebar asks on every redraw, and each lookup asks LaunchServices.
+    private static var appIcons: [String: NSImage?] = [:]
+
+    static func appIcon(provider folder: String) -> NSImage? {
+        let prefix = String(folder.split(separator: "-", maxSplits: 1).first ?? "")
+        if let hit = appIcons[prefix] { return hit }
+        let app = apps[prefix]?.lazy.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.first
+        let image = app.map { NSWorkspace.shared.icon(forFile: $0.path) }
+        appIcons[prefix] = .some(image)
+        return image
     }
 
     @Published private(set) var drives: [Drive] = []
