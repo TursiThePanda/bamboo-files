@@ -14,3 +14,10 @@ enum SavedListAlert {
         return alert.runModal() == .alertSecondButtonReturn
     }
 }
+
+extension SavedSearchStore {
+    /// The store the sidebar and the search field share.
+    static let shared = SavedSearchStore {
+        MainActor.assumeIsolated { SavedListAlert.askStartOver(String(localized: "saved searches")) }
+    }
+}
