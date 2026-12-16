@@ -56,6 +56,12 @@ final class Decoder: NSObject, DecoderProtocol {
         reply((1...8).contains(orientation) && ImageDecoding.rotate(file, to: output, orientation: orientation))
     }
 
+    func convertImage(of file: FileHandle, to output: FileHandle, format: String, quality: Double,
+                      maxPixels: Int, stripMetadata: Bool, reply: @escaping (Int) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
+        reply(ImageDecoding.convert(file, to: output, format: format, quality: quality, maxPixels: maxPixels, stripMetadata: stripMetadata))
+    }
+
     func pdfInfo(of file: FileHandle, reply: @escaping (Data?) -> Void) {
         let t = Watchdog.begin(); defer { Watchdog.end(t) }
         reply(DocumentDecoding.pdfInfo(file))

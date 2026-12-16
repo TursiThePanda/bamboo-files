@@ -60,6 +60,7 @@ enum FileActions {
             String(localized: "Extract Here"): "arrow.up.bin",
             String(localized: "Compress…"): "archivebox",
             String(localized: "Compress As"): "archivebox",
+            String(localized: "Convert Image…", comment: "Context menu: change the format or size of the selected pictures"): "photo.on.rectangle",
             String(localized: "Tags"): "tag",
             String(localized: "Add to Favourites"): "star",
             String(localized: "Add Folder to Favourites"): "star",
@@ -155,6 +156,9 @@ enum FileActions {
             FileAction(title: f.title) { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent(), format: f) }
         }))
         list.append(FileAction(title: String(localized: "Compress…")) { FileQueue.shared.compressWithOptions(urls, in: urls[0].deletingLastPathComponent()) })
+        if urls.contains(where: ConvertOptions.accepts) {
+            list.append(FileAction(title: String(localized: "Convert Image…", comment: "Context menu: change the format or size of the selected pictures")) { FileQueue.shared.convertImagesWithOptions(urls) })
+        }
         list.append(FileAction(title: String(localized: "Tags"), children: tagActions(urls)))
         list.append(FileAction(title: String(localized: "Share"), shareURLs: urls))
         if items.count == 1, items[0].isBrowsable, !FavoritesStore.shared.contains(urls[0]) {

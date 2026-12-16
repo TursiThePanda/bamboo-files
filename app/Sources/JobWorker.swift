@@ -34,6 +34,7 @@ final class JobWorker: @unchecked Sendable {
     func run() -> Result {
         if kind == .compress { return compress() }
         if kind == .extract { return extract() }
+        if kind == .convert { return convertImages() }
         if !destination.isFileURL || sources.contains(where: { !$0.isFileURL }) { return runRemote() }
         let fm = FileManager.default
         let destVolume = destination.volumeURL
@@ -460,6 +461,47 @@ final class JobWorker: @unchecked Sendable {
             if case .ok = result, useSaved, !fromKeychain { ArchivePasswords.remember(password) }
             return result
         }
+    }
+
+    /// Convert Image…: each picture becomes a new file beside it ("photo 2.jpg" when the name is
+    /// taken); the original is never written. The service reads and writes the bytes into a
+    /// temporary file, which takes its name only when it is complete.
+    private func convertImages() -> Result {
+        guard let options = MainActor.assumeIsolated({ job.convert }) else { return .failed("") }
+        let fm = FileManager.default
+        var errors: [String] = []
+        publish { $0.totalBytes = Int64($0.sources.count) }
+        for (index, src) in sources.enumerated() {
+            if job.cancelRequested { return .cancelled }
+            let name = src.lastPathComponent
+            publish { $0.currentName = name; $0.doneBytes = Int64(index) }
+            let folder = src.deletingLastPathComponent()
+            let temporary = Self.temporaryName(beside: src)
+            let code = DecoderClient.convertImage(src, to: temporary, format: options.format.type, quality: options.quality,
+                                                  maxPixels: options.maxPixels, stripMetadata: options.stripMetadata)
+            if code != 0 {
+                try? fm.removeItem(at: temporary)
+                errors.append("\(name): " + (code == 2
+                    ? String(localized: "Skipped: animated, several pages or RAW pictures are not converted.")
+                    : String(localized: "The picture could not be converted.")))
+                continue
+            }
+            if job.cancelRequested { try? fm.removeItem(at: temporary); return .cancelled }
+            let base = src.deletingPathExtension().lastPathComponent
+            var target = FileQueue.uniqueURL(folder.appendingPathComponent(base + "." + options.format.fileExtension))
+            // A name taken since the check is tried again; moveItem never writes over a file.
+            var moved = false
+            for _ in 0..<20 {
+                do { try fm.moveItem(at: temporary, to: target); moved = true; break } catch {
+                    if FileUndo.exists(target) { target = FileQueue.uniqueURL(target); continue }
+                    errors.append("\(name): \(error.localizedDescription)")
+                    break
+                }
+            }
+            if !moved { try? fm.removeItem(at: temporary) }
+        }
+        publish { $0.doneBytes = $0.totalBytes }
+        return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
     }
 
     private func compress() -> Result {

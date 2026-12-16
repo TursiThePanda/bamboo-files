@@ -43,6 +43,15 @@ import IOSurface
     /// whether the whole file was written.
     func rotateImage(of file: FileHandle, to output: FileHandle, orientation: Int, reply: @escaping (Bool) -> Void)
 
+    /// BAM-42: writes the first picture of `file` as `format` ("public.jpeg", "public.heic" or
+    /// "public.png") into `output` (a handle the app opened on its own temporary file), upright,
+    /// at most `maxPixels` on the long side (0: as it is, never enlarged). `quality` 0 to 1 is for
+    /// JPEG and HEIC. `stripMetadata` leaves out EXIF, GPS and the rest. The service checks the
+    /// type and the limits itself. Reply: 0 written, 1 failed, 2 skipped (animated, several pages
+    /// or RAW: nothing is written).
+    func convertImage(of file: FileHandle, to output: FileHandle, format: String, quality: Double,
+                      maxPixels: Int, stripMetadata: Bool, reply: @escaping (Int) -> Void)
+
     // Stage 3: PDF and media.
 
     /// Page count, version, encryption and the title, author and creator of a PDF, as a binary
