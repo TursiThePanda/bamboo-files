@@ -99,6 +99,7 @@ struct MainView: View {
             OperationsBar()
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+            Bench.count("MainView.geometry")
             let step = detailWidth - $0
             detailWidth = $0
             // The header gets this width one step after the window, so while the window
@@ -132,6 +133,7 @@ struct MainView: View {
     }
 
     var body: some View {
+        let _ = Bench.count("MainView.body")
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
             Sidebar(window: window)
                 .navigationSplitViewColumnWidth(min: Self.sidebarMinWidth, ideal: 210, max: 320)
@@ -366,6 +368,8 @@ private struct WindowTitle: View {
     }
 
     static func run(for model: WindowModel) {
+        let benchStart = CFAbsoluteTimeGetCurrent()
+        defer { Bench.count("ToolbarRelayout.run", since: benchStart) }
         guard let window = window(for: model), let toolbar = window.toolbar else { return }
         // SwiftUI gives the header's toolbar item the first button's tooltip ("Back"), so every
         // empty spot of the header showed "Back" (David, 2026-12-06). The buttons keep their own.
@@ -444,6 +448,8 @@ private struct WindowTitle: View {
 
     /// `width` and `height` are for the area under the toolbar (sidebar included).
     static func apply(to window: NSWindow, width: CGFloat, height: CGFloat) {
+        let benchStart = CFAbsoluteTimeGetCurrent()
+        defer { Bench.count("WindowMinimum.apply", since: benchStart) }
         guard let content = window.contentView else { return }
         // The content view reaches up under the toolbar; the minimum height is for what is below it.
         let chrome = max(0, content.frame.height - window.contentLayoutRect.height)
