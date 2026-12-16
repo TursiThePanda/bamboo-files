@@ -18,6 +18,7 @@ struct IconsView: View {
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var tint = IconTint.shared
     @StateObject private var dragger = IconDragger()
+    @State private var spring = SpringLoader()
     /// The item whose name is being edited in place.
     @State private var renaming: URL?
     /// An item to select once the listing shows it (a new folder, a renamed item).
@@ -66,7 +67,12 @@ struct IconsView: View {
                                     tab: tab, window: window))
                             }
                             // Drags start in IconDragger (AppKit), so they carry the whole selection.
-                            .onDrop(of: Self.dropTypes, isTargeted: nil) { providers in
+                            .onDrop(of: Self.dropTypes, isTargeted: Binding(get: { false }, set: { over in
+                                // Held over a folder, the drag opens it.
+                                spring.hover(over && item.isBrowsable ? item.url : nil, stillOver: { true },
+                                             open: { tab.go(to: $0) })
+                            })) { providers in
+                                spring.cancel()
                                 guard item.isBrowsable else { return false }
                                 return dropped(providers, into: item.url)
                             }

@@ -618,6 +618,8 @@ struct DetailsView: NSViewRepresentable {
 
         // MARK: Drag and drop
 
+        private let springLoader = SpringLoader()
+
         func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
             // As in Finder, only a drag that starts on an icon or a name moves files; from
             // anywhere else in the row it selects rows.
@@ -628,18 +630,27 @@ struct DetailsView: NSViewRepresentable {
 
         func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
                        proposedDropOperation op: NSTableView.DropOperation) -> NSDragOperation {
-            if tab.isVirtual && !(op == .on && row < items.count && items[row].isBrowsable) { return [] }
+            if tab.isVirtual && !(op == .on && row < items.count && items[row].isBrowsable) { springLoader.cancel(); return [] }
             var target = tab.url
             if op == .on, row < items.count, items[row].isBrowsable {
                 target = items[row].url
             } else {
                 tableView.setDropRow(-1, dropOperation: .on)
             }
-            return DropRules.operation(info, into: target)
+            let operation = DropRules.operation(info, into: target)
+            // Held over a folder, the drag opens it.
+            let over = (op == .on && row >= 0 && row < items.count && items[row].isBrowsable && !operation.isEmpty) ? target : nil
+            springLoader.hover(over, stillOver: { [weak self, weak tableView] in
+                guard let self, let tableView, let window = tableView.window else { return false }
+                let hit = tableView.row(at: tableView.convert(window.mouseLocationOutsideOfEventStream, from: nil))
+                return hit >= 0 && hit < self.items.count && self.items[hit].url == target
+            }, open: { [weak self] url in self?.tab?.go(to: url) })
+            return operation
         }
 
         func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int,
                        dropOperation: NSTableView.DropOperation) -> Bool {
+            springLoader.cancel()
             let target = (row >= 0 && row < items.count && items[row].isBrowsable) ? items[row].url : tab.url
             return DropRules.perform(info, into: target)
         }
