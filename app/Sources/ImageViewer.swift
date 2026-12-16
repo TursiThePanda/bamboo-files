@@ -1,5 +1,5 @@
 import AppKit
-import AVFoundation
+import AVKit
 import AVKit
 import CoreImage
 import ImageIO
@@ -194,7 +194,10 @@ final class ViewerModel: ObservableObject {
     /// The current file is a video: the player is shown instead of the picture.
     @Published private(set) var video = false
     /// False for a video AVFoundation cannot play (MKV, AVI...): the poster and a link are shown.
-    @Published private(set) var videoPlayable = true
+    /// Nil until the decoder service has looked at the file.
+    @Published private(set) var videoPlayable: Bool?
+    /// One player for the whole window, so that unmuting stays when a photo comes between two videos.
+    let player: AVPlayer = { let p = AVPlayer(); p.isMuted = true; return p }()
     /// The name in the header is being edited (a click on it, or Picture > Rename…).
     @Published var renaming = false {
         didSet { if oldValue, !renaming { renameEnded = Date() } }
@@ -281,10 +284,10 @@ final class ViewerModel: ObservableObject {
         image = cache[url]
         command(.fit)
         video = VideoFile.isVideo(url)
-        videoPlayable = true
+        videoPlayable = nil
         if video {
             Task {
-                let playable = await VideoFile.isPlayable(url)
+                let playable = await VideoFile.info(url)?.playable ?? false
                 if url == current { videoPlayable = playable }
             }
         }
@@ -498,35 +501,46 @@ struct ViewerAnimation: @unchecked Sendable {
     let delays: [Double]
 }
 
-/// Videos in the viewer (BAM-51). AVFoundation plays what macOS can (QuickTime, MP4, M4V, HEVC...);
-/// other containers (MKV, AVI) get their poster frame if it can be read, and a link to open them elsewhere.
+/// Videos in the viewer (BAM-51). The decoder service parses the file (duration, tracks, poster frame);
+/// only AVPlayer opens it in the app, to play it. Containers AVFoundation cannot read (MKV, AVI) give the
+/// service no answer: the viewer then shows a link to open the file elsewhere.
 enum VideoFile {
+    /// Extensions that are also used for something else (.ts: TypeScript or MPEG transport stream).
+    private static let notVideo: Set<String> = ["ts"]
+
+    /// Video codecs AVPlayer plays on every Mac; anything else is offered to another app.
+    private static let playableCodecs: Set<Int> = Set([
+        kCMVideoCodecType_H264, kCMVideoCodecType_HEVC, kCMVideoCodecType_MPEG4Video, kCMVideoCodecType_JPEG,
+        kCMVideoCodecType_AppleProRes422, kCMVideoCodecType_AppleProRes4444, kCMVideoCodecType_AppleProRes422HQ,
+        kCMVideoCodecType_AppleProRes422LT, kCMVideoCodecType_AppleProRes422Proxy,
+    ].map { Int($0) })
+
     nonisolated static func isVideo(_ url: URL) -> Bool {
-        guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
+        let ext = url.pathExtension.lowercased()
+        guard !notVideo.contains(ext), let type = UTType(filenameExtension: ext) else { return false }
         return type.conforms(to: .movie)
     }
 
-    nonisolated static func isPlayable(_ url: URL) async -> Bool {
-        (try? await AVURLAsset(url: url).load(.isPlayable)) ?? false
+    /// What the service reports for the file: duration (0 when unknown) and whether the player takes it.
+    struct Info: Sendable { let duration: Double; let playable: Bool }
+
+    /// Nil when the service cannot read the file.
+    nonisolated static func info(_ url: URL) async -> Info? {
+        guard let hint = UTType(filenameExtension: url.pathExtension.lowercased())?.identifier else { return nil }
+        let found = (try? await offMainBlocking(qos: .utility) { () -> Info? in
+            guard let info = DecoderClient.mediaInfo(url, typeHint: hint) else { return nil }
+            var playable = false
+            if let v = info["video"] as? [String: Any], let codec = v["codec"] as? Int { playable = playableCodecs.contains(codec) }
+            return Info(duration: info["duration"] as? Double ?? 0, playable: playable)
+        }) ?? nil
+        return found
     }
 
-    /// Length in seconds, nil when unknown.
-    nonisolated static func duration(_ url: URL) async -> Double? {
-        guard let time = try? await AVURLAsset(url: url).load(.duration), time.isNumeric else { return nil }
-        let seconds = CMTimeGetSeconds(time)
-        return seconds.isFinite ? seconds : nil
-    }
-
-    /// A frame near the start, upright (the phone's rotation applied), at most `maxPixels` on the long side.
+    /// A frame of the video, upright (the phone's rotation applied), at most `maxPixels` on the long side.
     nonisolated static func poster(_ url: URL, maxPixels: Int) async -> NSImage? {
-        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: maxPixels, height: maxPixels)
-        // A little in: the very first frame is often black.
-        generator.requestedTimeToleranceBefore = .positiveInfinity
-        generator.requestedTimeToleranceAfter = .positiveInfinity
-        guard let image = try? await generator.image(at: CMTime(seconds: 0.3, preferredTimescale: 600)).image else { return nil }
-        return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        guard let hint = UTType(filenameExtension: url.pathExtension.lowercased())?.identifier else { return nil }
+        let image = (try? await offMainBlocking(qos: .utility) { DecoderClient.mediaPoster(url, typeHint: hint, maxPixels: maxPixels) }) ?? nil
+        return image.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
     }
 
     /// "1:05" or "1:02:03".
@@ -819,8 +833,8 @@ private struct ViewerView: View {
             HStack(spacing: 0) {
                 ZStack {
                     if !settings.viewerGlass { Color.black }
-                    if model.video, model.videoPlayable, let url = model.current {
-                        PlayerCanvas(url: url).accessibilityLabel(url.lastPathComponent)
+                    if model.video, model.videoPlayable == true, let url = model.current {
+                        PlayerCanvas(url: url, player: model.player).accessibilityLabel(url.lastPathComponent)
                     } else if let image = model.image {
                         ImageCanvas(image: image, animation: reduceMotion ? nil : model.animation, zoom: model.zoom, glass: settings.viewerGlass,
                                     name: model.current?.lastPathComponent ?? "",
@@ -830,7 +844,7 @@ private struct ViewerView: View {
                     } else {
                         ProgressView().controlSize(.small)
                     }
-                    if model.video, !model.videoPlayable, let url = model.current {
+                    if model.video, model.videoPlayable == false, let url = model.current {
                         VStack(spacing: 8) {
                             Text("This video cannot be played here.")
                             Button("Open in Default App") { NSWorkspace.shared.open(url) }
@@ -1184,7 +1198,7 @@ private struct ThumbnailStrip: View {
                 let made: NSImage?
                 if VideoFile.isVideo(url) {
                     made = await VideoFile.poster(url, maxPixels: 128)
-                    if let seconds = await VideoFile.duration(url) {
+                    if let seconds = await VideoFile.info(url)?.duration, seconds > 0 {
                         model.durations.setObject(NSNumber(value: seconds), forKey: url as NSURL)
                         length = seconds
                     }
@@ -1545,14 +1559,14 @@ private struct PictureMenu: View {
 
 /// The player of a video: AVKit's inline controls, paused on arrival and muted until the person
 /// unmutes (BAM-51: stepping through a folder must not blast sound or start films by itself).
-/// One player serves the whole window, so an unmuted viewer stays unmuted for the next videos.
+/// The model owns the one player of the window, so an unmuted viewer stays unmuted for the next videos.
 private struct PlayerCanvas: NSViewRepresentable {
     let url: URL
+    let player: AVPlayer
 
     final class Coordinator {
         var url: URL?
-        let player = AVPlayer()
-        init() { player.isMuted = true }
+        var player: AVPlayer?
     }
 
     /// Keys stay with the window (←, →, Space step through the folder); the controls work with the mouse.
@@ -1564,7 +1578,8 @@ private struct PlayerCanvas: NSViewRepresentable {
 
     func makeNSView(context: Context) -> AVPlayerView {
         let view = KeylessPlayerView()
-        view.player = context.coordinator.player
+        view.player = player
+        context.coordinator.player = player
         view.controlsStyle = .inline
         view.showsFullScreenToggleButton = false
         view.videoGravity = .resizeAspect
@@ -1575,11 +1590,11 @@ private struct PlayerCanvas: NSViewRepresentable {
         let coordinator = context.coordinator
         guard coordinator.url != url else { return }
         coordinator.url = url
-        coordinator.player.replaceCurrentItem(with: AVPlayerItem(url: url))
+        player.replaceCurrentItem(with: AVPlayerItem(url: url))
     }
 
     static func dismantleNSView(_ view: AVPlayerView, coordinator: Coordinator) {
-        coordinator.player.pause()
-        coordinator.player.replaceCurrentItem(with: nil)
+        coordinator.player?.pause()
+        coordinator.player?.replaceCurrentItem(with: nil)
     }
 }
