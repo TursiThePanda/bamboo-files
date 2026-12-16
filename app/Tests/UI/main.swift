@@ -1,0 +1,152 @@
+// BAM-56: drives a built Bamboo through the Accessibility API (AXUIElement) and checks what the
+// accessibility tree says. No LLM, no pixel matching. Started by scripts/ui-test.sh, which makes
+// the app and a folder of test files. Usage: ui-test <Bamboo Files.app> <test folder> <failure folder>
+// Scenario 1: open the folder, select a file, press ⌘I, and the Get Info window for it opens.
+import AppKit
+import ApplicationServices
+
+setvbuf(stdout, nil, _IOLBF, 0)
+
+func die(_ message: String, code: Int32 = 1) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(code)
+}
+
+// The permission belongs to the program that runs this one (Terminal, iTerm, ...), or to this
+// binary when it is started on its own. Without it every AX call fails without saying why.
+guard AXIsProcessTrusted() else {
+    // Ask the system to show its prompt and list the program in the Accessibility pane.
+    let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+    _ = AXIsProcessTrustedWithOptions(options)
+    die("""
+    ui-test: no Accessibility permission, nothing was clicked.
+    Allow it in System Settings > Privacy & Security > Accessibility for the program that runs this
+    test (Terminal, iTerm, ...), or for this binary: \(CommandLine.arguments[0])
+    Then run scripts/ui-test.sh again.
+    """, code: 77)
+}
+guard CommandLine.arguments.count == 4 else { die("usage: ui-test <app> <test folder> <failure folder>", code: 2) }
+let appURL = URL(fileURLWithPath: CommandLine.arguments[1])
+let folder = URL(fileURLWithPath: CommandLine.arguments[2])
+let failures = URL(fileURLWithPath: CommandLine.arguments[3])
+let fileName = "alpha.txt"
+
+// MARK: AX helpers
+
+func attr(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    return AXUIElementCopyAttributeValue(e, name as CFString, &value) == .success ? value : nil
+}
+func children(_ e: AXUIElement) -> [AXUIElement] { (attr(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] }
+func text(_ e: AXUIElement, _ name: String) -> String { (attr(e, name) as? String) ?? "" }
+func windows(_ app: AXUIElement) -> [AXUIElement] { (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? [] }
+
+/// The strings an element shows: its value, title and description (SwiftUI and AppKit use different ones).
+func labels(_ e: AXUIElement) -> [String] {
+    [kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute].map { text(e, $0) }.filter { !$0.isEmpty }
+}
+
+/// Depth-first search for the first element at or below `root` that `match` accepts.
+func find(_ root: AXUIElement, depth: Int = 12, _ match: (AXUIElement) -> Bool) -> AXUIElement? {
+    if match(root) { return root }
+    guard depth > 0 else { return nil }
+    for child in children(root) { if let hit = find(child, depth: depth - 1, match) { return hit } }
+    return nil
+}
+
+var appPID: pid_t = 0
+
+func dump(_ e: AXUIElement, _ indent: String = "", depth: Int = 7) {
+    print("\(indent)\(text(e, kAXRoleAttribute)) \(labels(e))")
+    guard depth > 0 else { return }
+    for c in children(e) { dump(c, indent + "  ", depth: depth - 1) }
+}
+
+/// A failure: say what, keep a screenshot and the windows' trees, quit the app, exit 1.
+func fail(_ message: String) -> Never {
+    print("FAIL: \(message)")
+    try? FileManager.default.createDirectory(at: failures, withIntermediateDirectories: true)
+    let path = failures.appendingPathComponent("scenario1.png").path
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    p.arguments = ["-x", path]
+    if (try? p.run()) != nil { p.waitUntilExit(); print("screenshot: \(path)") }
+    if appPID != 0 { for w in windows(AXUIElementCreateApplication(appPID)) { dump(w) } }
+    NSRunningApplication(processIdentifier: appPID)?.terminate()
+    exit(1)
+}
+
+func waitFor<T>(_ what: String, seconds: Double = 15, _ probe: () -> T?) -> T {
+    let end = Date().addingTimeInterval(seconds)
+    repeat {
+        if let hit = probe() { return hit }
+        Thread.sleep(forTimeInterval: 0.2)
+    } while Date() < end
+    fail("timed out waiting for: \(what)")
+}
+
+func key(_ code: CGKeyCode, command: Bool) {
+    for down in [true, false] {
+        guard let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down) else { continue }
+        if command { event.flags = .maskCommand }
+        event.postToPid(appPID)
+    }
+}
+
+// MARK: Scenario 1
+
+print("1. open the folder, select \(fileName), ⌘I opens its Get Info window")
+// A fresh process, in English whatever the system language, so window titles can be compared.
+let config = NSWorkspace.OpenConfiguration()
+config.createsNewApplicationInstance = true
+config.activates = true
+config.arguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+var launched: NSRunningApplication?
+var launchError: Error?
+var opened = false
+NSWorkspace.shared.open([folder], withApplicationAt: appURL, configuration: config) { app, error in
+    launched = app; launchError = error; opened = true
+}
+// The completion handler runs on the main queue: keep it turning.
+while !opened { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
+guard let app = launched else { die("could not start \(appURL.path): \(launchError.map { "\($0)" } ?? "unknown")") }
+appPID = app.processIdentifier
+let axApp = AXUIElementCreateApplication(appPID)
+
+let row: AXUIElement = waitFor("a row for \(fileName) in the folder window") {
+    for window in windows(axApp) {
+        let hit = find(window) { e in
+            text(e, kAXRoleAttribute) == kAXRowRole && find(e, { labels($0).contains(fileName) }) != nil
+        }
+        if let hit { return hit }
+    }
+    return nil
+}
+print("   found the row")
+
+guard AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue) == .success else {
+    fail("the row for \(fileName) cannot be selected through AXSelected")
+}
+_ = waitFor("the row to report itself selected") { (attr(row, kAXSelectedAttribute) as? Bool) == true ? true : nil }
+print("   selected")
+
+app.activate()
+Thread.sleep(forTimeInterval: 0.5)
+key(34, command: true)   // ⌘I
+
+let info: AXUIElement = waitFor("the window \"\(fileName) Info\"") {
+    windows(axApp).first { text($0, kAXTitleAttribute) == "\(fileName) Info" }
+}
+// The window carries the Get Info sections, not just a title.
+_ = waitFor("\"General\" and \"Kind\" in the info window") {
+    find(info, { labels($0).contains("General") }) != nil && find(info, { labels($0).contains("Kind") }) != nil ? true : nil
+}
+print("   Get Info window is open with its General section")
+
+// Leave nothing behind: close the info window, then quit the app.
+if let close = attr(info, kAXCloseButtonAttribute) {
+    AXUIElementPerformAction(close as! AXUIElement, kAXPressAction as CFString)
+}
+app.terminate()
+print("PASS")
+exit(0)
