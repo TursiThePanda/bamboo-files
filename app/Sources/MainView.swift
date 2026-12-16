@@ -99,7 +99,8 @@ struct MainView: View {
             OperationsBar()
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
-            Bench.count("MainView.geometry")
+            let benchStart = CFAbsoluteTimeGetCurrent()
+            defer { Bench.count("MainView.geometry", since: benchStart) }
             let step = detailWidth - $0
             detailWidth = $0
             // The header gets this width one step after the window, so while the window
@@ -133,7 +134,13 @@ struct MainView: View {
     }
 
     var body: some View {
-        let _ = Bench.count("MainView.body")
+        let benchStart = CFAbsoluteTimeGetCurrent()
+        let content = bodyContent
+        Bench.count("MainView.body", since: benchStart)
+        return content
+    }
+
+    @ViewBuilder private var bodyContent: some View {
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
             Sidebar(window: window)
                 .navigationSplitViewColumnWidth(min: Self.sidebarMinWidth, ideal: 210, max: 320)
