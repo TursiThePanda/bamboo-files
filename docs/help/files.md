@@ -38,6 +38,10 @@ The extension is left alone unless you turn on Change extensions too. A name tha
 
 The whole rename is one step for Edit > Undo. It works in folders on this Mac and on mounted disks, not on SFTP, FTP and S3 servers or phones, and not in Recents, tags or search results.
 
+## Convert pictures
+
+Right-click one or more pictures > Convert Image… opens a window with the format (JPEG, HEIC or PNG), the quality, the size (original, 640, 1280, 2560 pixels or your own longest side) and Remove metadata (EXIF, GPS), which is off by default. Each result is a new file beside the original, named like “photo 2.jpg”; the original is never changed. Animated and multi-page pictures (GIF, APNG, TIFF pages) and RAW photos are skipped, and the queue says so. Pictures are read and written by the isolated decoder, not by the app itself.
+
 ## The Trash
 
 ⌘⌫ moves the selection to the Trash, where it can be put back. On a network share without a Trash, Bamboo asks first, because the files would be deleted for good.

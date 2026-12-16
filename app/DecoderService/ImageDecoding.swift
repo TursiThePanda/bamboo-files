@@ -198,4 +198,93 @@ enum ImageDecoding {
             return true
         } catch { return false }
     }
+
+    static let convertTargets: Set<String> = ["public.jpeg", "public.heic", "public.png"]
+    /// What Convert Image… reads. A list, not a type test: RAW and unknown kinds are skipped.
+    static let convertSources: Set<String> = ["public.jpeg", "public.png", "public.heic", "public.heif", "public.tiff", "com.compuserve.gif",
+                                              "com.microsoft.bmp", "org.webmproject.webp", "public.jpeg-2000", "public.avif",
+                                              "com.adobe.photoshop-image", "com.apple.icns", "com.microsoft.ico"]
+
+    /// Orientation and size keys describe the file as stored; the converted picture is upright.
+    private static func cleaned(_ properties: [CFString: Any]) -> [CFString: Any] {
+        var p = properties
+        for key in [kCGImagePropertyPixelWidth, kCGImagePropertyPixelHeight, kCGImagePropertyDepth, kCGImagePropertyHasAlpha,
+                    kCGImagePropertyProfileName, kCGImagePropertyColorModel, kCGImagePropertyIsFloat,
+                    kCGImagePropertyIsIndexed, kCGImagePropertyFileSize] { p[key] = nil }
+        p[kCGImagePropertyOrientation] = 1
+        if var tiff = p[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
+            tiff[kCGImagePropertyTIFFOrientation] = 1
+            p[kCGImagePropertyTIFFDictionary] = tiff
+        }
+        if var exif = p[kCGImagePropertyExifDictionary] as? [CFString: Any] {
+            exif[kCGImagePropertyExifPixelXDimension] = nil
+            exif[kCGImagePropertyExifPixelYDimension] = nil
+            p[kCGImagePropertyExifDictionary] = exif
+        }
+        if var iptc = p[kCGImagePropertyIPTCDictionary] as? [CFString: Any] {
+            iptc[kCGImagePropertyIPTCImageOrientation] = nil
+            p[kCGImagePropertyIPTCDictionary] = iptc
+        }
+        // Format-specific containers (GIF, PNG text chunks, camera-maker notes) do not carry over.
+        for key in [kCGImagePropertyGIFDictionary, kCGImagePropertyPNGDictionary, kCGImagePropertyHEICSDictionary,
+                    kCGImagePropertyWebPDictionary, kCGImagePropertyJFIFDictionary, kCGImagePropertyRawDictionary,
+                    kCGImagePropertyCIFFDictionary, kCGImagePropertyDNGDictionary] { p[key] = nil }
+        return p
+    }
+
+    /// See `DecoderProtocol.convertImage`. 0 written, 1 failed, 2 skipped.
+    static func convert(_ file: FileHandle, to output: FileHandle, format: String, quality: Double,
+                        maxPixels: Int, stripMetadata: Bool) -> Int {
+        guard convertTargets.contains(format), maxPixels >= 0, quality.isFinite,
+              let opened = open(file), let type = CGImageSourceGetType(opened.source) as String? else { return 1 }
+        defer { withExtendedLifetime(opened.data) {} }
+        let source = opened.source
+        if !convertSources.contains(type) { return 2 }
+        let count = CGImageSourceGetCount(source)
+        // Animated (GIF, APNG, ...) and several-page files are left alone. HEIC and HEIF hold
+        // gain maps, depth maps and bursts as further images; the first one is the picture.
+        let multi = ["public.heic", "public.heif"].contains(type)
+        if count > 1 && (!multi || delay(source, 0) != nil) { return 2 }
+        guard count >= 1, let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int,
+              w > 0, h > 0, w <= largestDecode, h <= largestDecode else { return 1 }
+        let longest = max(w, h)
+        let cap = maxPixels == 0 ? longest : min(longest, maxPixels, largestDecode)
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: cap,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard var image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              image.width > 0, image.height > 0, image.width <= largestDecode, image.height <= largestDecode else { return 1 }
+        // JPEG has no transparency: put the picture on white instead of leaving it to chance.
+        if format == "public.jpeg", ![.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo),
+           let space = CGColorSpace(name: CGColorSpace.sRGB),
+           let ctx = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                               bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue) {
+            let rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+            ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+            ctx.fill(rect)
+            ctx.draw(image, in: rect)
+            if let flat = ctx.makeImage() { image = flat }
+        }
+        var out: [CFString: Any] = stripMetadata ? [:] : cleaned(props)
+        if format != "public.png" { out[kCGImageDestinationLossyCompressionQuality] = min(max(quality, 0.05), 1) }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, format as CFString, 1, nil) else { return 1 }
+        CGImageDestinationAddImage(destination, image, out as CFDictionary)
+        guard CGImageDestinationFinalize(destination), data.length > 0 else {
+            NSLog("Bamboo Decoder: convert of %@ to %@ failed", type, format)
+            return 1
+        }
+        var st = stat()
+        guard fstat(output.fileDescriptor, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return 1 }
+        do {
+            try output.truncate(atOffset: 0)
+            try output.write(contentsOf: data as Data)
+            try output.synchronize()
+            return 0
+        } catch { return 1 }
+    }
 }

@@ -5,7 +5,7 @@ import os
 /// A copy, move or compress job in the queue.
 @MainActor
 final class FileJob: ObservableObject, Identifiable {
-    enum Kind { case copy, move, compress, extract }
+    enum Kind { case copy, move, compress, extract, convert }
     /// The undo manager of the window the job was started in; its Undo step goes there.
     weak var undoManager: UndoManager?
     enum State: Equatable { case waiting, running, paused, done, cancelled, failed(String) }
@@ -22,6 +22,8 @@ final class FileJob: ObservableObject, Identifiable {
     var encryptNames = true
     /// Split the archive into parts of this many bytes, or into this many parts.
     var split: ArchiveSplit = .none
+    /// What a convert job (Convert Image…) writes.
+    var convert: ConvertOptions?
     /// Write over an item of the same name without asking (an edited server file going back).
     nonisolated(unsafe) var overwrite = false
     @Published var state: State = .waiting
@@ -76,6 +78,7 @@ final class FileJob: ObservableObject, Identifiable {
                     ? String(localized: "Compressing “\(name)” to \(formatName)", comment: "Progress line; second %@ is an archive format such as ZIP or 7z")
                     : String(localized: "Compressing “\(name)” to \(formatName) with a password", comment: "Progress line; second %@ is an archive format such as ZIP or 7z")
             case .extract: return String(localized: "Extracting “\(name)”", comment: "Progress line; %@ is an archive name")
+            case .convert: return String(localized: "Converting “\(name)”", comment: "Progress line; %@ is a picture name")
             }
         }
         let count = sources.count
@@ -87,6 +90,7 @@ final class FileJob: ObservableObject, Identifiable {
                 ? String(localized: "Compressing \(count) items to \(formatName)", comment: "Progress line; %@ is an archive format such as ZIP or 7z")
                 : String(localized: "Compressing \(count) items to \(formatName) with a password", comment: "Progress line; %@ is an archive format such as ZIP or 7z")
         case .extract: return String(localized: "Extracting \(count) items", comment: "Progress line")
+        case .convert: return String(localized: "Converting \(count) pictures", comment: "Progress line")
         }
     }
 
@@ -131,6 +135,13 @@ final class FileQueue: ObservableObject {
         compress(urls, in: folder, format: options.format, password: options.password, split: options.split)
     }
 
+    /// Convert Image…: asks for the format, quality and size, then writes new files beside the pictures.
+    func convertImagesWithOptions(_ urls: [URL]) {
+        let pictures = urls.filter(ConvertOptions.accepts)
+        guard !pictures.isEmpty, let options = ConvertDialog.run(count: pictures.count) else { return }
+        enqueue(.convert, pictures, pictures[0].deletingLastPathComponent(), nil, convert: options)
+    }
+
     /// Extracts each archive next to itself (or into `folder`); one item comes out as it is,
     /// several go into a folder named after the archive.
     func extract(_ urls: [URL], to folder: URL? = nil) {
@@ -143,7 +154,7 @@ final class FileQueue: ObservableObject {
 
     private func enqueue(_ kind: FileJob.Kind, _ urls: [URL], _ folder: URL, _ then: (@MainActor (Bool) -> Void)?,
                          format: ArchiveFormat = .zip, password: String? = nil, split: ArchiveSplit = .none,
-                         overwrite: Bool = false) {
+                         overwrite: Bool = false, convert: ConvertOptions? = nil) {
         let dest = folder.normalized
         let sources = urls.filter { src in
             // Never copy a folder into itself (also on a server: same address prefix). This
@@ -157,6 +168,7 @@ final class FileQueue: ObservableObject {
         job.password = password
         job.split = split
         job.overwrite = overwrite
+        job.convert = convert
         job.encryptNames = Settings.shared.encryptArchiveNames
         job.onFinish = then
         job.undoManager = FileUndo.current

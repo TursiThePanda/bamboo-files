@@ -232,6 +232,22 @@ enum DecoderClient {
         return ok == true
     }
 
+    /// BAM-42: has the service write `url`'s picture as `format` into `output` (a file the app
+    /// made). 0 written, 1 failed, 2 skipped by the service (animated, several pages, RAW).
+    nonisolated static func convertImage(_ url: URL, to output: URL, format: String, quality: Double,
+                                         maxPixels: Int, stripMetadata: Bool) -> Int {
+        guard let file = open(url) else { return 1 }
+        let fd = Darwin.open(output.path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { return 1 }
+        let out = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        let r: Int? = call(timeout: 120) { p, done in
+            p.convertImage(of: file, to: out, format: format, quality: quality, maxPixels: maxPixels, stripMetadata: stripMetadata) { done($0) }
+        }
+        withExtendedLifetime(file) {}
+        withExtendedLifetime(out) {}
+        return r ?? 1
+    }
+
     // MARK: PDF and media
 
     private nonisolated static func plist(_ data: Data?) -> [String: Any]? {
