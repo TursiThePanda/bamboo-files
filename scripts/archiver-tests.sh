@@ -11,6 +11,7 @@ APP="$ROOT/build/archiver-tests/Archiver Tests.app"
 SRC="$ROOT/app/ArchiverService"
 SANDBOXED=0
 sandbox-exec -p '(version 1)(allow default)' /usr/bin/true >/dev/null 2>&1 || SANDBOXED=1
+[ "$SANDBOXED" = 1 ] && { echo "needs a normal login session (not the waker sandbox): skipped" >&2; exit 77; }
 [ -n "${ZSH_VERSION:-}" ] && setopt SH_WORD_SPLIT   # run as "zsh script": split $SWIFTC_EXTRA like sh does
 SWIFTC_EXTRA=${BAMBOO_SWIFTC_FLAGS:-}
 [ "$SANDBOXED" = 1 ] && SWIFTC_EXTRA="-disable-sandbox $SWIFTC_EXTRA"
