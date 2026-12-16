@@ -46,7 +46,7 @@ Clic derecho en una o varias imágenes > Rotar a la izquierda o Rotar a la derec
 
 ## Convertir imágenes
 
-Clic derecho en una o varias imágenes > Convert Image… abre una ventana con el formato (JPEG, HEIC o PNG), la calidad, el tamaño (original, 640, 1280, 2560 píxeles o el lado más largo que elijas) y Quitar metadatos (EXIF, GPS), que viene desactivado. Cada resultado es un archivo nuevo junto al original, con un nombre como «photo 2.jpg»; el original nunca cambia. Las imágenes animadas y de varias páginas (GIF, APNG, páginas TIFF) y las fotos RAW se omiten, y la cola lo indica. Las imágenes las lee y las escribe el decodificador aislado, no la propia app.
+Clic derecho en una o varias imágenes > Convertir imagen… abre una ventana con el formato (JPEG, HEIC o PNG), la calidad, el tamaño (original, 640, 1280, 2560 píxeles o el lado más largo que elijas) y Quitar metadatos (EXIF, GPS), que viene desactivado. Cada resultado es un archivo nuevo junto al original, con un nombre como «photo 2.jpg»; el original nunca cambia. Las imágenes animadas y de varias páginas (GIF, APNG, páginas TIFF) y las fotos RAW se omiten, y la cola lo indica. Las imágenes las lee y las escribe el decodificador aislado, no la propia app.
 
 ## La Papelera
 

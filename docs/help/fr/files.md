@@ -46,7 +46,7 @@ Clic droit sur une ou plusieurs images > Faire pivoter à gauche ou Faire pivote
 
 ## Convertir des images
 
-Clic droit sur une ou plusieurs images > Convert Image… ouvre une fenêtre avec le format (JPEG, HEIC ou PNG), la qualité, la taille (originale, 640, 1280, 2560 pixels ou le plus grand côté de votre choix) et Supprimer les métadonnées (EXIF, GPS), désactivé par défaut. Chaque résultat est un nouveau fichier à côté de l’original, nommé par exemple « photo 2.jpg » ; l’original n’est jamais modifié. Les images animées et à plusieurs pages (GIF, APNG, pages TIFF) et les photos RAW sont ignorées, et la file d’attente le signale. Les images sont lues et écrites par le décodeur isolé, pas par l’app elle-même.
+Clic droit sur une ou plusieurs images > Convertir l’image… ouvre une fenêtre avec le format (JPEG, HEIC ou PNG), la qualité, la taille (originale, 640, 1280, 2560 pixels ou le plus grand côté de votre choix) et Supprimer les métadonnées (EXIF, GPS), désactivé par défaut. Chaque résultat est un nouveau fichier à côté de l’original, nommé par exemple « photo 2.jpg » ; l’original n’est jamais modifié. Les images animées et à plusieurs pages (GIF, APNG, pages TIFF) et les photos RAW sont ignorées, et la file d’attente le signale. Les images sont lues et écrites par le décodeur isolé, pas par l’app elle-même.
 
 ## La corbeille
 

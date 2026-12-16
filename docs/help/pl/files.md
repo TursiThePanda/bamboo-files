@@ -46,7 +46,7 @@ Kliknięcie prawym przyciskiem jednego lub kilku obrazów > Obróć w lewo albo 
 
 ## Konwersja obrazów
 
-Kliknięcie prawym przyciskiem jednego lub kilku obrazów > Convert Image… otwiera okno z formatem (JPEG, HEIC lub PNG), jakością, rozmiarem (oryginalny, 640, 1280, 2560 pikseli lub własna dłuższa krawędź) i opcją Usuń metadane (EXIF, GPS), domyślnie wyłączoną. Każdy wynik to nowy plik obok oryginału, nazwany na przykład „photo 2.jpg”; oryginał nigdy się nie zmienia. Obrazy animowane i wielostronicowe (GIF, APNG, strony TIFF) oraz zdjęcia RAW są pomijane, a kolejka to zgłasza. Obrazy odczytuje i zapisuje izolowany dekoder, nie sama aplikacja.
+Kliknięcie prawym przyciskiem jednego lub kilku obrazów > Konwertuj obraz… otwiera okno z formatem (JPEG, HEIC lub PNG), jakością, rozmiarem (oryginalny, 640, 1280, 2560 pikseli lub własna dłuższa krawędź) i opcją Usuń metadane (EXIF, GPS), domyślnie wyłączoną. Każdy wynik to nowy plik obok oryginału, nazwany na przykład „photo 2.jpg”; oryginał nigdy się nie zmienia. Obrazy animowane i wielostronicowe (GIF, APNG, strony TIFF) oraz zdjęcia RAW są pomijane, a kolejka to zgłasza. Obrazy odczytuje i zapisuje izolowany dekoder, nie sama aplikacja.
 
 ## Kosz
 

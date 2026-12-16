@@ -46,7 +46,7 @@ Pravým kliknutím na jeden nebo více obrázků > Otočit doleva nebo Otočit d
 
 ## Převod obrázků
 
-Pravým kliknutím na jeden nebo více obrázků > Convert Image… otevře okno s formátem (JPEG, HEIC nebo PNG), kvalitou, velikostí (původní, 640, 1280, 2560 pixelů nebo vlastní délka delší strany) a volbou Odstranit metadata (EXIF, GPS), která je ve výchozím stavu vypnutá. Každý výsledek je nový soubor vedle originálu s názvem jako „photo 2.jpg“; originál se nikdy nezmění. Animované a vícestránkové obrázky (GIF, APNG, stránky TIFF) a fotografie RAW se přeskočí a fronta to oznámí. Obrázky čte a zapisuje izolovaný dekodér, ne samotná aplikace.
+Pravým kliknutím na jeden nebo více obrázků > Převést obrázek… otevře okno s formátem (JPEG, HEIC nebo PNG), kvalitou, velikostí (původní, 640, 1280, 2560 pixelů nebo vlastní délka delší strany) a volbou Odstranit metadata (EXIF, GPS), která je ve výchozím stavu vypnutá. Každý výsledek je nový soubor vedle originálu s názvem jako „photo 2.jpg“; originál se nikdy nezmění. Animované a vícestránkové obrázky (GIF, APNG, stránky TIFF) a fotografie RAW se přeskočí a fronta to oznámí. Obrázky čte a zapisuje izolovaný dekodér, ne samotná aplikace.
 
 ## Koš
 

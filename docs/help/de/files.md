@@ -46,7 +46,7 @@ Rechtsklick auf ein oder mehrere Bilder > Nach links drehen oder Nach rechts dre
 
 ## Bilder umwandeln
 
-Rechtsklick auf ein oder mehrere Bilder > Convert Image… öffnet ein Fenster mit dem Format (JPEG, HEIC oder PNG), der Qualität, der Größe (Original, 640, 1280, 2560 Pixel oder eine eigene längste Seite) und Metadaten entfernen (EXIF, GPS), was standardmäßig aus ist. Jedes Ergebnis ist eine neue Datei neben dem Original, benannt wie „photo 2.jpg“; das Original wird nie geändert. Animierte und mehrseitige Bilder (GIF, APNG, TIFF-Seiten) und RAW-Fotos werden übersprungen, und die Warteschlange meldet das. Die Bilder werden vom isolierten Decoder gelesen und geschrieben, nicht von der App selbst.
+Rechtsklick auf ein oder mehrere Bilder > Bild umwandeln … öffnet ein Fenster mit dem Format (JPEG, HEIC oder PNG), der Qualität, der Größe (Original, 640, 1280, 2560 Pixel oder eine eigene längste Seite) und Metadaten entfernen (EXIF, GPS), was standardmäßig aus ist. Jedes Ergebnis ist eine neue Datei neben dem Original, benannt wie „photo 2.jpg“; das Original wird nie geändert. Animierte und mehrseitige Bilder (GIF, APNG, TIFF-Seiten) und RAW-Fotos werden übersprungen, und die Warteschlange meldet das. Die Bilder werden vom isolierten Decoder gelesen und geschrieben, nicht von der App selbst.
 
 ## Der Papierkorb
 

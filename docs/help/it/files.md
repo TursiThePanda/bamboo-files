@@ -46,7 +46,7 @@ Clic destro su una o più immagini > Ruota a sinistra o Ruota a destra le gira s
 
 ## Convertire le immagini
 
-Clic destro su una o più immagini > Convert Image… apre una finestra con il formato (JPEG, HEIC o PNG), la qualità, la dimensione (originale, 640, 1280, 2560 pixel o un lato più lungo a tua scelta) e Rimuovi i metadati (EXIF, GPS), disattivato in partenza. Ogni risultato è un nuovo file accanto all’originale, con un nome come «photo 2.jpg»; l’originale non cambia mai. Le immagini animate e a più pagine (GIF, APNG, pagine TIFF) e le foto RAW vengono saltate, e la coda lo segnala. Le immagini sono lette e scritte dal decodificatore isolato, non dall’app stessa.
+Clic destro su una o più immagini > Converti immagine… apre una finestra con il formato (JPEG, HEIC o PNG), la qualità, la dimensione (originale, 640, 1280, 2560 pixel o un lato più lungo a tua scelta) e Rimuovi i metadati (EXIF, GPS), disattivato in partenza. Ogni risultato è un nuovo file accanto all’originale, con un nome come «photo 2.jpg»; l’originale non cambia mai. Le immagini animate e a più pagine (GIF, APNG, pagine TIFF) e le foto RAW vengono saltate, e la coda lo segnala. Le immagini sono lette e scritte dal decodificatore isolato, non dall’app stessa.
 
 ## Il Cestino
 
