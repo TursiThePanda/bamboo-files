@@ -1,7 +1,7 @@
 // BAM-56: drives a built Bamboo through the Accessibility API (AXUIElement) and checks what the
 // accessibility tree says. No LLM, no pixel matching. Started by scripts/ui-test.sh, which makes
 // the app and a folder of test files. Usage: ui-test <Bamboo Files.app> <test folder> <failure folder>
-// Scenario 1: open the folder, select a file, press ⌘I, and the Get Info window for it opens.
+// Scenario 1: open the folder, select a file, press ⌘I, and the inspector (preview pane, BAM-49) shows it.
 import AppKit
 import ApplicationServices
 
@@ -95,12 +95,12 @@ func key(_ code: CGKeyCode, command: Bool) {
 
 // MARK: Scenario 1
 
-print("1. open the folder, select \(fileName), ⌘I opens its Get Info window")
+print("1. open the folder, select \(fileName), ⌘I shows the inspector")
 // A fresh process, in English whatever the system language, so window titles can be compared.
 let config = NSWorkspace.OpenConfiguration()
 config.createsNewApplicationInstance = true
 config.activates = true
-config.arguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+config.arguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-ApplePersistenceIgnoreState", "YES"]
 var launched: NSRunningApplication?
 var launchError: Error?
 var opened = false
@@ -130,23 +130,27 @@ guard AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBoo
 _ = waitFor("the row to report itself selected") { (attr(row, kAXSelectedAttribute) as? Bool) == true ? true : nil }
 print("   selected")
 
+/// Is the inspector of `fileName` in a window: a General section, and a heading with the name
+/// (the list row has the name too, but a row is not static text).
+func inspectorShown() -> Bool {
+    windows(axApp).contains { window in
+        find(window, { labels($0).contains("General") }) != nil
+            && find(window, { text($0, kAXRoleAttribute) == kAXStaticTextRole && labels($0).contains(fileName) }) != nil
+    }
+}
+// The script starts with the preview pane off; if the inspector is there already, ⌘I proves nothing.
+if inspectorShown() { fail("the inspector is shown before ⌘I (preview pane not off at the start)") }
+
 app.activate()
 Thread.sleep(forTimeInterval: 0.5)
 key(34, command: true)   // ⌘I
 
-let info: AXUIElement = waitFor("the window \"\(fileName) Info\"") {
-    windows(axApp).first { text($0, kAXTitleAttribute) == "\(fileName) Info" }
+_ = waitFor("the inspector for \(fileName) (\"General\" and \"Where\") after ⌘I") {
+    inspectorShown() && windows(axApp).contains { find($0, { labels($0).contains("Where") }) != nil } ? true : nil
 }
-// The window carries the Get Info sections, not just a title.
-_ = waitFor("\"General\" and \"Kind\" in the info window") {
-    find(info, { labels($0).contains("General") }) != nil && find(info, { labels($0).contains("Kind") }) != nil ? true : nil
-}
-print("   Get Info window is open with its General section")
+print("   the inspector shows \(fileName) with its General section")
 
-// Leave nothing behind: close the info window, then quit the app.
-if let close = attr(info, kAXCloseButtonAttribute) {
-    AXUIElementPerformAction(close as! AXUIElement, kAXPressAction as CFString)
-}
+// Leave nothing behind: quit the app (the script puts the preferences back).
 app.terminate()
 print("PASS")
 exit(0)
