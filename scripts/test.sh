@@ -22,3 +22,7 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Tests/S3ServerCopy/main.swift" \
     -o "$OUT/s3-server-copy-tests"
 "$OUT/s3-server-copy-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Sources/SavedSearches.swift" "$ROOT/app/Tests/SavedSearches/main.swift" \
+    -o "$OUT/saved-searches-tests"
+"$OUT/saved-searches-tests"
