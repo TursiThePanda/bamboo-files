@@ -70,13 +70,10 @@ struct MainView: View {
     @AppStorage("showPreview") private var showPreview = false
     /// The preview pane's width, kept between launches.
     @AppStorage("previewWidth") private var previewWidth: Double = 320
-    /// Width of the area right of the sidebar; the header's address bar is sized from it.
-    @State private var detailWidth: CGFloat = 900
-    /// While the window shrinks: room kept free for the next step (see headerWidth).
-    @State private var shrinkLead: CGFloat = 0
-    /// The window's own width at the last step, to tell a window that shrinks from a detail area
-    /// that got narrower inside a window of the same size (sidebar or preview shown).
-    @State private var windowWidth: CGFloat = 0
+    /// The width of the area right of the sidebar, from which the header's width is worked out.
+    /// Not @State: the width changes on every step of a window animation, and a @State here
+    /// rebuilt the whole window (split view, toolbar and all) each time. Only HeaderSlot reads it.
+    @StateObject private var headerGeometry = HeaderGeometry()
     /// With the sidebar hidden, the window buttons and the sidebar button share the header row.
     @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
     /// Where the divider between two panes is, in window coordinates; the header lines up with it.
@@ -101,8 +98,9 @@ struct MainView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
             let benchStart = CFAbsoluteTimeGetCurrent()
             defer { Bench.count("MainView.geometry", since: benchStart) }
-            let step = detailWidth - $0
-            detailWidth = $0
+            let geometry = headerGeometry
+            let step = geometry.detailWidth - $0
+            geometry.detailWidth = $0
             // The header gets this width one step after the window, so while the window
             // shrinks (an unzoom animation) it is a step too wide, AppKit moves it into the
             // » menu, and it flickered in and out (David, 2026-12-06). Leave a step and a
@@ -111,17 +109,17 @@ struct MainView: View {
             // the detail area in one go, and a lead there folded the header for a moment.
             let nsWindow = ToolbarRelayout.window(for: window)
             let width = nsWindow?.frame.width ?? 0
-            let windowShrank = width < windowWidth
-            windowWidth = width
-            shrinkLead = step > 0 && windowShrank ? min(step * 1.5, 400) : 0
-            if shrinkLead > 0 {
+            let windowShrank = width < geometry.windowWidth
+            geometry.windowWidth = width
+            geometry.shrinkLead = step > 0 && windowShrank ? min(step * 1.5, 400) : 0
+            if geometry.shrinkLead > 0 {
                 // A live resize waits for the mouse; an animation (unzoom, tiling) sends its
                 // next step within a frame or two, so a step with none after it (a window
                 // made smaller in one go) loses the lead almost at once.
                 let live = nsWindow?.inLiveResize ?? false
                 let settled = $0
                 DispatchQueue.main.asyncAfter(deadline: .now() + (live ? 0.15 : 0.04)) {
-                    if detailWidth == settled { shrinkLead = 0 }
+                    if geometry.detailWidth == settled { geometry.shrinkLead = 0 }
                 }
             }
             // The header item takes its new width a moment after the window's; AppKit lays
@@ -184,6 +182,7 @@ struct MainView: View {
                 // One container for all the header's glass capsules: SwiftUI draws them in one
                 // pass. Each capsule drawing its own glass made the header flicker while the
                 // window was resized.
+                HeaderSlot(geometry: headerGeometry, sidebarHidden: sidebarVisibility == .detailOnly) { headerWidth in
                 GlassEffectContainer(spacing: HeaderBar<EmptyView>.gap) {
                 Group {
                     if window.dualPane {
@@ -208,7 +207,7 @@ struct MainView: View {
                     }
                 }
                 }
-                .frame(width: headerWidth, alignment: .leading)
+                }
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -265,17 +264,6 @@ struct MainView: View {
 }
 
 extension MainView {
-    /// The header row's width: the area right of the sidebar, less the header's margins. No
-    /// larger floor than the narrowest window needs: a header wider than the toolbar's room is
-    /// moved whole into the toolbar's » menu (it was 560, wider than a minimum-size window).
-    /// The header drops buttons instead, down to arrows, path and ≡. The window's minimum
-    /// (detailMinWidth) is worked out from the same numbers, so at rest the floor is never the
-    /// larger value; it only limits the lead while the window shrinks.
-    var headerWidth: CGFloat {
-        max(BambooHeader.minWidth, detailWidth - BambooHeader.reserved - shrinkLead
-            - (sidebarVisibility == .detailOnly ? BambooHeader.sidebarHiddenInset : 0))
-    }
-
     /// The one-pane header's buttons: the ones chosen in Settings in one capsule, then the ≡ menu
     /// with everything in a capsule of its own (David 2026-12-05). Only the first `shown` buttons
     /// are drawn: the header drops the rest when the window is narrow.
@@ -484,5 +472,39 @@ private struct WindowTitle: View {
             NSLayoutConstraint.activate(made)
             objc_setAssociatedObject(window, &constraintsKey, made, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
+    }
+}
+
+/// The area right of the sidebar as it was at the last step of a window resize or animation.
+@MainActor final class HeaderGeometry: ObservableObject {
+    @Published var detailWidth: CGFloat = 900
+    /// While the window shrinks: room kept free for the next step (see HeaderSlot).
+    @Published var shrinkLead: CGFloat = 0
+    /// The window's own width at the last step, to tell a window that shrinks from a detail area
+    /// that got narrower inside a window of the same size (sidebar or preview shown).
+    var windowWidth: CGFloat = 0
+}
+
+/// The header's toolbar item: sized from the detail area, so a step of a window animation
+/// updates this view and not the whole window.
+struct HeaderSlot<Content: View>: View {
+    @ObservedObject var geometry: HeaderGeometry
+    let sidebarHidden: Bool
+    @ViewBuilder var content: (CGFloat) -> Content
+
+    var body: some View {
+        let width = headerWidth
+        content(width).frame(width: width, alignment: .leading)
+    }
+
+    /// The header row's width: the area right of the sidebar, less the header's margins. No
+    /// larger floor than the narrowest window needs: a header wider than the toolbar's room is
+    /// moved whole into the toolbar's » menu (it was 560, wider than a minimum-size window).
+    /// The header drops buttons instead, down to arrows, path and ≡. The window's minimum
+    /// (detailMinWidth) is worked out from the same numbers, so at rest the floor is never the
+    /// larger value; it only limits the lead while the window shrinks.
+    var headerWidth: CGFloat {
+        max(BambooHeader.minWidth, geometry.detailWidth - BambooHeader.reserved - geometry.shrinkLead
+            - (sidebarHidden ? BambooHeader.sidebarHiddenInset : 0))
     }
 }
