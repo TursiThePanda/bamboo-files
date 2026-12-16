@@ -68,6 +68,35 @@ enum ImageViewer {
         _ = done.wait(timeout: .now() + 0.25)
     }
 
+    /// Cheap check for the context menu (by extension, no decoder call): a picture of a kind that
+    /// can be turned without re-saving. A file the decoder then refuses (a HEIC with several
+    /// pictures) is reported when the turn is tried.
+    static func canOfferRotate(_ item: FileItem) -> Bool {
+        guard item.url.isFileURL, !item.isDirectory,
+              let type = UTType(filenameExtension: item.url.pathExtension) else { return false }
+        return [UTType.jpeg, .heic, .heif, .png, .tiff, UTType("com.adobe.photoshop-image")].contains { $0.map(type.conforms(to:)) ?? false }
+    }
+
+    /// Rotate Left / Right from the context menu, for every picture selected (Finder's Quick
+    /// Action). The files are turned one after the other off the main thread and registered
+    /// together for Edit > Undo, so one ⌘Z undoes the batch. A failure is shown once.
+    static func rotateFiles(_ urls: [URL], clockwise: Bool) {
+        Task { @MainActor in
+            var done: [URL] = []
+            var failure: (URL, Error)?
+            for url in urls {
+                do {
+                    try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }
+                    done.append(url)
+                } catch { failure = failure ?? (url, error) }
+            }
+            for url in done { rotated(url, clockwise: clockwise) }
+            if let (url, error) = failure {
+                Alerts.error(String(localized: "Could not rotate “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
+            }
+        }
+    }
+
     static func isImage(_ item: FileItem) -> Bool {
         guard item.url.isFileURL, !item.isDirectory,
               let type = UTType(filenameExtension: item.url.pathExtension) else { return false }
