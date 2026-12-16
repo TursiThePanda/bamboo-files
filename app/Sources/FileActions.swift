@@ -55,6 +55,7 @@ enum FileActions {
             String(localized: "Rename"): "pencil",
             String(localized: "Duplicate"): "plus.square.on.square",
             String(localized: "Get Info"): "info.circle",
+            String(localized: "Show Older Versions", comment: "Context menu: Time Machine versions of the file or folder"): "clock.arrow.circlepath",
             String(localized: "Extract Here"): "arrow.up.bin",
             String(localized: "Compress…"): "archivebox",
             String(localized: "Compress As"): "archivebox",
@@ -136,6 +137,9 @@ enum FileActions {
         }
         list.append(FileAction(title: String(localized: "Duplicate")) { FileQueue.duplicate(urls) })
         list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show(items) })
+        if items.count == 1, urls[0].isFileURL, !tab.isVirtual {
+            list.append(FileAction(title: String(localized: "Show Older Versions", comment: "Context menu: Time Machine versions of the file or folder")) { TimeMachineWork.shared.show(items[0], in: tab) })
+        }
         if urls.contains(where: ArchiveFormat.isArchive) {
             let archives = urls.filter(ArchiveFormat.isArchive)
             list.append(FileAction(title: String(localized: "Extract Here")) { FileQueue.shared.extract(archives) })

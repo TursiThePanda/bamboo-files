@@ -246,6 +246,19 @@ enum TimeMachine {
 final class TimeMachineWork: ObservableObject {
     static let shared = TimeMachineWork()
     @Published var task: Task<Void, Never>?
+    /// The file whose versions the context menu asked for: the section for it loads at once.
+    @Published var wanted: URL?
+
+    /// "Show Older Versions": opens the preview pane on the file with the Time Machine section
+    /// unfolded; the section reads the versions as soon as it shows that file.
+    func show(_ item: FileItem, in tab: TabModel) {
+        let defaults = UserDefaults.standard
+        let folded = (defaults.string(forKey: "inspectorFolded") ?? "").split(separator: ",").filter { $0 != "timemachine" }
+        defaults.set(folded.joined(separator: ","), forKey: "inspectorFolded")
+        defaults.set(true, forKey: "showPreview")
+        tab.selection = [item.url]
+        wanted = item.url
+    }
 }
 
 /// The Time Machine section of the inspector: nothing happens until asked, because mounting a
@@ -311,7 +324,9 @@ struct TimeMachineView: View {
             loadTask = nil
             state = .idle
             message = nil
+            startIfWanted()
         }
+        .onChange(of: work.wanted) { _, _ in startIfWanted() }
         .confirmationDialog(replaceTitle, isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } })) {
             // Not styled destructive: Replace is what the user asked for, and it can be undone.
             Button("Replace") { if let v = replacing, case .loaded(let file, _) = state { replace(file, with: v) } }
@@ -355,6 +370,12 @@ struct TimeMachineView: View {
         .buttonStyle(.borderless)
         .disabled(work.task != nil)
         .padding(.vertical, 3)
+    }
+
+    private func startIfWanted() {
+        guard work.wanted == url else { return }
+        work.wanted = nil
+        load(refresh: false)
     }
 
     private func load(refresh: Bool) {
