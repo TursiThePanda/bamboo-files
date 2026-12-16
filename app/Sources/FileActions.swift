@@ -27,6 +27,12 @@ enum FileActions {
         }
     }
 
+    /// Get Info: shows the inspector. Only while the inspector is hidden; ⌘I and the File menu
+    /// item work always (David, 2026-12-14).
+    private static var getInfo: FileAction? {
+        InspectorAccess.isShown ? nil : FileAction(title: String(localized: "Get Info")) { InspectorAccess.show() }
+    }
+
     /// The top of the menu on a folder's background, local or on a server.
     static func folderBasics(_ tab: TabModel) -> [FileAction] {
         [FileAction(title: String(localized: "New Folder")) { newFolder(in: tab) },
@@ -94,7 +100,7 @@ enum FileActions {
         if items.isEmpty {
             list += folderBasics(tab)
             list.append(FileAction(title: String(localized: "Copy Path")) { Clipboard.copyPaths([tab.url]) })
-            list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show([FileItem(url: tab.url)]) })
+            if let info = getInfo { list.append(info) }
             list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
             list.append(toggleHidden)
             if !FavoritesStore.shared.contains(tab.url) {
@@ -135,7 +141,7 @@ enum FileActions {
             list.append(FileAction(title: String(localized: "Rename \(items.count) Items…"), symbol: "pencil") { window.batchRename = BatchRenameRequest(tab: tab, items: items) })
         }
         list.append(FileAction(title: String(localized: "Duplicate")) { FileQueue.duplicate(urls) })
-        list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show(items) })
+        if let info = getInfo { list.append(info) }
         if urls.contains(where: ArchiveFormat.isArchive) {
             let archives = urls.filter(ArchiveFormat.isArchive)
             list.append(FileAction(title: String(localized: "Extract Here")) { FileQueue.shared.extract(archives) })
@@ -201,7 +207,7 @@ enum FileActions {
         if items.count == 1 {
             list.append(FileAction(title: String(localized: "Rename")) { tab.renameRequest = urls[0] })
         }
-        list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show(items) })
+        if let info = getInfo { list.append(info) }
         list.append(FileAction(title: String(localized: "Change Permissions…")) { RemoteFiles.changePermissions(items) })
         list.append(.separator)
         list.append(FileAction(title: String(localized: "Copy", comment: "Context menu: copy the selected files to the clipboard")) { Clipboard.copy(urls) })

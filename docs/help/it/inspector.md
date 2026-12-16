@@ -10,6 +10,14 @@ La cartella in cui si trova il file, la sua dimensione con il numero esatto di b
 
 Per una cartella, Bamboo Files conta ciò che contiene: il numero di elementi e quanto spazio occupano. Una cartella grande richiede un po’ di tempo e il numero cresce durante il conteggio.
 
+Per un file arrivato da internet o da Mail, **Provenienza** mostra l’indirizzo da cui è stato scaricato e la pagina che lo collegava, e quale app l’ha salvato e quando (Safari, Mail, Bamboo Files…), come Ottieni informazioni nel Finder. È solo mostrata, mai modificata, e un file senza questi contrassegni non ha la riga.
+
+Con più elementi selezionati l’ispettore mostra quanti sono, la dimensione totale (le cartelle sono contate) e la cartella in cui si trovano.
+
+## Apri con
+
+L’app che apre il file. Scegline un’altra per aprire il file con essa, o per farne l’app di tutti i file di questo tipo.
+
 ## Permessi
 
 Lettura, scrittura ed esecuzione per proprietario, gruppo e tutti, come caselle da spuntare. Lo stesso come numero: digita 644 e premi Invio. Il gruppo si sceglie tra i gruppi di cui fai parte. **Bloccato** protegge il file dalle modifiche e dal Cestino. Per cambiare il proprietario serve un amministratore, quindi Bamboo Files lo mostra soltanto.

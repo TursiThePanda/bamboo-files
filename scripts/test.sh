@@ -22,3 +22,7 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Tests/S3ServerCopy/main.swift" \
     -o "$OUT/s3-server-copy-tests"
 "$OUT/s3-server-copy-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/Provenance.swift" "$ROOT/app/Tests/DownloadOrigin/main.swift" \
+    -o "$OUT/download-origin-tests"
+"$OUT/download-origin-tests"

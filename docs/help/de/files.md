@@ -52,7 +52,7 @@ Bamboo verwendet die Tags des Finder, die bei den Dateien gespeichert sind. Date
 
 ## Informationen
 
-⌘I öffnet die Informationen zur Auswahl in einem eigenen Fenster: Größe, Daten, Ort und die Zugriffsrechte: Lesen, Schreiben und Ausführen, dasselbe als Zahl, Eigentümer, Gruppe und Schutz. Dieselben Angaben und mehr stehen im [Inspektor](inspector.md), neben den Dateien. Auf SFTP- und FTP-Servern ändert das Informationsfenster auch die Zugriffsrechte, wenn der Server es erlaubt.
+⌘I (und Informationen im Menü „Ablage“ und im Kontextmenü) zeigt den [Inspektor](inspector.md) neben den Dateien, für die gewählte Datei oder den gewählten Ordner. Ist der Inspektor schon da, blinkt er kurz. Er zeigt Größe, Daten, Ort, Herkunft und die Zugriffsrechte: Lesen, Schreiben und Ausführen, dasselbe als Zahl, Eigentümer, Gruppe und Schutz. Ist nichts gewählt, zeigt er den aktuellen Ordner. Auf SFTP- und FTP-Servern ändert der Inspektor auch die Zugriffsrechte, wenn der Server es erlaubt. Der Eintrag „Informationen“ im Kontextmenü erscheint nur, solange der Inspektor verborgen ist.
 
 ## Widerrufen
 

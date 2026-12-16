@@ -317,11 +317,7 @@ private struct FileCommands: View {
         Divider()
         if let window { OtherPaneCommands(window: window, urls: urls) } else { OtherPaneCommands.dimmed }
         Divider()
-        Button {
-            guard let tab else { return }
-            if !tab.selectedItems.isEmpty { InfoWindows.show(tab.selectedItems) }
-            else if tab.url.isFileURL { InfoWindows.show([FileItem(url: tab.url)]) }
-        } label: { Label("Get Info", systemImage: "info.circle") }
+        Button { InspectorAccess.show() } label: { Label("Get Info", systemImage: "info.circle") }
             .keyboardShortcut("i")
             .disabled(tab == nil)
         Button {

@@ -52,7 +52,7 @@ Bamboo utilise les tags du Finder, enregistrés avec les fichiers. Les fichiers 
 
 ## Lire les informations
 
-⌘I ouvre les informations de la sélection dans une fenêtre à part : taille, dates, emplacement et autorisations : lecture, écriture et exécution, la même chose en nombre, le propriétaire, le groupe et le verrou. Les mêmes informations, et d’autres, se trouvent dans [l’inspecteur](inspector.md), à côté des fichiers. Sur les serveurs SFTP et FTP, la fenêtre d’informations modifie aussi les autorisations, si le serveur le permet.
+⌘I (et Lire les informations dans le menu Fichier et le menu contextuel) affiche [l’inspecteur](inspector.md) à côté des fichiers, sur le fichier ou le dossier sélectionné. Si l’inspecteur est déjà visible, il clignote un instant. Il donne la taille, les dates, l’emplacement, la provenance et les autorisations : lecture, écriture et exécution, la même chose en nombre, le propriétaire, le groupe et le verrou. Sans sélection, il montre le dossier courant. Sur les serveurs SFTP et FTP, l’inspecteur modifie aussi les autorisations, si le serveur le permet. L’entrée « Lire les informations » du menu contextuel n’apparaît que tant que l’inspecteur est masqué.
 
 ## Annuler
 

@@ -10,6 +10,14 @@ Der Ordner, in dem die Datei liegt, ihre Größe mit der genauen Anzahl Bytes, d
 
 Bei einem Ordner zählt Bamboo Files, was darin ist: die Anzahl der Objekte und wie viel Platz sie belegen. Ein großer Ordner braucht eine Weile, und die Zahl wächst beim Zählen.
 
+Bei einer Datei aus dem Internet oder aus Mail zeigt **Herkunft** die Adresse, von der sie geladen wurde, und die verweisende Seite, dazu welche App sie wann gesichert hat (Safari, Mail, Bamboo Files …), wie die Informationen im Finder. Die Angaben werden nur angezeigt, nie geändert; eine Datei ohne diese Markierungen hat die Zeile nicht.
+
+Bei mehreren gewählten Objekten zeigt der Inspektor, wie viele es sind, ihre Gesamtgröße (Ordner werden mitgezählt) und den Ordner, in dem sie liegen.
+
+## Öffnen mit
+
+Die App, die die Datei öffnet. Wählen Sie eine andere, um die Datei damit zu öffnen oder um sie zur App für alle Dateien dieser Art zu machen.
+
 ## Zugriffsrechte
 
 Lesen, Schreiben und Ausführen für „Eigentümer“, „Gruppe“ und „Jeder“, als Felder zum Ankreuzen. Dasselbe als Zahl: Geben Sie 644 ein und drücken Sie den Zeilenschalter. Die Gruppe wählen Sie aus den Gruppen, denen Sie angehören. **Geschützt** schützt die Datei vor Änderungen und vor dem Papierkorb. Den Eigentümer kann nur ein Administrator ändern, deshalb zeigt Bamboo Files ihn nur an.

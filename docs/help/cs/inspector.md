@@ -10,6 +10,14 @@ Složka, ve které soubor je, jeho velikost s přesným počtem bajtů, data, kd
 
 U složky Bamboo Files spočítá, co je uvnitř: kolik položek obsahuje a kolik místa zabírají. U velké složky to chvíli trvá a číslo během počítání roste.
 
+U souboru, který přišel z internetu nebo z Pošty, řádek **Odkud** ukazuje adresu, odkud byl stažen, stránku, která na něj odkazovala, a také aplikaci, která ho uložila, a kdy (Safari, Pošta, Bamboo Files…), stejně jako Informace ve Finderu. Údaje se jen zobrazují, nedají se měnit a soubor bez těchto značek řádek nemá.
+
+Když je vybráno více položek, inspektor ukáže, kolik jich je, jejich celkovou velikost (složky se počítají) a složku, ve které jsou.
+
+## Otevřít v aplikaci
+
+Aplikace, která soubor otevírá. Vyberte jinou, aby se soubor otevřel v ní, nebo aby se stala aplikací pro všechny soubory tohoto druhu.
+
 ## Oprávnění
 
 Čtení, zápis a spouštění pro vlastníka, skupinu a všechny ostatní jako zaškrtávací políčka. Totéž jako číslo: napište 644 a stiskněte Return. Skupinu vybíráte ze skupin, do kterých patříte. **Zamčeno** chrání soubor před změnami a před přesunem do koše. Změna vlastníka vyžaduje správce, a proto ho Bamboo Files jen zobrazuje.

@@ -10,6 +10,14 @@ Folder, w którym jest plik, jego wielkość z dokładną liczbą bajtów, daty,
 
 W przypadku folderu Bamboo Files liczy jego zawartość: liczbę rzeczy i miejsce, które zajmują. Przy dużym folderze trwa to chwilę, a liczba rośnie w trakcie liczenia.
 
+Dla pliku z internetu lub z Poczty wiersz **Pobrano z** pokazuje adres, z którego go pobrano, i stronę, która do niego prowadziła, oraz aplikację, która go zapisała, i kiedy (Safari, Poczta, Bamboo Files…), tak jak Informacje w Finderze. Dane są tylko pokazywane, nigdy zmieniane, a plik bez tych znaczników nie ma tego wiersza.
+
+Gdy zaznaczono kilka elementów, inspektor pokazuje, ile ich jest, ich łączną wielkość (foldery są liczone) i folder, w którym leżą.
+
+## Otwórz w aplikacji
+
+Aplikacja, która otwiera plik. Wybierz inną, aby otworzyć w niej ten plik albo uczynić ją aplikacją dla wszystkich plików tego rodzaju.
+
 ## Uprawnienia
 
 Odczyt, zapis i wykonywanie dla właściciela, grupy i wszystkich, jako pola do zaznaczenia. To samo jako liczba: wpisz 644 i naciśnij Return. Grupę wybiera się spośród grup, do których należysz. **Zablokowany** chroni plik przed zmianami i przed Koszem. Zmiana właściciela wymaga administratora, więc Bamboo Files tylko go pokazuje.
