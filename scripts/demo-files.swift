@@ -1,8 +1,12 @@
-// Makes the sample files the README screenshots show: swift scripts/demo-files.swift "<empty folder>"
-// (photos are drawn here, no third-party pictures). Screenshots: docs/screenshots.
+// Makes the sample files the README screenshots show:
+//   swift scripts/demo-files.swift "<empty folder>" ["<folder with the demo photos>"]
+// The demo photos are six CC0 photos from Wikimedia Commons, kept outside the repository; their
+// names, sources and photographers are listed in docs/demo-photos.md. Without that folder the
+// photos are drawn here instead. Screenshots: docs/screenshots.
 import AppKit
 import Foundation
 let root = URL(fileURLWithPath: CommandLine.arguments[1])
+let photos = CommandLine.arguments.count > 2 ? URL(fileURLWithPath: CommandLine.arguments[2]) : nil
 let fm = FileManager.default
 for d in ["Photos", "Documents", "Projects/Website", "Projects/App icons", "Music", "Backups"] {
     try! fm.createDirectory(at: root.appendingPathComponent(d), withIntermediateDirectories: true)
@@ -31,7 +35,17 @@ let scenes: [(String, NSColor, NSColor, [NSColor])] = [
     ("Photos/Sunset over the hills.jpg", .systemOrange, .systemPink, [NSColor(red: 0.35, green: 0.2, blue: 0.35, alpha: 1), NSColor(red: 0.2, green: 0.1, blue: 0.25, alpha: 1)]),
     ("Photos/Twilight city.jpg", NSColor(red: 0.1, green: 0.1, blue: 0.3, alpha: 1), NSColor(red: 0.4, green: 0.2, blue: 0.5, alpha: 1), [NSColor(red: 0.08, green: 0.08, blue: 0.15, alpha: 1), NSColor(red: 0.05, green: 0.05, blue: 0.1, alpha: 1)]),
 ]
-for (i, s) in scenes.enumerated() {
+let photoNames = ["Dawn in the clouds", "Lake in the morning", "Meadows at noon", "Midday dunes", "Sunset on the peak", "Under the stars"]
+if let photos {
+    // Sorted by name they follow one day, like the drawn scenes below. Two also lie in the top folder.
+    for n in photoNames {
+        try! fm.copyItem(at: photos.appendingPathComponent(n + ".jpg"), to: root.appendingPathComponent("Photos/\(n).jpg"))
+    }
+    for n in ["Lake in the morning", "Sunset on the peak"] {
+        try! fm.copyItem(at: photos.appendingPathComponent(n + ".jpg"), to: root.appendingPathComponent("\(n).jpg"))
+    }
+}
+for (i, s) in scenes.enumerated() where photos == nil {
     png(s.0, 1600, 1066) { c, w, h in
         gradient(c, w, h, s.1, s.2)
         c.setFillColor(NSColor.white.withAlphaComponent(0.8).cgColor)
@@ -80,3 +94,10 @@ try! "<!doctype html><title>Home</title><h1>Hello</h1>".write(to: root.appending
 try! "body { font-family: system-ui; }".write(to: root.appendingPathComponent("Projects/Website/style.css"), atomically: true, encoding: .utf8)
 try! "console.log('hello')".write(to: root.appendingPathComponent("Projects/Website/app.js"), atomically: true, encoding: .utf8)
 try! "Remember to water the bamboo.".write(to: root.appendingPathComponent("Readme.txt"), atomically: true, encoding: .utf8)
+// A voice memo and a zipped copy of the website, as the screenshots show them in the top folder.
+func run(_ tool: String, _ args: [String]) {
+    let p = Process(); p.executableURL = URL(fileURLWithPath: tool); p.arguments = args
+    try! p.run(); p.waitUntilExit()
+}
+run("/usr/bin/say", ["-o", root.appendingPathComponent("Voice memo.m4a").path, "--file-format=m4af", "--data-format=aac", "Remember to water the bamboo."])
+run("/usr/bin/ditto", ["-c", "-k", "--keepParent", root.appendingPathComponent("Projects/Website").path, root.appendingPathComponent("Website.zip").path])
