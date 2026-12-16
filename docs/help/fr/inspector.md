@@ -10,6 +10,14 @@ Le dossier où se trouve le fichier, sa taille avec le nombre exact d’octets, 
 
 Pour un dossier, Bamboo Files compte ce qu’il contient : le nombre d’éléments et la place qu’ils occupent. Un gros dossier demande un moment, et le nombre augmente au fil du comptage.
 
+Pour un fichier venu d’internet ou de Mail, **Provenance** affiche l’adresse de téléchargement et la page qui y renvoyait, ainsi que l’app qui l’a enregistré et quand (Safari, Mail, Bamboo Files…), comme les informations du Finder. C’est affiché seulement, jamais modifié, et un fichier sans ces marques n’a pas cette ligne.
+
+Avec plusieurs éléments sélectionnés, l’inspecteur indique leur nombre, leur taille totale (les dossiers sont comptés) et le dossier où ils se trouvent.
+
+## Ouvrir avec
+
+L’app qui ouvre le fichier. Choisissez-en une autre pour ouvrir le fichier avec elle, ou pour en faire l’app de tous les fichiers de ce type.
+
 ## Autorisations
 
 Lecture, écriture et exécution pour le propriétaire, le groupe et tout le monde, sous forme de cases à cocher. La même chose en nombre : tapez 644 et appuyez sur Retour. Le groupe se choisit parmi les groupes dont vous faites partie. **Verrouillé** protège le fichier contre les modifications et contre la mise à la corbeille. Changer le propriétaire exige un administrateur, Bamboo Files se contente donc de l’afficher.

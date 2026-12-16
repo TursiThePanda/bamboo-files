@@ -52,7 +52,7 @@ Bamboo usa i tag del Finder, salvati insieme ai file. I file con tag mostrano de
 
 ## Ottieni informazioni
 
-⌘I apre Ottieni informazioni in una finestra a parte per la selezione: dimensione, date, posizione e permessi: lettura, scrittura ed esecuzione, lo stesso come numero, proprietario, gruppo e blocco. Gli stessi dati, e altri ancora, sono nell’[ispettore](inspector.md), accanto ai file. Sui server SFTP e FTP, Ottieni informazioni modifica anche i permessi, se il server lo consente.
+⌘I (e Ottieni informazioni nel menu File e nel menu contestuale) mostra [l’ispettore](inspector.md) accanto ai file, sul file o sulla cartella selezionati. Se l’ispettore è già visibile, lampeggia un istante. Ha dimensione, date, posizione, provenienza e permessi: lettura, scrittura ed esecuzione, lo stesso come numero, proprietario, gruppo e blocco. Senza selezione mostra la cartella corrente. Sui server SFTP e FTP l’ispettore modifica anche i permessi, se il server lo consente. La voce Ottieni informazioni del menu contestuale c’è solo finché l’ispettore è nascosto.
 
 ## Annulla
 

@@ -10,6 +10,14 @@ La carpeta en la que está el archivo, su tamaño con el número exacto de bytes
 
 En una carpeta, Bamboo Files cuenta lo que hay dentro: el número de ítems y cuánto espacio ocupan. Una carpeta grande tarda un rato y el número crece mientras cuenta.
 
+En un archivo que vino de internet o de Mail, **Origen** muestra la dirección desde la que se descargó y la página que enlazaba a él, y qué app lo guardó y cuándo (Safari, Mail, Bamboo Files…), como Obtener información en el Finder. Solo se muestra, nunca se cambia, y un archivo sin estas marcas no tiene esa línea.
+
+Con varios elementos seleccionados, el inspector muestra cuántos son, su tamaño total (las carpetas se cuentan) y la carpeta en la que están.
+
+## Abrir con
+
+La app que abre el archivo. Elija otra para abrir el archivo con ella, o para que sea la app de todos los archivos de este tipo.
+
 ## Permisos
 
 Lectura, escritura y ejecución para el propietario, el grupo y todos, como casillas que marcar. Lo mismo como número: escribe 644 y pulsa Retorno. El grupo se elige entre los grupos a los que perteneces. **Bloqueado** protege el archivo de los cambios y de la Papelera. Cambiar el propietario requiere un administrador, así que Bamboo Files solo lo muestra.

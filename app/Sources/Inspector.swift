@@ -11,6 +11,7 @@ struct InspectorView: View {
     @State private var error: String?
     @State private var folderSize: FolderSize?
     @State private var lastOpened: Date?
+    @State private var origin: DownloadOrigin?
     /// The file `details` and `lastOpened` are for.
     @State private var detailsFor: URL?
     @StateObject private var refresh = UndoRefresh()
@@ -29,6 +30,9 @@ struct InspectorView: View {
                 Text(subtitle).font(.callout).foregroundStyle(.secondary)
             }
             section("General", key: "general") { general }
+            if item.url.isFileURL, !item.isDirectory {
+                section("Open With", key: "openwith") { OpenWithControls(url: item.url) }
+            }
             if !item.permissions.isEmpty {
                 section("Permissions", key: "permissions") { PermissionsEditor(item: item, onChange: reload) }
             }
@@ -62,6 +66,7 @@ struct InspectorView: View {
             if detailsFor != item.url {
                 details = nil
                 lastOpened = nil
+                origin = nil
                 detailsFor = item.url
             }
             flags = readFlags()
@@ -70,6 +75,10 @@ struct InspectorView: View {
             let opened = url.isFileURL ? (try? await offMain { Spotlight.lastUsed(url.path) }) ?? nil : nil
             guard !Task.isCancelled else { return }
             lastOpened = opened
+            let found = try? await offMain { DownloadOrigin.read(url) }
+            // A slow read for the file selected before must not show its origin for this one.
+            guard !Task.isCancelled else { return }
+            origin = found
             let loaded = await FileDetails.loadOffMain(url, isPackage: isPackage)
             // A slow file selected before must not show its details for this one.
             guard !Task.isCancelled else { return }
@@ -134,6 +143,7 @@ struct InspectorView: View {
         if let d = lastOpened {
             line(String(localized: "Last opened")) { Text(Format.date.string(from: d)) }
         }
+        if let origin { originLine(origin) }
         if !item.tags.isEmpty { line(String(localized: "Tags")) { Text(item.tags.joined(separator: ", ")) } }
         if !item.isDirectory || item.isPackage, !item.url.pathExtension.isEmpty {
             line(String(localized: "Extension")) { Text(item.url.pathExtension) }
@@ -150,6 +160,22 @@ struct InspectorView: View {
                     .labelsHidden().toggleStyle(.checkbox)
                     // A dot file is hidden by its name; the flag cannot show it.
                     .disabled(item.name.hasPrefix("."))
+            }
+        }
+    }
+
+    /// "Where from", as in Finder: the addresses, then the app and time of the download. Read only.
+    private func originLine(_ origin: DownloadOrigin) -> some View {
+        line(String(localized: "Where From")) {
+            VStack(alignment: .trailing, spacing: 2) {
+                ForEach(origin.sources, id: \.self) { address in
+                    Text(address).lineLimit(1).truncationMode(.middle).help(address).textSelection(.enabled)
+                }
+                if origin.app != nil || origin.date != nil {
+                    let by = origin.app.map { String(localized: "by \($0)", comment: "Where From: the app that downloaded the file; %@ is its name") }
+                    let when = origin.date.map { Format.date.string(from: $0) }
+                    Text([by, when].compactMap { $0 }.joined(separator: ", ")).foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -227,6 +253,52 @@ struct InspectorView: View {
             .padding(.vertical, 5)
             Divider()
         }
+    }
+}
+
+/// Several items selected: how many, how much room they take (folders counted, as the old Get
+/// Info did) and the folder they are in.
+struct MultiSelectionInfo: View {
+    let items: [FileItem]
+    @State private var folderSize: FolderSize?
+
+    private var folders: [URL] { items.filter { $0.isDirectory && $0.url.isFileURL }.map(\.url) }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: "square.on.square").font(.system(size: 40, weight: .light))
+                .foregroundStyle(.secondary).padding(.bottom, 8)
+                .accessibilityHidden(true)
+            Text("\(items.count) items").font(.headline)
+            if let size = sizeText { Text(size).foregroundStyle(.secondary) }
+            let path = (commonFolder as NSString).abbreviatingWithTildeInPath
+            Text(path).font(.callout).foregroundStyle(.secondary)
+                .lineLimit(1).truncationMode(.middle).help(path).textSelection(.enabled)
+                .padding(.horizontal, 12)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Keyed by the files, so a refresh of the same folder does not start the count again.
+        .task(id: items.map(\.url)) {
+            folderSize = nil
+            guard !folders.isEmpty else { return }
+            folderSize = FolderSize()
+            for await size in FolderSize.measure(folders) { folderSize = size }
+        }
+    }
+
+    private var sizeText: String? {
+        let bytes = items.filter { !$0.isDirectory }.compactMap(\.size).reduce(0, +)
+        if let folderSize {
+            let more = folderSize.done ? "" : "…"
+            return Format.size.string(fromByteCount: bytes + folderSize.bytes) + more
+        }
+        if !folders.isEmpty { return String(localized: "Calculating…") }
+        return bytes > 0 ? Format.size.string(fromByteCount: bytes) : nil
+    }
+
+    private var commonFolder: String {
+        let places = Set(items.map { $0.url.deletingLastPathComponent().displayPath })
+        return places.count == 1 ? places.first! : String(localized: "Several folders")
     }
 }
 

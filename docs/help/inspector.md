@@ -10,6 +10,14 @@ The folder the file is in, its size with the exact number of bytes, the dates, w
 
 For a folder, Bamboo Files counts what is inside: the number of items and how much room they take. A big folder takes a while and the number grows as it counts.
 
+For a file that came from the internet or from Mail, **Where from** shows the address it was downloaded from and the page that linked to it, and which app saved it and when (Safari, Mail, Bamboo Files...), as Finder's Get Info does. It is only shown, never changed, and a file without these marks has no such line.
+
+With several items selected the inspector shows how many they are, their total size (folders are counted) and the folder they are in.
+
+## Open With
+
+The app that opens the file. Pick another one to open this file in it, or to make it the app for every file of this kind.
+
 ## Permissions
 
 Read, write and execute for the owner, the group and everyone, as boxes to tick. The same as a number: type 644 and press Return. The group is picked from the groups you are in. **Locked** protects the file from changes and from the Trash. Changing the owner needs an administrator, so Bamboo Files only shows it.

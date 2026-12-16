@@ -3,6 +3,8 @@ import Foundation
 /// Every notification Bamboo posts to itself, in one place.
 extension Notification.Name {
     static let togglePreview = Notification.Name("BambooTogglePreview")
+    /// Get Info (⌘I) while the inspector is already shown: the pane flashes.
+    static let revealInspector = Notification.Name("BambooRevealInspector")
     static let editPath = Notification.Name("BambooEditPath")
     static let connectAddress = Notification.Name("BambooConnectAddress")
     /// Tags of files changed (object: Set<URL> of their folders); tabs showing them reload.
