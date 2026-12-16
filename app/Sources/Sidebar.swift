@@ -12,12 +12,13 @@ struct Sidebar: View {
     @ObservedObject private var trash = TrashStore.shared
     @ObservedObject private var clouds = CloudDrives.shared
     @ObservedObject private var tags = TagStore.shared
+    @ObservedObject private var searches = SavedSearchStore.shared
     @ObservedObject private var iconTint = IconTint.shared
     @ObservedObject private var network = NetworkBrowser.shared
     @ObservedObject private var phones = PhoneDetector.shared
     @ObservedObject private var names = SidebarNames.shared
     @ObservedObject private var settings = Settings.shared
-    /// The row being renamed in place ("favorite:<id>", "server:<id>", "host:<name>", "volume:<address>").
+    /// The row being renamed in place ("favorite:<id>", "search:<id>", "server:<id>", "host:<name>", "volume:<address>").
     @State private var renaming: String?
     @State private var draft = ""
     @FocusState private var renameFocused: Bool
@@ -254,6 +255,8 @@ struct Sidebar: View {
                 }
             }
             }
+
+            if settings.shows(.searches), !searches.items.isEmpty { searchesSection }
         }
         .onAppear { NetworkBrowser.shared.start() }
         .onKeyPress(.return) {
@@ -269,9 +272,32 @@ struct Sidebar: View {
         .background(SourceListSelectionOff())
     }
 
+    /// Saved searches: a click opens the results, counted again.
+    private var searchesSection: some View {
+        Section("Searches", isExpanded: settings.expanded(.searches)) {
+            ForEach(searches.items) { search in
+                symbolRow(search.name, symbol: "magnifyingglass", rename: "search:\(search.id)",
+                          tinted: !searchFolderMissing(search)) { searches.rename(search.id, to: $0) }
+                    .opacity(searchFolderMissing(search) ? 0.5 : 1)
+                    .help(searchFolderMissing(search)
+                          ? String(localized: "The folder “\(search.folderURL.displayName)” is not available.")
+                          : VirtualLocation.search(search.text, in: search.folderURL).title)
+                    .sidebarTag(Row.search(search.id), tab: window.activeTab) { selectedRow }
+                    .contextMenu {
+                        Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.search(search.text, in: search.folderURL).url) }
+                            .disabled(searchFolderMissing(search))
+                        Button("Rename") { startRename("search:\(search.id)", search.name) }
+                        Divider()
+                        Button("Remove from Searches") { searches.remove(search.id) }
+                    }
+            }
+            .onMove { searches.move(from: $0, to: $1) }
+    }
+    }
+
     /// One sidebar row, as the list's selection sees it.
     enum Row: Hashable {
-        case recents, favorite(UUID), folder(URL), phone(String), server(UUID), host(String), tag(String)
+        case recents, favorite(UUID), search(UUID), folder(URL), phone(String), server(UUID), host(String), tag(String)
     }
 
     /// The row of the folder the active tab shows, if the sidebar has one for exactly that
@@ -281,6 +307,9 @@ struct Sidebar: View {
         switch VirtualLocation(url) {
         case .recents?: return .recents
         case .tag(let name)?: return .tag(name)
+        case .search(let text, let folder)?:
+            return searches.items.first { $0.text == text && $0.folderURL.standardizedFileURL.path == folder.standardizedFileURL.path }
+                .map { .search($0.id) }
         default: break
         }
         if url.isMTP, url.path == "/" || url.path.isEmpty, let key = url.host { return .phone(key) }
@@ -318,7 +347,7 @@ struct Sidebar: View {
         case .server(let id): return servers.servers.first { $0.id == id }.map { servers.state($0).mountURL == nil } ?? false
         case .host, .phone: return true
         case .favorite(let id): return favorites.items.first { $0.id == id }.map { !MountTable.isAvailable($0.path) } ?? false
-        case .recents, .folder, .tag: return false
+        case .recents, .folder, .tag, .search: return false
         }
     }
 
@@ -338,6 +367,10 @@ struct Sidebar: View {
         case .server(let id): if let server = servers.servers.first(where: { $0.id == id }) { openServer(server) }
         case .host(let name): if let host = network.hosts.first(where: { $0.name == name }) { connectHost(host) }
         case .tag(let name): window.open(VirtualLocation.tag(name).url)
+        case .search(let id):
+            guard let search = searches.items.first(where: { $0.id == id }) else { return }
+            // The results are counted again; a folder that is gone (an unplugged disk) has none to show.
+            if searchFolderMissing(search) { NSSound.beep() } else { window.open(VirtualLocation.search(search.text, in: search.folderURL).url) }
         }
     }
 
@@ -444,6 +477,11 @@ struct Sidebar: View {
         let unmounted = path.hasPrefix("/Volumes/") && !MountTable.isAvailable(path)
         if onShare || unmounted { return FolderIcon.themed(NSWorkspace.shared.icon(for: .folder)) }
         return FolderIcon.icon(forFile: path, isFolder: !NSWorkspace.shared.isFilePackage(atPath: path))
+    }
+
+    /// True when the folder a saved search looks in is not there (checked without touching a network volume).
+    private func searchFolderMissing(_ search: SavedSearch) -> Bool {
+        !MountTable.isAvailable(search.folder)
     }
 
     private func openFavorite(_ fav: Favorite) {
