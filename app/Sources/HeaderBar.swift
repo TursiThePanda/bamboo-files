@@ -468,6 +468,13 @@ struct SearchField: View {
                 .onSubmit { submitted = text; tab.runSearch(text) }
                 .onExitCommand { tab.endSearch() }
             if tab.isLoading && tab.isSearch { ProgressView().controlSize(.mini) }
+            Button { saveSearch() } label: {
+                Image(systemName: "plus.magnifyingglass").foregroundStyle(.secondary)
+                    .accessibilityLabel(String(localized: "Save Search"))
+            }
+                .buttonStyle(.plain)
+                .disabled(!canSave)
+                .help("Save this search in the sidebar")
             Button { tab.endSearch() } label: {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                     .accessibilityLabel(String(localized: "End Search"))
@@ -487,6 +494,21 @@ struct SearchField: View {
             try? await Task.sleep(for: .milliseconds(350))
             if !Task.isCancelled, tab.searchText != nil, submitted != text { tab.runSearch(text) }
         }
+    }
+
+    private var canSave: Bool {
+        tab.searchScope != nil && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Asks for a name (text and folder to start with) and keeps the search in the sidebar list.
+    private func saveSearch() {
+        guard canSave, let folder = tab.searchScope?.path else { return }
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = Alerts.ask(String(localized: "Save this search as", comment: "Asks for the name of a saved search"),
+                              value: SavedSearch.defaultName(text: clean, folder: folder),
+                              button: String(localized: "Save"))
+        guard let name else { return }
+        SavedSearchStore.shared.add(name: name, text: clean, folder: folder)
     }
 
     private var prompt: String {

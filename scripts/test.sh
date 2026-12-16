@@ -26,6 +26,10 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/Provenance.swift" "$ROOT/app/Tests/DownloadOrigin/main.swift" \
     -o "$OUT/download-origin-tests"
 "$OUT/download-origin-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Sources/SavedSearches.swift" "$ROOT/app/Tests/SavedSearches/main.swift" \
+    -o "$OUT/saved-searches-tests"
+"$OUT/saved-searches-tests"
 
 # The app must not parse media itself (DESIGN.md, sandboxed decoder service): the service does, and
 # only AVPlayer (AVKit, to play a video) opens a file in the app.
