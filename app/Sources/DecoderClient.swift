@@ -237,8 +237,11 @@ enum DecoderClient {
     nonisolated static func convertImage(_ url: URL, to output: URL, format: String, quality: Double,
                                          maxPixels: Int, stripMetadata: Bool) -> Int {
         guard let file = open(url) else { return 1 }
-        let fd = Darwin.open(output.path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        // A new file, never a name that exists; it gets the original's permissions, not 0600.
+        let fd = Darwin.open(output.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
         guard fd >= 0 else { return 1 }
+        var original = stat()
+        if stat(url.path, &original) == 0 { _ = fchmod(fd, original.st_mode & 0o777) }
         let out = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         let r: Int? = call(timeout: 120) { p, done in
             p.convertImage(of: file, to: out, format: format, quality: quality, maxPixels: maxPixels, stripMetadata: stripMetadata) { done($0) }

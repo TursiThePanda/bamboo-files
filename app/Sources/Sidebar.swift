@@ -305,6 +305,9 @@ struct Sidebar: View {
                     .help(searchFolderMissing(search)
                           ? String(localized: "The folder “\(search.folderURL.displayName)” is not available.")
                           : VirtualLocation.search(search.text, in: search.folderURL).title)
+                    .accessibilityHint(searchFolderMissing(search)
+                          ? String(localized: "The folder “\(search.folderURL.displayName)” is not available.")
+                          : "")
                     .sidebarTag(Row.search(search.id), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.search(search.text, in: search.folderURL).url) }

@@ -106,6 +106,7 @@ private struct ConvertOptionsView: View {
                 HStack {
                     Text("Quality")
                     Slider(value: $model.quality, in: 0.1...1)
+                        .accessibilityLabel(String(localized: "Quality"))
                     Text("\(Int((model.quality * 100).rounded()))%").monospacedDigit().frame(width: 40, alignment: .trailing)
                 }
             }
