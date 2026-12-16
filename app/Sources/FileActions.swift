@@ -55,6 +55,8 @@ enum FileActions {
             String(localized: "Rename"): "pencil",
             String(localized: "Duplicate"): "plus.square.on.square",
             String(localized: "Get Info"): "info.circle",
+            String(localized: "Rotate Left"): "rotate.left",
+            String(localized: "Rotate Right"): "rotate.right",
             String(localized: "Extract Here"): "arrow.up.bin",
             String(localized: "Compress…"): "archivebox",
             String(localized: "Compress As"): "archivebox",
@@ -135,6 +137,10 @@ enum FileActions {
             list.append(FileAction(title: String(localized: "Rename \(items.count) Items…"), symbol: "pencil") { window.batchRename = BatchRenameRequest(tab: tab, items: items) })
         }
         list.append(FileAction(title: String(localized: "Duplicate")) { FileQueue.duplicate(urls) })
+        if items.allSatisfy(ImageViewer.canOfferRotate) {
+            list.append(FileAction(title: String(localized: "Rotate Left")) { ImageViewer.rotateFiles(urls, clockwise: false) })
+            list.append(FileAction(title: String(localized: "Rotate Right")) { ImageViewer.rotateFiles(urls, clockwise: true) })
+        }
         list.append(FileAction(title: String(localized: "Get Info")) { InfoWindows.show(items) })
         if urls.contains(where: ArchiveFormat.isArchive) {
             let archives = urls.filter(ArchiveFormat.isArchive)
