@@ -51,6 +51,12 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/remote-merge-tests"
 "$OUT/remote-merge-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" \
+    "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
+    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/RemoteServers/main.swift" \
+    -o "$OUT/remote-servers-tests"
+"$OUT/remote-servers-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Sources/TreemapLayout.swift" "$ROOT/app/Tests/DiskTree/main.swift" \
     -o "$OUT/disk-tree-tests"
 "$OUT/disk-tree-tests" "$OUT"
