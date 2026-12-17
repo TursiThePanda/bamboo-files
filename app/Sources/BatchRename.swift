@@ -388,6 +388,7 @@ struct BatchRenameSheet: View {
     private var rulesMenu: some View {
         Menu {
             Button("Save Steps as…") { RenameRulePrompt.save(steps: steps, store: rules) }
+                .disabled(steps.isEmpty)
             if !rules.items.isEmpty {
                 Divider()
                 ForEach(rules.items) { rule in
