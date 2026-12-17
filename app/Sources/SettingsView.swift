@@ -257,7 +257,6 @@ private struct HeaderSettings: View {
 /// the Remote section of the sidebar is hidden, which is the only other place to do this.
 private struct ServerSettings: View {
     @ObservedObject private var store = ServerStore.shared
-    @ObservedObject private var tint = IconTint.shared
     /// The connect dialog is a sheet of this card, with a window model of its own: it only saves here.
     @StateObject private var sheetWindow = WindowModel()
     @State private var showSheet = false
@@ -268,9 +267,7 @@ private struct ServerSettings: View {
                 ForEach(store.servers) { server in
                     HStack(spacing: 10) {
                         Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
-                        Image(systemName: server.icon ?? server.proto.symbol)
-                            .foregroundStyle(Color(nsColor: tint.color))
-                            .frame(width: 20)
+                        ServerIcon(server: server).frame(width: 20)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(server.name).lineLimit(1)
                             Text(verbatim: "\(server.proto.title) · \(server.displayAddress)")

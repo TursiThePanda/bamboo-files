@@ -83,6 +83,7 @@ struct ConnectSheet: View {
                     }
                 }
                 TextField("Name in sidebar", text: $server.name, prompt: Text(defaultName))
+                LabeledContent("Icon") { IconPicker(server: $server) }
             }
 
             VStack(alignment: .leading, spacing: 6) {

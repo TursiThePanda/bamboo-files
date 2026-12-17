@@ -602,13 +602,12 @@ private struct ServerRow<Name: View>: View {
     let server: Server
     let state: ServerState
     @ViewBuilder let name: () -> Name
-    @ObservedObject private var tint = IconTint.shared
 
     var body: some View {
         HStack(spacing: 6) {
             // A Label like the other sidebar rows, so names start in the same column.
             Label { name() } icon: {
-                Image(systemName: server.proto.symbol).foregroundStyle(Color(nsColor: tint.color))
+                ServerIcon(server: server)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ProtocolBadge(text: server.proto.title)
