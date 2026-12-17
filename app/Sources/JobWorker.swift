@@ -21,6 +21,8 @@ final class JobWorker: @unchecked Sendable {
     var startTime = Date()
     private var applyToAll: ConflictChoice?
     private var applyToAllFolders: ConflictChoice?
+    /// The "For all" rule chosen in the conflict dialog; it decides what it can before the dialog.
+    private var conflictRule: ConflictRule?
 
     init(job: FileJob) {
         self.job = job
@@ -68,7 +70,7 @@ final class JobWorker: @unchecked Sendable {
                 target = FileQueue.uniqueURL(target)
             } else if FileUndo.exists(target) {
                 // (Not fileExists: a link that points nowhere has the name too.)
-                let choice = resolveConflict(target, incoming: ConflictSide.local(src, isCancelled: { [job] in job.cancelRequested }), existing: ConflictSide.local(target, isCancelled: { [job] in job.cancelRequested }), merge: FolderMerge.isMergeableFolder(src) && FolderMerge.isMergeableFolder(target))
+                let choice = resolveConflict(target, incoming: { localSide(src, deep: $0) }, existing: { localSide(target, deep: $0) }, merge: FolderMerge.isMergeableFolder(src) && FolderMerge.isMergeableFolder(target))
                 switch choice {
                 case .skip: continue
                 case .cancel: return .cancelled
@@ -158,7 +160,7 @@ final class JobWorker: @unchecked Sendable {
             isMergeable: { FolderMerge.isMergeableFolder($0) },
             decide: { [self] s, d in
                 // Folder against file (either way) is asked like any conflict; Merge is not offered.
-                switch resolveConflict(d, incoming: ConflictSide.local(s, isCancelled: { [job] in job.cancelRequested }), existing: ConflictSide.local(d, isCancelled: { [job] in job.cancelRequested })) {
+                switch resolveConflict(d, incoming: { localSide(s, deep: $0) }, existing: { localSide(d, deep: $0) }) {
                 case .replace, .merge: return .replace
                 case .keepBoth: return .keepBoth
                 case .skip: return .skip
@@ -316,16 +318,37 @@ final class JobWorker: @unchecked Sendable {
 
     // MARK: Conflicts
 
+    /// A local item as the conflict dialog shows it.
+    private func localSide(_ url: URL, deep: Bool) -> ConflictSide {
+        ConflictSide.local(url, deep: deep, isCancelled: { [job] in job.cancelRequested })
+    }
+
     /// `merge`: both items are folders, which may be merged (local disks only for now). Merge is offered first and
     /// is the default. "Apply to all" is kept apart for folders (a merge) and for files (what is
     /// inside them), so a "Merge all" does not decide the files and a "Replace all" of files does
     /// not replace a folder.
-    func resolveConflict(_ target: URL, incoming: @autoclosure () -> ConflictSide, existing: @autoclosure () -> ConflictSide, merge: Bool = false) -> ConflictChoice {
+    ///
+    /// The "For all" rule (replace only older, skip same) is applied first: it decides file against
+    /// file without a dialog, and merges folders so that it reaches the files inside. What it
+    /// cannot decide is asked. `incoming` and `existing` give the item as the dialog shows it; with
+    /// `false` a folder is not walked for its size.
+    func resolveConflict(_ target: URL, incoming: (_ deep: Bool) -> ConflictSide, existing: (_ deep: Bool) -> ConflictSide, merge: Bool = false) -> ConflictChoice {
+        if let rule = conflictRule {
+            if merge { return .merge }
+            let a = incoming(false), b = existing(false)
+            if !a.isDirectory, !b.isDirectory, let outcome = rule.outcome(incoming: a, existing: b) {
+                return outcome == .replace ? .replace : .skip
+            }
+        }
         if let all = merge ? applyToAllFolders : applyToAll { return all }
-        // Gathered here, off the main thread: a folder is walked for its size.
-        let incoming = incoming(), existing = existing()
+        // Gathered here, off the main thread: a folder is walked for its size (capped, and it
+        // stops when the job is cancelled).
+        let incoming = incoming(true), existing = existing(true)
+        if job.cancelRequested { return .cancel }
+        var rulePopup: NSPopUpButton?
         var choice = ConflictChoice.cancel
         var all = false
+        var picked: ConflictRule?
         let several = sources.count > 1
         let incomingTitle = kind == .move ? String(localized: "Moved", comment: "Copy conflict: the item being moved")
             : String(localized: "Copied", comment: "Copy conflict: the item being copied")
@@ -337,7 +360,26 @@ final class JobWorker: @unchecked Sendable {
             alert.informativeText = merge
                 ? String(localized: "Merge keeps the items that are only in the existing folder. Replace puts the whole existing folder in the Trash, those items too, where the disk has one.")
                 : String(localized: "Replacing it moves the existing item to the Trash where the disk has one.")
-            alert.accessoryView = ConflictCompareView.accessory(incoming: incoming, existing: existing, incomingTitle: incomingTitle)
+            let compare = ConflictCompareView.accessory(incoming: incoming, existing: existing, incomingTitle: incomingTitle)
+            // More conflicts may follow: a rule for all of them.
+            if several || incoming.isDirectory {
+                let popup = NSPopUpButton(frame: .zero, pullsDown: false)
+                popup.addItems(withTitles: [String(localized: "Ask each time", comment: "Copy conflict, For all: no rule"),
+                                            String(localized: "Replace only older", comment: "Copy conflict, For all: replace an item only with a newer one, skip the rest"),
+                                            String(localized: "Skip same", comment: "Copy conflict, For all: skip items with the same size and date")])
+                let label = NSTextField(labelWithString: String(localized: "For all:", comment: "Copy conflict: label of the rule applied to every conflict"))
+                let row = NSStackView(views: [label, popup])
+                row.spacing = 6
+                let stack = NSStackView(views: [compare, row])
+                stack.orientation = .vertical
+                stack.spacing = 10
+                stack.alignment = .centerX
+                stack.frame.size = stack.fittingSize
+                alert.accessoryView = stack
+                rulePopup = popup
+            } else {
+                alert.accessoryView = compare
+            }
             var buttons: [(String, ConflictChoice)] = []
             if merge { buttons.append((String(localized: "Merge", comment: "Copy conflict button: two folders become one"), .merge)) }
             buttons.append((String(localized: "Replace"), .replace))
@@ -351,7 +393,9 @@ final class JobWorker: @unchecked Sendable {
             let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
             choice = buttons.indices.contains(index) ? buttons[index].1 : .cancel
             all = alert.suppressionButton?.state == .on
+            if let rulePopup { picked = [nil, .replaceOlder, .skipSame][max(0, rulePopup.indexOfSelectedItem)] }
         }
+        if choice != .cancel, let picked { conflictRule = picked }
         if all && choice != .cancel {
             if merge { applyToAllFolders = choice } else { applyToAll = choice }
         }

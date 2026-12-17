@@ -38,6 +38,18 @@ do {
     check(v.newer == nil && v.larger == nil && !v.sameDate && !v.sameSize, "a server that gives no size or date marks nothing")
 }
 
+do {
+    let newer = side(5, t0.addingTimeInterval(60)), older = side(5, t0), same = side(5, t0.addingTimeInterval(2))
+    check(ConflictRule.replaceOlder.outcome(incoming: newer, existing: older) == .replace, "replace older: a newer incoming replaces")
+    check(ConflictRule.replaceOlder.outcome(incoming: older, existing: newer) == .skip, "replace older: an older incoming is skipped")
+    check(ConflictRule.replaceOlder.outcome(incoming: same, existing: older) == .skip, "replace older: the same date (2 s) is skipped")
+    check(ConflictRule.replaceOlder.outcome(incoming: side(5, nil), existing: older) == nil, "replace older: no date, ask")
+    check(ConflictRule.skipSame.outcome(incoming: same, existing: older) == .skip, "skip same: size and date alike (2 s)")
+    check(ConflictRule.skipSame.outcome(incoming: side(6, t0), existing: older) == nil, "skip same: another size is asked")
+    check(ConflictRule.skipSame.outcome(incoming: newer, existing: older) == nil, "skip same: another date is asked")
+    check(ConflictRule.skipSame.outcome(incoming: side(nil, nil), existing: side(nil, nil)) == nil, "skip same: nothing known is asked")
+}
+
 // A real folder: size and count cover all levels; a file reports its own.
 do {
     let fm = FileManager.default
@@ -58,6 +70,7 @@ do {
     let stopped = ConflictSide.local(root, isCancelled: { true })
     check(stopped.partial && stopped.itemCount == 0, "walk stops when cancelled")
     check(!folder.partial, "a small folder is counted in full")
+    check(ConflictSide.local(root, deep: false).itemCount == nil, "shallow side does not walk")
 } catch {
     check(false, "folder fixture: \(error)")
 }

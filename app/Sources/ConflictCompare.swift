@@ -7,7 +7,7 @@ struct ConflictSide: Equatable {
     var isDirectory = false
     var size: Int64?
     var modified: Date?
-    /// Folders: how many items are inside, all levels.
+    /// Folders: how many items are inside, all levels (at least this many when `partial`).
     var itemCount: Int?
     /// The walk stopped at a limit (or was cancelled): size and count are what was seen so far.
     var partial = false
@@ -18,13 +18,13 @@ struct ConflictSide: Equatable {
 
     /// The item on a local disk. A folder's size and count walk the folder, so call this off the
     /// main thread. `isCancelled` stops the walk (the job was cancelled).
-    static func local(_ url: URL, itemLimit: Int = walkItemLimit, timeLimit: TimeInterval = walkTimeLimit,
+    static func local(_ url: URL, deep: Bool = true, itemLimit: Int = walkItemLimit, timeLimit: TimeInterval = walkTimeLimit,
                       isCancelled: () -> Bool = { false }) -> ConflictSide {
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
         let v = try? url.resourceValues(forKeys: keys)
         var side = ConflictSide(url: url, isDirectory: v?.isDirectory == true,
                                 size: v?.fileSize.map(Int64.init), modified: v?.contentModificationDate)
-        guard side.isDirectory else { return side }
+        let start = Date()
         var total: Int64 = 0
         var count = 0
         let start = Date()
@@ -62,6 +62,29 @@ struct ConflictVerdict: Equatable {
         }
         if let a = incoming.size, let b = existing.size {
             if a == b { sameSize = true } else { larger = a > b ? .incoming : .existing }
+        }
+    }
+}
+
+/// "For all": a rule that decides the file conflicts that follow without asking. What it does not
+/// decide (nil) is asked as usual.
+enum ConflictRule: Equatable {
+    case replaceOlder
+    case skipSame
+
+    enum Outcome: Equatable { case replace, skip }
+
+    /// Replace only older: the incoming item replaces the existing one when it is newer; an equal
+    /// date (within the tolerance) or an older one is skipped. A missing date is asked about.
+    /// Skip same: same size and same date is skipped; anything else is asked about.
+    func outcome(incoming: ConflictSide, existing: ConflictSide) -> Outcome? {
+        let v = ConflictVerdict(incoming: incoming, existing: existing)
+        switch self {
+        case .replaceOlder:
+            if v.newer == .incoming { return .replace }
+            return v.sameDate || v.newer == .existing ? .skip : nil
+        case .skipSame:
+            return v.sameSize && v.sameDate ? .skip : nil
         }
     }
 }
