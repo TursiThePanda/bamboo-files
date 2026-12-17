@@ -24,7 +24,7 @@ struct ConflictSide: Equatable {
         let v = try? url.resourceValues(forKeys: keys)
         var side = ConflictSide(url: url, isDirectory: v?.isDirectory == true,
                                 size: v?.fileSize.map(Int64.init), modified: v?.contentModificationDate)
-        let start = Date()
+        guard side.isDirectory, deep else { return side }
         var total: Int64 = 0
         var count = 0
         let start = Date()
