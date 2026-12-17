@@ -15,6 +15,13 @@ enum SavedListAlert {
     }
 }
 
+extension RenameRuleStore {
+    /// The store the batch rename sheet's Rules menu uses.
+    static let shared = RenameRuleStore {
+        MainActor.assumeIsolated { SavedListAlert.askStartOver(String(localized: "rename rules")) }
+    }
+}
+
 extension SavedSearchStore {
     /// The store the sidebar and the search field share.
     static let shared = SavedSearchStore {

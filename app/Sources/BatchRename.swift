@@ -10,53 +10,6 @@ import SwiftUI
 /// folder's current sort order. The whole batch is one Edit > Undo step, and names may swap
 /// (a→b, b→a): a file whose new name another one still has gets a temporary name first.
 
-/// One step of a batch rename. All kinds share one struct so the list can be saved as it is.
-struct RenameStep: Codable, Identifiable, Equatable {
-    enum Kind: String, Codable, CaseIterable { case replace, number, date, letterCase, text }
-    enum Place: String, Codable, CaseIterable { case before, after, instead }
-    enum DateSource: String, Codable, CaseIterable { case taken, modified, created }
-    enum DateStyle: String, Codable, CaseIterable { case day, compact, dayTime, compactTime }
-    enum LetterCase: String, Codable, CaseIterable { case lower, upper, title, sentence }
-
-    var id = UUID()
-    var kind: Kind
-    // Find and replace
-    var find = ""
-    var replacement = ""
-    var matchCase = false
-    var regex = false
-    // Number and date
-    var start = 1
-    var increment = 1
-    var digits = 3
-    var place = Place.after
-    var separator = " "
-    var dateSource = DateSource.taken
-    var dateStyle = DateStyle.day
-    // Letter case
-    var letterCase = LetterCase.lower
-    // Add text
-    var text = ""
-    var atStart = false
-
-    init(kind: Kind) {
-        self.kind = kind
-        if kind == .date { place = .before }
-    }
-
-    /// The step's regular expression, nil when it has none or it does not compile.
-    var expression: NSRegularExpression? {
-        guard kind == .replace, regex, !find.isEmpty else { return nil }
-        return try? NSRegularExpression(pattern: find, options: matchCase ? [] : .caseInsensitive)
-    }
-
-    /// Why this step cannot run, for a regular expression that does not compile.
-    var problem: String? {
-        guard kind == .replace, regex, !find.isEmpty else { return nil }
-        return expression == nil ? String(localized: "This is not a valid regular expression.") : nil
-    }
-}
-
 enum BatchRename {
     /// What is wrong with a new name. Any of these keeps the Rename button off.
     enum Issue: Equatable {
@@ -268,6 +221,62 @@ struct BatchRenameRequest: Identifiable {
     let items: [FileItem]
 }
 
+/// The questions of the Rules menu: a name to save under, a new name, replacing a rule.
+@MainActor
+enum RenameRulePrompt {
+    /// Asks for a name and saves the steps under it; replacing a rule of that name asks first.
+    static func save(steps: [RenameStep], store: RenameRuleStore) {
+        var name = ""
+        while true {
+            guard let given = askName(String(localized: "Save the steps as"),
+                                      detail: String(localized: "Pick the rule from the Rules menu next time."),
+                                      button: String(localized: "Save"), initial: name) else { return }
+            name = given
+            if store.rule(named: name) != nil {
+                let alert = NSAlert()
+                alert.messageText = String(localized: "A rule named “\(name)” already exists", comment: "%@ is the name of a saved rename rule")
+                alert.informativeText = String(localized: "Replace its steps with the current ones?")
+                alert.addButton(withTitle: String(localized: "Replace"))
+                alert.addButton(withTitle: String(localized: "Cancel"))
+                if alert.runModal() != .alertFirstButtonReturn { continue }
+            }
+            store.save(name: name, steps: steps)
+            return
+        }
+    }
+
+    static func rename(_ rule: RenameRule, store: RenameRuleStore) {
+        var name = rule.name
+        while let given = askName(String(localized: "Rename the rule “\(rule.name)”", comment: "%@ is the name of a saved rename rule"),
+                                  detail: nil, button: String(localized: "Rename"), initial: name) {
+            if store.rename(rule.id, to: given) { return }
+            name = given
+            let alert = NSAlert()
+            alert.messageText = String(localized: "A rule named “\(given)” already exists", comment: "%@ is the name of a saved rename rule")
+            alert.addButton(withTitle: String(localized: "OK"))
+            alert.runModal()
+        }
+    }
+
+    /// A name typed in a dialog; nil when cancelled or left blank.
+    private static func askName(_ message: String, detail: String?, button: String, initial: String) -> String? {
+        let alert = NSAlert()
+        alert.messageText = message
+        if let detail { alert.informativeText = detail }
+        alert.addButton(withTitle: button)
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        let field = NSTextField(string: initial)
+        field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
+        alert.accessoryView = field
+        alert.layout()
+        alert.window.initialFirstResponder = field
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
+    }
+}
+
 // MARK: - Sheet
 
 struct BatchRenameSheet: View {
@@ -286,6 +295,7 @@ struct BatchRenameSheet: View {
     /// The files are being renamed.
     @State private var working = false
     @ObservedObject private var tint = IconTint.shared
+    @ObservedObject private var rules = RenameRuleStore.shared
 
     private var rows: [BatchRename.Row] {
         BatchRename.rows(request.items, steps: steps, extensions: extensions, taken: taken, others: others)
@@ -360,15 +370,49 @@ struct BatchRenameSheet: View {
             .frame(minHeight: 70, maxHeight: 190)
             .fixedSize(horizontal: false, vertical: true)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
-            Menu {
-                ForEach(RenameStep.Kind.allCases, id: \.self) { kind in
-                    Button(StepRow.title(kind)) { steps.append(RenameStep(kind: kind)) }
+            HStack {
+                Menu {
+                    ForEach(RenameStep.Kind.allCases, id: \.self) { kind in
+                        Button(StepRow.title(kind)) { steps.append(RenameStep(kind: kind)) }
+                    }
+                } label: {
+                    Label("Add Step", systemImage: "plus")
                 }
-            } label: {
-                Label("Add Step", systemImage: "plus")
+                .fixedSize()
+                rulesMenu
             }
-            .fixedSize()
         }
+    }
+
+    /// Steps kept under a name: save the current ones, pick a saved set, rename or delete one.
+    private var rulesMenu: some View {
+        Menu {
+            Button("Save Steps as…") { RenameRulePrompt.save(steps: steps, store: rules) }
+            if !rules.items.isEmpty {
+                Divider()
+                ForEach(rules.items) { rule in
+                    // Fresh ids: the same rule can be added to the list again and again.
+                    Button(rule.name) {
+                        steps = rule.steps.map { var step = $0; step.id = UUID(); return step }
+                    }
+                }
+                Divider()
+                Menu("Rename Rule") {
+                    ForEach(rules.items) { rule in
+                        Button(rule.name) { RenameRulePrompt.rename(rule, store: rules) }
+                    }
+                }
+                Menu("Delete Rule") {
+                    ForEach(rules.items) { rule in
+                        Button(rule.name, role: .destructive) { rules.remove(rule.id) }
+                    }
+                }
+            }
+        } label: {
+            Label("Rules", systemImage: "list.bullet.rectangle")
+        }
+        .fixedSize()
+        .help("Keep the steps under a name and pick them again next time.")
     }
 
     // MARK: Preview
