@@ -44,9 +44,12 @@ struct ServerSettings: View {
                 Button { groups.add(name: String(localized: "New Group")) } label: { Label("Add Group", systemImage: "folder.badge.plus") }
                 Spacer()
             }
-            Text("Drag to reorder. Drag the grip onto a group name, or use the menu on a row, to move a server into a group. The sidebar shows the servers in this order.")
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Drag to reorder. The sidebar shows the servers in this order.")
+                Text("Drag the grip onto a group name, or use the menu on a row, to move a server into a group.")
+            }
+            .font(.callout).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(20)
         .sheet(isPresented: $showSheet) {
