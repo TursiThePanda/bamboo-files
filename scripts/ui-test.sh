@@ -8,7 +8,7 @@
 # at once and says so. On a failure a screenshot and a dump of the windows go to build/ui-test/.
 # The debug app shares the bundle id and the preferences of the installed Bamboo: the script
 # refuses to run while a Bamboo is open, sets showPreview=NO and no folded inspector sections for the
-# run, and puts the two values back afterwards.
+# run, and puts the two values back afterwards (also on INT/TERM/HUP, not on SIGKILL).
 # Usage: scripts/ui-test.sh [--no-build]    (--no-build reuses build/Bamboo Files.app)
 #        scripts/ui-test.sh --compile-only  (builds app and runner, runs nothing)
 set -euo pipefail
@@ -41,6 +41,11 @@ ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info
 SAVED_PREVIEW="$(defaults read "$ID" showPreview 2>/dev/null || true)"
 SAVED_FOLDED="$(defaults read "$ID" inspectorFolded 2>/dev/null || true)"
 restore() {
+    # The app may still be quitting (or running, after an interrupt): wait for it, then force it,
+    # so it cannot overwrite the restored values.
+    pkill -x "Bamboo Files" 2>/dev/null || true
+    for i in {1..50}; do pgrep -x "Bamboo Files" >/dev/null || break; sleep 0.1; done
+    pkill -9 -x "Bamboo Files" 2>/dev/null || true
     rm -rf "$FILES"
     if [[ -n "$SAVED_PREVIEW" ]]; then defaults write "$ID" showPreview -bool "$([[ $SAVED_PREVIEW == 1 ]] && echo YES || echo NO)"
     else defaults delete "$ID" showPreview 2>/dev/null || true; fi
@@ -48,8 +53,11 @@ restore() {
     else defaults delete "$ID" inspectorFolded 2>/dev/null || true; fi
 }
 trap restore EXIT
+trap "exit 130" INT
+trap "exit 143" TERM
+trap "exit 129" HUP
 defaults write "$ID" showPreview -bool NO
 defaults delete "$ID" inspectorFolded 2>/dev/null || true
 
-rm -f "$OUT"/*.png
+rm -f "$OUT"/*.png(N)   # (N): an empty folder is no error in zsh
 "$OUT/ui-test" "$APP" "$FILES" "$OUT"
