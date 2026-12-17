@@ -1,0 +1,78 @@
+import Foundation
+
+// Run with scripts/test.sh. Compiled together with app/Sources/SavedList.swift and ServerGroups.swift.
+
+var failures = 0
+func check(_ ok: Bool, _ what: String, line: Int = #line) {
+    if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
+}
+
+let suite = "cz.red-panda.bamboo.tests.\(UUID().uuidString)"
+let defaults = UserDefaults(suiteName: suite)!
+func cleanUp() {
+    defaults.removePersistentDomain(forName: suite)
+    let file = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Preferences/\(suite).plist")
+    try? FileManager.default.removeItem(at: file)
+}
+
+/// The same shape as Server's new fields: optional, so synthesized decoding ignores their absence.
+struct Stored: Identifiable, Codable, Equatable, ServerGrouped {
+    var id = UUID()
+    var name: String
+    var autoMount = true
+    var icon: String?
+    var iconColor: Int?
+    var groupID: UUID?
+}
+
+// Servers saved before icon, colour and group existed decode unchanged.
+let old = Data(#"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"NAS","autoMount":false}]"#.utf8)
+let oldLoaded = SavedList.decode(Stored.self, from: old)
+check(oldLoaded.items.count == 1 && oldLoaded.skipped == 0 && !oldLoaded.unreadable, "old server decodes")
+check(oldLoaded.items.first?.icon == nil && oldLoaded.items.first?.iconColor == nil && oldLoaded.items.first?.groupID == nil, "new fields are nil on an old server")
+check(oldLoaded.items.first?.autoMount == false && oldLoaded.items.first?.name == "NAS", "old fields keep their values")
+
+// New fields survive a round trip.
+let gid = UUID()
+let fresh = Stored(name: "Pi", icon: "externaldrive", iconColor: 3, groupID: gid)
+let back = try JSONDecoder().decode([Stored].self, from: JSONEncoder().encode([fresh]))
+check(back == [fresh], "icon, colour and group round-trip")
+
+check(ServerAppearance.validColor(nil) == nil, "no colour stays default")
+check(ServerAppearance.validColor(3) == 3, "palette colour is kept")
+check(ServerAppearance.validColor(99) == nil && ServerAppearance.validColor(-1) == nil, "colour outside the palette means default")
+
+// Deleting a group ungroups its servers and nothing else.
+let other = UUID()
+var servers = [Stored(name: "A", groupID: gid), Stored(name: "B", groupID: other), Stored(name: "C"), Stored(name: "D", icon: "cloud", iconColor: 2, groupID: gid)]
+let namesBefore = servers.map(\.name)
+ServerAppearance.ungroup(&servers, group: gid)
+check(servers.map(\.groupID) == [nil, other, nil, nil], "only the deleted group's servers are ungrouped")
+check(servers.map(\.name) == namesBefore, "server order is unchanged")
+check(servers[3].icon == "cloud" && servers[3].iconColor == 2, "icon and colour stay when ungrouped")
+
+MainActor.assumeIsolated {
+    // Store: add, rename, collapse, reorder, remove; persisted.
+    let store = ServerGroupStore(defaults: defaults)
+    check(store.groups.isEmpty, "no groups at first")
+    let a = store.add(name: "Home"), b = store.add(name: "Work"), c = store.add(name: "Lab")
+    store.rename(b.id, to: "Office")
+    store.setCollapsed(c.id, true)
+    store.move(from: IndexSet(integer: 2), to: 0)
+    check(store.groups.map(\.name) == ["Lab", "Home", "Office"], "groups reorder")
+    store.move(from: IndexSet(integer: 0), to: 3)
+    check(store.groups.map(\.name) == ["Home", "Office", "Lab"], "group moves to the end")
+
+    let reloaded = ServerGroupStore(defaults: defaults)
+    check(reloaded.groups.map(\.name) == ["Home", "Office", "Lab"], "order is saved")
+    check(reloaded.groups.last?.collapsed == true && reloaded.groups.first?.collapsed == false, "collapsed state is saved")
+    check(reloaded.group(a.id)?.name == "Home" && reloaded.group(nil) == nil, "group lookup")
+
+    store.remove(a.id)
+    check(ServerGroupStore(defaults: defaults).groups.map(\.name) == ["Office", "Lab"], "removed group stays removed")
+}
+
+cleanUp()
+if failures > 0 { print("\(failures) failed"); exit(1) }
+print("all passed")

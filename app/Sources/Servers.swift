@@ -42,7 +42,7 @@ enum NetProtocol: String, Codable, CaseIterable, Identifiable {
 }
 
 /// A saved network connection.
-struct Server: Identifiable, Codable, Hashable {
+struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     var id = UUID()
     var name: String
     var proto: NetProtocol = .smb
@@ -63,6 +63,13 @@ struct Server: Identifiable, Codable, Hashable {
     /// With trustAnyCertificate: the SHA-256 of the certificate accepted at the first connection.
     /// Only that certificate is accepted after it.
     var certificateSHA256: String?
+    /// Name of an SF Symbol shown instead of the protocol's. nil: the protocol's symbol.
+    /// This and the next two are optional so servers saved by an older build decode unchanged.
+    var icon: String?
+    /// Index into the icon colour palette (ServerAppearance.colorCount colours). nil: default.
+    var iconColor: Int?
+    /// The ServerGroup it belongs to. nil: not in a group. The order of servers is the order of `servers`.
+    var groupID: UUID?
 
     var url: URL? {
         var c = URLComponents()
@@ -108,6 +115,10 @@ struct Server: Identifiable, Codable, Hashable {
         return proto == .nfs ? remote.path.lowercased().hasPrefix("/" + share.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/")))
                              : mine == theirs
     }
+}
+
+extension ServerGroupStore {
+    static let shared = ServerGroupStore { SavedListAlert.askStartOver(String(localized: "server groups")) }
 }
 
 enum ServerState: Equatable {
@@ -173,6 +184,12 @@ final class ServerStore: ObservableObject {
         alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         remove(server)
+    }
+
+    /// Deletes a group; its servers stay, ungrouped and in the same place.
+    func removeGroup(_ id: UUID, groups: ServerGroupStore = .shared) {
+        ServerAppearance.ungroup(&servers, group: id)
+        groups.remove(id)
     }
 
     func remove(_ server: Server) {
