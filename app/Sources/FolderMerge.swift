@@ -29,7 +29,16 @@ enum FolderMerge {
         var placed: (_ src: URL, _ dst: URL) -> Void
         /// An item of the source was left alone (skipped, or it failed).
         var left: (_ src: URL) -> Void
+        /// The names in a folder. A local folder that cannot be read counts as empty; a server's throws.
+        var list: (_ folder: URL) throws -> [String] = { (try? FileManager.default.contentsOfDirectory(atPath: $0.path)) ?? [] }
+        /// Whether the name is taken (a link that points nowhere has the name too).
+        var exists: (_ url: URL) -> Bool = { FolderMerge.localExists($0) }
+        /// A source folder of a move that is now complete: removes it only if nothing is left in it.
+        var removeEmpty: (_ folder: URL) -> Void = { rmdir($0.path) }
     }
+
+    /// Folders nested deeper than this are a link pointing at its own parent, not real data.
+    static let maxDepth = 100
 
     struct Result {
         var errors: [String] = []
@@ -40,7 +49,7 @@ enum FolderMerge {
 
     static func merge(_ src: URL, into dst: URL, move: Bool, hooks: Hooks) -> Result {
         var result = Result()
-        result.complete = walk(src, dst, move: move, hooks, &result)
+        result.complete = walk(src, dst, move: move, hooks, &result, depth: 0)
         return result
     }
 
@@ -51,13 +60,24 @@ enum FolderMerge {
         return (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage != true
     }
 
-    private static func exists(_ url: URL) -> Bool {
+    static func localExists(_ url: URL) -> Bool {
         var info = stat()
         return lstat(url.path, &info) == 0
     }
 
-    private static func walk(_ src: URL, _ dst: URL, move: Bool, _ hooks: Hooks, _ result: inout Result) -> Bool {
-        let names = ((try? FileManager.default.contentsOfDirectory(atPath: src.path)) ?? []).sorted()
+    private static func walk(_ src: URL, _ dst: URL, move: Bool, _ hooks: Hooks, _ result: inout Result, depth: Int) -> Bool {
+        if depth > maxDepth {
+            result.errors.append("\(src.lastPathComponent): " + String(localized: "folders nested too deep (a link to itself?)"))
+            hooks.left(src)
+            return false
+        }
+        let names: [String]
+        do { names = try hooks.list(src).sorted() } catch {
+            if hooks.isCancelled() { result.cancelled = true; return false }
+            result.errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
+            hooks.left(src)
+            return false
+        }
         var complete = true
         for name in names {
             if hooks.isCancelled() { result.cancelled = true; return false }
@@ -76,13 +96,13 @@ enum FolderMerge {
                 }
             }
 
-            if !exists(d) {
+            if !hooks.exists(d) {
                 transfer(to: d, replacing: false)
             } else if hooks.same(s, d) {
                 hooks.left(s)
                 complete = false
             } else if hooks.isMergeable(s) && hooks.isMergeable(d) {
-                if !walk(s, d, move: move, hooks, &result) { complete = false }
+                if !walk(s, d, move: move, hooks, &result, depth: depth + 1) { complete = false }
             } else {
                 switch hooks.decide(s, d) {
                 case .skip: hooks.left(s); complete = false
@@ -93,8 +113,8 @@ enum FolderMerge {
             }
             if result.cancelled { return false }
         }
-        // rmdir, not removeItem: it refuses a folder that still has anything in it.
-        if move && complete { rmdir(src.path) }
+        // Only a folder with nothing left in it (rmdir locally): whatever was not listed or not moved stays.
+        if move && complete { hooks.removeEmpty(src) }
         return complete
     }
 }

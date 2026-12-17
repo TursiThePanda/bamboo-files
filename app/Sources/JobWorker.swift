@@ -332,7 +332,7 @@ final class JobWorker: @unchecked Sendable {
     /// file without a dialog, and merges folders so that it reaches the files inside. What it
     /// cannot decide is asked. `incoming` and `existing` give the item as the dialog shows it; with
     /// `false` a folder is not walked for its size.
-    func resolveConflict(_ target: URL, incoming: (_ deep: Bool) -> ConflictSide, existing: (_ deep: Bool) -> ConflictSide, merge: Bool = false) -> ConflictChoice {
+    func resolveConflict(_ target: URL, incoming: (_ deep: Bool) -> ConflictSide, existing: (_ deep: Bool) -> ConflictSide, merge: Bool = false, noTrash: Bool = false) -> ConflictChoice {
         if let rule = conflictRule {
             if merge { return .merge }
             let a = incoming(false), b = existing(false)
@@ -357,7 +357,12 @@ final class JobWorker: @unchecked Sendable {
             let name = target.lastPathComponent
             let folder = target.deletingLastPathComponent().lastPathComponent
             alert.messageText = String(localized: "“\(name)” already exists in \(folder).", comment: "Copy conflict; first %@ is a file name, second a folder name")
-            alert.informativeText = merge
+            // Said before the click: a server has no Trash, so Replace there cannot be taken back.
+            alert.informativeText = noTrash
+                ? (merge
+                    ? String(localized: "Merge keeps the items that are only in the existing folder. Replace deletes the whole existing folder, those items too, for good: this place has no Trash, so it cannot be undone.")
+                    : String(localized: "Replacing it deletes the existing item for good: this place has no Trash, so it cannot be undone."))
+                : merge
                 ? String(localized: "Merge keeps the items that are only in the existing folder. Replace puts the whole existing folder in the Trash, those items too, where the disk has one.")
                 : String(localized: "Replacing it moves the existing item to the Trash where the disk has one.")
             let compare = ConflictCompareView.accessory(incoming: incoming, existing: existing, incomingTitle: incomingTitle)

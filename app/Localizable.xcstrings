@@ -37470,6 +37470,167 @@
           }
         }
       }
+    },
+    "Merge keeps the items that are only in the existing folder. Replace deletes the whole existing folder, those items too, for good: this place has no Trash, so it cannot be undone." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sloučení ponechá položky, které jsou jen ve stávající složce. Nahrazení smaže celou stávající složku i s těmito položkami natrvalo: toto místo nemá Koš, takže to nejde vrátit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Zusammenführen bleiben die Objekte erhalten, die nur im vorhandenen Ordner liegen. Beim Ersetzen wird der gesamte vorhandene Ordner samt diesen Objekten endgültig gelöscht: Dieser Ort hat keinen Papierkorb, das lässt sich nicht rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combinar conserva los ítems que solo están en la carpeta existente. Reemplazar elimina toda la carpeta existente, esos ítems incluidos, de forma definitiva: este lugar no tiene Papelera, así que no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner conserve les éléments qui ne sont que dans le dossier existant. Remplacer supprime définitivement tout le dossier existant, ces éléments compris : cet endroit n’a pas de corbeille, l’action est irréversible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unisci mantiene gli elementi presenti solo nella cartella esistente. Sostituisci elimina definitivamente l’intera cartella esistente, questi elementi compresi: questo posto non ha il Cestino, quindi non si può annullare."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scalenie zachowuje rzeczy, które są tylko w istniejącym folderze. Zastąpienie usuwa cały istniejący folder wraz z nimi na stałe: to miejsce nie ma Kosza, więc nie można tego cofnąć."
+          }
+        }
+      }
+    },
+    "Replacing it deletes the existing item for good: this place has no Trash, so it cannot be undone." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrazením se stávající položka smaže natrvalo: toto místo nemá Koš, takže to nejde vrátit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Ersetzen wird das vorhandene Objekt endgültig gelöscht: Dieser Ort hat keinen Papierkorb, das lässt sich nicht rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al reemplazarlo, el ítem existente se elimina de forma definitiva: este lugar no tiene Papelera, así que no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le remplacement supprime définitivement l’élément existant : cet endroit n’a pas de corbeille, l’action est irréversible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sostituzione elimina definitivamente l’elemento esistente: questo posto non ha il Cestino, quindi non si può annullare."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastąpienie usuwa istniejącą rzecz na stałe: to miejsce nie ma Kosza, więc nie można tego cofnąć."
+          }
+        }
+      }
+    },
+    "“%@” did not arrive complete, so the original was left where it is." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ nedorazila celá, proto byl originál ponechán na místě."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist nicht vollständig angekommen, deshalb wurde das Original belassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no llegó completo, así que el original se dejó donde estaba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas arrivé en entier, l’original a donc été laissé en place."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è arrivato completo, quindi l’originale è stato lasciato dov’è."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” nie dotarł w całości, dlatego oryginał został na miejscu."
+          }
+        }
+      }
+    },
+    "folders nested too deep (a link to itself?)" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "složky vnořené příliš hluboko (odkaz sám na sebe?)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner zu tief verschachtelt (ein Link auf sich selbst?)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "carpetas anidadas demasiado profundo (¿un enlace a sí mismo?)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dossiers imbriqués trop profondément (un lien vers lui-même ?)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cartelle annidate troppo in profondità (un collegamento a se stesse?)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "foldery zagnieżdżone zbyt głęboko (dowiązanie do samego siebie?)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
