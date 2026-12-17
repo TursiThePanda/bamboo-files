@@ -71,3 +71,15 @@ Bamboo utilise les tags du Finder, enregistrés avec les fichiers. Les fichiers 
 ## Ouvrir des fichiers
 
 Retour ou un double-clic ouvre un fichier dans son app par défaut. Clic droit > Ouvrir avec choisit une autre app. Les images s’ouvrent dans la visionneuse de Bamboo Files ; voir [Images](pictures.md). Un fichier sur un serveur est d’abord téléchargé ; voir [Serveurs et dossiers réseau](servers.md) pour savoir comment les modifications retournent sur le serveur.
+
+## Carte de l’espace
+
+Faites un clic droit sur un dossier, un disque ou un favori et choisissez **Afficher la carte de l’espace** (la même commande est dans le menu Fichier) pour voir ce qui occupe la place. Chaque fichier et chaque dossier est un rectangle : plus il est grand, plus il occupe de place sur le disque. La couleur indique le genre : rose pour les images, la vidéo et la musique, bleu pour les documents, vert pour les apps, orange pour les archives, gris pour le reste. La carte se remplit pendant que Bamboo compte ; Arrêter interrompt le calcul et garde ce qui a été trouvé, **Analyser à nouveau** recommence.
+
+Cliquez sur un rectangle pour voir sous la carte son chemin et sa taille. Un double-clic sur un dossier l’ouvre ; pour revenir, utilisez Échap, le bouton Haut ou le chemin au-dessus de la carte. Le rectangle **Éléments plus petits** représente de nombreux éléments trop petits pour être dessinés. Un clic droit sur un élément propose **Afficher dans Bamboo**, **Afficher dans le Finder** et **Placer dans la corbeille**. Le placement dans la corbeille s’annule avec Édition > Annuler, et la carte recalcule les tailles sans nouvelle analyse.
+
+À côté de la carte se trouve la liste des plus gros éléments du dossier affiché, avec leur taille et leur part. Elle montre les mêmes éléments que la carte et est conçue pour VoiceOver : chaque ligne dit le nom, le genre, la taille et la part, et l’action Ouvrir entre dans un dossier.
+
+Le total peut différer de celui du Finder. Bamboo additionne ce que les fichiers occupent sur le disque. Sur un disque APFS, les clones (copies qui partagent leurs données) et les instantanés peuvent être comptés deux fois, et un fichier à plusieurs noms est compté une fois. Prenez les chiffres comme un bon repère de l’endroit où la place est passée, pas comme un bilan exact.
+
+Certains dossiers ne peuvent pas être lus sans **Accès complet au disque**. Sans lui, la carte dit combien sont restés fermés et propose un bouton qui ouvre Réglages Système ; activez-y Bamboo Files et analysez à nouveau. Bamboo Files ne peut pas l’activer lui-même. S’il est déjà activé, quelques dossiers système restent fermés quand même, car macOS les protège de toutes les apps. La carte le dit et ne redemande pas l’accès ; c’est normal, et l’avis peut être fermé.

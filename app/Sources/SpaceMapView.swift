@@ -39,6 +39,9 @@ final class SpaceMapModel: ObservableObject {
     /// The folder shown, as names below the top of the scan.
     @Published private(set) var folder: [String] = []
     @Published private(set) var selection: Selection?
+    /// Whether Full Disk Access was on when this scan began: folders still closed then are the
+    /// system's own (protected by SIP), not something the user can open up.
+    private(set) var hadFullDiskAccess = FileAccess.hasFullDiskAccess
     /// Items moved out of the map after Move to Trash, kept so Undo can put them back.
     private struct Trashed {
         let path: [String]
@@ -83,6 +86,7 @@ final class SpaceMapModel: ObservableObject {
     func start() {
         task?.cancel()
         started = true
+        hadFullDiskAccess = FileAccess.hasFullDiskAccess
         state = .scanning
         version += 1
         tree = DiskTree(root: DiskNode(name: SpaceMapModel.title(of: root), allocated: 0, isDirectory: true))
@@ -235,6 +239,32 @@ final class SpaceMapModel: ObservableObject {
 
     func select(_ selection: Selection?) { self.selection = selection }
 
+    /// One line of the table beside the map: an item of the folder shown, largest first.
+    struct Row: Identifiable, Equatable {
+        let id: Int
+        let name: String
+        let allocated: Int64
+        let share: Double
+        let group: SpaceGroup
+        let isDirectory: Bool
+        let isSmallerItems: Bool
+        let items: Int
+        let selection: Selection
+    }
+
+    /// The largest items of the folder shown (the map draws the same ones), for the table.
+    func rows(limit: Int = 200) -> [Row] {
+        let path = currentFolder
+        let node = currentNode
+        let total = max(1, node.allocated)
+        return node.children.prefix(limit).enumerated().map { index, child in
+            Row(id: index, name: child.name, allocated: child.allocated, share: Double(child.allocated) / Double(total),
+                group: child.isDirectory ? .other : .of(fileName: child.name), isDirectory: child.isDirectory,
+                isSmallerItems: child.isSmallerItems, items: child.items,
+                selection: child.isSmallerItems ? .smaller(path) : .item(path + [child.name]))
+        }
+    }
+
     /// Tiles for the folder shown. The layout is computed again only when the scan, the folder or
     /// the window size changed, not on every redraw (selection, hover).
     func tiles(in size: CGSize) -> [TreemapTile] {
@@ -271,6 +301,8 @@ final class SpaceMapModel: ObservableObject {
 struct SpaceMapWindow: View {
     @StateObject private var model: SpaceMapModel
     @State private var hasFullDiskAccess = FileAccess.hasFullDiskAccess
+    /// The access notice was closed; it comes back with the next scan if folders are still unreadable.
+    @State private var noticeClosed = false
 
     init(root: URL) { _model = StateObject(wrappedValue: SpaceMapModel(root: root)) }
 
@@ -278,8 +310,12 @@ struct SpaceMapWindow: View {
         VStack(spacing: 8) {
             toolbar
             if model.needsScan { rescanNotice }
-            if !model.tree.unreadable.isEmpty { accessNotice }
-            SpaceMapView(model: model)
+            if !model.tree.unreadable.isEmpty, !noticeClosed { accessNotice }
+            HStack(spacing: 10) {
+                SpaceMapView(model: model)
+                SpaceMapTable(model: model)
+                    .frame(width: 250)
+            }
             Text(verbatim: model.selectionText)
                 .font(.callout).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
@@ -287,10 +323,11 @@ struct SpaceMapWindow: View {
                 .textSelection(.enabled)
         }
         .padding(12)
-        .frame(minWidth: 520, minHeight: 360)
+        .frame(minWidth: 760, minHeight: 360)
         .navigationTitle(Text("Space map of \(model.tree.root.name)"))
         .onAppear { model.startOnce(); model.resumeWatch() }
         .onDisappear { model.close() }
+        .onChange(of: model.state) { _, state in if state == .scanning { noticeClosed = false } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             hasFullDiskAccess = FileAccess.hasFullDiskAccess
         }
@@ -352,12 +389,20 @@ struct SpaceMapWindow: View {
 
     /// Folders the scan could not open. Without Full Disk Access the way out is the system's
     /// setting; the app cannot turn it on itself, and the folders count only after a new scan.
+    /// With it on, what stays closed is the system's own (SIP) and that is normal: no new request.
     private var accessNotice: some View {
         let missing = model.tree.unreadable.count
+        let systemOnly = hasFullDiskAccess && model.hadFullDiskAccess
         return HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "lock.fill").foregroundStyle(.orange).font(.title3)
+            Image(systemName: systemOnly ? "info.circle.fill" : "lock.fill")
+                .foregroundStyle(.orange).font(.title3)
             VStack(alignment: .leading, spacing: 4) {
-                if hasFullDiskAccess {
+                if systemOnly {
+                    Text("System folders cannot be read")
+                        .fontWeight(.semibold)
+                    Text("\(missing) system folders are closed even to apps with Full Disk Access. That is normal: macOS protects them, and they are not counted in the map.")
+                        .foregroundStyle(.secondary)
+                } else if hasFullDiskAccess {
                     Text("Some folders could not be read")
                         .fontWeight(.semibold)
                     Text("Full Disk Access is on, but \(missing) folders still cannot be read. If you turned it on after this scan began, scan again to include them.")
@@ -377,9 +422,72 @@ struct SpaceMapWindow: View {
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            Button { noticeClosed = true } label: { Image(systemName: "xmark") }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("Close"))
         }
         .padding(10)
         .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+/// The largest items of the folder shown as a list, the same data as the map, for VoiceOver and
+/// for reading exact sizes. A click selects, a double click goes into a folder.
+struct SpaceMapTable: View {
+    @ObservedObject var model: SpaceMapModel
+
+    var body: some View {
+        let rows = model.rows()
+        List {
+            ForEach(rows) { row in
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 2).fill(row.isSmallerItems ? Color.gray : row.group.color).frame(width: 10, height: 10)
+                    VStack(alignment: .leading, spacing: 0) {
+                        if row.isSmallerItems { Text("Smaller items: \(row.items)").lineLimit(1) } else { Text(verbatim: row.name).lineLimit(1).truncationMode(.middle) }
+                        Text(verbatim: ByteCountFormatter.string(fromByteCount: row.allocated, countStyle: .file) + "  ·  " + percent(row))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 1)
+                .contentShape(Rectangle())
+                .listRowBackground(model.selection == row.selection ? Color.accentColor.opacity(0.25) : Color.clear)
+                .onTapGesture(count: 2) { open(row) }
+                .onTapGesture { model.select(row.selection) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label(of: row))
+                .accessibilityAddTraits(model.selection == row.selection ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { model.select(row.selection) }
+                .accessibilityAction(named: Text("Open")) { open(row) }
+            }
+        }
+        .listStyle(.plain)
+        .accessibilityLabel(Text("Largest items in \(model.currentNode.name)"))
+    }
+
+    private func percent(_ row: SpaceMapModel.Row) -> String {
+        row.share.formatted(.percent.precision(.fractionLength(row.share < 0.1 ? 1 : 0)))
+    }
+
+    private func open(_ row: SpaceMapModel.Row) {
+        guard !row.isSmallerItems, row.isDirectory, case .item(let path) = row.selection else { return }
+        model.open(path)
+    }
+
+    private func label(of row: SpaceMapModel.Row) -> Text {
+        let size = ByteCountFormatter.string(fromByteCount: row.allocated, countStyle: .file)
+        let share = percent(row)
+        if row.isSmallerItems { return Text(verbatim: [String(localized: "Smaller items: \(row.items)"), size, share].joined(separator: ", ")) }
+        let kind: String
+        switch (row.isDirectory, row.group) {
+        case (true, _): kind = String(localized: "Folder")
+        case (_, .media): kind = String(localized: "Media")
+        case (_, .documents): kind = String(localized: "Documents")
+        case (_, .apps): kind = String(localized: "Apps")
+        case (_, .archives): kind = String(localized: "Archives")
+        case (_, .other): kind = String(localized: "Other")
+        }
+        return Text(verbatim: [row.name, kind, size, share].joined(separator: ", "))
     }
 }
 
@@ -450,6 +558,8 @@ struct SpaceMapView: View {
     }
 
     private func select(tileAt point: CGPoint, in tiles: [TreemapTile]) {
+        // The second click of a double click selects too, after the folder was entered.
+        if let event = NSApp.currentEvent, event.clickCount >= 2 { return }
         guard let tile = tile(at: point, in: tiles) else { model.select(nil); return }
         model.select(tile.isSmallerItems ? .smaller(model.currentFolder) : .item(model.fullPath(of: tile)))
     }
@@ -459,7 +569,7 @@ struct SpaceMapView: View {
         guard let tile = tile(at: point, in: tiles), !tile.isSmallerItems else { return }
         let full = model.fullPath(of: tile)
         let target = tile.isDirectory ? full : Array(full.dropLast())
-        if target != model.currentFolder { model.open(target) }
+        if target != model.currentFolder { model.open(target) } else { model.select(nil) }
     }
 
     private func draw(_ tile: TreemapTile, selected: Bool, in context: inout GraphicsContext) {

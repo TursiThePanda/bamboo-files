@@ -71,3 +71,15 @@ Composizione > Annulla (⌘Z) annulla l’ultimo spostamento nel Cestino, cambio
 ## Aprire i file
 
 Invio o un doppio clic apre un file nella sua app predefinita. Clic destro > Apri con sceglie un’altra app. Le immagini si aprono nel visore di Bamboo Files; vedi [Immagini](pictures.md). Un file su un server viene prima scaricato; vedi [Server e cartelle di rete](servers.md) per come le modifiche tornano sul server.
+
+## Mappa dello spazio
+
+Fai clic con il tasto destro su una cartella, un disco o un preferito e scegli **Mostra mappa dello spazio** (lo stesso comando è nel menu File) per vedere che cosa occupa lo spazio. Ogni file e ogni cartella è un rettangolo: più è grande, più spazio occupa sul disco. Il colore indica il tipo: rosa per immagini, video e musica, blu per i documenti, verde per le app, arancione per gli archivi, grigio per il resto. La mappa si riempie mentre Bamboo conta; Interrompi ferma il conteggio e tiene ciò che è stato trovato, **Scansiona di nuovo** ricomincia.
+
+Fai clic su un rettangolo per vedere sotto la mappa il suo percorso e la sua dimensione. Con un doppio clic su una cartella vi entri; per tornare indietro usa Esc, il pulsante Su o il percorso sopra la mappa. Il rettangolo **Elementi più piccoli** rappresenta molti elementi troppo piccoli per essere disegnati. Con il clic destro su un elemento scegli **Mostra in Bamboo**, **Mostra nel Finder** e **Sposta nel Cestino**. Lo spostamento nel Cestino si annulla con Modifica > Annulla, e la mappa ricalcola le dimensioni senza una nuova scansione.
+
+Accanto alla mappa c’è un elenco degli elementi più grandi della cartella mostrata, con dimensione e quota. Mostra gli stessi elementi della mappa ed è pensato per VoiceOver: ogni riga dice nome, tipo, dimensione e quota, e l’azione Apri entra in una cartella.
+
+Il totale può differire da quello del Finder. Bamboo somma ciò che i file occupano sul disco. Su un disco APFS i cloni (copie che condividono i dati) e le istantanee possono essere contati due volte, e un file con più nomi è contato una volta. Considera i numeri una buona guida su dove è andato lo spazio, non un bilancio esatto.
+
+Alcune cartelle non si possono leggere senza **Accesso completo al disco**. Senza, la mappa dice quante sono rimaste chiuse e offre un pulsante che apre Impostazioni di Sistema; attiva lì Bamboo Files e scansiona di nuovo. Bamboo Files non può attivarlo da solo. Se è già attivo, alcune cartelle di sistema restano chiuse comunque, perché macOS le protegge da ogni app. La mappa lo dice e non richiede l’accesso; è normale, e l’avviso si può chiudere.

@@ -71,3 +71,15 @@ Edit > Undo (⌘Z) takes back the last Move to Trash, rename, move, copy, duplic
 ## Opening files
 
 Return or a double-click opens a file in its default app. Right-click > Open With picks another app. Pictures open in the viewer of Bamboo Files; see [Pictures](pictures.md). A file on a server is downloaded first; see [Servers and network folders](servers.md) for how edits go back to the server.
+
+## Space map
+
+Right-click a folder, a disk or a favourite and choose **Show Space Map** (or use the same command in the File menu) to see what takes the space. Every file and folder is a rectangle: the larger the rectangle, the more room it takes on disk. The colour tells the kind: pink for pictures, video and music, blue for documents, green for apps, orange for archives, grey for the rest. The map fills in while Bamboo counts; Stop ends the count early and keeps what was found, **Scan Again** starts it over.
+
+Click a rectangle to see its path and size under the map. Double-click a folder to go into it; Esc, the Up button or the path above the map go back. A rectangle for **Smaller items** stands for many items too small to draw. Right-click an item for **Reveal in Bamboo**, **Show in Finder** and **Move to Trash**. Moving to the Trash can be undone with Edit > Undo, and the map adds up the sizes again without a new scan.
+
+Beside the map is a list of the largest items of the folder shown, with their size and share. It shows the same items as the map and is made for VoiceOver: each line says the name, the kind, the size and the share, and the Open action goes into a folder.
+
+The total can differ from what Finder shows. Bamboo adds up what files take on disk. On an APFS disk, clones (copies that share their data) and snapshots can be counted twice, and a file with several names is counted once. Treat the numbers as a good guide to where the space went, not as an exact balance.
+
+Some folders cannot be read without **Full Disk Access**. Without it the map says how many were closed and offers the button to open System Settings; turn Bamboo Files on there and scan again. Bamboo Files cannot turn it on by itself. When it is already on, a few system folders stay closed even so, because macOS protects them from every app. The map then says so and does not ask again; that is normal, and the notice can be closed.

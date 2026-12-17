@@ -71,3 +71,15 @@ Bamboo používá štítky Finderu, které jsou uložené přímo u souborů. So
 ## Otevírání souborů
 
 Return nebo dvojité kliknutí otevře soubor ve výchozí aplikaci. Pravým kliknutím > Otevřít v aplikaci zvolíte jinou aplikaci. Obrázky se otevírají v prohlížeči Bamboo Files, viz [Obrázky](pictures.md). Soubor na serveru se nejdřív stáhne. Jak se úpravy dostanou zpět na server, popisuje stránka [Servery a síťové složky](servers.md).
+
+## Mapa místa
+
+Klikněte pravým tlačítkem na složku, disk nebo oblíbenou položku a zvolte **Zobrazit mapu místa** (stejný příkaz je i v menu Soubor), uvidíte, co zabírá místo. Každý soubor a složka je obdélník: čím větší obdélník, tím víc místa zabírá na disku. Barva značí druh: růžová obrázky, video a hudbu, modrá dokumenty, zelená aplikace, oranžová archivy, šedá zbytek. Mapa se plní, jak Bamboo počítá; Zastavit počítání předčasně ukončí a ponechá, co se zjistilo, **Skenovat znovu** začne znovu.
+
+Kliknutím na obdélník uvidíte pod mapou jeho cestu a velikost. Dvojitým kliknutím na složku do ní vstoupíte; zpět vás vrátí Esc, tlačítko Nahoru nebo cesta nad mapou. Obdélník **Menší položky** zastupuje mnoho položek, které jsou příliš malé na vykreslení. Pravým kliknutím na položku zvolíte **Odhalit v Bamboo**, **Zobrazit ve Finderu** a **Přesunout do koše**. Přesun do koše jde vrátit příkazem Úpravy > Zpět a mapa velikosti přepočítá bez nového skenu.
+
+Vedle mapy je seznam největších položek zobrazené složky s velikostí a podílem. Ukazuje stejné položky jako mapa a je určený pro VoiceOver: každý řádek říká název, druh, velikost a podíl a akce Otevřít vstoupí do složky.
+
+Součet se může lišit od toho, co ukazuje Finder. Bamboo sčítá, co soubory zabírají na disku. Na disku APFS se klony (kopie sdílející data) a snímky mohou započítat dvakrát a soubor s více jmény se počítá jednou. Čísla berte jako dobré vodítko, kam místo zmizelo, ne jako přesnou bilanci.
+
+Některé složky nejdou bez **Plný přístup k disku** přečíst. Bez něj mapa řekne, kolik jich zůstalo zavřených, a nabídne tlačítko, které otevře Nastavení systému; zapněte tam Bamboo Files a skenujte znovu. Bamboo Files si ho samo zapnout nemůže. Když už je zapnutý, několik systémových složek zůstane zavřených i tak, protože je macOS chrání před každou aplikací. Mapa to řekne a znovu o přístup nežádá; je to normální a upozornění jde zavřít.

@@ -71,3 +71,15 @@ Bamboo verwendet die Tags des Finder, die bei den Dateien gespeichert sind. Date
 ## Dateien öffnen
 
 Der Zeilenschalter oder ein Doppelklick öffnet eine Datei in ihrer Standard-App. Rechtsklick > „Öffnen mit“ wählt eine andere App. Bilder öffnen sich im Betrachter von Bamboo Files; siehe [Bilder](pictures.md). Eine Datei auf einem Server wird zuerst geladen; unter [Server und Netzwerkordner](servers.md) steht, wie Änderungen zurück auf den Server kommen.
+
+## Speicherplatzkarte
+
+Klicken Sie mit der rechten Maustaste auf einen Ordner, ein Volume oder einen Favoriten und wählen Sie **Speicherplatzkarte zeigen** (derselbe Befehl steht im Menü „Ablage“), um zu sehen, was den Platz belegt. Jede Datei und jeder Ordner ist ein Rechteck: Je größer das Rechteck, desto mehr Platz belegt es auf dem Volume. Die Farbe zeigt die Art: Rosa für Bilder, Video und Musik, Blau für Dokumente, Grün für Apps, Orange für Archive, Grau für den Rest. Die Karte füllt sich, während Bamboo zählt; „Stoppen“ beendet das Zählen vorzeitig und behält, was gefunden wurde, **Erneut scannen** beginnt von vorn.
+
+Klicken Sie auf ein Rechteck, um unter der Karte seinen Pfad und seine Größe zu sehen. Ein Doppelklick auf einen Ordner öffnet ihn; zurück geht es mit Esc, der Taste „Nach oben“ oder dem Pfad über der Karte. Das Rechteck **Kleinere Objekte** steht für viele Objekte, die zu klein zum Zeichnen sind. Mit Rechtsklick auf ein Objekt wählen Sie **In Bamboo anzeigen**, **Im Finder zeigen** und **In den Papierkorb legen**. Das Ablegen im Papierkorb lässt sich mit Bearbeiten > Widerrufen zurücknehmen, und die Karte rechnet die Größen ohne neuen Scan neu.
+
+Neben der Karte steht eine Liste der größten Objekte des gezeigten Ordners mit Größe und Anteil. Sie zeigt dieselben Objekte wie die Karte und ist für VoiceOver gedacht: Jede Zeile nennt Name, Art, Größe und Anteil, und die Aktion „Öffnen“ geht in einen Ordner.
+
+Die Summe kann von der Anzeige im Finder abweichen. Bamboo addiert, was Dateien auf dem Volume belegen. Auf einem APFS-Volume können Klone (Kopien mit gemeinsamen Daten) und Schnappschüsse doppelt gezählt werden, und eine Datei mit mehreren Namen wird einmal gezählt. Verstehen Sie die Zahlen als guten Hinweis, wohin der Platz ging, nicht als genaue Bilanz.
+
+Manche Ordner lassen sich ohne **Festplattenvollzugriff** nicht lesen. Ohne ihn nennt die Karte, wie viele gesperrt blieben, und bietet eine Taste, die die Systemeinstellungen öffnet; schalten Sie dort Bamboo Files ein und scannen Sie erneut. Bamboo Files kann ihn nicht selbst einschalten. Ist er schon an, bleiben trotzdem einige Systemordner gesperrt, weil macOS sie vor jeder App schützt. Die Karte sagt das und fragt nicht erneut nach dem Zugriff; das ist normal, und der Hinweis lässt sich schließen.
