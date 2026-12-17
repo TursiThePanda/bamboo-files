@@ -50,6 +50,9 @@ final class SpaceMapModel: ObservableObject {
         var gone: Bool
         /// Polls left to notice that the item came back (Undo, a restore). 0: no longer followed.
         var polls = SpaceMapModel.followPolls
+        /// True once it came back into the map: then a poll that finds it gone again (Redo) takes it out.
+        var back = false
+        var followed: Bool { (gone || back) && polls > 0 }
     }
     /// How long a removed item is followed for a return: 2 minutes, one poll a second.
     private static let followPolls = 120
@@ -105,7 +108,7 @@ final class SpaceMapModel: ObservableObject {
                 guard let self, !Task.isCancelled else { return }
                 var snapshot = snapshot
                 // The walk may have counted an item that was moved to the Trash meanwhile.
-                for item in self.trashed where item.gone { _ = snapshot.root.remove(at: item.path) }
+                for item in self.trashed where item.gone && !item.back { _ = snapshot.root.remove(at: item.path) }
                 self.tree = snapshot
                 self.version += 1
             }
@@ -172,14 +175,14 @@ final class SpaceMapModel: ObservableObject {
         undoSerial = nil
         undoManager = nil
         // The undone item may have been followed for the full time already: follow it again.
-        for i in trashed.indices where trashed[i].gone { trashed[i].polls = SpaceMapModel.followPolls }
+        for i in trashed.indices where trashed[i].gone && !trashed[i].back { trashed[i].polls = SpaceMapModel.followPolls }
         manager.undo()
         refreshUndo()
         startWatch()
     }
 
     private func refreshUndo() {
-        let ours = undoSerial == FileUndo.serial && trashed.contains { $0.gone }
+        let ours = undoSerial == FileUndo.serial && trashed.contains { $0.gone && !$0.back && $0.polls > 0 }
         undoTitle = ours && undoManager?.canUndo == true ? undoManager?.undoMenuItemTitle : nil
     }
 
@@ -191,16 +194,26 @@ final class SpaceMapModel: ObservableObject {
     /// scan found and stay as they were.
     private func reconcile() {
         var changed = false
-        for i in trashed.indices.reversed() where trashed[i].gone && trashed[i].polls > 0 {
+        for i in trashed.indices.reversed() where trashed[i].followed {
             trashed[i].polls -= 1
-            guard FileManager.default.fileExists(atPath: url(of: trashed[i].path).path) else { continue }
-            let item = trashed.remove(at: i)
-            // Already in the map (the scan found it again) counts as back.
-            if tree.root.node(at: item.path) == nil {
-                if tree.root.insert(item.node, under: Array(item.path.dropLast())) { changed = true }
-                // While the scan runs, a folder that is not in the snapshot yet will be found by it.
-                else if state != .scanning { needsScan = true }
+            let exists = FileManager.default.fileExists(atPath: url(of: trashed[i].path).path)
+            if trashed[i].back {
+                // Put back by Undo and gone again (Redo, or deleted since): it leaves the map again.
+                guard !exists else { continue }
+                trashed[i].back = false
+                trashed[i].polls = SpaceMapModel.followPolls
+                if tree.root.remove(at: trashed[i].path) != nil { changed = true }
+                continue
             }
+            guard exists else { continue }
+            // Already in the map (the scan found it again) counts as back.
+            if tree.root.node(at: trashed[i].path) == nil {
+                if tree.root.insert(trashed[i].node, under: Array(trashed[i].path.dropLast())) { changed = true }
+                // While the scan runs, a folder that is not in the snapshot yet will be found by it.
+                else if state != .scanning { needsScan = true; trashed.remove(at: i); continue }
+            }
+            trashed[i].back = true
+            trashed[i].polls = SpaceMapModel.followPolls
         }
         if changed {
             version += 1
@@ -210,13 +223,18 @@ final class SpaceMapModel: ObservableObject {
     }
 
     private func startWatch() {
-        guard watch == nil, trashed.contains(where: { $0.gone && $0.polls > 0 }) else { return }
+        guard watch == nil, trashed.contains(where: \.followed) else { return }
         watch = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
                 self.reconcile()
-                if !self.trashed.contains(where: { $0.gone && $0.polls > 0 }) { self.watch = nil; return }
+                if !self.trashed.contains(where: \.followed) {
+                    self.watch = nil
+                    // Following is over: an Undo button left from before must not stay.
+                    self.refreshUndo()
+                    return
+                }
             }
         }
     }
