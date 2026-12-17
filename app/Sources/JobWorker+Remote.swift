@@ -148,6 +148,7 @@ extension JobWorker {
             if job.cancelRequested { return .cancelled }
             if !src.isFileURL, !RemoteName.isSafe(src.lastPathComponent) {
                 errors.append(String(localized: "“\(src.lastPathComponent)”: not a name Bamboo will copy", comment: "%@ is a file name on a server"))
+                leftBehind(src)
                 continue
             }
             var target = destination.appendingPathComponent(src.lastPathComponent).normalized
@@ -342,5 +343,5 @@ final class ServerMergeStore: MergeStore {
     }
 
     func remove(_ url: URL) throws { try client(url).removeRecursively(url.path) }
-    func isEmpty(_ folder: URL) -> Bool { (try? client(folder).list(folder.path)).map(\.isEmpty) ?? false }
+    func removeIfEmpty(_ folder: URL) { try? client(folder).removeEmptyDirectory(folder.path) }
 }

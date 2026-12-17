@@ -591,6 +591,11 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         }
     }
 
+    func removeEmptyDirectory(_ path: String) throws {
+        // RMD refuses a folder with anything in it.
+        _ = try lock.withLock { try expect("RMD \(path)", [250, 257]) }
+    }
+
     func rename(_ from: String, to: String) throws {
         _ = try lock.withLock {
             try expect("RNFR \(from)", [350])

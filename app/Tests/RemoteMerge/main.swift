@@ -41,9 +41,10 @@ final class FakeServer: MergeStore {
         removed.append(url.path)
         for key in items.keys where key == url.path || key.hasPrefix(url.path + "/") { items[key] = nil }
     }
-    func isEmpty(_ folder: URL) -> Bool {
+    /// Like a real server: looks at everything in the folder, also what names() leaves out.
+    func removeIfEmpty(_ folder: URL) {
         let prefix = folder.path + "/"
-        return !items.keys.contains { $0.hasPrefix(prefix) }
+        if !items.keys.contains(where: { $0.hasPrefix(prefix) }) { try? remove(folder) }
     }
     /// Content of everything under a folder, relative.
     func tree(_ root: String) -> [String: String] {

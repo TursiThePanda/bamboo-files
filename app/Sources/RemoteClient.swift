@@ -99,6 +99,8 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func makeDirectory(_ path: String) throws
     func createEmptyFile(_ path: String) throws
     func removeRecursively(_ path: String) throws
+    /// Removes a folder only when nothing at all is in it (not even a name that list() leaves out); throws otherwise.
+    func removeEmptyDirectory(_ path: String) throws
     func rename(_ from: String, to: String) throws
     func setPermissions(_ path: String, _ mode: UInt32) throws
     /// `progress` gets the bytes done so far and returns false to stop.

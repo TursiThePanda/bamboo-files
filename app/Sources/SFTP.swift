@@ -305,6 +305,8 @@ final class SFTPClient: @unchecked Sendable {
     func removeFile(_ path: String) throws { try checkStatus(try request(13) { $0.appendString(path) }) }
     func removeDirectory(_ path: String) throws { try checkStatus(try request(15) { $0.appendString(path) }) }
 
+    func removeEmptyDirectory(_ path: String) throws { try removeDirectory(path) }
+
     /// Deletes a file, or a folder with everything in it.
     func removeRecursively(_ path: String) throws {
         let attrs = try lstat(path)

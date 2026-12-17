@@ -154,6 +154,10 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     func makeDirectory(_ path: String) throws { _ = try request(["mkdir", path]) }
     func createEmptyFile(_ path: String) throws { _ = try request(["touch", path]) }
     func removeRecursively(_ path: String) throws { _ = try request(["rm", path]) }
+    func removeEmptyDirectory(_ path: String) throws {
+        guard try list(path).isEmpty else { throw RemoteError.connection(String(localized: "The folder is not empty.")) }
+        _ = try request(["rm", path])
+    }
     func rename(_ from: String, to: String) throws { _ = try request(["mv", from, to]) }
     /// MTP keeps no Unix permissions.
     func setPermissions(_ path: String, _ mode: UInt32) throws {}

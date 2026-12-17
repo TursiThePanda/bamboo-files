@@ -12,8 +12,8 @@ protocol MergeStore: AnyObject {
     /// The size of a file, when the place says.
     func size(_ url: URL) -> Int64?
     func remove(_ url: URL) throws
-    /// Nothing at all in the folder (not even a name that is left out of `names`).
-    func isEmpty(_ folder: URL) -> Bool
+    /// Removes the folder only when nothing at all is in it (not even a name that is left out of `names`).
+    func removeIfEmpty(_ folder: URL)
 }
 
 /// The merge walk of `FolderMerge` for sources and destinations on servers or phones. How one
@@ -61,10 +61,7 @@ enum RemoteMerge {
             list: { try store($0).names($0) },
             exists: { store($0).exists($0) },
             // Only a folder with nothing in it: what was skipped, failed or not listed stays.
-            removeEmpty: { folder in
-                let place = store(folder)
-                if place.isEmpty(folder) { try? place.remove(folder) }
-            })
+            removeEmpty: { store($0).removeIfEmpty($0) })
     }
 
     /// Whether a name on a server is a package (.app, .pages, ...): moved as one thing, not merged.
@@ -81,5 +78,8 @@ final class LocalMergeStore: MergeStore {
     func isMergeableFolder(_ url: URL) -> Bool { FolderMerge.isMergeableFolder(url) }
     func size(_ url: URL) -> Int64? { (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize.map(Int64.init) }
     func remove(_ url: URL) throws { try FileManager.default.removeItem(at: url) }
-    func isEmpty(_ folder: URL) -> Bool { ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? ["?"]).isEmpty }
+    func removeIfEmpty(_ folder: URL) {
+        guard ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? ["?"]).isEmpty else { return }
+        try? FileManager.default.removeItem(at: folder)
+    }
 }
