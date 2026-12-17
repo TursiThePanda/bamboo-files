@@ -58,6 +58,7 @@ enum FileActions {
             String(localized: "Show in Finder"): "folder",
             String(localized: "Show in Enclosing Folder"): "folder",
             String(localized: "Open in Terminal"): "terminal",
+            String(localized: "Show Space Map", comment: "Context menu: disk usage map of this folder"): "square.grid.3x3.fill",
             String(localized: "Rename"): "pencil",
             String(localized: "Duplicate"): "plus.square.on.square",
             String(localized: "Get Info"): "info.circle",
@@ -106,6 +107,9 @@ enum FileActions {
             list.append(FileAction(title: String(localized: "Copy Path")) { Clipboard.copyPaths([tab.url]) })
             if let info = getInfo { list.append(info) }
             list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
+            if tab.url.isFileURL {
+                list.append(FileAction(title: String(localized: "Show Space Map", comment: "Context menu: disk usage map of this folder")) { SpaceMapLauncher.show(tab.url) })
+            }
             list.append(toggleHidden)
             if !FavoritesStore.shared.contains(tab.url) {
                 list.append(FileAction(title: String(localized: "Add Folder to Favourites")) { FavoritesStore.shared.add(tab.url) })
@@ -136,6 +140,9 @@ enum FileActions {
         list.append(FileAction(title: String(localized: "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting(urls) })
         if items.count == 1, items[0].isBrowsable {
             list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(urls[0]) })
+            if urls[0].isFileURL, !tab.isVirtual {
+                list.append(FileAction(title: String(localized: "Show Space Map", comment: "Context menu: disk usage map of this folder")) { SpaceMapLauncher.show(urls[0]) })
+            }
         }
         list.append(.separator)
         if items.count == 1 {

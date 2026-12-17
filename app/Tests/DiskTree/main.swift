@@ -141,5 +141,28 @@ if let t = await scan(base.appendingPathComponent("nope")) {
     check(t.done && t.root.allocated == 0, "missing folder gives an empty tree")
 } else { check(false, "missing folder produced a snapshot") }
 
+// Taking an item out of the map and putting it back (Move to Trash, then Undo).
+do {
+    let file = DiskNode(name: "big.bin", allocated: 300, isDirectory: false)
+    let other = DiskNode(name: "other.bin", allocated: 100, isDirectory: false)
+    let sub = DiskNode(name: "sub", allocated: 400, isDirectory: true, children: [file, other])
+    let small = DiskNode(name: "", allocated: 5, isDirectory: false, isSmallerItems: true, items: 3)
+    var root = DiskNode(name: "top", allocated: 405, isDirectory: true, children: [sub, small])
+    check(root.remove(at: ["nope"]) == nil && root.allocated == 405, "remove: a missing item changes nothing")
+    check(root.remove(at: []) == nil, "remove: an empty path removes nothing")
+    let removed = root.remove(at: ["sub", "big.bin"])
+    check(removed == file, "remove: returns the item")
+    check(root.allocated == 105 && root.node(at: ["sub"])?.allocated == 100, "remove: every folder above gives up the size")
+    check(root.node(at: ["sub", "big.bin"]) == nil, "remove: the item is gone")
+    check(root.insert(file, under: ["sub"]), "insert: back under its folder")
+    check(root.allocated == 405 && root.node(at: ["sub"])?.allocated == 400, "insert: sizes are restored")
+    check(root.node(at: ["sub"])?.children.map(\.name) == ["big.bin", "other.bin"], "insert: kept largest first")
+    check(!root.insert(file, under: ["sub"]) && root.allocated == 405, "insert: the same name twice is refused")
+    check(!root.insert(file, under: ["gone"]) && root.allocated == 405, "insert: a missing folder is refused")
+    let folder = root.remove(at: ["sub"])
+    check(folder?.children.count == 2 && root.allocated == 5, "remove: a folder takes its content along")
+    check(root.insert(folder!, under: []) && root.children.map(\.name) == ["sub", ""], "insert: a folder goes back before the smaller-items tile")
+}
+
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")

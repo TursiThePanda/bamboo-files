@@ -48,6 +48,7 @@ struct Sidebar: View {
                             Button("Open in New Tab") { window.activePane.newTab(fav.url) }
                             Button("Rename") { startRename("favorite:\(fav.id)", fav.name) }
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([fav.url]) }
+                            if fav.url.isFileURL { Button("Show Space Map") { SpaceMapLauncher.show(fav.url) } }
                             Divider()
                             Button("Remove from Favourites") { favorites.remove(fav.id) }
                         }
@@ -72,6 +73,7 @@ struct Sidebar: View {
                     .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
+                        Button("Show Space Map") { SpaceMapLauncher.show(vol.url) }
                         if vol.isEjectable { Button("Eject") { volumes.eject(vol.url) } }
                     }
                     .dropDestination(for: URL.self) { urls, _ in
@@ -157,6 +159,7 @@ struct Sidebar: View {
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(drive.url) }
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([drive.url]) }
+                            Button("Show Space Map") { SpaceMapLauncher.show(drive.url) }
                         }
                         .dropDestination(for: URL.self) { urls, _ in
                             FileQueue.shared.copyOrMove(urls, to: drive.url)

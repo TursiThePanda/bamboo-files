@@ -14713,6 +14713,47 @@
         }
       }
     },
+    "Files: %lld" : {
+      "comment" : "Space map window: how many files the scan has counted",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubory: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers : %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File: %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki: %lld"
+          }
+        }
+      }
+    },
     "Find" : {
       "localizations" : {
         "cs" : {
@@ -15332,6 +15373,47 @@
         }
       }
     },
+    "Folders: %lld" : {
+      "comment" : "Space map window: how many folders the scan has counted",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složky: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers : %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartelle: %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery: %lld"
+          }
+        }
+      }
+    },
     "For all:" : {
       "comment" : "Copy conflict: label of the rule applied to every conflict",
       "localizations" : {
@@ -15689,6 +15771,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pełny dostęp do dysku"
+          }
+        }
+      }
+    },
+    "Full Disk Access is on, but %lld folders still cannot be read. If you turned it on after this scan began, scan again to include them." : {
+      "comment" : "Space map window notice when Full Disk Access is on; the count",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plný přístup k disku je zapnutý, ale %lld složek se stále nedá přečíst. Pokud jste ho zapnuli až po začátku tohoto skenu, skenujte znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vollständiger Festplattenzugriff ist aktiv, aber %lld Ordner lassen sich weiterhin nicht lesen. Falls Sie ihn erst nach Beginn dieses Scans aktiviert haben, scannen Sie erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso total al disco está activado, pero %lld carpetas siguen sin poder leerse. Si lo activaste después de empezar este análisis, vuelve a analizar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès complet au disque est activé, mais %lld dossiers restent illisibles. Si vous l’avez activé après le début de cette analyse, analysez à nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accesso completo al disco è attivo, ma %lld cartelle restano illeggibili. Se l’hai attivato dopo l’inizio di questa scansione, scansiona di nuovo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pełny dostęp do dysku jest włączony, ale %lld folderów nadal nie da się odczytać. Jeśli włączono go po rozpoczęciu skanowania, skanuj ponownie."
           }
         }
       }
@@ -17676,6 +17799,46 @@
         }
       }
     },
+    "Items were put back that the map cannot place. Scan again to include them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrácené položky se do mapy nedají zařadit. Skenujte znovu, aby v ní byly."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückgelegte Objekte lassen sich in der Karte nicht einordnen. Scannen Sie erneut, um sie einzubeziehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los elementos devueltos no caben en el mapa. Vuelva a analizar para incluirlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les éléments remis en place ne peuvent pas figurer sur la carte. Analysez à nouveau pour les inclure."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli elementi rimessi a posto non trovano posto nella mappa. Scansiona di nuovo per includerli."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróconych elementów nie da się umieścić na mapie. Zeskanuj ponownie, aby je uwzględnić."
+          }
+        }
+      }
+    },
     "Its saved password is deleted from the Keychain too. Files on the server are not touched." : {
       "localizations" : {
         "cs" : {
@@ -18757,6 +18920,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS pyta raz o Biurko, Dokumenty, Pobrane rzeczy, dyski w chmurze i każdy rodzaj dysku, a Kosz pozostaje zamknięty. Aby pytania ustały, włącz Bamboo Files w sekcji Prywatność i ochrona > Pełny dostęp do dysku. macOS może poprosić o ponowne otwarcie Bamboo Files."
+          }
+        }
+      }
+    },
+    "macOS keeps %lld of them closed to Bamboo Files, so the map is smaller than your disk. Bamboo Files cannot allow itself in: turn it on in System Settings > Privacy & Security > Full Disk Access (macOS may ask you to reopen Bamboo Files), then scan again. The map does not add them by itself." : {
+      "comment" : "Space map window notice: folders are closed without Full Disk Access; the count",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS před Bamboo Files uzavírá několik z nich (%lld), proto je mapa menší než váš disk. Bamboo Files si přístup nemůže povolit samo: zapněte ho v Nastavení systému > Soukromí a zabezpečení > Plný přístup k disku (macOS může požádat o opětovné spuštění Bamboo Files) a pak skenujte znovu. Mapa je sama nedoplní."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hält %lld davon für Bamboo Files geschlossen, deshalb ist die Karte kleiner als Ihre Festplatte. Bamboo Files kann sich den Zugriff nicht selbst erlauben: Aktivieren Sie ihn in Systemeinstellungen > Datenschutz & Sicherheit > Vollständiger Festplattenzugriff (macOS fragt eventuell nach einem Neustart von Bamboo Files) und scannen Sie dann erneut. Die Karte ergänzt sie nicht von selbst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS mantiene cerradas %lld de ellas para Bamboo Files, así que el mapa es más pequeño que tu disco. Bamboo Files no puede darse acceso a sí mismo: actívalo en Ajustes del Sistema > Privacidad y seguridad > Acceso total al disco (macOS puede pedirte que vuelvas a abrir Bamboo Files) y vuelve a analizar. El mapa no las añade por sí solo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS garde %lld d’entre eux fermés à Bamboo Files, donc la carte est plus petite que votre disque. Bamboo Files ne peut pas s’accorder l’accès : activez-le dans Réglages Système > Confidentialité et sécurité > Accès complet au disque (macOS peut demander de rouvrir Bamboo Files), puis analysez à nouveau. La carte ne les ajoute pas d’elle-même."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne tiene chiuse %lld per Bamboo Files, quindi la mappa è più piccola del tuo disco. Bamboo Files non può darsi l’accesso da solo: attivalo in Impostazioni di Sistema > Privacy e sicurezza > Accesso completo al disco (macOS potrebbe chiederti di riaprire Bamboo Files) e poi scansiona di nuovo. La mappa non le aggiunge da sola."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS trzyma %lld z nich zamknięte przed Bamboo Files, więc mapa jest mniejsza niż dysk. Bamboo Files nie może samo sobie nadać dostępu: włącz go w Ustawieniach systemowych > Prywatność i ochrona > Pełny dostęp do dysku (macOS może poprosić o ponowne otwarcie Bamboo Files), a potem skanuj ponownie. Mapa nie doda ich sama."
           }
         }
       }
@@ -27745,6 +27949,47 @@
         }
       }
     },
+    "Reveal in Bamboo" : {
+      "comment" : "Space map context menu: show the item in the file browser window",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhalit v Bamboo"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Bamboo anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar en Bamboo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher dans Bamboo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra in Bamboo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż w Bamboo"
+          }
+        }
+      }
+    },
     "Rotate" : {
       "localizations" : {
         "cs" : {
@@ -28664,6 +28909,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "zapisane wyszukiwania"
+          }
+        }
+      }
+    },
+    "Scan Again" : {
+      "comment" : "Space map window button: scan the folder again from the start",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skenovat znovu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut scannen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a analizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyser à nouveau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scansiona di nuovo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skanuj ponownie"
           }
         }
       }
@@ -29843,6 +30129,47 @@
         }
       }
     },
+    "Show Space Map" : {
+      "comment" : "Context menu: disk usage map of this folder",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit mapu místa"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherplatzkarte zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar mapa de espacio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la carte de l’espace"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra mappa dello spazio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż mapę miejsca"
+          }
+        }
+      }
+    },
     "Show the preview pane for the selected file" : {
       "localizations" : {
         "cs" : {
@@ -30361,6 +30688,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oprogramowanie"
+          }
+        }
+      }
+    },
+    "Some folders could not be read" : {
+      "comment" : "Space map window notice title",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé složky se nepodařilo přečíst"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Ordner konnten nicht gelesen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer algunas carpetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains dossiers n’ont pas pu être lus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcune cartelle non possono essere lette"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się odczytać niektórych folderów"
           }
         }
       }
@@ -30928,129 +31296,6 @@
         }
       }
     },
-    "Files: %lld" : {
-      "comment" : "Space map window: how many files the scan has counted",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soubory: %lld"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dateien: %lld"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archivos: %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fichiers : %lld"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File: %lld"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pliki: %lld"
-          }
-        }
-      }
-    },
-    "Folders: %lld" : {
-      "comment" : "Space map window: how many folders the scan has counted",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Složky: %lld"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordner: %lld"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carpetas: %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dossiers : %lld"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cartelle: %lld"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foldery: %lld"
-          }
-        }
-      }
-    },
-    "Scan Again" : {
-      "comment" : "Space map window button: scan the folder again from the start",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skenovat znovu"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erneut scannen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver a analizar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Analyser à nouveau"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scansiona di nuovo"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skanuj ponownie"
-          }
-        }
-      }
-    },
     "Space Map" : {
       "comment" : "Title of the space map window",
       "localizations" : {
@@ -31088,170 +31333,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mapa miejsca"
-          }
-        }
-      }
-    },
-    "Show Space Map" : {
-      "comment" : "Menu item: open the space map window for the folder in front",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazit mapu místa"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speicherplatzkarte zeigen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar mapa de espacio"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher la carte de l’espace"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra mappa dello spazio"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaż mapę miejsca"
-          }
-        }
-      }
-    },
-    "Some folders could not be read" : {
-      "comment" : "Space map window notice title",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Některé složky se nepodařilo přečíst"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einige Ordner konnten nicht gelesen werden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron leer algunas carpetas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certains dossiers n’ont pas pu être lus"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alcune cartelle non possono essere lette"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie udało się odczytać niektórych folderów"
-          }
-        }
-      }
-    },
-    "macOS keeps %lld of them closed to Bamboo Files, so the map is smaller than your disk. Bamboo Files cannot allow itself in: turn it on in System Settings > Privacy & Security > Full Disk Access (macOS may ask you to reopen Bamboo Files), then scan again. The map does not add them by itself." : {
-      "comment" : "Space map window notice: folders are closed without Full Disk Access; the count",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS před Bamboo Files uzavírá několik z nich (%lld), proto je mapa menší než váš disk. Bamboo Files si přístup nemůže povolit samo: zapněte ho v Nastavení systému > Soukromí a zabezpečení > Plný přístup k disku (macOS může požádat o opětovné spuštění Bamboo Files) a pak skenujte znovu. Mapa je sama nedoplní."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS hält %lld davon für Bamboo Files geschlossen, deshalb ist die Karte kleiner als Ihre Festplatte. Bamboo Files kann sich den Zugriff nicht selbst erlauben: Aktivieren Sie ihn in Systemeinstellungen > Datenschutz & Sicherheit > Vollständiger Festplattenzugriff (macOS fragt eventuell nach einem Neustart von Bamboo Files) und scannen Sie dann erneut. Die Karte ergänzt sie nicht von selbst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS mantiene cerradas %lld de ellas para Bamboo Files, así que el mapa es más pequeño que tu disco. Bamboo Files no puede darse acceso a sí mismo: actívalo en Ajustes del Sistema > Privacidad y seguridad > Acceso total al disco (macOS puede pedirte que vuelvas a abrir Bamboo Files) y vuelve a analizar. El mapa no las añade por sí solo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS garde %lld d’entre eux fermés à Bamboo Files, donc la carte est plus petite que votre disque. Bamboo Files ne peut pas s’accorder l’accès : activez-le dans Réglages Système > Confidentialité et sécurité > Accès complet au disque (macOS peut demander de rouvrir Bamboo Files), puis analysez à nouveau. La carte ne les ajoute pas d’elle-même."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS ne tiene chiuse %lld per Bamboo Files, quindi la mappa è più piccola del tuo disco. Bamboo Files non può darsi l’accesso da solo: attivalo in Impostazioni di Sistema > Privacy e sicurezza > Accesso completo al disco (macOS potrebbe chiederti di riaprire Bamboo Files) e poi scansiona di nuovo. La mappa non le aggiunge da sola."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS trzyma %lld z nich zamknięte przed Bamboo Files, więc mapa jest mniejsza niż dysk. Bamboo Files nie może samo sobie nadać dostępu: włącz go w Ustawieniach systemowych > Prywatność i ochrona > Pełny dostęp do dysku (macOS może poprosić o ponowne otwarcie Bamboo Files), a potem skanuj ponownie. Mapa nie doda ich sama."
-          }
-        }
-      }
-    },
-    "Full Disk Access is on, but %lld folders still cannot be read. If you turned it on after this scan began, scan again to include them." : {
-      "comment" : "Space map window notice when Full Disk Access is on; the count",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plný přístup k disku je zapnutý, ale %lld složek se stále nedá přečíst. Pokud jste ho zapnuli až po začátku tohoto skenu, skenujte znovu."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vollständiger Festplattenzugriff ist aktiv, aber %lld Ordner lassen sich weiterhin nicht lesen. Falls Sie ihn erst nach Beginn dieses Scans aktiviert haben, scannen Sie erneut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso total al disco está activado, pero %lld carpetas siguen sin poder leerse. Si lo activaste después de empezar este análisis, vuelve a analizar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accès complet au disque est activé, mais %lld dossiers restent illisibles. Si vous l’avez activé après le début de cette analyse, analysez à nouveau."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accesso completo al disco è attivo, ma %lld cartelle restano illeggibili. Se l’hai attivato dopo l’inizio di questa scansione, scansiona di nuovo."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pełny dostęp do dysku jest włączony, ale %lld folderów nadal nie da się odczytać. Jeśli włączono go po rozpoczęciu skanowania, skanuj ponownie."
           }
         }
       }

@@ -222,6 +222,7 @@ struct MainView: View {
         }
         .onAppear {
             ExternalOpen.shared.openWindows += 1
+            SpaceMapLauncher.open = { openWindow(id: "space-map", value: $0) }
             window.dualPane = storedDualPane
             // Windows open at launch come back with the folders and tabs they had at the last quit.
             if WindowRestore.register(window) { openWindow(id: "browser") }

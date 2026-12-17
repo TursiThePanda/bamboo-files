@@ -51,7 +51,7 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     -o "$OUT/remote-merge-tests"
 "$OUT/remote-merge-tests"
 swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
-    "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Tests/DiskTree/main.swift" \
+    "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Sources/TreemapLayout.swift" "$ROOT/app/Tests/DiskTree/main.swift" \
     -o "$OUT/disk-tree-tests"
 "$OUT/disk-tree-tests" "$OUT"
 swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \

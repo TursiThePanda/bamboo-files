@@ -39,6 +39,20 @@ final class SpaceMapModel: ObservableObject {
     /// The folder shown, as names below the top of the scan.
     @Published private(set) var folder: [String] = []
     @Published private(set) var selection: Selection?
+    /// Items moved out of the map after Move to Trash, kept so Undo can put them back.
+    private struct Trashed {
+        let path: [String]
+        let node: DiskNode
+        var gone: Bool
+        /// Polls left before an item that is still on disk is no longer expected to go.
+        var waits = 10
+    }
+    private var trashed: [Trashed] = []
+    private var watch: Task<Void, Never>?
+    /// What Edit > Undo would do now, when something was moved to the Trash from this map.
+    @Published private(set) var undoTitle: String?
+    /// An item came back (Undo) where the map has no folder for it any more: only a new scan knows.
+    @Published private(set) var needsScan = false
     private var task: Task<Void, Never>?
     private var started = false
     /// Counts snapshots, so a cached layout knows when it is out of date.
@@ -66,10 +80,18 @@ final class SpaceMapModel: ObservableObject {
         tree = DiskTree(root: DiskNode(name: SpaceMapModel.title(of: root), allocated: 0, isDirectory: true))
         folder = []
         selection = nil
+        trashed = []
+        watch?.cancel()
+        watch = nil
+        undoTitle = nil
+        needsScan = false
         let url = root
         task = Task { [weak self] in
             for await snapshot in DiskTree.scan(url) {
                 guard let self, !Task.isCancelled else { return }
+                var snapshot = snapshot
+                // The walk may have counted an item that was moved to the Trash meanwhile.
+                for item in self.trashed where item.gone { _ = snapshot.root.remove(at: item.path) }
                 self.tree = snapshot
                 self.version += 1
             }
@@ -83,6 +105,79 @@ final class SpaceMapModel: ObservableObject {
         task?.cancel()
         task = nil
         if state == .scanning { state = .stopped }
+    }
+
+    /// Ends the window's work: the scan and the watch over trashed items.
+    func close() {
+        stop()
+        watch?.cancel()
+        watch = nil
+    }
+
+    func url(of path: [String]) -> URL { path.reduce(root) { $0.appendingPathComponent($1) } }
+
+    /// Moves the item to the Trash (the app's one way: Undo, and a volume without a Trash asks
+    /// first), then takes it out of the map and adds up the folders again, without a new scan.
+    func moveToTrash(_ path: [String]) {
+        guard !path.isEmpty, let node = tree.root.node(at: path) else { return }
+        FileQueue.trash([url(of: path)])
+        trashed.removeAll { $0.path == path }
+        trashed.append(Trashed(path: path, node: node, gone: false))
+        reconcile()
+        startWatch()
+    }
+
+    /// Edit > Undo for what the map moved to the Trash: the map takes the item back when it is on disk again.
+    func undoTrash() {
+        FileUndo.current?.undo()
+        refreshUndo()
+        startWatch()
+    }
+
+    private func refreshUndo() {
+        let manager = FileUndo.current
+        undoTitle = trashed.contains { $0.gone } && manager?.canUndo == true ? manager?.undoMenuItemTitle : nil
+    }
+
+    /// Compares the trashed items with the disk: one that is gone leaves the map, one that came
+    /// back (Undo, a restore in Finder) returns to it. The counts under the toolbar are what the
+    /// scan found and stay as they were.
+    private func reconcile() {
+        var changed = false
+        for i in trashed.indices.reversed() {
+            let exists = FileManager.default.fileExists(atPath: url(of: trashed[i].path).path)
+            if !exists, !trashed[i].gone {
+                if tree.root.remove(at: trashed[i].path) != nil { changed = true }
+                trashed[i].gone = true
+            } else if exists, trashed[i].gone {
+                let item = trashed.remove(at: i)
+                // Already in the map (the scan found it again) counts as back.
+                if tree.root.node(at: item.path) == nil {
+                    if tree.root.insert(item.node, under: Array(item.path.dropLast())) { changed = true } else { needsScan = true }
+                }
+            } else if exists {
+                trashed[i].waits -= 1
+                // Still there: the move was cancelled or failed, nothing to follow.
+                if trashed[i].waits <= 0 { trashed.remove(at: i) }
+            }
+        }
+        if changed {
+            version += 1
+            if case .item(let path)? = selection, tree.root.node(at: path) == nil { selection = nil }
+        }
+        refreshUndo()
+    }
+
+    private func startWatch() {
+        guard watch == nil else { return }
+        watch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled else { return }
+                self.reconcile()
+                if self.trashed.isEmpty { self.watch = nil; return }
+            }
+        }
     }
 
     /// The folder shown: the one chosen, or the nearest one that still exists in the newest snapshot.
@@ -145,6 +240,7 @@ struct SpaceMapWindow: View {
     var body: some View {
         VStack(spacing: 8) {
             toolbar
+            if model.needsScan { rescanNotice }
             if !model.tree.unreadable.isEmpty { accessNotice }
             SpaceMapView(model: model)
             Text(verbatim: model.selectionText)
@@ -157,7 +253,7 @@ struct SpaceMapWindow: View {
         .frame(minWidth: 520, minHeight: 360)
         .navigationTitle(Text("Space map of \(model.tree.root.name)"))
         .onAppear { model.startOnce() }
-        .onDisappear { model.stop() }
+        .onDisappear { model.close() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             hasFullDiskAccess = FileAccess.hasFullDiskAccess
         }
@@ -171,6 +267,10 @@ struct SpaceMapWindow: View {
                 .disabled(model.currentFolder.isEmpty)
             breadcrumbs
             Spacer(minLength: 8)
+            if let title = model.undoTitle {
+                Button(title) { model.undoTrash() }
+                    .keyboardShortcut("z")
+            }
             Text("Files: \(model.tree.files)").monospacedDigit()
             Text("Folders: \(model.tree.folders)").monospacedDigit()
             switch model.state {
@@ -198,6 +298,19 @@ struct SpaceMapWindow: View {
                 }
             }
         }
+    }
+
+    /// An item came back from the Trash into a folder the map no longer has.
+    private var rescanNotice: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "arrow.clockwise.circle.fill").foregroundStyle(.orange).font(.title3)
+            Text("Items were put back that the map cannot place. Scan again to include them.")
+                .font(.callout)
+            Spacer(minLength: 0)
+            if model.state != .scanning { Button("Scan Again") { model.start() } }
+        }
+        .padding(10)
+        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
     }
 
     /// Folders the scan could not open. Without Full Disk Access the way out is the system's
@@ -248,6 +361,11 @@ struct SpaceMapView: View {
                     for tile in tiles { draw(tile, selected: tile == selected, in: &context) }
                 }
                 .contentShape(Rectangle())
+                .overlay(MapContextMenu { point in
+                    guard let tile = tile(at: point, in: tiles), !tile.isSmallerItems else { return nil }
+                    model.select(.item(model.fullPath(of: tile)))
+                    return FileActions.nsMenu(menu(for: model.fullPath(of: tile)))
+                })
                 .gesture(SpatialTapGesture(count: 2).onEnded { enter(tileAt: $0.location, in: tiles) })
                 .simultaneousGesture(SpatialTapGesture().onEnded { select(tileAt: $0.location, in: tiles) })
             }
@@ -266,6 +384,20 @@ struct SpaceMapView: View {
             }
             Spacer()
         }
+    }
+
+    /// The commands for one item of the map.
+    private func menu(for path: [String]) -> [FileAction] {
+        let url = model.url(of: path)
+        var list = [FileAction(title: String(localized: "Reveal in Bamboo", comment: "Space map context menu: show the item in the file browser window"), symbol: "arrow.turn.down.right") {
+            SpaceMapReveal.reveal(url)
+        }]
+        list.append(FileAction(title: String(localized: "Show in Finder"), symbol: "folder") { NSWorkspace.shared.activateFileViewerSelecting([url]) })
+        if !path.isEmpty {
+            list.append(.separator)
+            list.append(FileAction(title: String(localized: "Move to Trash"), symbol: "trash") { model.moveToTrash(path) })
+        }
+        return list
     }
 
     private func tile(at point: CGPoint, in tiles: [TreemapTile]) -> TreemapTile? {
@@ -307,5 +439,53 @@ struct SpaceMapView: View {
         var clipped = context
         clipped.clip(to: Path(r.insetBy(dx: 3, dy: 2)))
         clipped.draw(clipped.resolve(text), at: CGPoint(x: r.minX + 4, y: r.minY + 3), anchor: .topLeading)
+    }
+}
+
+/// Opens space map windows from the places that have no window of their own to ask (context
+/// menus of the list); a browser window gives its `openWindow` here.
+@MainActor
+enum SpaceMapLauncher {
+    static var open: ((URL) -> Void)?
+    static func show(_ folder: URL) { open?(folder) }
+}
+
+/// Reveal in Bamboo: the active pane of the front browser window goes to the folder and selects the item.
+@MainActor
+enum SpaceMapReveal {
+    static func reveal(_ url: URL) {
+        let window = NSApp.orderedWindows.first { NavigationGestures.isBrowser($0) }
+        guard let window, let model = NavigationGestures.windowModel(for: window) else {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+            return
+        }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        let item = url.normalized
+        model.activeTab.go(to: item.deletingLastPathComponent().normalized)
+        model.activeTab.selection = [item]
+    }
+}
+
+/// Catches the right click (or Control-click) on the map and asks for a menu at that point; the
+/// left click goes through to the map.
+private struct MapContextMenu: NSViewRepresentable {
+    var menu: @MainActor (CGPoint) -> NSMenu?
+
+    func makeNSView(context: Context) -> Catcher { Catcher() }
+    func updateNSView(_ view: Catcher, context: Context) { view.menuAt = menu }
+
+    final class Catcher: NSView {
+        var menuAt: @MainActor (CGPoint) -> NSMenu? = { _ in nil }
+        override var isFlipped: Bool { true }
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            guard let event = NSApp.currentEvent else { return nil }
+            let secondary = event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+            return secondary ? super.hitTest(point) : nil
+        }
+        override func menu(for event: NSEvent) -> NSMenu? {
+            let point = convert(event.locationInWindow, from: nil)
+            return MainActor.assumeIsolated { menuAt(point) }
+        }
     }
 }

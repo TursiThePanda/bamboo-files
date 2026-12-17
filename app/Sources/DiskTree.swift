@@ -15,6 +15,43 @@ struct DiskNode: Equatable, Sendable {
     var children: [DiskNode] = []
 }
 
+extension DiskNode {
+    /// Takes the item at a path of names out of the tree and returns it; every folder above gives
+    /// up its size. Nil (and nothing changed) when the item is not there.
+    mutating func remove(at path: [String]) -> DiskNode? {
+        guard let name = path.first else { return nil }
+        guard let index = children.firstIndex(where: { !$0.isSmallerItems && $0.name == name }) else { return nil }
+        let removed: DiskNode?
+        if path.count == 1 {
+            removed = children.remove(at: index)
+        } else {
+            removed = children[index].remove(at: Array(path.dropFirst()))
+        }
+        if let removed { allocated -= removed.allocated }
+        return removed
+    }
+
+    /// Puts an item back under the folder at `parent`; the folders above take its size again.
+    /// False when that folder is not in the tree or already has an item of that name.
+    mutating func insert(_ node: DiskNode, under parent: [String]) -> Bool {
+        guard let name = parent.first else {
+            guard isDirectory, !children.contains(where: { !$0.isSmallerItems && $0.name == node.name }) else { return false }
+            children.append(node)
+            // Largest first, the "smaller items" tile stays last.
+            children.sort { a, b in
+                if a.isSmallerItems != b.isSmallerItems { return b.isSmallerItems }
+                return a.allocated > b.allocated
+            }
+            allocated += node.allocated
+            return true
+        }
+        guard let index = children.firstIndex(where: { !$0.isSmallerItems && $0.name == name }) else { return false }
+        guard children[index].insert(node, under: Array(parent.dropFirst())) else { return false }
+        allocated += node.allocated
+        return true
+    }
+}
+
 /// What a space-map scan found so far.
 struct DiskTree: Equatable, Sendable {
     var root: DiskNode
