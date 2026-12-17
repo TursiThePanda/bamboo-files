@@ -113,21 +113,38 @@ guard let app = launched else { die("could not start \(appURL.path): \(launchErr
 appPID = app.processIdentifier
 let axApp = AXUIElementCreateApplication(appPID)
 
-let row: AXUIElement = waitFor("a row for \(fileName) in the folder window") {
+/// The item for `fileName`: a list row (AXRow) with the name inside, else any element that carries
+/// the name and is not static text (the icon view shows items as role-less AXUnknown elements).
+func findItem() -> AXUIElement? {
     for window in windows(axApp) {
-        let hit = find(window) { e in
-            text(e, kAXRoleAttribute) == kAXRowRole && find(e, { labels($0).contains(fileName) }) != nil
-        }
-        if let hit { return hit }
+        if let hit = find(window, { text($0, kAXRoleAttribute) == kAXRowRole && find($0, { labels($0).contains(fileName) }) != nil }) { return hit }
+    }
+    for window in windows(axApp) {
+        if let hit = find(window, { text($0, kAXRoleAttribute) != kAXStaticTextRole && labels($0).contains(fileName) }) { return hit }
     }
     return nil
 }
-print("   found the row")
+let row: AXUIElement = waitFor("an item for \(fileName) in the folder window", findItem)
+print("   found the item (\(text(row, kAXRoleAttribute)))")
 
-guard AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue) == .success else {
-    fail("the row for \(fileName) cannot be selected through AXSelected")
+func isSelected() -> Bool { (attr(row, kAXSelectedAttribute) as? Bool) == true }
+if AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue) != .success || !isSelected() {
+    // Not selectable through AX (icon view): click its middle.
+    guard let posRef = attr(row, kAXPositionAttribute), let sizeRef = attr(row, kAXSizeAttribute) else {
+        fail("the item for \(fileName) cannot be selected through AXSelected and has no position to click")
+    }
+    var pos = CGPoint.zero, size = CGSize.zero
+    AXValueGetValue(posRef as! AXValue, .cgPoint, &pos)
+    AXValueGetValue(sizeRef as! AXValue, .cgSize, &size)
+    let point = CGPoint(x: pos.x + size.width / 2, y: pos.y + size.height / 2)
+    NSRunningApplication(processIdentifier: appPID)?.activate()
+    Thread.sleep(forTimeInterval: 0.5)
+    for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+    }
+    print("   clicked at \(Int(point.x)),\(Int(point.y))")
 }
-_ = waitFor("the row to report itself selected") { (attr(row, kAXSelectedAttribute) as? Bool) == true ? true : nil }
+_ = waitFor("the item to report itself selected") { isSelected() ? true : nil }
 print("   selected")
 
 /// Is the inspector of `fileName` in a window: a General section, and a heading with the name

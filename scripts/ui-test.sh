@@ -7,8 +7,8 @@
 # Accessibility (System Settings > Privacy & Security > Accessibility); without it the runner stops
 # at once and says so. On a failure a screenshot and a dump of the windows go to build/ui-test/.
 # The debug app shares the bundle id and the preferences of the installed Bamboo: the script
-# refuses to run while a Bamboo is open, sets showPreview=NO and no folded inspector sections for the
-# run, and puts the two values back afterwards (also on INT/TERM/HUP, not on SIGKILL).
+# refuses to run while a Bamboo is open, sets showPreview=NO, no folded inspector sections and the list view
+# for the run, and puts the three values back afterwards (also on INT/TERM/HUP, not on SIGKILL).
 # Usage: scripts/ui-test.sh [--no-build]    (--no-build reuses build/Bamboo Files.app)
 #        scripts/ui-test.sh --compile-only  (builds app and runner, runs nothing)
 set -euo pipefail
@@ -40,6 +40,7 @@ mkdir "$FILES/gamma"
 ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
 SAVED_PREVIEW="$(defaults read "$ID" showPreview 2>/dev/null || true)"
 SAVED_FOLDED="$(defaults read "$ID" inspectorFolded 2>/dev/null || true)"
+SAVED_VIEW="$(defaults read "$ID" defaultViewMode 2>/dev/null || true)"
 restore() {
     # The app may still be quitting (or running, after an interrupt): wait for it, then force it,
     # so it cannot overwrite the restored values.
@@ -51,6 +52,8 @@ restore() {
     else defaults delete "$ID" showPreview 2>/dev/null || true; fi
     if [[ -n "$SAVED_FOLDED" ]]; then defaults write "$ID" inspectorFolded -string "$SAVED_FOLDED"
     else defaults delete "$ID" inspectorFolded 2>/dev/null || true; fi
+    if [[ -n "$SAVED_VIEW" ]]; then defaults write "$ID" defaultViewMode -string "$SAVED_VIEW"
+    else defaults delete "$ID" defaultViewMode 2>/dev/null || true; fi
 }
 trap restore EXIT
 trap "exit 130" INT
@@ -58,6 +61,7 @@ trap "exit 143" TERM
 trap "exit 129" HUP
 defaults write "$ID" showPreview -bool NO
 defaults delete "$ID" inspectorFolded 2>/dev/null || true
+defaults write "$ID" defaultViewMode -string details   # the list view; a new folder has no view of its own
 
 rm -f "$OUT"/*.png(N)   # (N): an empty folder is no error in zsh
 "$OUT/ui-test" "$APP" "$FILES" "$OUT"
