@@ -18,6 +18,13 @@ extension JobWorker {
         func exists(_ url: URL) -> Bool {
             url.isFileURL ? fm.fileExists(atPath: url.path) : ((try? client(url))?.exists(url.path) ?? false)
         }
+        /// What the conflict dialog shows of an item: from the disk, or what the server says.
+        func side(_ url: URL) -> ConflictSide {
+            if url.isFileURL { return .local(url) }
+            guard let attrs = try? client(url).stat(url.path) else { return ConflictSide(url: url) }
+            return ConflictSide(url: url, isDirectory: attrs.isDirectory, size: attrs.isDirectory ? nil : attrs.size.map(Int64.init),
+                                modified: attrs.modified)
+        }
         func sameServer(_ a: URL, _ b: URL) -> Bool {
             !a.isFileURL && !b.isFileURL && RemoteTarget(a)?.key == RemoteTarget(b)?.key
         }
@@ -45,7 +52,7 @@ extension JobWorker {
                 if kind == .move { continue }
                 target = uniqueTarget(target, client: try? client(target))
             } else if !job.overwrite, exists(target) {
-                switch resolveConflict(target) {
+                switch resolveConflict(target, incoming: side(src), existing: side(target)) {
                 case .skip: continue
                 case .cancel: return .cancelled
                 case .keepBoth: target = uniqueTarget(target, client: try? client(target))

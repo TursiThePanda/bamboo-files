@@ -38,6 +38,10 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Sources/RenameRules.swift" "$ROOT/app/Tests/RenameRules/main.swift" \
     -o "$OUT/rename-rules-tests"
 "$OUT/rename-rules-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/ConflictCompare.swift" "$ROOT/app/Tests/ConflictCompare/main.swift" \
+    -o "$OUT/conflict-compare-tests"
+"$OUT/conflict-compare-tests"
 
 # The app must not parse media itself (DESIGN.md, sandboxed decoder service): the service does, and
 # only AVPlayer (AVKit, to play a video) opens a file in the app.

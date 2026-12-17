@@ -67,7 +67,7 @@ final class JobWorker: @unchecked Sendable {
                 target = FileQueue.uniqueURL(target)
             } else if FileUndo.exists(target) {
                 // (Not fileExists: a link that points nowhere has the name too.)
-                switch resolveConflict(target) {
+                switch resolveConflict(target, incoming: ConflictSide.local(src), existing: ConflictSide.local(target)) {
                 case .skip: continue
                 case .cancel: return .cancelled
                 case .keepBoth: target = FileQueue.uniqueURL(target)
@@ -255,17 +255,22 @@ final class JobWorker: @unchecked Sendable {
 
     // MARK: Conflicts
 
-    func resolveConflict(_ target: URL) -> ConflictChoice {
+    func resolveConflict(_ target: URL, incoming: @autoclosure () -> ConflictSide, existing: @autoclosure () -> ConflictSide) -> ConflictChoice {
         if let all = applyToAll { return all }
         var choice = ConflictChoice.cancel
         var all = false
         let several = sources.count > 1
+        // Gathered here, off the main thread: a folder is walked for its size.
+        let incoming = incoming(), existing = existing()
+        let incomingTitle = kind == .move ? String(localized: "Moved", comment: "Copy conflict: the item being moved")
+            : String(localized: "Copied", comment: "Copy conflict: the item being copied")
         DispatchQueue.main.sync {
             let alert = NSAlert()
             let name = target.lastPathComponent
             let folder = target.deletingLastPathComponent().lastPathComponent
             alert.messageText = String(localized: "“\(name)” already exists in \(folder).", comment: "Copy conflict; first %@ is a file name, second a folder name")
             alert.informativeText = String(localized: "Replacing it moves the existing item to the Trash where the disk has one.")
+            alert.accessoryView = ConflictCompareView.accessory(incoming: incoming, existing: existing, incomingTitle: incomingTitle)
             alert.addButton(withTitle: String(localized: "Replace"))
             alert.addButton(withTitle: String(localized: "Keep Both"))
             // With one item Skip and Cancel are the same thing, and alerts keep to three buttons.
