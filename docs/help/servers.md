@@ -10,6 +10,10 @@ You can also type an address in the path bar (⌘L): `smb://nas.local/share`, `n
 
 Servers on your local network that announce themselves (SMB, NFS, WebDAV, SFTP) appear in the Remote section on their own. A click on one connects; macOS asks for the login and the share where it needs to.
 
+## Icon, colour and groups
+
+In the connect dialog, **Icon** picks a symbol and a colour for the server; “Default by protocol” keeps the protocol's own symbol. Once you have a group, **Group** puts the server in it. The same choices are in Settings > Servers, where you also make, rename, fold and delete groups, and in the sidebar: right-click a server > Move to Group.
+
 ## SMB, NFS and WebDAV
 
 These are mounted the way Finder's Connect to Server does it: the share appears under /Volumes and every app can use it.

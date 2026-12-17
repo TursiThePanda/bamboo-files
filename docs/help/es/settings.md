@@ -1,6 +1,6 @@
 # Ajustes
 
-Bamboo Files > Ajustes… (⌘,) tiene seis pestañas. Se abre en la última pestaña que miraste.
+Bamboo Files > Ajustes… (⌘,) tiene siete pestañas. Se abre en la última pestaña que miraste.
 
 ## General
 
@@ -30,6 +30,12 @@ El formato que crea Comprimir, si un doble clic extrae un archivo comprimido, si
 ## Barra lateral
 
 Qué secciones muestra la barra lateral: Favoritos, Recientes, Este Mac, Nube, Remoto, Etiquetas y Búsquedas.
+
+## Servidores
+
+Tus servidores guardados, en el orden en que los muestra la barra lateral. **Añadir servidor…** abre el cuadro de conexión, **Editar…** cambia un servidor y el botón − lo elimina. Arrastra una fila para reordenar.
+
+**Añadir grupo** crea un grupo; la barra lateral muestra sus servidores como un subgrupo desplegable de Remoto. Para mover un servidor a un grupo, arrastra el asa a la izquierda de su fila sobre el nombre del grupo, o usa el menú de la carpeta en la fila. Haz clic en el nombre de un grupo para renombrarlo y en la flecha para contraerlo. Al eliminar un grupo, sus servidores se conservan.
 
 ## Etiquetas
 

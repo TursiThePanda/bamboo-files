@@ -12350,9 +12350,6 @@
         }
       }
     },
-    "Drag to reorder. Drag the grip onto a group name, or use the menu on a row, to move a server into a group. The sidebar shows the servers in this order." : {
-
-    },
     "Drag to reorder. Renaming, a new colour or deleting also changes every file that has the tag, so Finder shows the same." : {
       "localizations" : {
         "cs" : {
@@ -19068,7 +19065,44 @@
       }
     },
     "Move to Group" : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přesunout do skupiny"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Gruppe bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover al grupo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer dans le groupe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta nel gruppo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś do grupy"
+          }
+        }
+      }
     },
     "Move to Other Pane" : {
       "localizations" : {
@@ -27765,7 +27799,44 @@
       }
     },
     "server groups" : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "skupiny serverů"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servergruppen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "grupos de servidores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "groupes de serveurs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gruppi di server"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "grupy serwerów"
+          }
+        }
+      }
     },
     "servers" : {
 

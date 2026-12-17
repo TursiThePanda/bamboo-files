@@ -10,6 +10,10 @@ Vous pouvez aussi saisir une adresse dans la barre du chemin (⌘L) : `smb://nas
 
 Les serveurs de votre réseau local qui s’annoncent (SMB, NFS, WebDAV, SFTP) apparaissent d’eux-mêmes dans la section Distant. Un clic sur l’un d’eux le connecte ; macOS demande l’identifiant et le partage quand il en a besoin.
 
+## Icône, couleur et groupes
+
+Dans la fenêtre de connexion, **Icône** choisit un symbole et une couleur pour le serveur ; « Par défaut selon le protocole » garde le symbole du protocole. Dès qu’il existe un groupe, **Groupe** y place le serveur. Les mêmes choix se trouvent dans Réglages > Serveurs, où vous créez, renommez, repliez et supprimez aussi les groupes, et dans la barre latérale : clic droit sur un serveur > Déplacer dans le groupe.
+
 ## SMB, NFS et WebDAV
 
 Ils sont montés comme le fait Se connecter au serveur dans le Finder : le partage apparaît sous /Volumes et toutes les apps peuvent l’utiliser.

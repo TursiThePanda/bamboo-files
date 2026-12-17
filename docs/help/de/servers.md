@@ -10,6 +10,10 @@ Sie können auch eine Adresse in die Pfadleiste (⌘L) eingeben: `smb://nas.loca
 
 Server in Ihrem lokalen Netzwerk, die sich selbst ankündigen (SMB, NFS, WebDAV, SFTP), erscheinen von allein im Abschnitt „Remote“. Ein Klick darauf verbindet; macOS fragt nach Anmeldung und Freigabe, wo es nötig ist.
 
+## Symbol, Farbe und Gruppen
+
+Im Verbindungsdialog wählen Sie unter „Symbol“ ein Symbol und eine Farbe für den Server; „Standard nach Protokoll“ behält das Symbol des Protokolls. Sobald es eine Gruppe gibt, legt „Gruppe“ den Server darin ab. Dieselben Optionen gibt es unter „Einstellungen > Server“, wo Sie auch Gruppen anlegen, umbenennen, zuklappen und löschen, sowie in der Seitenleiste: Server mit der rechten Maustaste anklicken > „In Gruppe bewegen“.
+
 ## SMB, NFS und WebDAV
 
 Diese werden so aktiviert wie mit „Mit Server verbinden“ im Finder: Die Freigabe erscheint unter /Volumes, und jede App kann sie nutzen.

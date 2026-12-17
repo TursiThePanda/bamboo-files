@@ -1,6 +1,6 @@
 # Ustawienia
 
-Okno Bamboo Files > Ustawienia… (⌘,) ma sześć kart. Otwiera się na karcie, która była otwarta ostatnio.
+Okno Bamboo Files > Ustawienia… (⌘,) ma siedem kart. Otwiera się na karcie, która była otwarta ostatnio.
 
 ## Ogólne
 
@@ -30,6 +30,12 @@ Format tworzony przez Kompresuj, czy dwukrotne kliknięcie rozpakowuje archiwum,
 ## Pasek boczny
 
 Które sekcje pokazuje pasek boczny: Ulubione, Ostatnie, Ten Mac, Chmura, Zdalne, Tagi i Wyszukiwania.
+
+## Serwery
+
+Zachowane serwery w kolejności, w jakiej pokazuje je pasek boczny. **Dodaj serwer…** otwiera okno łączenia, **Edytuj…** zmienia serwer, a przycisk − go usuwa. Przeciągnij wiersz, aby zmienić kolejność.
+
+**Dodaj grupę** tworzy grupę; pasek boczny pokazuje jej serwery jako rozwijaną podgrupę sekcji Zdalne. Aby przenieść serwer do grupy, przeciągnij uchwyt po lewej stronie jego wiersza na nazwę grupy albo użyj menu z folderem w wierszu. Kliknij nazwę grupy, aby ją zmienić, a strzałkę, aby ją zwinąć. Usunięcie grupy zostawia jej serwery.
 
 ## Tagi
 
