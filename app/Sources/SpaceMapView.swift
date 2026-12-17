@@ -54,6 +54,8 @@ final class SpaceMapModel: ObservableObject {
     /// `FileUndo.serial` right after the map's own Move to Trash; Undo is offered only while no
     /// other operation has registered a newer step.
     private var undoSerial: Int?
+    /// The undo manager that took that step (the window in front may be another one by now).
+    private weak var undoManager: UndoManager?
     private var watch: Task<Void, Never>?
     /// What Edit > Undo would do now, when something was moved to the Trash from this map.
     @Published private(set) var undoTitle: String?
@@ -88,6 +90,7 @@ final class SpaceMapModel: ObservableObject {
         selection = nil
         trashed = []
         undoSerial = nil
+        undoManager = nil
         watch?.cancel()
         watch = nil
         undoTitle = nil
@@ -136,7 +139,10 @@ final class SpaceMapModel: ObservableObject {
         FileQueue.trash([target]) { [weak self] removed in
             self?.trashEnded(path, removed: removed.contains { $0.normalized == target.normalized })
         }
-        if FileUndo.serial != before { undoSerial = FileUndo.serial }
+        if FileUndo.serial != before {
+            undoSerial = FileUndo.serial
+            undoManager = FileUndo.lastManager
+        }
         refreshUndo()
     }
 
@@ -158,17 +164,19 @@ final class SpaceMapModel: ObservableObject {
 
     /// Edit > Undo for what the map moved to the Trash: the map takes the item back when it is on disk again.
     func undoTrash() {
-        guard undoSerial == FileUndo.serial else { return }
+        guard undoSerial == FileUndo.serial, let manager = undoManager, manager.canUndo else { return }
         undoSerial = nil
-        FileUndo.current?.undo()
+        undoManager = nil
+        // The undone item may have been followed for the full time already: follow it again.
+        for i in trashed.indices where trashed[i].gone { trashed[i].polls = SpaceMapModel.followPolls }
+        manager.undo()
         refreshUndo()
         startWatch()
     }
 
     private func refreshUndo() {
-        let manager = FileUndo.current
         let ours = undoSerial == FileUndo.serial && trashed.contains { $0.gone }
-        undoTitle = ours && manager?.canUndo == true ? manager?.undoMenuItemTitle : nil
+        undoTitle = ours && undoManager?.canUndo == true ? undoManager?.undoMenuItemTitle : nil
     }
 
     /// The watch stops with the window; this starts it again when the window comes back.

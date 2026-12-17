@@ -32,13 +32,32 @@ enum FileUndo {
 
     /// Counts the steps registered by an operation (not the redo an undo leaves), so a caller can
     /// tell whether the step it registered is still the newest one.
-    private(set) static var serial = 0
+    /// Edit > Undo and Redo count too, so a step is the newest one only when nothing at all
+    /// happened to any undo list since.
+    static var serial: Int { _ = watching; return count }
+    private static var count = 0
+
+    /// The undo manager that took the newest step registered here: not necessarily the front window's.
+    private(set) static weak var lastManager: UndoManager?
+
+    private static let watching: [NSObjectProtocol] = [NSNotification.Name.NSUndoManagerDidUndoChange,
+                                                       NSNotification.Name.NSUndoManagerDidRedoChange].map {
+        NotificationCenter.default.addObserver(forName: $0, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { count += 1 }
+        }
+    }
+
+    private static func record(_ manager: UndoManager) {
+        _ = watching
+        count += 1
+        lastManager = manager
+    }
 
     /// Items moved (or renamed, or trashed) from `from` to `to`. Undo puts them back.
     static func moved(_ steps: [Step], action: String, in given: UndoManager? = nil) {
         let steps = steps.filter { $0.from.isFileURL && $0.to.isFileURL }
         guard !steps.isEmpty, let manager = given ?? current else { return }
-        serial += 1
+        record(manager)
         moved(later: Task { steps }, action: action, in: manager)
     }
 
@@ -98,7 +117,7 @@ enum FileUndo {
     static func created(_ urls: [URL], action: String, in given: UndoManager? = nil, marks taken: [URL: Mark]? = nil) {
         let urls = urls.filter(\.isFileURL)
         guard !urls.isEmpty, let manager = given ?? current else { return }
-        serial += 1
+        record(manager)
         var marks = taken ?? [:]
         for url in urls where marks[url] == nil { marks[url] = mark(url) }
         manager.registerUndo(withTarget: target) { _ in
@@ -148,7 +167,7 @@ enum FileUndo {
     static func changed(action: String, in given: UndoManager? = nil,
                         back: @escaping @MainActor () -> Bool, forth: @escaping @MainActor () -> Bool) {
         guard let manager = given ?? current else { return }
-        serial += 1
+        record(manager)
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
                 if back() {
@@ -165,7 +184,7 @@ enum FileUndo {
     /// A batch rename. Undo and Redo run through `moveAll`, so swapped names go back as well.
     static func renamed(_ steps: [Step], action: String, in given: UndoManager? = nil) {
         guard !steps.isEmpty, let manager = given ?? current else { return }
-        serial += 1
+        record(manager)
         renamed(later: Task { steps }, action: action, in: manager)
     }
 
@@ -270,7 +289,7 @@ enum FileUndo {
     /// took its name. Undo trashes the new file and puts the old one back; Redo the other way.
     static func replaced(_ url: URL, trashed: URL, action: String, in given: UndoManager? = nil) {
         guard let manager = given ?? current else { return }
-        serial += 1
+        record(manager)
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
                 var result: NSURL?

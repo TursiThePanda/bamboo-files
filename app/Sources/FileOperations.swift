@@ -256,8 +256,7 @@ final class FileQueue: ObservableObject {
     static func trash(_ urls: [URL], done: (@MainActor ([URL]) -> Void)? = nil) {
         if let first = urls.first, !first.isFileURL { RemoteFiles.delete(urls); done?([]); return }
         if let first = urls.first, TrashStore.shared.contains(first.deletingLastPathComponent()) {
-            TrashStore.deletePermanently(urls)
-            done?(urls)
+            TrashStore.deletePermanently(urls, done: done)
             return
         }
         var noTrash: [URL] = []
