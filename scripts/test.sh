@@ -54,6 +54,10 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Tests/DiskTree/main.swift" \
     -o "$OUT/disk-tree-tests"
 "$OUT/disk-tree-tests" "$OUT"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/TreemapLayout.swift" "$ROOT/app/Tests/Treemap/main.swift" \
+    -o "$OUT/treemap-tests"
+"$OUT/treemap-tests"
 
 # The app must not parse media itself (DESIGN.md, sandboxed decoder service): the service does, and
 # only AVPlayer (AVKit, to play a video) opens a file in the app.
