@@ -1,0 +1,117 @@
+import Foundation
+
+// Run with scripts/test.sh. Compiled together with app/Sources/FolderWalk.swift, FolderSize.swift and DiskTree.swift.
+
+var failures = 0
+func check(_ ok: Bool, _ what: String, line: Int = #line) {
+    if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
+}
+
+let fm = FileManager.default
+let base = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSTemporaryDirectory()).appendingPathComponent("bamboo-disktree-\(UUID().uuidString)")
+try fm.createDirectory(at: base, withIntermediateDirectories: true)
+defer {
+    // The locked test folder has to be readable again before it can be removed.
+    try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: base.appendingPathComponent("locked/secret").path)
+    try? fm.removeItem(at: base)
+}
+
+func write(_ url: URL, _ size: Int) throws {
+    try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(repeating: 0x41, count: size).write(to: url)
+}
+
+func scan(_ url: URL) async -> DiskTree? {
+    var last: DiskTree?
+    for await t in DiskTree.scan(url) { last = t }
+    return last
+}
+
+func find(_ node: DiskNode, _ name: String) -> DiskNode? {
+    if node.name == name { return node }
+    for c in node.children { if let f = find(c, name) { return f } }
+    return nil
+}
+
+func sizeOf(_ url: URL) async -> FolderSize {
+    var last = FolderSize()
+    for await s in FolderSize.measure([url]) { last = s }
+    return last
+}
+
+// Plain tree: totals match FolderSize (same shared walk), children sorted by size.
+let plain = base.appendingPathComponent("plain")
+try write(plain.appendingPathComponent("big.bin"), 3_000_000)
+try write(plain.appendingPathComponent("sub/mid.bin"), 1_000_000)
+try write(plain.appendingPathComponent("sub/deep/x.bin"), 500_000)
+try fm.createSymbolicLink(at: plain.appendingPathComponent("link"), withDestinationURL: plain.appendingPathComponent("sub"))
+if let t = await scan(plain) {
+    let fs = await sizeOf(plain)
+    check(t.done, "final snapshot is marked done")
+    check(t.root.allocated == fs.allocated, "total equals FolderSize allocated (\(t.root.allocated))")
+    check(t.files == fs.files && t.folders == fs.folders, "file and folder counts equal FolderSize")
+    check(t.files == 3 && t.folders == 2, "symlink is not followed or counted")
+    check(t.root.children.map(\.name).first == "big.bin", "children sorted largest first")
+    check(find(t.root, "sub")?.allocated == (find(t.root, "mid.bin")?.allocated ?? 0) + (find(t.root, "x.bin")?.allocated ?? 0), "folder size is the sum of its children")
+    check(t.unreadable.isEmpty, "nothing unreadable")
+} else { check(false, "plain scan produced a snapshot") }
+
+// Hard links: counted once, the second name stays listed with size 0.
+let one = base.appendingPathComponent("one")
+let two = base.appendingPathComponent("two")
+try write(one.appendingPathComponent("a.bin"), 200_000)
+try write(two.appendingPathComponent("a.bin"), 200_000)
+try fm.linkItem(at: two.appendingPathComponent("a.bin"), to: two.appendingPathComponent("b.bin"))
+if let t1 = await scan(one), let t2 = await scan(two) {
+    check(t2.root.allocated == t1.root.allocated, "hard link adds no space (\(t2.root.allocated))")
+    let a = find(t2.root, "a.bin"), b = find(t2.root, "b.bin")
+    check(a != nil && b != nil, "both names are listed")
+    check(Set([a?.isHardLink, b?.isHardLink]) == [true, false], "exactly one name is the duplicate")
+    check(((a?.isHardLink == true ? a : b)?.allocated) == 0, "the duplicate counts 0")
+    check(t2.files == 2, "both names count as files")
+} else { check(false, "hard link scans produced snapshots") }
+
+// Small items are merged into one aggregate whose sum is kept.
+let many = base.appendingPathComponent("many")
+try write(many.appendingPathComponent("huge.bin"), 20_000_000)
+for i in 0..<30 { try write(many.appendingPathComponent("tiny\(i).txt"), 10) }
+if let t = await scan(many) {
+    let agg = t.root.children.first { $0.isSmallerItems }
+    check(agg != nil && agg?.items == 30, "30 tiny files merged into one aggregate (\(agg?.items ?? -1))")
+    check(t.root.children.count == 2, "root shows the big file and the aggregate")
+    check(t.root.allocated == t.root.children.reduce(0) { $0 + $1.allocated }, "aggregate keeps the total")
+    check(t.files == 31, "merged files are still counted")
+} else { check(false, "many scan produced a snapshot") }
+
+// Unreadable folders are listed, the rest is still scanned.
+let locked = base.appendingPathComponent("locked")
+try write(locked.appendingPathComponent("ok.bin"), 100_000)
+try write(locked.appendingPathComponent("secret/hidden.bin"), 100_000)
+try fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.appendingPathComponent("secret").path)
+if let t = await scan(locked) {
+    check(t.unreadable.map(\.lastPathComponent) == ["secret"], "unreadable folder is collected")
+    check(find(t.root, "ok.bin") != nil, "readable files are still scanned")
+} else { check(false, "locked scan produced a snapshot") }
+try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.appendingPathComponent("secret").path)
+
+// Cancelling ends the stream without a done snapshot.
+let wide = base.appendingPathComponent("wide")
+for i in 0..<300 { try write(wide.appendingPathComponent("d\(i % 20)/f\(i).bin"), 1000) }
+let sawDone = await Task.detached { () -> Bool in
+    var done = false
+    let task = Task { () -> Void in
+        for await t in DiskTree.scan(wide) { if t.done { done = true } }
+    }
+    task.cancel()
+    await task.value
+    return done
+}.value
+check(!sawDone, "cancelled scan sends no final snapshot")
+
+// A missing folder gives an empty, done tree rather than a crash.
+if let t = await scan(base.appendingPathComponent("nope")) {
+    check(t.done && t.root.allocated == 0, "missing folder gives an empty tree")
+} else { check(false, "missing folder produced a snapshot") }
+
+if failures > 0 { print("\(failures) failed"); exit(1) }
+print("all passed")
