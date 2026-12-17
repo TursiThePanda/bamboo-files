@@ -2,12 +2,12 @@ import Foundation
 
 // Run with scripts/test.sh. Compiled together with app/Sources/FolderWalk.swift, FolderSize.swift and DiskTree.swift.
 
-var failures = 0
+nonisolated(unsafe) var failures = 0   // the tests run on one thread
 func check(_ ok: Bool, _ what: String, line: Int = #line) {
     if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
 }
 
-let fm = FileManager.default
+nonisolated(unsafe) let fm = FileManager.default   // the tests run on one thread
 let base = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSTemporaryDirectory()).appendingPathComponent("bamboo-disktree-\(UUID().uuidString)")
 try fm.createDirectory(at: base, withIntermediateDirectories: true)
 defer {
@@ -112,14 +112,11 @@ for i in 0..<3000 { try write(wide.appendingPathComponent("d\(i % 20)/f\(i).bin"
 let cancelRun = await Task.detached { () -> (snapshots: Int, done: Bool) in
     var snapshots = 0
     var done = false
-    let task = Task { () -> Void in
-        for await t in DiskTree.scan(wide, reportInterval: 0) {
-            if t.done { done = true }
-            snapshots += 1
-            if snapshots == 1 { withUnsafeCurrentTask { $0?.cancel() } }
-        }
+    for await t in DiskTree.scan(wide, reportInterval: 0) {
+        if t.done { done = true }
+        snapshots += 1
+        if snapshots == 1 { withUnsafeCurrentTask { $0?.cancel() } }
     }
-    await task.value
     return (snapshots, done)
 }.value
 check(cancelRun.snapshots >= 1, "a snapshot arrived before the cancel")

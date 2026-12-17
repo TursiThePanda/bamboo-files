@@ -2,13 +2,13 @@ import Foundation
 
 // Run with scripts/test.sh. Compiled together with app/Sources/FolderMerge.swift only.
 
-var failures = 0
+nonisolated(unsafe) var failures = 0   // the tests run on one thread
 func check(_ ok: Bool, _ what: String, line: Int = #line) {
     if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
 }
 
 struct Boom: Error {}
-let fm = FileManager.default
+nonisolated(unsafe) let fm = FileManager.default   // the tests run on one thread
 // Under the folder the runner gives (a sandbox does not allow the system temporary folder).
 let root = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSTemporaryDirectory()).appendingPathComponent("bamboo-merge-\(UUID().uuidString)")
 try fm.createDirectory(at: root, withIntermediateDirectories: true)

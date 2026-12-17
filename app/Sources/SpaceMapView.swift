@@ -55,7 +55,7 @@ final class SpaceMapModel: ObservableObject {
         var followed: Bool { (gone || back) && polls > 0 }
     }
     /// How long a removed item is followed for a return: 2 minutes, one poll a second.
-    private static let followPolls = 120
+    private nonisolated static let followPolls = 120
     private var trashed: [Trashed] = []
     /// `FileUndo.serial` right after the map's own Move to Trash; Undo is offered only while no
     /// other operation has registered a newer step.
@@ -658,7 +658,7 @@ private struct MapContextMenu: NSViewRepresentable {
         }
         override func menu(for event: NSEvent) -> NSMenu? {
             let point = convert(event.locationInWindow, from: nil)
-            return MainActor.assumeIsolated { menuAt(point) }
+            return menuAt(point)
         }
     }
 }

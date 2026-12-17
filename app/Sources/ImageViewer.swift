@@ -307,9 +307,9 @@ final class ViewerModel: ObservableObject {
         var value: Int { lock.lock(); defer { lock.unlock() }; return n }
         func next() -> Int { lock.lock(); defer { lock.unlock() }; n += 1; return n }
     }
-    private static let generation = Generation()
+    private nonisolated static let generation = Generation()
     /// At most two picture decodes are in the service at once, so a burst of steps cannot fill it.
-    private static let decodeSlots = DispatchSemaphore(value: 2)
+    private nonisolated static let decodeSlots = DispatchSemaphore(value: 2)
 
     /// Decodes the picture off the main thread; the neighbours are decoded too, so stepping is
     /// instant. Stepping on cancels what is no longer wanted.
