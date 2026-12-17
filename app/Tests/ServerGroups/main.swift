@@ -41,6 +41,9 @@ check(back == [fresh], "icon, colour and group round-trip")
 
 check(ServerAppearance.validColor(nil) == nil, "no colour stays default")
 check(ServerAppearance.validColor(3) == 3, "palette colour is kept")
+check(ServerAppearance.validSymbol("server.rack") == "server.rack", "known symbol is kept")
+check(ServerAppearance.validSymbol(nil) == nil && ServerAppearance.validSymbol("") == nil, "no or empty symbol means the protocol's")
+check(ServerAppearance.validSymbol("no.such.symbol.name") == nil, "unknown symbol means the protocol's")
 check(ServerAppearance.validColor(99) == nil && ServerAppearance.validColor(-1) == nil, "colour outside the palette means default")
 
 // Deleting a group ungroups its servers and nothing else.

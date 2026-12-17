@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 
@@ -22,6 +23,13 @@ enum ServerAppearance {
     static func validColor(_ index: Int?) -> Int? {
         guard let index, index >= 0, index < colorCount else { return nil }
         return index
+    }
+
+    /// A stored symbol name this macOS does not know (a newer build wrote it, or "") means the
+    /// protocol's own symbol.
+    static func validSymbol(_ name: String?) -> String? {
+        guard let name, !name.isEmpty, NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil else { return nil }
+        return name
     }
 
     /// Moves items the way SwiftUI's onMove gives them.

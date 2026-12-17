@@ -16,6 +16,10 @@ extension ServerAppearance {
         return colors[index]
     }
 
+    @MainActor static func color(_ index: Int?, tint: NSColor) -> Color {
+        Color(nsColor: nsColor(index) ?? tint)
+    }
+
     static var colorTitles: [String] {
         [String(localized: "Gray", comment: "Tag colour"), String(localized: "Green", comment: "Tag colour"),
          String(localized: "Purple", comment: "Tag colour"), String(localized: "Blue", comment: "Tag colour"),
@@ -27,11 +31,13 @@ extension ServerAppearance {
 /// A server's icon, drawn the same in the sidebar and in Settings.
 struct ServerIcon: View {
     let server: Server
+    /// In a selected sidebar row the icon is drawn in the primary colour, to stay visible on the band.
+    var selected = false
     @ObservedObject private var tint = IconTint.shared
 
     var body: some View {
-        Image(systemName: server.icon ?? server.proto.symbol)
-            .foregroundStyle(Color(nsColor: ServerAppearance.nsColor(server.iconColor) ?? tint.color))
+        Image(systemName: ServerAppearance.validSymbol(server.icon) ?? server.proto.symbol)
+            .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(ServerAppearance.color(server.iconColor, tint: tint.color)))
     }
 }
 
@@ -46,13 +52,13 @@ struct IconPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             LazyVGrid(columns: columns, alignment: .leading, spacing: 4) {
-                cell(selected: server.icon == nil, title: String(localized: "Default by protocol")) {
+                cell(selected: ServerAppearance.validSymbol(server.icon) == nil, title: String(localized: "Default by protocol")) {
                     server.icon = nil
                 } label: {
                     Image(systemName: server.proto.symbol)
                 }
                 ForEach(ServerAppearance.symbols, id: \.self) { name in
-                    cell(selected: server.icon == name, title: name) { server.icon = name } label: {
+                    cell(selected: ServerAppearance.validSymbol(server.icon) == name, title: name) { server.icon = name } label: {
                         Image(systemName: name)
                     }
                 }
@@ -66,7 +72,7 @@ struct IconPicker: View {
         }
     }
 
-    private var current: Color { Color(nsColor: ServerAppearance.nsColor(server.iconColor) ?? tint.color) }
+    private var current: Color { ServerAppearance.color(server.iconColor, tint: tint.color) }
 
     private func cell<L: View>(selected: Bool, title: String, action: @escaping () -> Void,
                                @ViewBuilder label: () -> L) -> some View {

@@ -168,7 +168,8 @@ struct Sidebar: View {
             if settings.shows(.remote) {
             Section(isExpanded: settings.expanded(.remote)) {
                 ForEach(servers.servers) { server in
-                    ServerRow(server: server, state: servers.state(server)) {
+                    ServerRow(server: server, state: servers.state(server), tab: window.activeTab,
+                              selected: { selectedRow == Row.server(server.id) }) {
                         editableName(server.name, key: "server:\(server.id)") { name in
                             var renamed = server
                             renamed.name = name
@@ -601,13 +602,19 @@ struct Sidebar: View {
 private struct ServerRow<Name: View>: View {
     let server: Server
     let state: ServerState
+    /// The selection band is the tint at 0.42, so a coloured icon can vanish on it: the selected
+    /// row draws its icon in the primary colour. Redrawn when the folder changes, like SidebarSelection.
+    let tab: TabModel
+    let selected: () -> Bool
     @ViewBuilder let name: () -> Name
+    @State private var shownURL: URL?
 
     var body: some View {
-        HStack(spacing: 6) {
+        _ = shownURL
+        return HStack(spacing: 6) {
             // A Label like the other sidebar rows, so names start in the same column.
             Label { name() } icon: {
-                ServerIcon(server: server)
+                ServerIcon(server: server, selected: selected())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ProtocolBadge(text: server.proto.title)
@@ -624,6 +631,7 @@ private struct ServerRow<Name: View>: View {
         .contentShape(Rectangle())
         // Like the other Remote rows: the full name, then the protocol and the address (BAM-40).
         .help(server.name + "\n" + server.proto.title + ": " + server.displayAddress)
+        .onReceive(tab.$url) { if $0 != shownURL { shownURL = $0 } }
     }
 }
 
