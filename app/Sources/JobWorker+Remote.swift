@@ -53,7 +53,7 @@ extension JobWorker {
                 target = uniqueTarget(target, client: try? client(target))
             } else if !job.overwrite, exists(target) {
                 switch resolveConflict(target, incoming: side(src), existing: side(target)) {
-                case .skip: continue
+                case .skip, .merge: continue
                 case .cancel: return .cancelled
                 case .keepBoth: target = uniqueTarget(target, client: try? client(target))
                 case .replace:

@@ -20,6 +20,7 @@ final class JobWorker: @unchecked Sendable {
     private var lastUpdate = Date.distantPast
     var startTime = Date()
     private var applyToAll: ConflictChoice?
+    private var applyToAllFolders: ConflictChoice?
 
     init(job: FileJob) {
         self.job = job
@@ -38,7 +39,6 @@ final class JobWorker: @unchecked Sendable {
         if kind == .extract { return extract() }
         if kind == .convert { return convertImages() }
         if !destination.isFileURL || sources.contains(where: { !$0.isFileURL }) { return runRemote() }
-        let fm = FileManager.default
         let destVolume = destination.volumeURL
         // Moves within one disk are a rename: instant, no bytes to count.
         let needsCopy = sources.contains { kind == .copy || $0.volumeURL != destVolume }
@@ -61,72 +61,132 @@ final class JobWorker: @unchecked Sendable {
             }
             var target = destination.appendingPathComponent(name)
             var replacing = false
+            var merging = false
             if target.standardizedFileURL == src.standardizedFileURL || FileIdentity.same(target, src) {
                 // Copy onto itself (same folder, by whatever path): make a copy next to it, like Finder.
                 if kind == .move { continue }
                 target = FileQueue.uniqueURL(target)
             } else if FileUndo.exists(target) {
                 // (Not fileExists: a link that points nowhere has the name too.)
-                switch resolveConflict(target, incoming: ConflictSide.local(src), existing: ConflictSide.local(target)) {
+                let choice = resolveConflict(target, incoming: ConflictSide.local(src), existing: ConflictSide.local(target), merge: Self.isFolder(src) && Self.isFolder(target))
+                switch choice {
                 case .skip: continue
                 case .cancel: return .cancelled
                 case .keepBoth: target = FileQueue.uniqueURL(target)
-                case .replace:
+                case .merge, .replace:
                     // Removing a folder to put something from inside it in its place would remove
-                    // the source with it.
+                    // the source with it; merging a folder with one that holds it would never end.
                     if let id = FileIdentity(target), FileIdentity.chain(src.deletingLastPathComponent()).contains(id) {
-                        errors.append(String(localized: "“\(name)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name"))
+                        errors.append(choice == .merge
+                            ? String(localized: "“\(name)” cannot be merged with a folder that contains it.", comment: "%@ is a folder name")
+                            : String(localized: "“\(name)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name"))
                         continue
                     }
-                    replacing = true
+                    if choice == .merge { merging = true } else { replacing = true }
                 }
             }
             publish { $0.currentName = name }
-            // Replace: the new item is written under a temporary name beside the old one, and the
-            // old one goes only when the new one is complete. A failed or cancelled copy loses nothing.
-            let landing = replacing ? Self.temporaryName(beside: target) : target
+            if merging {
+                if mergeFolder(src, into: target, volume: destVolume, errors: &errors) { return .cancelled }
+                continue
+            }
             do {
-                if kind == .move && src.volumeURL == destVolume {
-                    try fm.moveItem(at: src, to: landing)
-                    if replacing {
-                        do { try swapIn(landing, for: target) } catch {
-                            try? fm.moveItem(at: landing, to: src)
-                            throw error
-                        }
-                    }
-                    job.transfers.append(FileUndo.Step(from: src, to: target))
-                } else {
-                    let size = Self.size(of: src)
-                    do { try copy(src, to: landing) } catch {
-                        // What arrived so far must not stay under the final name, looking complete.
-                        // (If the name was taken meanwhile, the item there is not ours to remove.)
-                        let nsError = error as NSError
-                        if !(nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(EEXIST)) { try? fm.removeItem(at: landing) }
-                        throw error
-                    }
-                    if job.cancelRequested {
-                        try? fm.removeItem(at: landing)
-                        return .cancelled
-                    }
-                    if replacing {
-                        do { try swapIn(landing, for: target) } catch {
-                            try? fm.removeItem(at: landing)
-                            throw error
-                        }
-                    }
-                    // Only now, with everything copied: copy() throws when a single file failed.
-                    if kind == .move { try fm.removeItem(at: src) }
-                    job.transfers.append(FileUndo.Step(from: src, to: target))
-                    if kind == .copy { job.marks[target] = FileUndo.mark(target) }
-                    finishedBytes += size
-                    currentBytes = 0
-                    report(force: true)
-                }
+                try place(src, at: target, replacing: replacing, volume: destVolume)
+                job.transfers.append(FileUndo.Step(from: src, to: target))
+                if kind == .copy { job.marks[target] = FileUndo.mark(target) }
+            } catch is JobCancelled {
+                return .cancelled
             } catch {
                 errors.append("\(name): \(error.localizedDescription)")
             }
         }
         return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
+    }
+
+    private struct JobCancelled: Error {}
+
+    /// Puts one item at `target`, copying it or (a move on one disk) renaming it, and for a move
+    /// taking it from `src` only once it has arrived whole. Replace: the new item is written under
+    /// a temporary name beside the old one, and the old one goes only when the new one is
+    /// complete. A failed or cancelled copy loses nothing. Throws `JobCancelled` on cancel.
+    private func place(_ src: URL, at target: URL, replacing: Bool, volume destVolume: URL?) throws {
+        let fm = FileManager.default
+        let landing = replacing ? Self.temporaryName(beside: target) : target
+        if kind == .move && src.volumeURL == destVolume {
+            try fm.moveItem(at: src, to: landing)
+            if replacing {
+                do { try swapIn(landing, for: target) } catch {
+                    try? fm.moveItem(at: landing, to: src)
+                    throw error
+                }
+            }
+        } else {
+            let size = Self.size(of: src)
+            do { try copy(src, to: landing) } catch {
+                // What arrived so far must not stay under the final name, looking complete.
+                // (If the name was taken meanwhile, the item there is not ours to remove.)
+                let nsError = error as NSError
+                if !(nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(EEXIST)) { try? fm.removeItem(at: landing) }
+                throw error
+            }
+            if job.cancelRequested {
+                try? fm.removeItem(at: landing)
+                throw JobCancelled()
+            }
+            if replacing {
+                do { try swapIn(landing, for: target) } catch {
+                    try? fm.removeItem(at: landing)
+                    throw error
+                }
+            }
+            // Only now, with everything copied: copy() throws when a single file failed.
+            if kind == .move { try fm.removeItem(at: src) }
+            finishedBytes += size
+            currentBytes = 0
+            report(force: true)
+        }
+    }
+
+    /// Merges the folder `src` into the existing folder `target`. Every item that arrives is
+    /// recorded for Undo as it does (a copy: the new item, to be trashed; a move: the step back;
+    /// a replaced file is in the Trash, in `job.replaced`), so a cancel in the middle undoes
+    /// exactly what happened. An existing folder is not recorded: Undo leaves it. Returns true
+    /// when the job was cancelled.
+    private func mergeFolder(_ src: URL, into target: URL, volume destVolume: URL?, errors: inout [String]) -> Bool {
+        let hooks = FolderMerge.Hooks(
+            isCancelled: { [job] in job.cancelRequested },
+            decide: { [self] s, d in
+                // Folder against file (either way) is asked like any conflict; Merge is not offered.
+                switch resolveConflict(d, incoming: ConflictSide.local(s), existing: ConflictSide.local(d)) {
+                case .replace, .merge: return .replace
+                case .keepBoth: return .keepBoth
+                case .skip: return .skip
+                case .cancel: return .cancel
+                }
+            },
+            transfer: { [self] s, d in try place(s, at: d, replacing: false, volume: destVolume) },
+            replace: { [self] s, d in
+                // The item to be replaced must not hold the one that replaces it.
+                if let id = FileIdentity(d), FileIdentity.chain(s.deletingLastPathComponent()).contains(id) {
+                    throw CocoaError(.fileWriteUnknown, userInfo: [NSLocalizedDescriptionKey:
+                        String(localized: "“\(d.lastPathComponent)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name")])
+                }
+                try place(s, at: d, replacing: true, volume: destVolume)
+            },
+            unique: { FileQueue.uniqueURL($0) },
+            same: { FileIdentity.same($0, $1) },
+            placed: { [self] s, d in
+                job.transfers.append(FileUndo.Step(from: s, to: d))
+                if kind == .copy { job.marks[d] = FileUndo.mark(d) }
+            },
+            left: { [self] s in
+                // What stays behind will not be transferred: the bar must still be able to reach its end.
+                let size = Self.size(of: s)
+                publish { $0.totalBytes = max(0, $0.totalBytes - size) }
+            })
+        let result = FolderMerge.merge(src, into: target, move: kind == .move, hooks: hooks)
+        errors += result.errors
+        return result.cancelled
     }
 
     // MARK: Copy with progress (copyfile clones on APFS and keeps all metadata)
@@ -189,6 +249,11 @@ final class JobWorker: @unchecked Sendable {
     private var skipLinks = false
     /// Copied folders whose lock was taken off while their contents arrive, with their flags.
     private var unlocked: [String: UInt32] = [:]
+
+    private static func isFolder(_ url: URL) -> Bool {
+        var info = stat()
+        return lstat(url.path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
+    }
 
     private static func isLink(_ path: UnsafePointer<CChar>) -> Bool {
         var info = stat()
@@ -255,13 +320,17 @@ final class JobWorker: @unchecked Sendable {
 
     // MARK: Conflicts
 
-    func resolveConflict(_ target: URL, incoming: @autoclosure () -> ConflictSide, existing: @autoclosure () -> ConflictSide) -> ConflictChoice {
-        if let all = applyToAll { return all }
+    /// `merge`: both items are folders, which may be merged (local disks only for now). Merge is offered first and
+    /// is the default. "Apply to all" is kept apart for folders (a merge) and for files (what is
+    /// inside them), so a "Merge all" does not decide the files and a "Replace all" of files does
+    /// not replace a folder.
+    func resolveConflict(_ target: URL, incoming: @autoclosure () -> ConflictSide, existing: @autoclosure () -> ConflictSide, merge: Bool = false) -> ConflictChoice {
+        if let all = merge ? applyToAllFolders : applyToAll { return all }
+        // Gathered here, off the main thread: a folder is walked for its size.
+        let incoming = incoming(), existing = existing()
         var choice = ConflictChoice.cancel
         var all = false
         let several = sources.count > 1
-        // Gathered here, off the main thread: a folder is walked for its size.
-        let incoming = incoming(), existing = existing()
         let incomingTitle = kind == .move ? String(localized: "Moved", comment: "Copy conflict: the item being moved")
             : String(localized: "Copied", comment: "Copy conflict: the item being copied")
         DispatchQueue.main.sync {
@@ -269,24 +338,27 @@ final class JobWorker: @unchecked Sendable {
             let name = target.lastPathComponent
             let folder = target.deletingLastPathComponent().lastPathComponent
             alert.messageText = String(localized: "“\(name)” already exists in \(folder).", comment: "Copy conflict; first %@ is a file name, second a folder name")
-            alert.informativeText = String(localized: "Replacing it moves the existing item to the Trash where the disk has one.")
+            alert.informativeText = merge
+                ? String(localized: "Merge keeps the items that are only in the existing folder. Replace puts the whole existing folder in the Trash, those items too, where the disk has one.")
+                : String(localized: "Replacing it moves the existing item to the Trash where the disk has one.")
             alert.accessoryView = ConflictCompareView.accessory(incoming: incoming, existing: existing, incomingTitle: incomingTitle)
-            alert.addButton(withTitle: String(localized: "Replace"))
-            alert.addButton(withTitle: String(localized: "Keep Both"))
-            // With one item Skip and Cancel are the same thing, and alerts keep to three buttons.
-            if several { alert.addButton(withTitle: String(localized: "Skip")) }
-            alert.addButton(withTitle: String(localized: "Cancel"))
+            var buttons: [(String, ConflictChoice)] = []
+            if merge { buttons.append((String(localized: "Merge", comment: "Copy conflict button: two folders become one"), .merge)) }
+            buttons.append((String(localized: "Replace"), .replace))
+            buttons.append((String(localized: "Keep Both"), .keepBoth))
+            // With one item Skip and Cancel are the same thing.
+            if several { buttons.append((String(localized: "Skip"), .skip)) }
+            buttons.append((String(localized: "Cancel"), .cancel))
+            for button in buttons { alert.addButton(withTitle: button.0) }
             alert.showsSuppressionButton = true
             alert.suppressionButton?.title = String(localized: "Apply to all", comment: "Checkbox in the copy conflict dialog")
-            switch alert.runModal() {
-            case .alertFirstButtonReturn: choice = .replace
-            case .alertSecondButtonReturn: choice = .keepBoth
-            case .alertThirdButtonReturn: choice = several ? .skip : .cancel
-            default: choice = .cancel
-            }
+            let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+            choice = buttons.indices.contains(index) ? buttons[index].1 : .cancel
             all = alert.suppressionButton?.state == .on
         }
-        if all && choice != .cancel { applyToAll = choice }
+        if all && choice != .cancel {
+            if merge { applyToAllFolders = choice } else { applyToAll = choice }
+        }
         return choice
     }
 

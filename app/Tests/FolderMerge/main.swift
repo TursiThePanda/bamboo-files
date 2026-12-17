@@ -1,0 +1,206 @@
+import Foundation
+
+// Run with scripts/test.sh. Compiled together with app/Sources/FolderMerge.swift only.
+
+var failures = 0
+func check(_ ok: Bool, _ what: String, line: Int = #line) {
+    if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
+}
+
+struct Boom: Error {}
+let fm = FileManager.default
+// Under the folder the runner gives (a sandbox does not allow the system temporary folder).
+let root = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSTemporaryDirectory()).appendingPathComponent("bamboo-merge-\(UUID().uuidString)")
+try fm.createDirectory(at: root, withIntermediateDirectories: true)
+defer { try? fm.removeItem(at: root) }
+
+/// Every file and folder under `url` with its content, as a dictionary: the state of a tree.
+func snapshot(_ url: URL) -> [String: String] {
+    var out: [String: String] = [:]
+    guard let e = fm.enumerator(atPath: url.path) else { return out }
+    for case let rel as String in e {
+        let path = url.appendingPathComponent(rel)
+        var isDir: ObjCBool = false
+        fm.fileExists(atPath: path.path, isDirectory: &isDir)
+        out[rel] = isDir.boolValue ? "<dir>" : (try? String(contentsOf: path, encoding: .utf8)) ?? "?"
+    }
+    return out
+}
+
+func make(_ base: URL, _ files: [String: String]) throws {
+    try fm.createDirectory(at: base, withIntermediateDirectories: true)
+    for (rel, text) in files {
+        let url = base.appendingPathComponent(rel)
+        if text == "<dir>" { try fm.createDirectory(at: url, withIntermediateDirectories: true); continue }
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+}
+
+/// One merge run with real files and the bookkeeping the job keeps for Undo.
+final class Run {
+    let src: URL, dst: URL, trash: URL
+    var move: Bool
+    var decisions: [String: FolderMerge.Decision] = [:]   // by file name
+    var failNames: Set<String> = []
+    var cancelAfter: Int?
+    var placed: [(from: URL, to: URL)] = []
+    var replaced: [(from: URL, to: URL)] = []   // (original place, where it went)
+    var left: [URL] = []
+    var asked: [String] = []
+    var cancelFlag = false
+
+    init(_ name: String, move: Bool, src: [String: String], dst: [String: String]) throws {
+        let base = root.appendingPathComponent(name)
+        self.src = base.appendingPathComponent("src/Folder")
+        self.dst = base.appendingPathComponent("dst/Folder")
+        trash = base.appendingPathComponent("trash")
+        self.move = move
+        try make(self.src, src)
+        try make(self.dst, dst)
+        try fm.createDirectory(at: trash, withIntermediateDirectories: true)
+    }
+
+    func put(_ s: URL, _ d: URL) throws {
+        if failNames.contains(s.lastPathComponent) { throw Boom() }
+        if move { try fm.moveItem(at: s, to: d) } else { try fm.copyItem(at: s, to: d) }
+    }
+
+    func run() -> FolderMerge.Result {
+        let hooks = FolderMerge.Hooks(
+            isCancelled: { [unowned self] in cancelFlag },
+            decide: { [unowned self] s, _ in
+                asked.append(s.lastPathComponent)
+                return decisions[s.lastPathComponent] ?? .skip
+            },
+            transfer: { [unowned self] s, d in
+                try put(s, d)
+                if let n = cancelAfter, placed.count + 1 >= n { cancelFlag = true }
+            },
+            replace: { [unowned self] s, d in
+                let old = trash.appendingPathComponent(UUID().uuidString)
+                try fm.moveItem(at: d, to: old)
+                replaced.append((d, old))
+                try put(s, d)
+            },
+            unique: { url in url.deletingLastPathComponent().appendingPathComponent("copy of " + url.lastPathComponent) },
+            same: { _, _ in false },
+            placed: { [unowned self] s, d in placed.append((s, d)) },
+            left: { [unowned self] s in left.append(s) })
+        return FolderMerge.merge(src, into: dst, move: move, hooks: hooks)
+    }
+
+    /// Undo as the app does it: a copy trashes what it made; a move puts it back; then the
+    /// replaced items come back.
+    func undo() throws {
+        for p in placed.reversed() {
+            if move { try fm.createDirectory(at: p.from.deletingLastPathComponent(), withIntermediateDirectories: true); try fm.moveItem(at: p.to, to: p.from) }
+            else { try fm.removeItem(at: p.to) }
+        }
+        for r in replaced.reversed() { try fm.moveItem(at: r.to, to: r.from) }
+    }
+}
+
+// Files only in the destination stay; new ones arrive; a nested folder is merged, not replaced.
+do {
+    let r = try Run("basic", move: false,
+        src: ["new.txt": "n", "sub/a.txt": "A", "sub/deep/x.txt": "X", "fresh/f.txt": "F"],
+        dst: ["only-here.txt": "keep", "sub/b.txt": "B", "sub/deep/y.txt": "Y"])
+    let result = r.run()
+    check(result.complete && result.errors.isEmpty && !result.cancelled, "merge completes")
+    check(snapshot(r.dst) == ["only-here.txt": "keep", "new.txt": "n", "sub": "<dir>", "sub/a.txt": "A", "sub/b.txt": "B",
+                              "sub/deep": "<dir>", "sub/deep/x.txt": "X", "sub/deep/y.txt": "Y", "fresh": "<dir>", "fresh/f.txt": "F"],
+          "destination keeps its own files and gains the new ones")
+    check(snapshot(r.src)["new.txt"] == "n", "a copy leaves the source whole")
+    check(r.asked.isEmpty, "no questions without conflicts")
+    check(r.placed.map { $0.to.lastPathComponent }.sorted() == ["a.txt", "fresh", "new.txt", "x.txt"],
+          "only new items are recorded, not folders that were already there")
+}
+
+// MOVE: a skipped item stays in the source, with the folders above it; the rest is gone from it.
+do {
+    let r = try Run("skip", move: true,
+        src: ["new.txt": "n", "same.txt": "from-src", "sub/a.txt": "A", "sub/same2.txt": "src2"],
+        dst: ["same.txt": "from-dst", "sub/same2.txt": "dst2", "other.txt": "o"])
+    let result = r.run()
+    check(!result.complete, "a skipped item makes the merge incomplete")
+    check(snapshot(r.src) == ["same.txt": "from-src", "sub": "<dir>", "sub/same2.txt": "src2"],
+          "move: skipped files stay in the source, everything copied is gone")
+    check(snapshot(r.dst)["same.txt"] == "from-dst" && snapshot(r.dst)["sub/same2.txt"] == "dst2", "skipped: destination files untouched")
+    check(snapshot(r.dst)["new.txt"] == "n" && snapshot(r.dst)["sub/a.txt"] == "A", "the rest arrived")
+    check(Set(r.left.map(\.lastPathComponent)) == ["same.txt", "same2.txt"], "skipped items are reported as left")
+}
+
+// MOVE: a source folder with nothing left is removed; one with something left is not.
+do {
+    let r = try Run("empty", move: true, src: ["sub/a.txt": "A", "b.txt": "B"], dst: ["other.txt": "o"])
+    _ = r.run()
+    check(!fm.fileExists(atPath: r.src.path), "move: a fully merged source folder is removed")
+}
+
+// MOVE: cancelled in the middle: what did not arrive stays in the source.
+do {
+    let r = try Run("cancel", move: true,
+        src: ["a.txt": "A", "b.txt": "B", "c.txt": "C", "d.txt": "D"], dst: ["z.txt": "Z"])
+    r.cancelAfter = 2
+    let result = r.run()
+    check(result.cancelled, "cancel is reported")
+    check(snapshot(r.src) == ["c.txt": "C", "d.txt": "D"], "cancel: the items not yet transferred stay in the source")
+    check(snapshot(r.dst) == ["z.txt": "Z", "a.txt": "A", "b.txt": "B"], "cancel: only transferred items are in the destination")
+    try r.undo()
+    check(snapshot(r.dst) == ["z.txt": "Z"] && snapshot(r.src).count == 4, "cancel: undo restores both sides")
+}
+
+// Cancel from the dialog (decision .cancel) on a conflict.
+do {
+    let r = try Run("cancel-dialog", move: true, src: ["a.txt": "A", "b.txt": "B"], dst: ["b.txt": "old"])
+    r.decisions["b.txt"] = .cancel
+    let result = r.run()
+    check(result.cancelled, "cancel in the dialog stops the merge")
+    check(snapshot(r.src) == ["b.txt": "B"] && snapshot(r.dst) == ["b.txt": "old", "a.txt": "A"], "cancel in the dialog: the conflicting item stays")
+}
+
+// MOVE: an item that fails to transfer stays in the source and is reported.
+do {
+    let r = try Run("fail", move: true, src: ["ok.txt": "1", "bad.txt": "2", "sub/bad.txt": "3", "sub/ok2.txt": "4"], dst: ["sub/keep.txt": "k"])
+    r.failNames = ["bad.txt"]
+    let result = r.run()
+    check(result.errors.count == 2 && !result.complete, "failures are reported")
+    check(snapshot(r.src) == ["bad.txt": "2", "sub": "<dir>", "sub/bad.txt": "3"], "move: failed items stay in the source")
+}
+
+// Replace and Keep Both, and Undo of the whole merge (a move and a copy).
+for move in [true, false] {
+    let label = move ? "move" : "copy"
+    let r = try Run("undo-\(label)", move: move,
+        src: ["new.txt": "n", "rep.txt": "src-rep", "both.txt": "src-both", "skip.txt": "src-skip", "sub/x.txt": "X", "sub/rep2.txt": "src-rep2"],
+        dst: ["rep.txt": "dst-rep", "both.txt": "dst-both", "skip.txt": "dst-skip", "mine.txt": "m", "sub/rep2.txt": "dst-rep2", "sub/mine2.txt": "m2"])
+    let srcBefore = snapshot(r.src), dstBefore = snapshot(r.dst)
+    r.decisions = ["rep.txt": .replace, "both.txt": .keepBoth, "skip.txt": .skip, "rep2.txt": .replace]
+    let result = r.run()
+    check(result.complete == false && result.errors.isEmpty, "\(label): merge with replace, keep both and skip")
+    let after = snapshot(r.dst)
+    check(after["rep.txt"] == "src-rep" && after["sub/rep2.txt"] == "src-rep2", "\(label): replaced files are the new ones")
+    check(after["both.txt"] == "dst-both" && after["copy of both.txt"] == "src-both", "\(label): keep both keeps both")
+    check(after["skip.txt"] == "dst-skip" && after["mine.txt"] == "m" && after["sub/mine2.txt"] == "m2", "\(label): skipped and destination-only files untouched")
+    if move {
+        let s = snapshot(r.src)
+        check(s == ["skip.txt": "src-skip"], "move: only the skipped file is left in the source")
+    } else {
+        check(snapshot(r.src) == srcBefore, "copy: source unchanged")
+    }
+    try r.undo()
+    check(snapshot(r.dst) == dstBefore, "\(label): undo returns the destination to its state before the merge")
+    check(snapshot(r.src) == srcBefore, "\(label): undo returns the source to its state before the merge")
+}
+
+// Folder against a file of the same name goes through the decision, not the merge.
+do {
+    let r = try Run("mixed", move: false, src: ["thing/in.txt": "I", "doc": "file"], dst: ["thing": "file", "doc/x.txt": "X"])
+    r.decisions = ["thing": .skip, "doc": .skip]
+    let result = r.run()
+    check(Set(r.asked) == ["thing", "doc"] && !result.complete, "folder against file is asked, not merged")
+    check(snapshot(r.dst) == ["thing": "file", "doc": "<dir>", "doc/x.txt": "X"], "folder against file: skip leaves the destination alone")
+}
+
+exit(failures == 0 ? 0 : 1)

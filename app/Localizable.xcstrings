@@ -135,6 +135,47 @@
         }
       }
     },
+    "“%@” cannot be merged with a folder that contains it." : {
+      "comment" : "%@ is a folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ nelze sloučit se složkou, která ji obsahuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ kann nicht mit einem Ordner zusammengeführt werden, der es enthält."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no se puede combinar con una carpeta que la contiene."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » ne peut pas être fusionné avec un dossier qui le contient."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non può essere unita a una cartella che la contiene."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” nie można scalić z folderem, który go zawiera."
+          }
+        }
+      }
+    },
     "“%@” cannot be replaced by an item it contains." : {
       "comment" : "%@ is a file or folder name",
       "localizations" : {
@@ -18620,6 +18661,87 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menu"
+          }
+        }
+      }
+    },
+    "Merge" : {
+      "comment" : "Copy conflict button: two folders become one",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sloučit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammenführen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combinar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unisci"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scal"
+          }
+        }
+      }
+    },
+    "Merge keeps the items that are only in the existing folder. Replace puts the whole existing folder in the Trash, those items too, where the disk has one." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sloučení ponechá položky, které jsou jen ve stávající složce. Nahrazení přesune do koše celou stávající složku, i s těmito položkami, pokud ho disk má."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Zusammenführen bleiben Objekte, die nur im vorhandenen Ordner liegen. Beim Ersetzen kommt der ganze vorhandene Ordner samt diesen Objekten in den Papierkorb, sofern das Volume einen hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combinar conserva los ítems que solo están en la carpeta existente. Reemplazar traslada a la Papelera toda la carpeta existente, con esos ítems, si el disco tiene una."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner conserve les éléments qui ne sont que dans le dossier existant. Remplacer place tout le dossier existant, ces éléments compris, dans la corbeille si le disque en a une."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unisci mantiene gli elementi presenti solo nella cartella esistente. Sostituisci sposta nel Cestino l’intera cartella esistente, questi elementi compresi, se il disco ne ha uno."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scalanie zachowuje elementy, które są tylko w istniejącym folderze. Zastąpienie przenosi do kosza cały istniejący folder, także te elementy, jeśli dysk go ma."
           }
         }
       }
