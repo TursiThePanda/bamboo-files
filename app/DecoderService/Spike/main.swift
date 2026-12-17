@@ -9,7 +9,7 @@ func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
 nonisolated(unsafe) let conn = NSXPCConnection(serviceName: "cz.red-panda.bamboo.decoder")
 conn.remoteObjectInterface = NSXPCInterface(with: DecoderProtocol.self)
 nonisolated(unsafe) var interrupted = 0   // a spike: one thread, read after the calls
-conn.interruptionHandler = { interrupted += 1 }
+conn.interruptionHandler = { @Sendable in interrupted += 1 }
 conn.resume()
 let errs = NSLock()
 nonisolated(unsafe) var lastError = ""   // guarded by `errs`
