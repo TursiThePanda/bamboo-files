@@ -32,9 +32,13 @@ struct ConflictCompareView: View {
             Text(title).font(.caption).foregroundStyle(.secondary)
             ConflictPreview(side: side).frame(width: 72, height: 72)
             if side.isDirectory, let n = side.itemCount {
-                Text("\(n) items", comment: "Status line: the number of items in the folder.").font(.callout)
+                if side.partial {
+                    Text("more than \(n) items", comment: "Status line: the folder holds more items than were counted.").font(.callout)
+                } else {
+                    Text("\(n) items", comment: "Status line: the number of items in the folder.").font(.callout)
+                }
             }
-            line(side.size.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) },
+            line(side.size.map { (side.partial ? "> " : "") + ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) },
                  mark: larger ? String(localized: "Larger", comment: "Copy conflict: mark on the larger item") : nil)
             line(side.modified.map { Format.date.string(from: $0) },
                  mark: newer ? String(localized: "Newer", comment: "Copy conflict: mark on the more recently changed item") : nil)

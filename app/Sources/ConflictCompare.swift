@@ -9,10 +9,17 @@ struct ConflictSide: Equatable {
     var modified: Date?
     /// Folders: how many items are inside, all levels.
     var itemCount: Int?
+    /// The walk stopped at a limit (or was cancelled): size and count are what was seen so far.
+    var partial = false
+
+    /// A folder's walk stops after this many items or seconds, so a huge tree does not hold the dialog back.
+    static let walkItemLimit = 20_000
+    static let walkTimeLimit: TimeInterval = 2
 
     /// The item on a local disk. A folder's size and count walk the folder, so call this off the
-    /// main thread.
-    static func local(_ url: URL) -> ConflictSide {
+    /// main thread. `isCancelled` stops the walk (the job was cancelled).
+    static func local(_ url: URL, itemLimit: Int = walkItemLimit, timeLimit: TimeInterval = walkTimeLimit,
+                      isCancelled: () -> Bool = { false }) -> ConflictSide {
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
         let v = try? url.resourceValues(forKeys: keys)
         var side = ConflictSide(url: url, isDirectory: v?.isDirectory == true,
@@ -20,8 +27,13 @@ struct ConflictSide: Equatable {
         guard side.isDirectory else { return side }
         var total: Int64 = 0
         var count = 0
+        let start = Date()
         if let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey]) {
             for case let child as URL in e {
+                if count >= itemLimit || isCancelled() || (count % 64 == 0 && Date().timeIntervalSince(start) > timeLimit) {
+                    side.partial = true
+                    break
+                }
                 count += 1
                 total += Int64((try? child.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
             }

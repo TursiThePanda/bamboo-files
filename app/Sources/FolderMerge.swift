@@ -13,6 +13,8 @@ enum FolderMerge {
 
     struct Hooks {
         var isCancelled: () -> Bool
+        /// The item is a folder that may be merged: a folder, and not a package (.app, .pages, ...), which is one thing.
+        var isMergeable: (URL) -> Bool
         /// A name exists on both sides and they are not two folders.
         var decide: (_ src: URL, _ dst: URL) -> Decision
         /// `dst` does not exist. Puts `src` there (and, for a move, takes it from `src`); throws on any failure.
@@ -42,9 +44,11 @@ enum FolderMerge {
         return result
     }
 
-    private static func isFolder(_ url: URL) -> Bool {
+    /// A real folder (a link to one is not) that is not a package.
+    static func isMergeableFolder(_ url: URL) -> Bool {
         var info = stat()
-        return lstat(url.path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
+        guard lstat(url.path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR else { return false }
+        return (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage != true
     }
 
     private static func exists(_ url: URL) -> Bool {
@@ -77,7 +81,7 @@ enum FolderMerge {
             } else if hooks.same(s, d) {
                 hooks.left(s)
                 complete = false
-            } else if isFolder(s) && isFolder(d) {
+            } else if hooks.isMergeable(s) && hooks.isMergeable(d) {
                 if !walk(s, d, move: move, hooks, &result) { complete = false }
             } else {
                 switch hooks.decide(s, d) {

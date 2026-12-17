@@ -53,6 +53,11 @@ do {
     check(folder.isDirectory && folder.itemCount == 3 && folder.size == 150, "folder: 3 items (a, sub, sub/b), 150 bytes")
     let file = ConflictSide.local(root.appendingPathComponent("a"))
     check(!file.isDirectory && file.size == 100 && file.modified != nil && file.itemCount == nil, "file: size and date, no count")
+    let capped = ConflictSide.local(root, itemLimit: 2)
+    check(capped.partial && capped.itemCount == 2, "walk stops at the item limit and says so")
+    let stopped = ConflictSide.local(root, isCancelled: { true })
+    check(stopped.partial && stopped.itemCount == 0, "walk stops when cancelled")
+    check(!folder.partial, "a small folder is counted in full")
 } catch {
     check(false, "folder fixture: \(error)")
 }

@@ -68,7 +68,7 @@ final class JobWorker: @unchecked Sendable {
                 target = FileQueue.uniqueURL(target)
             } else if FileUndo.exists(target) {
                 // (Not fileExists: a link that points nowhere has the name too.)
-                let choice = resolveConflict(target, incoming: ConflictSide.local(src), existing: ConflictSide.local(target), merge: Self.isFolder(src) && Self.isFolder(target))
+                let choice = resolveConflict(target, incoming: ConflictSide.local(src, isCancelled: { [job] in job.cancelRequested }), existing: ConflictSide.local(target, isCancelled: { [job] in job.cancelRequested }), merge: FolderMerge.isMergeableFolder(src) && FolderMerge.isMergeableFolder(target))
                 switch choice {
                 case .skip: continue
                 case .cancel: return .cancelled
@@ -155,9 +155,10 @@ final class JobWorker: @unchecked Sendable {
     private func mergeFolder(_ src: URL, into target: URL, volume destVolume: URL?, errors: inout [String]) -> Bool {
         let hooks = FolderMerge.Hooks(
             isCancelled: { [job] in job.cancelRequested },
+            isMergeable: { FolderMerge.isMergeableFolder($0) },
             decide: { [self] s, d in
                 // Folder against file (either way) is asked like any conflict; Merge is not offered.
-                switch resolveConflict(d, incoming: ConflictSide.local(s), existing: ConflictSide.local(d)) {
+                switch resolveConflict(d, incoming: ConflictSide.local(s, isCancelled: { [job] in job.cancelRequested }), existing: ConflictSide.local(d, isCancelled: { [job] in job.cancelRequested })) {
                 case .replace, .merge: return .replace
                 case .keepBoth: return .keepBoth
                 case .skip: return .skip
@@ -181,7 +182,7 @@ final class JobWorker: @unchecked Sendable {
             },
             left: { [self] s in
                 // What stays behind will not be transferred: the bar must still be able to reach its end.
-                let size = Self.size(of: s)
+                let size = Self.size(of: s, isCancelled: { [job] in job.cancelRequested })
                 publish { $0.totalBytes = max(0, $0.totalBytes - size) }
             })
         let result = FolderMerge.merge(src, into: target, move: kind == .move, hooks: hooks)
@@ -249,11 +250,6 @@ final class JobWorker: @unchecked Sendable {
     private var skipLinks = false
     /// Copied folders whose lock was taken off while their contents arrive, with their flags.
     private var unlocked: [String: UInt32] = [:]
-
-    private static func isFolder(_ url: URL) -> Bool {
-        var info = stat()
-        return lstat(url.path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
-    }
 
     private static func isLink(_ path: UnsafePointer<CChar>) -> Bool {
         var info = stat()
@@ -698,13 +694,14 @@ final class JobWorker: @unchecked Sendable {
         DispatchQueue.main.async { MainActor.assumeIsolated { change(job) } }
     }
 
-    static func size(of url: URL) -> Int64 {
+    static func size(of url: URL, isCancelled: () -> Bool = { false }) -> Int64 {
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey]
         guard let v = try? url.resourceValues(forKeys: keys) else { return 0 }
         if v.isDirectory != true { return Int64(v.fileSize ?? 0) }
         var total: Int64 = 0
         if let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: Array(keys)) {
             for case let child as URL in e {
+                if isCancelled() { break }
                 total += Int64((try? child.resourceValues(forKeys: keys))?.fileSize ?? 0)
             }
         }

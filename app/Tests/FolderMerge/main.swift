@@ -69,6 +69,7 @@ final class Run {
     func run() -> FolderMerge.Result {
         let hooks = FolderMerge.Hooks(
             isCancelled: { [unowned self] in cancelFlag },
+            isMergeable: { FolderMerge.isMergeableFolder($0) },
             decide: { [unowned self] s, _ in
                 asked.append(s.lastPathComponent)
                 return decisions[s.lastPathComponent] ?? .skip
@@ -201,6 +202,20 @@ do {
     let result = r.run()
     check(Set(r.asked) == ["thing", "doc"] && !result.complete, "folder against file is asked, not merged")
     check(snapshot(r.dst) == ["thing": "file", "doc": "<dir>", "doc/x.txt": "X"], "folder against file: skip leaves the destination alone")
+}
+
+// Packages are one thing: two .app of the same name are asked, not merged.
+do {
+    let r = try Run("package", move: false,
+                    src: ["Tool.app/Contents/new.txt": "N", "Tool.app/Contents/Info.plist": "new"],
+                    dst: ["Tool.app/Contents/old.txt": "O", "Tool.app/Contents/Info.plist": "old"])
+    check(FolderMerge.isMergeableFolder(r.src) && !FolderMerge.isMergeableFolder(r.src.appendingPathComponent("Tool.app")),
+          "a .app is not a mergeable folder, a plain folder is")
+    r.decisions = ["Tool.app": .skip]
+    let result = r.run()
+    check(r.asked == ["Tool.app"] && !result.complete, "package against package is asked like a file")
+    check(snapshot(r.dst) == snapshot(r.dst) && !FileManager.default.fileExists(atPath: r.dst.appendingPathComponent("Tool.app/Contents/new.txt").path),
+          "skipping a package does not mix its contents into the other")
 }
 
 exit(failures == 0 ? 0 : 1)
