@@ -227,6 +227,17 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         if key.isEmpty { _ = try send("DELETE", bucket: bucket, key: "") }
     }
 
+    func removeEmptyDirectory(_ path: String) throws {
+        let (bucket, key) = split(path)
+        guard let bucket, !key.isEmpty else { throw S3Error.unsupported(String(localized: "Files go inside a bucket.")) }
+        let prefix = key.hasSuffix("/") ? key : key + "/"
+        // A raw listing: every key counts, also those list() leaves out. Only the folder's own "dir/" marker may be there.
+        let xml = try XMLTree(try send("GET", bucket: bucket, key: "", query: [("list-type", "2"), ("prefix", prefix), ("max-keys", "2")]).data)
+        let keys = xml.all("Contents").compactMap { $0.child("Key")?.text }
+        guard keys.allSatisfy({ $0 == prefix }) else { throw S3Error.unsupported(String(localized: "The folder is not empty.")) }
+        if !keys.isEmpty { _ = try send("DELETE", bucket: bucket, key: prefix) }
+    }
+
     private func allKeys(bucket: String, prefix: String) throws -> [String] {
         try allObjects(bucket: bucket, prefix: prefix).map(\.key)
     }

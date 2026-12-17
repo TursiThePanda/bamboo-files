@@ -10,6 +10,10 @@ Adresu můžete zadat i do řádku cesty (⌘L): `smb://nas.local/share`, `nfs:/
 
 Servery v místní síti, které se samy ohlašují (SMB, NFS, WebDAV, SFTP), se v sekci Vzdálené objeví automaticky. Kliknutím se k serveru připojíte. Kde je to potřeba, zeptá se macOS na přihlašovací údaje a sdílenou složku.
 
+## Ikona, barva a skupiny
+
+V dialogu pro připojení vyberete u **Ikona** symbol a barvu serveru; „Výchozí podle protokolu“ ponechá symbol protokolu. Jakmile máte nějakou skupinu, volba **Skupina** do ní server zařadí. Stejné volby jsou v Nastavení > Servery, kde skupiny také vytváříte, přejmenováváte, sbalujete a mažete, a v postranním panelu: klikněte na server pravým tlačítkem > Přesunout do skupiny.
+
 ## SMB, NFS a WebDAV
 
 Tyto servery se připojují stejně jako příkazem Připojit k serveru ve Finderu: sdílená složka se objeví ve /Volumes a může ji používat každá aplikace.

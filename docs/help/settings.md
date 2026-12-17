@@ -1,6 +1,6 @@
 # Settings
 
-Bamboo Files > Settings… (⌘,) has six tabs. It opens on the tab you looked at last.
+Bamboo Files > Settings… (⌘,) has seven tabs. It opens on the tab you looked at last.
 
 ## General
 
@@ -30,6 +30,12 @@ The format Compress makes, whether a double-click extracts an archive, whether t
 ## Sidebar
 
 Which sections the sidebar shows: Favourites, Recents, This Mac, Cloud, Remote, Tags and Searches.
+
+## Servers
+
+Your saved servers, in the order the sidebar shows them. **Add Server…** opens the connect dialog, **Edit…** changes a server and the − button removes it. Drag a row to reorder.
+
+**Add Group** makes a group; the sidebar shows its servers as a fold-out sub-group of Remote. To move a server into a group, drag the grip at the left of its row onto the group name, or use the folder menu on the row. Click a group name to rename it and the arrow to fold it. Deleting a group keeps its servers.
 
 ## Tags
 

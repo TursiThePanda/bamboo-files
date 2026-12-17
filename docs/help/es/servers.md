@@ -10,6 +10,10 @@ También puedes escribir una dirección en la barra de ruta (⌘L): `smb://nas.l
 
 Los servidores de tu red local que se anuncian (SMB, NFS, WebDAV, SFTP) aparecen solos en la sección Remoto. Un clic en uno lo conecta; macOS pide el inicio de sesión y el recurso compartido cuando hace falta.
 
+## Icono, color y grupos
+
+En el cuadro de conexión, **Icono** elige un símbolo y un color para el servidor; «Predeterminado según el protocolo» conserva el símbolo del protocolo. Cuando hay algún grupo, **Grupo** coloca el servidor en él. Las mismas opciones están en Ajustes > Servidores, donde también creas, renombras, contraes y eliminas grupos, y en la barra lateral: clic derecho en un servidor > Mover al grupo.
+
 ## SMB, NFS y WebDAV
 
 Se montan igual que con Conectarse al servidor del Finder: el recurso compartido aparece en /Volumes y todas las apps pueden usarlo.

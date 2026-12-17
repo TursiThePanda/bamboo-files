@@ -6,7 +6,7 @@ Kopírujte pomocí ⌘C a vkládejte pomocí ⌘V. Pokud chcete soubory místo k
 
 Kopírování a přesouvání se řadí do fronty v dolní části okna. Fronta ukazuje průběh a rychlost a má tlačítka pro pozastavení a zastavení. Najednou běží jen jedna úloha, takže se dvě kopírování nepřetahují o jeden disk. Kopírování v rámci jednoho disku APFS vytvoří klon, který je hotový okamžitě a nezabírá žádné další místo.
 
-Když už v cíli soubor se stejným názvem je, Bamboo se zeptá: Nahradit, Přeskočit, nebo Ponechat obě. Zaškrtávacím políčkem použijete stejnou volbu i pro všechny další soubory.
+Když už v cíli soubor se stejným názvem je, Bamboo se zeptá: Nahradit, Přeskočit, nebo Ponechat obě. Zaškrtávacím políčkem použijete stejnou volbu i pro všechny další soubory. Dialog ukazuje obě položky vedle sebe: náhled, velikost a datum každé, novější a větší je označená (u serveru to, co vrátí jeho výpis).
 
 Když se některý soubor ve složce nepodaří zkopírovat, kopírování té složky se zastaví a Bamboo odstraní, co už zapsal, takže nikde nezůstane napůl zkopírovaná složka. Při přesunu se originál nikdy nesmaže dřív, než dorazí celá kopie.
 

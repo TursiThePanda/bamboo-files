@@ -30,6 +30,26 @@ swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Sources/SavedSearches.swift" "$ROOT/app/Tests/SavedSearches/main.swift" \
     -o "$OUT/saved-searches-tests"
 "$OUT/saved-searches-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Sources/ServerGroups.swift" "$ROOT/app/Tests/ServerGroups/main.swift" \
+    -o "$OUT/server-groups-tests"
+"$OUT/server-groups-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Sources/RenameRules.swift" "$ROOT/app/Tests/RenameRules/main.swift" \
+    -o "$OUT/rename-rules-tests"
+"$OUT/rename-rules-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/ConflictCompare.swift" "$ROOT/app/Tests/ConflictCompare/main.swift" \
+    -o "$OUT/conflict-compare-tests"
+"$OUT/conflict-compare-tests"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/FolderMerge.swift" "$ROOT/app/Tests/FolderMerge/main.swift" \
+    -o "$OUT/folder-merge-tests"
+"$OUT/folder-merge-tests" "$OUT"
+swiftc $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/FolderMerge.swift" "$ROOT/app/Sources/RemoteMerge.swift" "$ROOT/app/Tests/RemoteMerge/main.swift" \
+    -o "$OUT/remote-merge-tests"
+"$OUT/remote-merge-tests"
 
 # The app must not parse media itself (DESIGN.md, sandboxed decoder service): the service does, and
 # only AVPlayer (AVKit, to play a video) opens a file in the app.

@@ -18,52 +18,49 @@ extension JobWorker {
         func exists(_ url: URL) -> Bool {
             url.isFileURL ? fm.fileExists(atPath: url.path) : ((try? client(url))?.exists(url.path) ?? false)
         }
+        /// What the conflict dialog shows of an item: from the disk, or what the server says.
+        func side(_ url: URL, deep: Bool = true) -> ConflictSide {
+            if url.isFileURL { return .local(url, deep: deep, isCancelled: { [job] in job.cancelRequested }) }
+            guard let attrs = try? client(url).stat(url.path) else { return ConflictSide(url: url) }
+            return ConflictSide(url: url, isDirectory: attrs.isDirectory, size: attrs.isDirectory ? nil : attrs.size.map(Int64.init),
+                                modified: attrs.modified)
+        }
         func sameServer(_ a: URL, _ b: URL) -> Bool {
             !a.isFileURL && !b.isFileURL && RemoteTarget(a)?.key == RemoteTarget(b)?.key
         }
 
+        /// Whether an item of the source is counted in the total (a rename on one server moves no bytes).
+        func counted(_ src: URL) -> Bool { !(kind == .move && sameServer(src, destination)) }
+        func sizeOf(_ url: URL, isCancelled: @escaping () -> Bool = { false }) -> Int64 {
+            url.isFileURL ? Self.size(of: url, isCancelled: isCancelled) : ((try? remoteSize(try client(url), url.path)) ?? 0)
+        }
+        /// What stays behind (skipped, failed) will not be transferred: the bar must still reach its end.
+        func leftBehind(_ src: URL) {
+            guard counted(src) else { return }
+            let size = sizeOf(src, isCancelled: { [job] in job.cancelRequested })
+            publish { $0.totalBytes = max(0, $0.totalBytes - size) }
+        }
+        let localStore = LocalMergeStore()
+        let serverStore = ServerMergeStore { try client($0) }
+        func store(_ url: URL) -> MergeStore { url.isFileURL ? localStore : serverStore }
+
         // Count the bytes first, for the progress bar.
         var total: Int64 = 0
-        for src in sources where !(kind == .move && sameServer(src, destination)) {
-            total += src.isFileURL ? Self.size(of: src) : ((try? remoteSize(try client(src), src.path)) ?? 0)
-        }
+        for src in sources where counted(src) { total += sizeOf(src) }
         publish { [total] in $0.totalBytes = total }
         startTime = Date()
         var errors: [String] = []
 
-        for src in sources {
-            if job.cancelRequested { return .cancelled }
-            if !src.isFileURL, !RemoteName.isSafe(src.lastPathComponent) {
-                errors.append(String(localized: "“\(src.lastPathComponent)”: not a name Bamboo will copy", comment: "%@ is a file name on a server"))
-                continue
-            }
-            var target = destination.appendingPathComponent(src.lastPathComponent).normalized
-            var replacing = false
+        struct Cancelled: Error {}
+
+        /// Puts one item at `target` (the old item there, if `replacing`, goes when the new one is
+        /// complete). Never takes the source away, except that a rename on one server moves it:
+        /// returns true then. Takes away what a failed or cancelled replace wrote under the
+        /// temporary name. Throws `Cancelled` when the job was cancelled.
+        func put(_ src: URL, at target: URL, replacing: Bool) throws -> Bool {
             /// S3 and phones: a rename there is a copy, so the old item is removed, not set aside.
-            var slowSwap = false
-            if target == src.normalized || FileIdentity.same(target, src) {
-                if kind == .move { continue }
-                target = uniqueTarget(target, client: try? client(target))
-            } else if !job.overwrite, exists(target) {
-                switch resolveConflict(target) {
-                case .skip: continue
-                case .cancel: return .cancelled
-                case .keepBoth: target = uniqueTarget(target, client: try? client(target))
-                case .replace:
-                    // Removing a folder to put something from inside it in its place would remove
-                    // the source with it. A server has no Trash to take it back from.
-                    if holds(target, src) {
-                        errors.append(String(localized: "“\(src.lastPathComponent)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name"))
-                        continue
-                    }
-                    // The old item goes when the new one is complete (see `run`).
-                    replacing = true
-                    slowSwap = !(target.isFileURL || target.isSFTP || target.isFTP)
-                }
-            }
-            publish { $0.currentName = src.lastPathComponent }
+            let slowSwap = replacing && !(target.isFileURL || target.isSFTP || target.isFTP)
             let landing = replacing ? Self.temporaryName(beside: target) : target
-            /// Takes away what a failed or cancelled replace wrote under the temporary name.
             func discardLanding() {
                 guard replacing else { return }
                 if landing.isFileURL { try? fm.removeItem(at: landing) } else { try? client(landing).removeRecursively(landing.path) }
@@ -80,7 +77,7 @@ extension JobWorker {
                             throw error
                         }
                     }
-                    continue
+                    return true
                 }
                 switch (src.isFileURL, landing.isFileURL) {
                 case (true, false):
@@ -100,18 +97,102 @@ extension JobWorker {
                 }
                 if job.cancelRequested {
                     if landing.isFileURL { try? fm.removeItem(at: landing) } else { try? client(landing).removeRecursively(landing.path) }
-                    return .cancelled
+                    throw Cancelled()
                 }
                 if replacing {
                     if target.isFileURL { try swapIn(landing, for: target) } else { try swapIn(landing.path, for: target.path, on: client(target), slow: slowSwap) }
                 }
-                if kind == .move {
-                    if src.isFileURL { try fm.removeItem(at: src) } else { try client(src).removeRecursively(src.path) }
-                }
+                return false
             } catch {
+                if error is Cancelled { throw error }
                 // A replace that already took the old item away keeps the new one: it is all that is left.
                 if !(error is SafeReplace.Stranded) { discardLanding() }
-                if job.cancelRequested { return .cancelled }
+                if job.cancelRequested { throw Cancelled() }
+                throw error
+            }
+        }
+
+        /// The folder merge: both folders are walked, only what is missing or chosen is transferred.
+        /// Returns true when the job was cancelled.
+        func mergeFolder(_ src: URL, into target: URL) -> Bool {
+            let hooks = RemoteMerge.hooks(
+                move: kind == .move,
+                store: store,
+                transfer: RemoteMerge.Move(
+                    copy: { s, d in try put(s, at: d, replacing: false) },
+                    replace: { [self] s, d in
+                        // The item to be replaced must not hold the one that replaces it.
+                        if holds(d, s) {
+                            throw RemoteError.unexpected(String(localized: "“\(d.lastPathComponent)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name"))
+                        }
+                        return try put(s, at: d, replacing: true)
+                    }),
+                isCancelled: { [job] in job.cancelRequested },
+                decide: { [self] s, d in
+                    // Folder against file (either way) is asked like any conflict; Merge is not offered.
+                    switch resolveConflict(d, incoming: { side(s, deep: $0) }, existing: { side(d, deep: $0) }, noTrash: !d.isFileURL) {
+                    case .replace, .merge: return .replace
+                    case .keepBoth: return .keepBoth
+                    case .skip: return .skip
+                    case .cancel: return .cancel
+                    }
+                },
+                unique: { [self] in uniqueTarget($0, client: try? client($0)) },
+                left: leftBehind)
+            let result = FolderMerge.merge(src, into: target, move: kind == .move, hooks: hooks)
+            errors += result.errors
+            return result.cancelled
+        }
+
+        for src in sources {
+            if job.cancelRequested { return .cancelled }
+            if !src.isFileURL, !RemoteName.isSafe(src.lastPathComponent) {
+                errors.append(String(localized: "“\(src.lastPathComponent)”: not a name Bamboo will copy", comment: "%@ is a file name on a server"))
+                leftBehind(src)
+                continue
+            }
+            var target = destination.appendingPathComponent(src.lastPathComponent).normalized
+            var replacing = false
+            var merging = false
+            if target == src.normalized || FileIdentity.same(target, src) {
+                if kind == .move { continue }
+                target = uniqueTarget(target, client: try? client(target))
+            } else if !job.overwrite, exists(target) {
+                let mergeable = store(src).isMergeableFolder(src) && store(target).isMergeableFolder(target)
+                let choice = resolveConflict(target, incoming: { side(src, deep: $0) }, existing: { side(target, deep: $0) }, merge: mergeable, noTrash: !target.isFileURL)
+                switch choice {
+                case .skip:
+                    leftBehind(src)
+                    continue
+                case .cancel: return .cancelled
+                case .keepBoth: target = uniqueTarget(target, client: try? client(target))
+                case .merge, .replace:
+                    // Removing a folder to put something from inside it in its place would remove
+                    // the source with it; merging a folder with one that holds it would never end.
+                    if holds(target, src) || (choice == .merge && holds(src, target)) {
+                        errors.append(choice == .merge
+                            ? String(localized: "“\(src.lastPathComponent)” cannot be merged with a folder that contains it.", comment: "%@ is a folder name")
+                            : String(localized: "“\(src.lastPathComponent)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name"))
+                        leftBehind(src)
+                        continue
+                    }
+                    // The old item goes when the new one is complete (see `put`).
+                    if choice == .merge { merging = true } else { replacing = true }
+                }
+            }
+            publish { $0.currentName = src.lastPathComponent }
+            if merging {
+                if mergeFolder(src, into: target) { return .cancelled }
+                continue
+            }
+            do {
+                let moved = try put(src, at: target, replacing: replacing)
+                if kind == .move && !moved {
+                    if src.isFileURL { try fm.removeItem(at: src) } else { try client(src).removeRecursively(src.path) }
+                }
+            } catch is Cancelled {
+                return .cancelled
+            } catch {
                 errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
             }
         }
@@ -236,4 +317,31 @@ extension JobWorker {
         if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o0755) }
         try? fm.setAttributes(keep, ofItemAtPath: local.path)
     }
+}
+
+/// A server, a bucket or a phone, for the folder merge.
+final class ServerMergeStore: MergeStore {
+    private let client: (URL) throws -> RemoteClient
+
+    init(_ client: @escaping (URL) throws -> RemoteClient) { self.client = client }
+
+    func names(_ folder: URL) throws -> [String] {
+        // Names the clients would not hand over anyway are left out; they stay in the source.
+        try client(folder).list(folder.path).map(\.name).filter { RemoteName.isSafe($0) }
+    }
+
+    func exists(_ url: URL) -> Bool { (try? client(url))?.exists(url.path) ?? false }
+
+    func isMergeableFolder(_ url: URL) -> Bool {
+        guard !RemoteMerge.isPackageName(url.lastPathComponent), let attrs = try? client(url).stat(url.path) else { return false }
+        return attrs.isDirectory && !attrs.isSymlink
+    }
+
+    func size(_ url: URL) -> Int64? {
+        guard let attrs = try? client(url).stat(url.path), !attrs.isDirectory else { return nil }
+        return attrs.size.map(Int64.init)
+    }
+
+    func remove(_ url: URL) throws { try client(url).removeRecursively(url.path) }
+    func removeIfEmpty(_ folder: URL) { try? client(folder).removeEmptyDirectory(folder.path) }
 }

@@ -6,7 +6,7 @@ Copy with ⌘C and paste with ⌘V. To move instead of copy, use ⌥⌘V (Move H
 
 Copies and moves go into a queue at the bottom of the window. It shows the progress and speed and has buttons to pause and stop. One job runs at a time, so two copies do not fight over a disk. Copying on the same APFS disk makes a clone, which is instant and takes no extra space.
 
-When a file with the same name is already there, Bamboo asks: Replace, Skip or Keep Both, with a box to do the same for the rest.
+When a file with the same name is already there, Bamboo asks: Replace, Skip or Keep Both, with a box to do the same for the rest. The dialog shows both items side by side: a preview, size and date of each, with the newer and the larger one marked (on a server, what its listing gives).
 
 When a file inside a folder cannot be copied, the copy of that folder stops and Bamboo removes what it wrote, so no half-copied folder is left behind. A move never deletes the original before the whole copy has arrived.
 

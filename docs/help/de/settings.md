@@ -1,6 +1,6 @@
 # Einstellungen
 
-„Bamboo Files > Einstellungen …“ (⌘,) hat sechs Tabs. Es öffnet sich mit dem Tab, den Sie zuletzt angesehen haben.
+„Bamboo Files > Einstellungen …“ (⌘,) hat sieben Tabs. Es öffnet sich mit dem Tab, den Sie zuletzt angesehen haben.
 
 ## Allgemein
 
@@ -30,6 +30,12 @@ Das Format, das „Komprimieren“ erzeugt, ob ein Doppelklick ein Archiv entpac
 ## Seitenleiste
 
 Welche Abschnitte die Seitenleiste zeigt: Favoriten, Zuletzt benutzt, Dieser Mac, Cloud, Remote, Tags und Suchen.
+
+## Server
+
+Ihre gesicherten Server in der Reihenfolge, in der die Seitenleiste sie zeigt. „Server hinzufügen …“ öffnet den Verbindungsdialog, „Bearbeiten …“ ändert einen Server, und die Taste − entfernt ihn. Ziehen Sie eine Zeile, um die Reihenfolge zu ändern.
+
+„Gruppe hinzufügen“ legt eine Gruppe an; die Seitenleiste zeigt deren Server als aufklappbare Untergruppe von „Remote“. Um einen Server in eine Gruppe zu bewegen, ziehen Sie den Griff links in seiner Zeile auf den Gruppennamen oder nutzen Sie das Ordnermenü der Zeile. Klicken Sie auf einen Gruppennamen, um ihn umzubenennen, und auf den Pfeil, um die Gruppe zuzuklappen. Löschen Sie eine Gruppe, bleiben ihre Server erhalten.
 
 ## Tags
 

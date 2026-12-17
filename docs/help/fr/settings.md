@@ -1,6 +1,6 @@
 # Réglages
 
-Bamboo Files > Réglages… (⌘,) comporte six onglets. La fenêtre s’ouvre sur le dernier onglet consulté.
+Bamboo Files > Réglages… (⌘,) comporte sept onglets. La fenêtre s’ouvre sur le dernier onglet consulté.
 
 ## Général
 
@@ -30,6 +30,12 @@ Le format que crée Compresser, si un double-clic extrait une archive, si l’ar
 ## Barre latérale
 
 Les sections affichées dans la barre latérale : Favoris, Récents, Ce Mac, Cloud, Distant, Tags et Recherches.
+
+## Serveurs
+
+Vos serveurs enregistrés, dans l’ordre où la barre latérale les affiche. **Ajouter un serveur…** ouvre la fenêtre de connexion, **Modifier…** modifie un serveur et le bouton − le supprime. Faites glisser une ligne pour la réordonner.
+
+**Ajouter un groupe** crée un groupe ; la barre latérale affiche ses serveurs comme un sous-groupe dépliable de Distant. Pour déplacer un serveur dans un groupe, faites glisser la poignée à gauche de sa ligne sur le nom du groupe, ou utilisez le menu en forme de dossier de la ligne. Cliquez sur le nom d’un groupe pour le renommer et sur la flèche pour le replier. Supprimer un groupe conserve ses serveurs.
 
 ## Tags
 

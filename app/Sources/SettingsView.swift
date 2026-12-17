@@ -11,6 +11,7 @@ struct SettingsView: View {
             ArchiveSettings().tabItem { Label("Archives", systemImage: "archivebox") }.tag("archives")
             NetworkSettings().tabItem { Label("Network", systemImage: "network") }.tag("network")
             SidebarSettings().tabItem { Label("Sidebar", systemImage: "sidebar.left") }.tag("sidebar")
+            ServerSettings().tabItem { Label("Servers", systemImage: "server.rack") }.tag("servers")
             TagSettings().tabItem { Label("Tags", systemImage: "tag") }.tag("tags")
             HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }.tag("header")
         }

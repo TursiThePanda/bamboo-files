@@ -1,6 +1,6 @@
 # Impostazioni
 
-Bamboo Files > Impostazioni… (⌘,) ha sei schede. Si apre sull’ultima scheda che hai guardato.
+Bamboo Files > Impostazioni… (⌘,) ha sette schede. Si apre sull’ultima scheda che hai guardato.
 
 ## Generali
 
@@ -30,6 +30,12 @@ Il formato creato da Comprimi, se un doppio clic estrae un archivio, se l’arch
 ## Barra laterale
 
 Quali sezioni mostra la barra laterale: Preferiti, Recenti, Questo Mac, Cloud, Remoti, Tag e Ricerche.
+
+## Server
+
+I tuoi server salvati, nell’ordine in cui li mostra la barra laterale. **Aggiungi server…** apre la finestra di connessione, **Modifica…** cambia un server e il pulsante − lo rimuove. Trascina una riga per riordinare.
+
+**Aggiungi gruppo** crea un gruppo; la barra laterale mostra i suoi server come sottogruppo comprimibile di Remoti. Per spostare un server in un gruppo, trascina la maniglia a sinistra della sua riga sul nome del gruppo, oppure usa il menu con la cartella sulla riga. Fai clic sul nome di un gruppo per rinominarlo e sulla freccia per comprimerlo. Eliminando un gruppo, i suoi server restano.
 
 ## Tag
 

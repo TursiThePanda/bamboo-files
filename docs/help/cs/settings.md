@@ -1,6 +1,6 @@
 # Nastavení
 
-Okno Bamboo Files > Nastavení… (⌘,) má šest karet. Otevře se na té, kterou jste měli otevřenou naposledy.
+Okno Bamboo Files > Nastavení… (⌘,) má sedm karet. Otevře se na té, kterou jste měli otevřenou naposledy.
 
 ## Obecné
 
@@ -30,6 +30,12 @@ Formát, který vytváří příkaz Komprimovat, jestli dvojité kliknutí archi
 ## Postranní panel
 
 Které sekce postranní panel zobrazuje: Oblíbené, Nedávné, Tento Mac, Cloud, Vzdálené, Štítky a Hledání.
+
+## Servery
+
+Uložené servery v pořadí, v jakém je ukazuje postranní panel. **Přidat server…** otevře dialog pro připojení, **Upravit…** server změní a tlačítko − ho odstraní. Pořadí změníte přetažením řádku.
+
+**Přidat skupinu** vytvoří skupinu; postranní panel ukáže její servery jako rozbalovací podskupinu sekce Vzdálené. Server do skupiny přesunete tak, že úchyt vlevo na jeho řádku přetáhnete na název skupiny, nebo přes nabídku se složkou na řádku. Kliknutím na název skupiny ji přejmenujete, šipkou ji sbalíte. Smazáním skupiny servery zůstanou.
 
 ## Štítky
 

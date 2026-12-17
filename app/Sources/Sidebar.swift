@@ -9,6 +9,7 @@ struct Sidebar: View {
     @ObservedObject private var favorites = FavoritesStore.shared
     @ObservedObject private var volumes = VolumesStore.shared
     @ObservedObject private var servers = ServerStore.shared
+    @ObservedObject private var serverGroups = ServerGroupStore.shared
     @ObservedObject private var trash = TrashStore.shared
     @ObservedObject private var clouds = CloudDrives.shared
     @ObservedObject private var tags = TagStore.shared
@@ -167,26 +168,17 @@ struct Sidebar: View {
 
             if settings.shows(.remote) {
             Section(isExpanded: settings.expanded(.remote)) {
-                ForEach(servers.servers) { server in
-                    ServerRow(server: server, state: servers.state(server)) {
-                        editableName(server.name, key: "server:\(server.id)") { name in
-                            var renamed = server
-                            renamed.name = name
-                            if !name.isEmpty { servers.add(renamed, password: nil) }
-                        }
+                // Servers outside any group first, then each group as a sub-group. Its fold state is
+                // the group's own `collapsed`, the one Settings > Servers shows too.
+                ForEach(servers.servers.filter { serverGroups.group($0.groupID) == nil }) { serverRow($0) }
+                ForEach(serverGroups.groups) { group in
+                    let members = servers.servers.filter { $0.groupID == group.id }
+                    DisclosureGroup(isExpanded: Binding(get: { !group.collapsed },
+                                                        set: { serverGroups.setCollapsed(group.id, !$0) })) {
+                        ForEach(members) { serverRow($0) }
+                    } label: {
+                        Label(group.name, systemImage: "folder")
                     }
-                        .sidebarTag(Row.server(server.id), tab: window.activeTab) { selectedRow }
-                        .contextMenu {
-                            Button("Connect and Open") { openServer(server) }
-                            Button("Open in New Tab") { openServer(server, newTab: true) }
-                            if servers.state(server).mountURL != nil {
-                                Button("Disconnect") { servers.disconnect(server) }
-                            }
-                            Divider()
-                            Button("Rename") { startRename("server:\(server.id)", server.name) }
-                            Button("Edit…") { window.editingServer = server; window.showConnectSheet = true }
-                            Button("Remove Server…") { servers.confirmRemove(server) }
-                        }
                 }
                 // Not saved servers get their own group, so the rows above are only saved ones and the
                 // last column means the same in every row: connection state or eject (BAM-68).
@@ -414,6 +406,40 @@ struct Sidebar: View {
         }
     }
 
+    /// One saved server's row. Rows of a folded group are not in the list, so the arrow keys skip them.
+    @ViewBuilder private func serverRow(_ server: Server) -> some View {
+        ServerRow(server: server, state: servers.state(server), tab: window.activeTab,
+                  selected: { selectedRow == Row.server(server.id) }) {
+            editableName(server.name, key: "server:\(server.id)") { name in
+                var renamed = server
+                renamed.name = name
+                if !name.isEmpty { servers.add(renamed, password: nil) }
+            }
+        }
+            .sidebarTag(Row.server(server.id), tab: window.activeTab) { selectedRow }
+            .contextMenu {
+                Button("Connect and Open") { openServer(server) }
+                Button("Open in New Tab") { openServer(server, newTab: true) }
+                if servers.state(server).mountURL != nil {
+                    Button("Disconnect") { servers.disconnect(server) }
+                }
+                Divider()
+                Menu("Move to Group") {
+                    Button("No Group") { servers.assign(server.id, to: nil) }
+                        .disabled(serverGroups.group(server.groupID) == nil)
+                    if !serverGroups.groups.isEmpty { Divider() }
+                    ForEach(serverGroups.groups) { group in
+                        Button(group.name) { servers.assign(server.id, to: group.id) }
+                            .disabled(server.groupID == group.id)
+                    }
+                }
+                Divider()
+                Button("Rename") { startRename("server:\(server.id)", server.name) }
+                Button("Edit…") { window.editingServer = server; window.showConnectSheet = true }
+                Button("Remove Server…") { servers.confirmRemove(server) }
+            }
+    }
+
     private func row(_ title: String, icon: NSImage, rename key: String? = nil,
                      commit: @escaping (String) -> Void = { _ in }) -> some View {
         Label { editableName(title, key: key, commit: commit) } icon: { Image(nsImage: icon).resizable().frame(width: 20, height: 20) }
@@ -601,14 +627,19 @@ struct Sidebar: View {
 private struct ServerRow<Name: View>: View {
     let server: Server
     let state: ServerState
+    /// The selection band is the tint at 0.42, so a coloured icon can vanish on it: the selected
+    /// row draws its icon in the primary colour. Redrawn when the folder changes, like SidebarSelection.
+    let tab: TabModel
+    let selected: () -> Bool
     @ViewBuilder let name: () -> Name
-    @ObservedObject private var tint = IconTint.shared
+    @State private var shownURL: URL?
 
     var body: some View {
-        HStack(spacing: 6) {
+        _ = shownURL
+        return HStack(spacing: 6) {
             // A Label like the other sidebar rows, so names start in the same column.
             Label { name() } icon: {
-                Image(systemName: server.proto.symbol).foregroundStyle(Color(nsColor: tint.color))
+                ServerIcon(server: server, selected: selected())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ProtocolBadge(text: server.proto.title)
@@ -625,6 +656,7 @@ private struct ServerRow<Name: View>: View {
         .contentShape(Rectangle())
         // Like the other Remote rows: the full name, then the protocol and the address (BAM-40).
         .help(server.name + "\n" + server.proto.title + ": " + server.displayAddress)
+        .onReceive(tab.$url) { if $0 != shownURL { shownURL = $0 } }
     }
 }
 
