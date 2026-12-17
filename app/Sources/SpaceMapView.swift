@@ -43,11 +43,17 @@ final class SpaceMapModel: ObservableObject {
     private struct Trashed {
         let path: [String]
         let node: DiskNode
+        /// False while the Trash call has not answered; true once it said the item is gone.
         var gone: Bool
-        /// Polls left before an item that is still on disk is no longer expected to go.
-        var waits = 10
+        /// Polls left to notice that the item came back (Undo, a restore). 0: no longer followed.
+        var polls = SpaceMapModel.followPolls
     }
+    /// How long a removed item is followed for a return: 2 minutes, one poll a second.
+    private static let followPolls = 120
     private var trashed: [Trashed] = []
+    /// `FileUndo.serial` right after the map's own Move to Trash; Undo is offered only while no
+    /// other operation has registered a newer step.
+    private var undoSerial: Int?
     private var watch: Task<Void, Never>?
     /// What Edit > Undo would do now, when something was moved to the Trash from this map.
     @Published private(set) var undoTitle: String?
@@ -81,6 +87,7 @@ final class SpaceMapModel: ObservableObject {
         folder = []
         selection = nil
         trashed = []
+        undoSerial = nil
         watch?.cancel()
         watch = nil
         undoTitle = nil
@@ -120,15 +127,39 @@ final class SpaceMapModel: ObservableObject {
     /// first), then takes it out of the map and adds up the folders again, without a new scan.
     func moveToTrash(_ path: [String]) {
         guard !path.isEmpty, let node = tree.root.node(at: path) else { return }
-        FileQueue.trash([url(of: path)])
+        let target = url(of: path)
         trashed.removeAll { $0.path == path }
         trashed.append(Trashed(path: path, node: node, gone: false))
-        reconcile()
+        let before = FileUndo.serial
+        // The Trash call says what it did, also when it deletes later off the main thread: the
+        // map follows that answer and not the disk, which on a slow share may take long.
+        FileQueue.trash([target]) { [weak self] removed in
+            self?.trashEnded(path, removed: removed.contains { $0.normalized == target.normalized })
+        }
+        if FileUndo.serial != before { undoSerial = FileUndo.serial }
+        refreshUndo()
+    }
+
+    private func trashEnded(_ path: [String], removed: Bool) {
+        guard let i = trashed.firstIndex(where: { $0.path == path && !$0.gone }) else { return }
+        guard removed else {
+            // Cancelled or failed: the item stays where it was.
+            trashed.remove(at: i)
+            return
+        }
+        if tree.root.remove(at: path) != nil {
+            version += 1
+            if case .item(let selected)? = selection, tree.root.node(at: selected) == nil { selection = nil }
+        }
+        trashed[i].gone = true
+        refreshUndo()
         startWatch()
     }
 
     /// Edit > Undo for what the map moved to the Trash: the map takes the item back when it is on disk again.
     func undoTrash() {
+        guard undoSerial == FileUndo.serial else { return }
+        undoSerial = nil
         FileUndo.current?.undo()
         refreshUndo()
         startWatch()
@@ -136,29 +167,27 @@ final class SpaceMapModel: ObservableObject {
 
     private func refreshUndo() {
         let manager = FileUndo.current
-        undoTitle = trashed.contains { $0.gone } && manager?.canUndo == true ? manager?.undoMenuItemTitle : nil
+        let ours = undoSerial == FileUndo.serial && trashed.contains { $0.gone }
+        undoTitle = ours && manager?.canUndo == true ? manager?.undoMenuItemTitle : nil
     }
+
+    /// The watch stops with the window; this starts it again when the window comes back.
+    func resumeWatch() { startWatch() }
 
     /// Compares the trashed items with the disk: one that is gone leaves the map, one that came
     /// back (Undo, a restore in Finder) returns to it. The counts under the toolbar are what the
     /// scan found and stay as they were.
     private func reconcile() {
         var changed = false
-        for i in trashed.indices.reversed() {
-            let exists = FileManager.default.fileExists(atPath: url(of: trashed[i].path).path)
-            if !exists, !trashed[i].gone {
-                if tree.root.remove(at: trashed[i].path) != nil { changed = true }
-                trashed[i].gone = true
-            } else if exists, trashed[i].gone {
-                let item = trashed.remove(at: i)
-                // Already in the map (the scan found it again) counts as back.
-                if tree.root.node(at: item.path) == nil {
-                    if tree.root.insert(item.node, under: Array(item.path.dropLast())) { changed = true } else { needsScan = true }
-                }
-            } else if exists {
-                trashed[i].waits -= 1
-                // Still there: the move was cancelled or failed, nothing to follow.
-                if trashed[i].waits <= 0 { trashed.remove(at: i) }
+        for i in trashed.indices.reversed() where trashed[i].gone && trashed[i].polls > 0 {
+            trashed[i].polls -= 1
+            guard FileManager.default.fileExists(atPath: url(of: trashed[i].path).path) else { continue }
+            let item = trashed.remove(at: i)
+            // Already in the map (the scan found it again) counts as back.
+            if tree.root.node(at: item.path) == nil {
+                if tree.root.insert(item.node, under: Array(item.path.dropLast())) { changed = true }
+                // While the scan runs, a folder that is not in the snapshot yet will be found by it.
+                else if state != .scanning { needsScan = true }
             }
         }
         if changed {
@@ -169,13 +198,13 @@ final class SpaceMapModel: ObservableObject {
     }
 
     private func startWatch() {
-        guard watch == nil else { return }
+        guard watch == nil, trashed.contains(where: { $0.gone && $0.polls > 0 }) else { return }
         watch = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
                 self.reconcile()
-                if self.trashed.isEmpty { self.watch = nil; return }
+                if !self.trashed.contains(where: { $0.gone && $0.polls > 0 }) { self.watch = nil; return }
             }
         }
     }
@@ -252,7 +281,7 @@ struct SpaceMapWindow: View {
         .padding(12)
         .frame(minWidth: 520, minHeight: 360)
         .navigationTitle(Text("Space map of \(model.tree.root.name)"))
-        .onAppear { model.startOnce() }
+        .onAppear { model.startOnce(); model.resumeWatch() }
         .onDisappear { model.close() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             hasFullDiskAccess = FileAccess.hasFullDiskAccess
@@ -459,11 +488,19 @@ enum SpaceMapReveal {
             NSWorkspace.shared.activateFileViewerSelecting([url])
             return
         }
+        let item = url.normalized
+        // The item or its folder may be gone since the scan: go to the nearest one that exists.
+        var folder = item.deletingLastPathComponent().normalized
+        let fm = FileManager.default
+        while folder.path != "/", !fm.fileExists(atPath: folder.path) { folder = folder.deletingLastPathComponent().normalized }
+        guard fm.fileExists(atPath: folder.path) else {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+            return
+        }
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
-        let item = url.normalized
-        model.activeTab.go(to: item.deletingLastPathComponent().normalized)
-        model.activeTab.selection = [item]
+        model.activeTab.go(to: folder)
+        model.activeTab.selection = fm.fileExists(atPath: item.path) ? [item] : []
     }
 }
 

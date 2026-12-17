@@ -251,10 +251,13 @@ final class FileQueue: ObservableObject {
     // MARK: Simple operations that need no queue
 
     /// Moves items to the Trash. Volumes without a Trash (most network shares) ask before deleting for good.
-    static func trash(_ urls: [URL]) {
-        if let first = urls.first, !first.isFileURL { RemoteFiles.delete(urls); return }
+    /// `done` is called once everything has ended (also after the delete that ran off the main
+    /// thread) with the items that are gone: moved to the Trash or deleted. Not the cancelled or failed ones.
+    static func trash(_ urls: [URL], done: (@MainActor ([URL]) -> Void)? = nil) {
+        if let first = urls.first, !first.isFileURL { RemoteFiles.delete(urls); done?([]); return }
         if let first = urls.first, TrashStore.shared.contains(first.deletingLastPathComponent()) {
             TrashStore.deletePermanently(urls)
+            done?(urls)
             return
         }
         var noTrash: [URL] = []
@@ -283,7 +286,8 @@ final class FileQueue: ObservableObject {
         } else if !failed.isEmpty {
             Alerts.error(String(localized: "Some items could not be moved to the Trash"), detail: failureList(failed))
         }
-        guard !noTrash.isEmpty else { return }
+        let removed = trashed.map(\.from)
+        guard !noTrash.isEmpty else { done?(removed); return }
         let alert = NSAlert()
         alert.alertStyle = .critical
         alert.messageText = noTrash.count == 1
@@ -294,15 +298,17 @@ final class FileQueue: ObservableObject {
         alert.addButton(withTitle: String(localized: "Cancel"))
         // The person asked for the Trash, not for this: the delete is marked as destructive.
         alert.buttons[0].hasDestructiveAction = true
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard alert.runModal() == .alertFirstButtonReturn else { done?(removed); return }
         // Usually on a network share: off the main thread, so the window does not wait for it.
         Task.detached(priority: .userInitiated) {
             var failed: [(url: URL, error: Error)] = []
+            var deleted: [URL] = []
             for url in noTrash {
-                do { try FileManager.default.removeItem(at: url) } catch { failed.append((url, error)) }
+                do { try FileManager.default.removeItem(at: url); deleted.append(url) } catch { failed.append((url, error)) }
             }
-            guard !failed.isEmpty else { return }
-            await MainActor.run { [failed] in
+            await MainActor.run { [failed, deleted] in
+                done?(removed + deleted)
+                if failed.isEmpty { return }
                 if failed.count == 1 {
                     Alerts.error(String(localized: "Could not delete \(failed[0].url.lastPathComponent)", comment: "%@ is a file name"), failed[0].error)
                 } else {

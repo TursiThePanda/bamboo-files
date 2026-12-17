@@ -30,10 +30,15 @@ enum FileUndo {
     /// For file changes made while no browser window is open (the image viewer on its own).
     private static let spare = UndoManager()
 
+    /// Counts the steps registered by an operation (not the redo an undo leaves), so a caller can
+    /// tell whether the step it registered is still the newest one.
+    private(set) static var serial = 0
+
     /// Items moved (or renamed, or trashed) from `from` to `to`. Undo puts them back.
     static func moved(_ steps: [Step], action: String, in given: UndoManager? = nil) {
         let steps = steps.filter { $0.from.isFileURL && $0.to.isFileURL }
         guard !steps.isEmpty, let manager = given ?? current else { return }
+        serial += 1
         moved(later: Task { steps }, action: action, in: manager)
     }
 
@@ -93,6 +98,7 @@ enum FileUndo {
     static func created(_ urls: [URL], action: String, in given: UndoManager? = nil, marks taken: [URL: Mark]? = nil) {
         let urls = urls.filter(\.isFileURL)
         guard !urls.isEmpty, let manager = given ?? current else { return }
+        serial += 1
         var marks = taken ?? [:]
         for url in urls where marks[url] == nil { marks[url] = mark(url) }
         manager.registerUndo(withTarget: target) { _ in
@@ -142,6 +148,7 @@ enum FileUndo {
     static func changed(action: String, in given: UndoManager? = nil,
                         back: @escaping @MainActor () -> Bool, forth: @escaping @MainActor () -> Bool) {
         guard let manager = given ?? current else { return }
+        serial += 1
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
                 if back() {
@@ -158,6 +165,7 @@ enum FileUndo {
     /// A batch rename. Undo and Redo run through `moveAll`, so swapped names go back as well.
     static func renamed(_ steps: [Step], action: String, in given: UndoManager? = nil) {
         guard !steps.isEmpty, let manager = given ?? current else { return }
+        serial += 1
         renamed(later: Task { steps }, action: action, in: manager)
     }
 
@@ -262,6 +270,7 @@ enum FileUndo {
     /// took its name. Undo trashes the new file and puts the old one back; Redo the other way.
     static func replaced(_ url: URL, trashed: URL, action: String, in given: UndoManager? = nil) {
         guard let manager = given ?? current else { return }
+        serial += 1
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
                 var result: NSURL?
