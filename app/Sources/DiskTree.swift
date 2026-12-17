@@ -27,9 +27,9 @@ struct DiskTree: Equatable, Sendable {
     /// Items below this share of the whole are merged into "smaller items".
     static let smallShare = 0.001
 
-    /// Walks the folder off the main thread and reports about five times a second with a pruned
-    /// copy of the tree, then once more with `done` set. Ending the stream (the caller's task is
-    /// cancelled) stops the walk. Walking rules come from `FolderWalk`: symbolic links are not
+    /// Walks the folder off the main thread and reports with a pruned
+    /// copy of the tree (every 0.2 s at first, less often as the kept tree grows), then once more
+    /// with `done` set. Ending the stream (the caller's task is cancelled) stops the walk. Walking rules come from `FolderWalk`: symbolic links are not
     /// followed, other volumes are left out. A file with several names is counted once.
     static func scan(_ root: URL, reportInterval: TimeInterval = 0.2) -> AsyncStream<DiskTree> {
         AsyncStream { continuation in
@@ -85,7 +85,28 @@ struct DiskTree: Equatable, Sendable {
         static let collapseEvery = 2000
 
         func walk(_ dir: URL, into parent: Build) {
-            if Task.isCancelled { return }
+            // The folder's own entries are read and closed first, then its subfolders are walked:
+            // a deep tree must not keep one open enumerator (a file descriptor) per level.
+            let subfolders = read(dir, into: parent)
+            for url in subfolders {
+                if Task.isCancelled { return }
+                autoreleasepool {
+                    if parent.added >= Scanner.collapseEvery { collapse(parent) }
+                    let child = Build(name: url.lastPathComponent, isDirectory: true)
+                    parent.children.append(child)
+                    parent.added += 1
+                    walk(url, into: child)
+                    parent.allocated += child.allocated
+                    collapse(child)
+                    onTick()
+                }
+            }
+        }
+
+        /// Counts the files of a folder into `parent` and returns its subfolders, still to be walked.
+        func read(_ dir: URL, into parent: Build) -> [URL] {
+            if Task.isCancelled { return [] }
+            var subfolders: [URL] = []
             // The enumerator reads a folder in batches, so a folder with a million names is never in
             // memory as a million URLs.
             guard let entries = FileManager.default.enumerator(
@@ -95,9 +116,12 @@ struct DiskTree: Equatable, Sendable {
                     let vanished = ns.domain == NSCocoaErrorDomain && (ns.code == NSFileReadNoSuchFileError || ns.code == NSFileNoSuchFileError)
                     if !vanished { unreadable.append(failed) }
                     return true
-                }) else { return }
+                }) else {
+                unreadable.append(dir)
+                return []
+            }
             while let url = entries.nextObject() as? URL {
-                if Task.isCancelled { return }
+                if Task.isCancelled { return [] }
                 // Foundation objects of one entry are released at once, not when the whole walk ends.
                 autoreleasepool {
                     // A folder with a million names must not keep a million nodes until it ends.
@@ -107,12 +131,7 @@ struct DiskTree: Equatable, Sendable {
                         break
                     case .directory:
                         folders += 1
-                        let child = Build(name: url.lastPathComponent, isDirectory: true)
-                        parent.children.append(child)
-                        parent.added += 1
-                        walk(url, into: child)
-                        parent.allocated += child.allocated
-                        collapse(child)
+                        subfolders.append(url)
                     case .file(_, let allocated, let links):
                         files += 1
                         let child = Build(name: url.lastPathComponent, isDirectory: false)
@@ -129,6 +148,7 @@ struct DiskTree: Equatable, Sendable {
                     onTick()
                 }
             }
+            return subfolders
         }
 
         func linkID(_ url: URL) -> LinkID? {

@@ -41,6 +41,21 @@ struct TreemapTile: Equatable, Sendable {
     var group: SpaceGroup
     var isSmallerItems: Bool
     var items: Int
+    var isDirectory = false
+    /// Names from the folder that was laid out down to this tile; empty for "smaller items".
+    var path: [String] = []
+}
+
+extension DiskNode {
+    /// The folder or file at a path of names below this node; nil if it is not (or no longer) there.
+    func node(at path: [String]) -> DiskNode? {
+        var node = self
+        for name in path {
+            guard let next = node.children.first(where: { !$0.isSmallerItems && $0.name == name }) else { return nil }
+            node = next
+        }
+        return node
+    }
 }
 
 enum TreemapLayout {
@@ -64,10 +79,10 @@ enum TreemapLayout {
             let side = Double(min(free.width, free.height))
             var end = start + 1
             var sum = areas[start]
-            var worst = worstRatio(areas[start..<end], sum: sum, side: side)
+            var worst = worstRatio(big: areas[start], small: areas[start], sum: sum, side: side)
             while end < order.count {
                 let nextSum = sum + areas[end]
-                let next = worstRatio(areas[start...end], sum: nextSum, side: side)
+                let next = worstRatio(big: areas[start], small: areas[end], sum: nextSum, side: side)
                 if next > worst { break }
                 worst = next; sum = nextSum; end += 1
             }
@@ -97,9 +112,10 @@ enum TreemapLayout {
         return result
     }
 
-    /// Worst aspect ratio in a row of the given areas laid along a side of the given length.
-    private static func worstRatio(_ areas: ArraySlice<Double>, sum: Double, side: Double) -> Double {
-        guard let big = areas.max(), let small = areas.min(), small > 0, side > 0 else { return .infinity }
+    /// Worst aspect ratio in a row laid along a side of the given length, from the row's biggest and
+    /// smallest area and their sum (rows are filled in descending order, so both are known at once).
+    private static func worstRatio(big: Double, small: Double, sum: Double, side: Double) -> Double {
+        guard small > 0, side > 0 else { return .infinity }
         let s2 = side * side, sum2 = sum * sum
         return max(s2 * big / sum2, sum2 / (s2 * small))
     }
@@ -110,21 +126,22 @@ enum TreemapLayout {
     /// "smaller items", and folders that are not divided further.
     static func tiles(for root: DiskNode, in rect: CGRect, maxDepth: Int = 6, minSide: CGFloat = 4) -> [TreemapTile] {
         var out: [TreemapTile] = []
-        func place(_ children: [DiskNode], in area: CGRect, depth: Int) {
+        func place(_ children: [DiskNode], in area: CGRect, depth: Int, path: [String]) {
             let rects = squarify(children.map { Double(max(0, $0.allocated)) }, in: area)
             for (node, r) in zip(children, rects) where r.width > 0 && r.height > 0 {
                 let divisible = node.isDirectory && !node.children.isEmpty && depth + 1 < maxDepth
                 let inner = r.insetBy(dx: 1.5, dy: 1.5)
                 if divisible, inner.width >= minSide, inner.height >= minSide {
-                    place(node.children, in: inner, depth: depth + 1)
+                    place(node.children, in: inner, depth: depth + 1, path: path + [node.name])
                 } else {
                     out.append(TreemapTile(name: node.name, allocated: node.allocated, rect: r, depth: depth,
                                            group: node.isDirectory ? .other : .of(fileName: node.name),
-                                           isSmallerItems: node.isSmallerItems, items: node.items))
+                                           isSmallerItems: node.isSmallerItems, items: node.items, isDirectory: node.isDirectory,
+                                           path: node.isSmallerItems ? [] : path + [node.name]))
                 }
             }
         }
-        place(root.children, in: rect, depth: 0)
+        place(root.children, in: rect, depth: 0, path: [])
         return out
     }
 }

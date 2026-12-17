@@ -125,6 +125,17 @@ let cancelRun = await Task.detached { () -> (snapshots: Int, done: Bool) in
 check(cancelRun.snapshots >= 1, "a snapshot arrived before the cancel")
 check(!cancelRun.done, "cancelled scan sends no final snapshot")
 
+// A tree far deeper than the open-file limit (256): the scan finishes and the deepest file is there.
+var deepURL = base.appendingPathComponent("deep")
+for _ in 0..<300 { deepURL.appendPathComponent("d") }
+try write(deepURL.appendingPathComponent("bottom.bin"), 5_000_000)
+try write(base.appendingPathComponent("deep/top.bin"), 1_000_000)
+if let t = await scan(base.appendingPathComponent("deep")) {
+    check(t.done && t.folders == 300, "300-level tree: all folders counted (\(t.folders))")
+    check(find(t.root, "bottom.bin") != nil, "300-level tree: the deepest file is kept")
+    check(t.unreadable.isEmpty, "300-level tree: nothing unreadable")
+} else { check(false, "deep scan produced a snapshot") }
+
 // A missing folder gives an empty, done tree rather than a crash.
 if let t = await scan(base.appendingPathComponent("nope")) {
     check(t.done && t.root.allocated == 0, "missing folder gives an empty tree")
