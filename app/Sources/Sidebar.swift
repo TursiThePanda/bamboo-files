@@ -188,15 +188,28 @@ struct Sidebar: View {
                             Button("Remove Server…") { servers.confirmRemove(server) }
                         }
                 }
+                // Not saved servers get their own group, so the rows above are only saved ones and the
+                // last column means the same in every row: connection state or eject (BAM-68).
+                let unsavedVolumes = volumes.network.filter { vol in !servers.servers.contains { $0.matches(vol.remoteURL) } }
+                let unsavedHosts = network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }
+                if !unsavedVolumes.isEmpty || !unsavedHosts.isEmpty {
+                    Text("On This Network")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 // Network volumes mounted elsewhere (Finder, another app) that are not saved servers.
-                ForEach(volumes.network.filter { vol in !servers.servers.contains { $0.matches(vol.remoteURL) } }) { vol in
+                ForEach(unsavedVolumes) { vol in
                     HStack(spacing: 6) {
                         let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
-                        // A symbol, not the volume's own icon: reading that touches the share.
-                        symbolRow(names.name(key, default: vol.name), symbol: "externaldrive.connected.to.line.below",
-                                  rename: key) { names.set(key, $0) }
+                        SaveOnHover(save: { saveAsServer(vol) }) {
+                            // A symbol, not the volume's own icon: reading that touches the share.
+                            symbolRow(names.name(key, default: vol.name), symbol: "externaldrive.connected.to.line.below",
+                                      rename: key) { names.set(key, $0) }
+                        }
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
-                        unsavedMark { saveAsServer(vol) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
                     // The full name, which may be cut short, and the protocol (BAM-40).
@@ -213,17 +226,18 @@ struct Sidebar: View {
                     }
                 }
                 // Servers announced on the local network that are not saved yet.
-                ForEach(network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }) { host in
+                ForEach(unsavedHosts) { host in
                         let title = names.name("host:\(host.name)", default: host.name)
                         let offered = host.ordered.map(\.title)
                         HStack(spacing: 6) {
-                            symbolRow(title, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack",
-                                      rename: "host:\(host.name)") { names.set("host:\(host.name)", $0) }
+                            SaveOnHover(save: { saveAsServer(host) }) {
+                                symbolRow(title, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack",
+                                          rename: "host:\(host.name)") { names.set("host:\(host.name)", $0) }
+                            }
                             // One badge, the protocol a click connects with, and "+N" for the rest:
                             // four badges left no room for the name (BAM-40). The tooltip has them all.
                             if let first = offered.first { ProtocolBadge(text: first) }
                             if offered.count > 1 { ProtocolBadge(text: "+\(offered.count - 1)") }
-                            unsavedMark { saveAsServer(host) }
                             // Empty status column, so the badges line up with the saved servers above.
                             Color.clear.frame(width: ProtocolBadge.statusWidth, height: 1)
                         }
@@ -542,20 +556,6 @@ struct Sidebar: View {
         }
     }
 
-    /// Marks a row that is not a saved server: it is gone after a network change or a restart.
-    /// The button opens the connect sheet filled in, to save it.
-    private func unsavedMark(save: @escaping () -> Void) -> some View {
-        Button(action: save) {
-            Image(systemName: "bookmark").font(.caption)
-                .accessibilityLabel(String(localized: "Save as Server…"))
-        }
-        .buttonStyle(.borderless)
-        .foregroundStyle(.secondary)
-        // A fixed column, empty in saved server rows: the badges line up in every row (BAM-39).
-        .frame(width: ProtocolBadge.markWidth)
-        .help("Not saved: it disappears when the network changes. Click to save it as a server.")
-    }
-
     /// A computer found on the network. SFTP needs the host name Bonjour resolves; the others
     /// use the announced name with .local, as Server.isHost expects.
     private func saveAsServer(_ host: NetworkBrowser.Host) {
@@ -612,8 +612,6 @@ private struct ServerRow<Name: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ProtocolBadge(text: server.proto.title)
-            // The unsaved rows' bookmark column, empty here, so the badges line up (BAM-39).
-            Color.clear.frame(width: ProtocolBadge.markWidth, height: 1)
             Group {
                 switch state {
                 case .connecting: ProgressView().controlSize(.mini)
@@ -630,13 +628,38 @@ private struct ServerRow<Name: View>: View {
     }
 }
 
+/// A row's name with a bookmark button that appears on hover, to save a found computer or volume
+/// as a server. It floats over the end of the name and takes no column, so the badges and the
+/// status stay aligned with the saved servers (BAM-68).
+private struct SaveOnHover<Name: View>: View {
+    let save: () -> Void
+    @ViewBuilder let name: () -> Name
+    @State private var hovering = false
+
+    var body: some View {
+        name()
+            .overlay(alignment: .trailing) {
+                if hovering {
+                    Button(action: save) {
+                        Image(systemName: "bookmark").font(.caption)
+                            .accessibilityLabel(String(localized: "Save as Server…"))
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 4)
+                    .background(.background)
+                    .help("Not saved: it disappears when the network changes. Click to save it as a server.")
+                }
+            }
+            .onHover { hovering = $0 }
+    }
+}
+
 /// A small label with the protocol of a server or network volume (SMB, NFS, WebDAV...).
 struct ProtocolBadge: View {
     let text: String
     /// Width of the column after the badges (connection dot, eject button), the same in every row.
     static let statusWidth: CGFloat = 16
-    /// Width of the column for the "not saved" bookmark, between the badges and the status.
-    static let markWidth: CGFloat = 12
 
     var body: some View {
         Text(text)
