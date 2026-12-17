@@ -73,6 +73,16 @@ MainActor.assumeIsolated {
     check(ServerGroupStore(defaults: defaults).groups.map(\.name) == ["Office", "Lab"], "removed group stays removed")
 }
 
+do {
+    var list = ["a", "b", "c", "d"]
+    ServerAppearance.move(&list, from: IndexSet(integer: 0), to: 3)
+    check(list == ["b", "c", "a", "d"], "move down puts the item before the destination")
+    ServerAppearance.move(&list, from: IndexSet(integer: 3), to: 0)
+    check(list == ["d", "b", "c", "a"], "move up")
+    ServerAppearance.move(&list, from: IndexSet([0, 1]), to: 4)
+    check(list == ["c", "a", "d", "b"], "several items move together to the end")
+}
+
 cleanUp()
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")

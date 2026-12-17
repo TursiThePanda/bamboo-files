@@ -24,6 +24,14 @@ enum ServerAppearance {
         return index
     }
 
+    /// Moves items the way SwiftUI's onMove gives them.
+    static func move<T>(_ items: inout [T], from source: IndexSet, to destination: Int) {
+        let moving = source.sorted().map { items[$0] }
+        let before = source.filter { $0 < destination }.count
+        for i in source.sorted(by: >) { items.remove(at: i) }
+        items.insert(contentsOf: moving, at: destination - before)
+    }
+
     /// Deleting a group only returns its servers to "ungrouped"; the servers and their order stay.
     static func ungroup<S: ServerGrouped>(_ servers: inout [S], group id: UUID) {
         for i in servers.indices where servers[i].groupID == id { servers[i].groupID = nil }
@@ -69,11 +77,8 @@ final class ServerGroupStore: ObservableObject {
 
     /// Moves groups the way SwiftUI's onMove gives them.
     func move(from source: IndexSet, to destination: Int) {
-        let moving = source.sorted().map { groups[$0] }
-        let before = source.filter { $0 < destination }.count
         var rest = groups
-        for i in source.sorted(by: >) { rest.remove(at: i) }
-        rest.insert(contentsOf: moving, at: destination - before)
+        ServerAppearance.move(&rest, from: source, to: destination)
         groups = rest
         save()
     }

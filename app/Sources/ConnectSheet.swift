@@ -5,6 +5,8 @@ import SwiftUI
 struct ConnectSheet: View {
     @ObservedObject var window: WindowModel
     var address: String?
+    /// Where a successful connection is opened. Settings has no browser window of its own and passes the front one.
+    var openURL: ((URL) -> Void)?
     @Environment(\.dismiss) private var dismiss
 
     @State private var server = Server(name: "", host: "", share: "")
@@ -183,7 +185,7 @@ struct ConnectSheet: View {
             let url = await ServerStore.shared.connect(s, password: password.isEmpty ? nil : password)
             busy = false
             if let url {
-                window.open(url)
+                (openURL ?? window.open)(url)
                 dismiss()
             }
         }

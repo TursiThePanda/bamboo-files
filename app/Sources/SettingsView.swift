@@ -11,6 +11,7 @@ struct SettingsView: View {
             ArchiveSettings().tabItem { Label("Archives", systemImage: "archivebox") }.tag("archives")
             NetworkSettings().tabItem { Label("Network", systemImage: "network") }.tag("network")
             SidebarSettings().tabItem { Label("Sidebar", systemImage: "sidebar.left") }.tag("sidebar")
+            ServerSettings().tabItem { Label("Servers", systemImage: "server.rack") }.tag("servers")
             TagSettings().tabItem { Label("Tags", systemImage: "tag") }.tag("tags")
             HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }.tag("header")
         }
@@ -249,6 +250,69 @@ private struct HeaderSettings: View {
             }
             .frame(height: 22)
         }
+    }
+}
+
+/// Settings > Servers: the saved servers, added, edited, removed and put in order. It works when
+/// the Remote section of the sidebar is hidden, which is the only other place to do this.
+private struct ServerSettings: View {
+    @ObservedObject private var store = ServerStore.shared
+    @ObservedObject private var tint = IconTint.shared
+    /// The connect dialog is a sheet of this card, with a window model of its own: it only saves here.
+    @StateObject private var sheetWindow = WindowModel()
+    @State private var showSheet = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            List {
+                ForEach(store.servers) { server in
+                    HStack(spacing: 10) {
+                        Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
+                        Image(systemName: server.icon ?? server.proto.symbol)
+                            .foregroundStyle(Color(nsColor: tint.color))
+                            .frame(width: 20)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(server.name).lineLimit(1)
+                            Text(verbatim: "\(server.proto.title) · \(server.displayAddress)")
+                                .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        }
+                        Spacer()
+                        Button("Edit…") { edit(server) }
+                        Button {
+                            store.confirmRemove(server)
+                        } label: {
+                            Image(systemName: "minus.circle")
+                                .accessibilityLabel(String(localized: "Remove “\(server.name)”"))
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Remove the server")
+                    }
+                }
+                .onMove { store.move(from: $0, to: $1) }
+            }
+            .frame(height: 260)
+            .overlay {
+                if store.servers.isEmpty {
+                    Text("No saved servers").foregroundStyle(.secondary)
+                }
+            }
+            HStack {
+                Button { edit(nil) } label: { Label("Add Server…", systemImage: "plus") }
+                Spacer()
+            }
+            Text("Drag to reorder. The sidebar shows the servers in this order.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(20)
+        .sheet(isPresented: $showSheet) {
+            ConnectSheet(window: sheetWindow, openURL: { url in WindowRestore.openWindows.last?.open(url) })
+        }
+    }
+
+    private func edit(_ server: Server?) {
+        sheetWindow.editingServer = server
+        showSheet = true
     }
 }
 

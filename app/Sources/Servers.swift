@@ -192,6 +192,11 @@ final class ServerStore: ObservableObject {
         groups.remove(id)
     }
 
+    /// Reorders the saved servers (Settings > Servers); the sidebar shows them in this order.
+    func move(from source: IndexSet, to destination: Int) {
+        ServerAppearance.move(&servers, from: source, to: destination)
+    }
+
     func remove(_ server: Server) {
         servers.removeAll { $0.id == server.id }
         states[server.id] = nil
