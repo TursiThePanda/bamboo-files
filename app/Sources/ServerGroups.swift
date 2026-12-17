@@ -44,6 +44,25 @@ enum ServerAppearance {
     static func ungroup<S: ServerGrouped>(_ servers: inout [S], group id: UUID) {
         for i in servers.indices where servers[i].groupID == id { servers[i].groupID = nil }
     }
+
+    /// Reorders the servers of one group (nil: the ungrouped ones) the way onMove gives offsets within
+    /// that group. The other servers keep their places; the group's servers refill their own slots.
+    static func moveWithin<S: ServerGrouped>(_ servers: inout [S], group id: UUID?, from source: IndexSet, to destination: Int) {
+        let slots = servers.indices.filter { servers[$0].groupID == id }
+        var members = slots.map { servers[$0] }
+        move(&members, from: source, to: destination)
+        for (slot, member) in zip(slots, members) { servers[slot] = member }
+    }
+
+    /// Puts a server into a group (nil: ungrouped) after that group's last server, so what Settings
+    /// shows is also the saved order.
+    static func assign<S: ServerGrouped & Identifiable>(_ servers: inout [S], _ serverID: S.ID, to id: UUID?) {
+        guard let from = servers.firstIndex(where: { $0.id == serverID }), servers[from].groupID != id else { return }
+        var moved = servers.remove(at: from)
+        moved.groupID = id
+        let last = servers.lastIndex { $0.groupID == id }
+        servers.insert(moved, at: last.map { $0 + 1 } ?? servers.endIndex)
+    }
 }
 
 /// Saved server groups, kept like the tag list. The servers themselves stay in ServerStore, in the

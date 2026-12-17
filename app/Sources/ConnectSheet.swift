@@ -15,6 +15,7 @@ struct ConnectSheet: View {
     @State private var rememberPassword = true
     @State private var busy = false
     @State private var isEdit = false
+    @ObservedObject private var groups = ServerGroupStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -84,6 +85,12 @@ struct ConnectSheet: View {
                 }
                 TextField("Name in sidebar", text: $server.name, prompt: Text(defaultName))
                 LabeledContent("Icon") { IconPicker(server: $server) }
+                if !groups.groups.isEmpty {
+                    Picker("Group", selection: $server.groupID) {
+                        Text("No Group").tag(UUID?.none)
+                        ForEach(groups.groups) { Text($0.name).tag(UUID?.some($0.id)) }
+                    }
+                }
             }
 
             VStack(alignment: .leading, spacing: 6) {

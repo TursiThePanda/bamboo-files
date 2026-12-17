@@ -197,6 +197,16 @@ final class ServerStore: ObservableObject {
         ServerAppearance.move(&servers, from: source, to: destination)
     }
 
+    /// Reorders the servers inside one group (nil: the ungrouped ones); the others stay in place.
+    func move(in group: UUID?, from source: IndexSet, to destination: Int) {
+        ServerAppearance.moveWithin(&servers, group: group, from: source, to: destination)
+    }
+
+    /// Moves a server into a group (nil: out of any group), to the end of it.
+    func assign(_ serverID: UUID, to group: UUID?) {
+        ServerAppearance.assign(&servers, serverID, to: group)
+    }
+
     func remove(_ server: Server) {
         servers.removeAll { $0.id == server.id }
         states[server.id] = nil

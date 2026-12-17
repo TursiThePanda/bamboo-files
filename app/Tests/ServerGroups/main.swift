@@ -55,6 +55,23 @@ check(servers.map(\.groupID) == [nil, other, nil, nil], "only the deleted group'
 check(servers.map(\.name) == namesBefore, "server order is unchanged")
 check(servers[3].icon == "cloud" && servers[3].iconColor == 2, "icon and colour stay when ungrouped")
 
+// Reordering inside a group leaves the other servers where they are.
+var mixed = [Stored(name: "A", groupID: gid), Stored(name: "B"), Stored(name: "C", groupID: gid), Stored(name: "D"), Stored(name: "E", groupID: gid)]
+ServerAppearance.moveWithin(&mixed, group: gid, from: IndexSet(integer: 2), to: 0)
+check(mixed.map(\.name) == ["E", "B", "A", "D", "C"], "move inside a group refills the group's slots")
+ServerAppearance.moveWithin(&mixed, group: nil, from: IndexSet(integer: 0), to: 2)
+check(mixed.map(\.name) == ["E", "D", "A", "B", "C"], "move among the ungrouped servers")
+
+// Assigning puts the server after the group's last one.
+var assigned = [Stored(name: "A", groupID: gid), Stored(name: "B"), Stored(name: "C", groupID: gid), Stored(name: "D")]
+ServerAppearance.assign(&assigned, assigned[1].id, to: gid)
+check(assigned.map(\.name) == ["A", "C", "B", "D"] && assigned[2].groupID == gid, "assigned server joins the end of the group")
+ServerAppearance.assign(&assigned, assigned[0].id, to: nil)
+check(assigned.map(\.name) == ["C", "B", "D", "A"] && assigned[3].groupID == nil, "ungrouped server goes after the other ungrouped ones")
+let orderBefore = assigned.map(\.name)
+ServerAppearance.assign(&assigned, assigned[3].id, to: nil)
+check(assigned.map(\.name) == orderBefore, "assigning to the current group changes nothing")
+
 MainActor.assumeIsolated {
     // Store: add, rename, collapse, reorder, remove; persisted.
     let store = ServerGroupStore(defaults: defaults)
