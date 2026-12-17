@@ -6,7 +6,8 @@ struct DiskNode: Equatable, Sendable {
     var name: String
     var allocated: Int64
     var isDirectory: Bool
-    /// A later name of a file already counted under another name (hard link): size 0, always listed (never merged).
+    /// A later name of a file already counted under another name (hard link): size 0. Merged into the
+    /// aggregate of small items like any other small name.
     var isHardLink = false
     /// Stands for several items too small to draw (below 0.1 % of the whole); `items` says how many.
     var isSmallerItems = false
@@ -30,15 +31,20 @@ struct DiskTree: Equatable, Sendable {
     /// copy of the tree, then once more with `done` set. Ending the stream (the caller's task is
     /// cancelled) stops the walk. Walking rules come from `FolderWalk`: symbolic links are not
     /// followed, other volumes are left out. A file with several names is counted once.
-    static func scan(_ root: URL) -> AsyncStream<DiskTree> {
+    static func scan(_ root: URL, reportInterval: TimeInterval = 0.2) -> AsyncStream<DiskTree> {
         AsyncStream { continuation in
             let task = Task.detached(priority: .utility) {
                 let scanner = Scanner()
                 let top = Build(name: root.lastPathComponent.isEmpty ? root.path : root.lastPathComponent, isDirectory: true)
                 var lastReport = Date()
+                var interval = reportInterval
                 scanner.onTick = {
-                    if Date().timeIntervalSince(lastReport) > 0.2 {
+                    if Date().timeIntervalSince(lastReport) > interval {
+                        let started = Date()
                         continuation.yield(scanner.snapshot(top, done: false))
+                        // A snapshot copies and sorts the whole kept tree: the bigger it gets, the
+                        // less often, so reporting never takes more than about a tenth of the walk.
+                        interval = max(reportInterval, Date().timeIntervalSince(started) * 10)
                         lastReport = Date()
                     }
                 }
@@ -61,6 +67,8 @@ struct DiskTree: Equatable, Sendable {
         var smallBytes: Int64 = 0
         var smallItems = 0
         var children: [Build] = []
+        /// Children added since the last time this folder was collapsed.
+        var added = 0
         init(name: String, isDirectory: Bool) { self.name = name; self.isDirectory = isDirectory }
     }
 
@@ -73,43 +81,53 @@ struct DiskTree: Equatable, Sendable {
         var unreadable: [URL] = []
         var seenLinks = Set<LinkID>()
         var onTick: () -> Void = {}
+        /// How many new children a folder gets before the small ones are merged.
+        static let collapseEvery = 2000
 
         func walk(_ dir: URL, into parent: Build) {
             if Task.isCancelled { return }
-            let entries: [URL]
-            do {
-                entries = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: FolderWalk.keys)
-            } catch {
-                let ns = error as NSError
-                let vanished = ns.domain == NSCocoaErrorDomain && (ns.code == NSFileReadNoSuchFileError || ns.code == NSFileNoSuchFileError)
-                if !vanished { unreadable.append(dir) }
-                return
-            }
-            for url in entries {
+            // The enumerator reads a folder in batches, so a folder with a million names is never in
+            // memory as a million URLs.
+            guard let entries = FileManager.default.enumerator(
+                at: dir, includingPropertiesForKeys: FolderWalk.keys, options: [.skipsSubdirectoryDescendants],
+                errorHandler: { [self] failed, error in
+                    let ns = error as NSError
+                    let vanished = ns.domain == NSCocoaErrorDomain && (ns.code == NSFileReadNoSuchFileError || ns.code == NSFileNoSuchFileError)
+                    if !vanished { unreadable.append(failed) }
+                    return true
+                }) else { return }
+            while let url = entries.nextObject() as? URL {
                 if Task.isCancelled { return }
-                switch FolderWalk.kind(of: url) {
-                case .volume, .other:
-                    break
-                case .directory:
-                    folders += 1
-                    let child = Build(name: url.lastPathComponent, isDirectory: true)
-                    parent.children.append(child)
-                    walk(url, into: child)
-                    parent.allocated += child.allocated
-                    collapse(child)
-                case .file(_, let allocated, let links):
-                    files += 1
-                    let child = Build(name: url.lastPathComponent, isDirectory: false)
-                    if links > 1, let id = linkID(url), !seenLinks.insert(id).inserted {
-                        child.isHardLink = true
-                    } else {
-                        child.allocated = allocated
-                        parent.allocated += allocated
-                        total += allocated
+                // Foundation objects of one entry are released at once, not when the whole walk ends.
+                autoreleasepool {
+                    // A folder with a million names must not keep a million nodes until it ends.
+                    if parent.added >= Scanner.collapseEvery { collapse(parent) }
+                    switch FolderWalk.kind(of: url) {
+                    case .volume, .other:
+                        break
+                    case .directory:
+                        folders += 1
+                        let child = Build(name: url.lastPathComponent, isDirectory: true)
+                        parent.children.append(child)
+                        parent.added += 1
+                        walk(url, into: child)
+                        parent.allocated += child.allocated
+                        collapse(child)
+                    case .file(_, let allocated, let links):
+                        files += 1
+                        let child = Build(name: url.lastPathComponent, isDirectory: false)
+                        if links > 1, let id = linkID(url), !seenLinks.insert(id).inserted {
+                            child.isHardLink = true
+                        } else {
+                            child.allocated = allocated
+                            parent.allocated += allocated
+                            total += allocated
+                        }
+                        parent.children.append(child)
+                        parent.added += 1
                     }
-                    parent.children.append(child)
+                    onTick()
                 }
-                onTick()
             }
         }
 
@@ -119,13 +137,16 @@ struct DiskTree: Equatable, Sendable {
             return LinkID(dev: UInt64(UInt32(bitPattern: st.st_dev)), ino: UInt64(st.st_ino))
         }
 
-        /// A finished folder drops the children already below the share of what is known so far, so
-        /// a disk with millions of files does not keep millions of nodes. The total only grows, so
+        /// A folder drops the children already below the share of what is known so far, every few
+        /// thousand entries while it is walked and once when it ends, so a disk (or one flat folder)
+        /// with millions of files does not keep millions of nodes. The total only grows, so
         /// what a later, stricter cut keeps was never dropped here.
         func collapse(_ dir: Build) {
             let limit = Int64(Double(total) * DiskTree.smallShare)
+            dir.added = 0
+            // Only called between two entries of this folder, so no child is half walked.
             dir.children = dir.children.filter { c in
-                guard c.allocated < limit, !c.isHardLink else { return true }
+                guard c.allocated < limit else { return true }
                 dir.smallBytes += c.allocated
                 dir.smallItems += 1
                 return false
@@ -142,7 +163,7 @@ struct DiskTree: Equatable, Sendable {
             var bytes = b.smallBytes
             var items = b.smallItems
             for c in b.children {
-                if c.allocated < limit, !c.isHardLink {
+                if c.allocated < limit {
                     bytes += c.allocated
                     items += 1
                 } else {

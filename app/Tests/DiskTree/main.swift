@@ -65,9 +65,9 @@ try fm.linkItem(at: two.appendingPathComponent("a.bin"), to: two.appendingPathCo
 if let t1 = await scan(one), let t2 = await scan(two) {
     check(t2.root.allocated == t1.root.allocated, "hard link adds no space (\(t2.root.allocated))")
     let a = find(t2.root, "a.bin"), b = find(t2.root, "b.bin")
-    check(a != nil && b != nil, "both names are listed")
-    check(Set([a?.isHardLink, b?.isHardLink]) == [true, false], "exactly one name is the duplicate")
-    check(((a?.isHardLink == true ? a : b)?.allocated) == 0, "the duplicate counts 0")
+    check((a == nil) != (b == nil), "one name is listed, the other is merged away")
+    let agg = t2.root.children.first { $0.isSmallerItems }
+    check(agg?.items == 1 && agg?.allocated == 0, "the duplicate name is a 0-byte item in the aggregate")
     check(t2.files == 2, "both names count as files")
 } else { check(false, "hard link scans produced snapshots") }
 
@@ -94,19 +94,36 @@ if let t = await scan(locked) {
 } else { check(false, "locked scan produced a snapshot") }
 try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.appendingPathComponent("secret").path)
 
-// Cancelling ends the stream without a done snapshot.
+// A flat folder is merged while it is walked (more names than one merge round), nothing is lost.
+let flat = base.appendingPathComponent("flat")
+try write(flat.appendingPathComponent("huge.bin"), 20_000_000)
+try fm.createDirectory(at: flat, withIntermediateDirectories: true)
+for i in 0..<5000 { fm.createFile(atPath: flat.appendingPathComponent("t\(i)").path, contents: Data([0x41])) }
+if let t = await scan(flat) {
+    let agg = t.root.children.first { $0.isSmallerItems }
+    check(agg?.items == 5000, "5000 names in one folder merged into one aggregate (\(agg?.items ?? -1))")
+    check(t.root.children.count == 2 && t.files == 5001, "flat folder shows the big file and the aggregate")
+    check(t.root.allocated == t.root.children.reduce(0) { $0 + $1.allocated }, "flat folder keeps the total")
+} else { check(false, "flat scan produced a snapshot") }
+
+// Cancelling after the first snapshot of a walk under way ends the stream without a done snapshot.
 let wide = base.appendingPathComponent("wide")
-for i in 0..<300 { try write(wide.appendingPathComponent("d\(i % 20)/f\(i).bin"), 1000) }
-let sawDone = await Task.detached { () -> Bool in
+for i in 0..<3000 { try write(wide.appendingPathComponent("d\(i % 20)/f\(i).bin"), 1000) }
+let cancelRun = await Task.detached { () -> (snapshots: Int, done: Bool) in
+    var snapshots = 0
     var done = false
     let task = Task { () -> Void in
-        for await t in DiskTree.scan(wide) { if t.done { done = true } }
+        for await t in DiskTree.scan(wide, reportInterval: 0) {
+            if t.done { done = true }
+            snapshots += 1
+            if snapshots == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+        }
     }
-    task.cancel()
     await task.value
-    return done
+    return (snapshots, done)
 }.value
-check(!sawDone, "cancelled scan sends no final snapshot")
+check(cancelRun.snapshots >= 1, "a snapshot arrived before the cancel")
+check(!cancelRun.done, "cancelled scan sends no final snapshot")
 
 // A missing folder gives an empty, done tree rather than a crash.
 if let t = await scan(base.appendingPathComponent("nope")) {
