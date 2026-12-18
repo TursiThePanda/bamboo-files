@@ -8,6 +8,7 @@ func check(_ ok: Bool, _ what: String, line: Int = #line) {
     if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
 }
 
+signal(SIGPIPE, SIG_IGN)
 guard CommandLine.arguments.count > 1 else { print("usage: mtp-thumb-tests <scratch folder>"); exit(1) }
 let root = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("mtp-thumb-\(getpid())")
 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -30,6 +31,8 @@ while IFS=$'\\t' read -r op a b; do
         *none*) print "err\\tnothumb\\tThe phone has no thumbnail for this file." ;;
         *gone*) print "err\\tgone\\tThe phone is no longer connected."; exit 3 ;;
         *die*) exit 1 ;;
+        *fail*) print "err\tio\tThe phone did not send the thumbnail." ;;
+        *hang*) print $$ > $log.pid; sleep 60 ;;
         *) print -n abc > $b; print "t\\t3\\t7"; print ok ;;
       esac ;;
     quit) exit 0 ;;
@@ -145,6 +148,42 @@ do {
     var again = false
     do { _ = try c.thumbnail("/t.jpg", to: root.appendingPathComponent("g2.jpg")) } catch { again = true }
     check(again, "an ended session refuses a thumbnail")
+}
+
+// Any answer but "no thumbnail" is an error, never nil, and the channel is free afterwards.
+do {
+    let c = try makeClient()
+    var threw = false
+    var result: MTPThumbnail?
+    do { result = try c.thumbnail("/fail.jpg", to: root.appendingPathComponent("f.jpg")) } catch { threw = true }
+    check(threw && result == nil, "a failed thumbnail throws instead of answering nil")
+    check(c.isAlive, "a failed thumbnail does not end the session")
+    let again = try? c.thumbnail("/t.jpg", to: root.appendingPathComponent("f2.jpg"))
+    check(again != nil, "the channel is free after an error")
+    c.close()
+}
+
+// close() returns at once while the helper hangs, and the helper is killed soon after.
+do {
+    let c = try makeClient()
+    let done = DispatchGroup()
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.thumbnail("/hang.jpg", to: root.appendingPathComponent("h2.jpg")); done.leave() }
+    settle(0.5)
+    let pid = pid_t((try? String(contentsOf: URL(fileURLWithPath: logURL.path + ".pid"), encoding: .utf8))?
+        .trimmingCharacters(in: .whitespacesAndNewlines) ?? "") ?? 0
+    check(pid > 0, "the hanging helper reported its pid")
+    let t0 = Date()
+    c.close()
+    check(Date().timeIntervalSince(t0) < 0.5, "close() returns at once while the helper hangs")
+    check(!c.isAlive, "a closed session is not alive")
+    var gone = false
+    for _ in 0..<(Int(MTPClient.closeGrace) + 4) * 10 where !gone {
+        settle(0.1)
+        gone = pid > 0 && kill(pid, 0) != 0
+    }
+    check(gone, "a hanging helper is terminated within a few seconds of close()")
+    done.wait()
 }
 
 // The helper dies without an answer.

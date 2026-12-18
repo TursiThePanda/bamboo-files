@@ -26,7 +26,8 @@
  *   quit
  *
  * Errors: "err <code> <message>"; codes noent, exist, isdir, notdir, inval, io, cancel,
- * nothumb (the phone has no thumbnail for this object; the connection is fine).
+ * nothumb (the phone answered that it has no thumbnail for this object). Any other failure of
+ * a thumb request is io: it may pass, so it must not be remembered as "has none".
  * At start the helper prints "ready <product> <serial>" or "err <code> <message>" and exits.
  * If the phone is gone it prints "err gone ..." and exits with status 3.
  * SIGUSR1 cancels the running get or put.
@@ -43,6 +44,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <libmtp.h>
+#include "ptp.h"
 #include "mtp-batch.h"
 
 #define ROOT 0xFFFFFFFFu
@@ -537,27 +539,40 @@ static void do_thumb(const char *path, const char *local)
     unsigned char *data = NULL;
     unsigned int size = 0;
     uint64_t t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
-    int r = LIBMTP_Get_Thumbnail(g_dev, p.handle, &data, &size);
+    /* ptp_getthumb, not LIBMTP_Get_Thumbnail: that one drops the response code. */
+    uint16_t rc = ptp_getthumb((PTPParams *) g_dev->params, p.handle, &data, &size);
     uint64_t ms = (clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - t0) / 1000000;
-    if (r != 0 || !data || size == 0) {
+    if (rc == PTP_RC_OK && (!data || size == 0)) rc = PTP_RC_NoThumbnailPresent;
+    if (rc != PTP_RC_OK) {
         free(data);
-        /* An object without a thumbnail is an answer, not a broken connection: only a phone
-         * that no longer answers at all ends the session. */
-        check_alive();
-        err("nothumb", "The phone has no thumbnail for this file.");
+        LIBMTP_Clear_Errorstack(g_dev);
+        /* "nothumb" only when the phone says it has none: Android answers GeneralError for a
+         * picture without one and for a video. Anything else (busy, timeout, USB) is "io", which
+         * may pass. GeneralError can in rare cases be temporary too, so the caller keeps nothumb
+         * for this connection only. */
+        if (rc == PTP_RC_NoThumbnailPresent || rc == PTP_RC_GeneralError) {
+            err("nothumb", "The phone has no thumbnail for this file.");
+        } else if (rc == PTP_RC_InvalidObjectHandle) {
+            err("noent", path);
+        } else {
+            fail("io", "The phone did not send the thumbnail.");
+        }
         return;
     }
     int fd = open(local, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    int e = errno;
     int bad = fd < 0;
     for (unsigned int done = 0; !bad && done < size;) {
         ssize_t n = write(fd, data + done, size - done);
-        if (n <= 0) bad = 1; else done += (unsigned int) n;
+        if (n < 0 && errno == EINTR) continue;   /* SIGUSR1 is the cancel signal */
+        if (n <= 0) { e = n < 0 ? errno : EIO; bad = 1; } else done += (unsigned int) n;
     }
     if (fd >= 0) close(fd);
     free(data);
     if (bad) {
-        unlink(local);
-        err("io", strerror(errno));
+        /* When open failed there is nothing of ours to remove; a file there is not ours. */
+        if (fd >= 0) unlink(local);
+        err("io", strerror(e));
         return;
     }
     char b[24], m[24];

@@ -2,10 +2,10 @@ import Foundation
 import os
 
 /// Who may use the phone's one channel next. Everything the user asked for (listing, copying,
-/// deleting) is foreground and goes first, in the order it came; background work (thumbnails)
-/// starts only when nothing is running and no foreground request waits, and gives up its place
-/// in the queue when its caller cancels. A background request that is already running is not
-/// interrupted: it is short.
+/// deleting) is foreground and goes before background work, in no promised order among
+/// themselves; background work (thumbnails) starts only when nothing is running and no
+/// foreground request waits, and gives up its place when its caller cancels. A background
+/// request that is already running is not interrupted: it is short.
 final class MTPGate: @unchecked Sendable {
     private let cond = NSCondition()
     private var busy = false
@@ -13,24 +13,38 @@ final class MTPGate: @unchecked Sendable {
 
     /// Waits for the channel and takes it. A background caller returns false, without the
     /// channel, as soon as `cancelled` says so; `holdWhile` keeps it waiting for other reasons
-    /// (a copy for this phone is queued).
+    /// (a copy for this phone is queued). Both closures are called without the gate's lock,
+    /// polled every 50 ms and checked again once the channel is taken, so they may take any
+    /// lock of the caller's; they must not call into the client.
     func enter(background: Bool, cancelled: () -> Bool = { false }, holdWhile: () -> Bool = { false }) -> Bool {
-        cond.lock()
-        defer { cond.unlock() }
         if !background {
+            cond.lock()
+            defer { cond.unlock() }
             foregroundWaiting += 1
             while busy { cond.wait() }
             foregroundWaiting -= 1
             busy = true
             return true
         }
-        while busy || foregroundWaiting > 0 || holdWhile() {
+        while true {
             if cancelled() { return false }
+            if !holdWhile() {
+                cond.lock()
+                if !busy && foregroundWaiting == 0 {
+                    busy = true
+                    cond.unlock()
+                    // The answers may have changed while the channel was being taken.
+                    if cancelled() { leave(); return false }
+                    if !holdWhile() { return true }
+                    leave()
+                    continue
+                }
+                cond.unlock()
+            }
+            cond.lock()
             cond.wait(until: Date().addingTimeInterval(0.05))
+            cond.unlock()
         }
-        if cancelled() { return false }
-        busy = true
-        return true
     }
 
     func leave() {
@@ -41,6 +55,8 @@ final class MTPGate: @unchecked Sendable {
     }
 }
 
+
+/// How urgent a request to the phone is.
 /// How urgent a request to the phone is.
 enum MTPPriority: Sendable {
     /// What the user waits for: listings, copies, deletes.
@@ -95,21 +111,32 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
         }
     }
 
+    /// Ends the session and returns at once (callers run on the main thread: eject, the idle
+    /// check, quitting). The session counts as closed from here on; the helper is asked to quit
+    /// when the running request is done, and is terminated after `closeGrace` seconds whatever
+    /// the phone does, so a phone that stopped answering cannot keep the session open.
     func close() {
         state.withLock { $0.alive = false }
-        _ = gate.enter(background: false)
-        try? input.write(contentsOf: Data("quit\n".utf8))
-        try? input.close()
-        gate.leave()
-        // The helper releases the phone and ends; make sure it does.
         let p = process
-        DispatchQueue.global().asyncAfter(deadline: .now() + 3) { if p.isRunning { p.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.closeGrace) { if p.isRunning { p.terminate() } }
+        DispatchQueue.global().async { [self] in
+            _ = gate.enter(background: false)
+            try? input.write(contentsOf: Data("quit\n".utf8))
+            try? input.close()
+            gate.leave()
+        }
     }
+
+    /// How long a closed session's helper may take to let go of the phone before it is killed.
+    static let closeGrace: TimeInterval = 3
 
     /// The thumbnail the phone keeps for a picture, as the phone's own bytes in `local` (a
     /// JPEG on Android; Bamboo never reads it itself, the decoder service does). Foreground
-    /// requests always go first. Returns nil when the phone has no thumbnail for the file
-    /// (the connection is fine and nothing is left in `local`). Throws CancellationError when
+    /// requests always go first. Returns nil when the phone answered that it has no thumbnail
+    /// for the file (nothing is left in `local`). That nil holds for this connection only: the
+    /// phone sends the same answer in rare cases for a temporary problem, so never store it on
+    /// disk; remember it in memory at most. Any other failure (busy, timeout, USB) throws, and
+    /// the caller may retry later. Throws CancellationError when
     /// `cancelled` turned true before the request went out; `holdWhile` keeps it waiting.
     func thumbnail(_ path: String, to local: URL, cancelled: () -> Bool = { false },
                    holdWhile: () -> Bool = { false }) throws -> MTPThumbnail? {
