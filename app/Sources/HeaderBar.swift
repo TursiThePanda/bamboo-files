@@ -467,6 +467,8 @@ struct SearchField: View {
     /// The text Return last searched for, so the search that follows the typing does not run
     /// the same one again.
     @State private var submitted: String?
+    /// The text this field last gave to the tab, to tell the tab's own echo from a change made elsewhere.
+    @State private var pushed: String?
     @FocusState private var focused: Bool
 
     init(tab: TabModel) {
@@ -505,10 +507,18 @@ struct SearchField: View {
         .onReceive(NotificationCenter.default.publisher(for: .focusSearch)) { note in
             if (note.object as? TabModel) === tab { focused = true }
         }
+        // A saved search or anything else that sets the text: the field shows it (typing is not overwritten).
+        .onChange(of: tab.searchText) { _, new in
+            guard let new, new != text, new != pushed else { return }
+            submitted = new
+            pushed = new
+            text = new
+        }
         // Results follow the typing after a short pause.
         .task(id: text) {
             if submitted != text { submitted = nil }
             guard tab.searchText != text else { return }
+            pushed = text
             tab.searchText = text
             try? await Task.sleep(for: .milliseconds(350))
             if !Task.isCancelled, tab.searchText != nil, submitted != text { tab.runSearch(text) }

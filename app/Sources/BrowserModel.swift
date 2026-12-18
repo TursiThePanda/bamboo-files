@@ -218,6 +218,11 @@ final class TabModel: ObservableObject, Identifiable {
             searchScope = nil
             serverSearch.reset()
         }
+        // A search opened from outside the field (a saved search) while the field is open: the field takes its text.
+        if !keepSearch, searchText != nil, case .search(let text, let folder) = VirtualLocation(target) {
+            searchScope = folder
+            if searchText != text { searchText = text }
+        }
         guard target != url else { reload(); return }
         serverSearch.reset()
         if recordHistory {
