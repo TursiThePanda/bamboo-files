@@ -146,6 +146,33 @@ check(TreemapLayout.hit(cards, at: CGPoint(x: cards[0].rect.midX, y: cards[0].re
 check(TreemapLayout.hit(cards, at: CGPoint(x: -5, y: -5)) == nil, "a point outside finds nothing")
 check(TreemapLayout.hit(cards, at: CGPoint(x: cards[0].rect.maxX + 1, y: cards[0].rect.minY - 1)) == nil, "the gap between cards finds nothing")
 
+// The same point over the cards of a big folder and then of a small one (what the bubble does
+// after the folder changed): the hit is found again from the point, valid or nil, never an old index.
+let bigFolder = DiskNode(name: "big", allocated: 9000, isDirectory: true, children: (0..<9).map { file("f\($0)", Int64(1000 - $0)) })
+let smallFolder = DiskNode(name: "small", allocated: 300, isDirectory: true, children: [file("a", 200), file("b", 100)])
+let bigCards = TreemapLayout.cards(for: bigFolder, in: wide)
+let smallCards = TreemapLayout.cards(for: smallFolder, in: wide)
+func valid(_ hit: TreemapHit?, _ cs: [TreemapCard]) -> Bool {
+    switch hit {
+    case nil: return true
+    case .card(let c)?, .header(let c)?: return cs.indices.contains(c)
+    case .tile(let c, let t)?: return cs.indices.contains(c) && cs[c].tiles.indices.contains(t)
+    }
+}
+var samePointValid = true
+for x in stride(from: 1.0, to: 600.0, by: 17.0) {
+    for y in stride(from: 1.0, to: 400.0, by: 13.0) {
+        let p = CGPoint(x: x, y: y)
+        if !valid(TreemapLayout.hit(bigCards, at: p), bigCards) || !valid(TreemapLayout.hit(smallCards, at: p), smallCards) { samePointValid = false }
+    }
+}
+check(bigCards.count == 9 && smallCards.count == 2, "big and small folder have 9 and 2 cards")
+check(samePointValid, "the same point over big and then small cards gives a valid hit or nil")
+let lastBig = bigCards[8]
+let atLastBig = CGPoint(x: lastBig.rect.midX, y: lastBig.rect.midY)
+check(TreemapLayout.hit(bigCards, at: atLastBig) != nil, "a point in the 9th card of the big folder hits it")
+check(valid(TreemapLayout.hit(smallCards, at: atLastBig), smallCards), "the same point in the small folder is a valid hit or nil")
+
 // Small cards.
 let tiny = TreemapLayout.cards(for: tree, in: CGRect(x: 0, y: 0, width: 60, height: 40))
 check(tiny.allSatisfy { $0.tiles.isEmpty || $0.rect.height >= TreemapMetrics.headerHeight + 14 }, "a card too small has no pieces")

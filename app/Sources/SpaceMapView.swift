@@ -662,8 +662,9 @@ struct SpaceMapView: View {
     @ObservedObject var model: SpaceMapModel
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
-    /// What the mouse is over and where, for the bubble.
-    @State private var pointer: (hit: TreemapHit, at: CGPoint)?
+    /// Where the mouse is, for the bubble. A reference the map does not observe: only the bubble
+    /// view does, so moving the mouse does not draw the map again.
+    @State private var pointer = MapPointer()
 
     private static let titleFont = NSFont.systemFont(ofSize: 12, weight: .semibold)
     private static let smallFont = NSFont.systemFont(ofSize: 11)
@@ -695,12 +696,11 @@ struct SpaceMapView: View {
                             }
                         }
                         .gesture(SpatialTapGesture().onEnded { model.activate(TreemapLayout.hit(cards, at: $0.location), in: cards) })
-                    if let pointer, let info = bubble(for: pointer.hit, in: cards) {
-                        bubbleView(info)
-                            .offset(x: min(pointer.at.x + 14, max(0, size.width - 260)),
-                                    y: pointer.at.y + 96 > size.height ? max(0, pointer.at.y - 90) : pointer.at.y + 18)
-                            .allowsHitTesting(false)
-                    }
+                    SpaceMapBubble(model: model, pointer: pointer, cards: cards, size: size)
+                }
+                // The cards changed (scan, Move to Trash, window size): what is under the mouse may be another item.
+                .onChange(of: cards) { _, now in
+                    if let point = pointer.point { hover(at: point, in: now) }
                 }
             }
             .accessibilityLabel(Text("Space map of \(model.tree.root.name)"))
@@ -712,13 +712,13 @@ struct SpaceMapView: View {
     // MARK: Hover
 
     private func hover(at point: CGPoint?, in cards: [TreemapCard]) {
+        // The bubble works out its own hit from the point and the current cards.
+        if pointer.point != point { pointer.point = point }
         guard let point, let hit = TreemapLayout.hit(cards, at: point) else {
-            pointer = nil
             if model.hoverCard != nil { model.hoverCard = nil }
             if model.hoverTile != nil { model.hoverTile = nil }
             return
         }
-        pointer = (hit, point)
         let card: Int, tile: SpaceMapModel.Selection?
         switch hit {
         case .card(let c), .header(let c): card = c; tile = nil
@@ -727,60 +727,6 @@ struct SpaceMapView: View {
         let cardSel = model.selection(of: cards[card])
         if model.hoverCard != cardSel { model.hoverCard = cardSel }
         if model.hoverTile != tile { model.hoverTile = tile }
-    }
-
-    private struct Bubble {
-        var title: String
-        var location: String?
-        var size: Int64
-        var share: Double
-    }
-
-    private func bubble(for hit: TreemapHit, in cards: [TreemapCard]) -> Bubble? {
-        let total = Double(max(1, model.currentNode.allocated))
-        func place(_ path: [String]) -> String? {
-            let parent = Array(path.dropLast())
-            return model.url(of: parent).path
-        }
-        switch hit {
-        case .card(let c), .header(let c):
-            let card = cards[c]
-            if card.isSmallerItems {
-                return Bubble(title: String(localized: "Smaller items: \(card.items)"), location: model.url(of: model.currentFolder).path,
-                              size: card.allocated, share: Double(card.allocated) / total)
-            }
-            return Bubble(title: card.name, location: place(model.currentFolder + card.path), size: card.allocated,
-                          share: Double(card.allocated) / total)
-        case .tile(let c, let t):
-            let tile = cards[c].tiles[t]
-            if tile.isSmallerItems {
-                return Bubble(title: String(localized: "Smaller items: \(tile.items)"), location: model.url(of: model.currentFolder + tile.path).path,
-                              size: tile.allocated, share: Double(tile.allocated) / total)
-            }
-            return Bubble(title: tile.name, location: place(model.currentFolder + tile.path), size: tile.allocated,
-                          share: Double(tile.allocated) / total)
-        }
-    }
-
-    private func bubbleView(_ info: Bubble) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: info.title).fontWeight(.semibold).lineLimit(2).truncationMode(.middle)
-            if let location = info.location {
-                Text(verbatim: location).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
-            }
-            HStack {
-                Text(verbatim: ByteCountFormatter.string(fromByteCount: info.size, countStyle: .file))
-                Spacer(minLength: 12)
-                Text(verbatim: info.share.formatted(.percent.precision(.fractionLength(info.share < 0.1 ? 1 : 0)))).foregroundStyle(.secondary)
-            }
-            .monospacedDigit()
-        }
-        .font(.callout)
-        .padding(.horizontal, 10).padding(.vertical, 8)
-        .frame(width: 240, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.15)))
-        .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
     }
 
     /// The commands for one item of the map.
@@ -894,6 +840,84 @@ struct SpaceMapView: View {
             context.draw(context.resolve(Text(verbatim: size).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)),
                          at: CGPoint(x: r.minX + 6, y: r.minY + 21), anchor: .topLeading)
         }
+    }
+}
+
+/// The mouse position over the map. Not observed by the map itself.
+@MainActor
+final class MapPointer: ObservableObject {
+    @Published var point: CGPoint?
+}
+
+/// The bubble beside the mouse: what is under the point now, worked out from the current cards,
+/// so it cannot point at an item that is gone. Its own view, so only it changes with the mouse.
+private struct SpaceMapBubble: View {
+    @ObservedObject var model: SpaceMapModel
+    @ObservedObject var pointer: MapPointer
+    var cards: [TreemapCard]
+    var size: CGSize
+
+    var body: some View {
+        if let at = pointer.point, let hit = TreemapLayout.hit(cards, at: at), let info = bubble(for: hit) {
+            bubbleView(info)
+                .offset(x: min(at.x + 14, max(0, size.width - 260)),
+                        y: at.y + 96 > size.height ? max(0, at.y - 90) : at.y + 18)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private struct Info {
+        var title: String
+        var location: String?
+        var size: Int64
+        var share: Double
+    }
+
+    private func bubble(for hit: TreemapHit) -> Info? {
+        let total = Double(max(1, model.currentNode.allocated))
+        func place(_ path: [String]) -> String? {
+            let parent = Array(path.dropLast())
+            return model.url(of: parent).path
+        }
+        switch hit {
+        case .card(let c), .header(let c):
+            let card = cards[c]
+            if card.isSmallerItems {
+                return Info(title: String(localized: "Smaller items: \(card.items)"), location: model.url(of: model.currentFolder).path,
+                              size: card.allocated, share: Double(card.allocated) / total)
+            }
+            return Info(title: card.name, location: place(model.currentFolder + card.path), size: card.allocated,
+                          share: Double(card.allocated) / total)
+        case .tile(let c, let t):
+            let tile = cards[c].tiles[t]
+            if tile.isSmallerItems {
+                return Info(title: String(localized: "Smaller items: \(tile.items)"), location: model.url(of: model.currentFolder + tile.path).path,
+                              size: tile.allocated, share: Double(tile.allocated) / total)
+            }
+            return Info(title: tile.name, location: place(model.currentFolder + tile.path), size: tile.allocated,
+                          share: Double(tile.allocated) / total)
+        }
+    }
+
+    private func bubbleView(_ info: Info) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: info.title).fontWeight(.semibold).lineLimit(2).truncationMode(.middle)
+            if let location = info.location {
+                Text(verbatim: location).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
+            }
+            HStack {
+                Text(verbatim: ByteCountFormatter.string(fromByteCount: info.size, countStyle: .file))
+                Spacer(minLength: 12)
+                Text(verbatim: info.share.formatted(.percent.precision(.fractionLength(info.share < 0.1 ? 1 : 0)))).foregroundStyle(.secondary)
+            }
+            .monospacedDigit()
+        }
+        .font(.callout)
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(width: 240, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.15)))
+        .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
     }
 }
 
