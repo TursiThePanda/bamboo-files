@@ -37,9 +37,35 @@ for path in CommandLine.arguments.dropFirst() {
         print("     ", info ?? [:])
         if info?["video"] != nil {
             check(poster != nil && max(poster!.width, poster!.height) <= 640, "\(name): poster within the limit")
+            // BAM-101: the same frame from parts, the way a phone's video is read.
+            if let data = try? Data(contentsOf: url, options: .mappedIfSafe) {
+                let log = Log()
+                let t3 = now()
+                let jpeg = DecoderClient.rangedPosterJPEG(size: Int64(data.count), typeHint: hint, maxPixels: 512) { offset, length in
+                    log.add(offset, length, data.count)
+                    guard offset >= 0, offset < Int64(data.count) else { return Data() }
+                    return data.subdata(in: Int(offset)..<min(data.count, Int(offset) + length))
+                }
+                let t4 = now()
+                print(String(format: "%@: ranged poster %.1f ms, %d reads, %d bytes of %d, last read at %d", name, ms(t4 - t3), log.reads, log.bytes, data.count, log.lastOffset))
+                check(jpeg != nil, "\(name): ranged poster")
+                check(log.outside == 0, "\(name): the service asked only inside the file (\(log.outside) outside)")
+                check(log.longest <= RangedMedia.chunk, "\(name): no ask over \(RangedMedia.chunk) bytes (\(log.longest))")
+                check(log.bytes <= RangedMedia.maxBytes, "\(name): within the byte limit")
+            }
         } else {
             check(poster == nil, "\(name): no poster for audio")
         }
+    }
+}
+
+final class Log: @unchecked Sendable {
+    private let lock = NSLock()
+    private(set) var reads = 0, bytes = 0, outside = 0, longest = 0, lastOffset = 0
+    func add(_ offset: Int64, _ length: Int, _ size: Int) {
+        lock.lock(); defer { lock.unlock() }
+        reads += 1; bytes += length; longest = max(longest, length); lastOffset = Int(offset)
+        if offset < 0 || offset >= Int64(size) || length <= 0 || offset + Int64(length) > Int64(size) { outside += 1 }
     }
 }
 
@@ -54,6 +80,8 @@ check(DecoderClient.pdfInfo(garbagePDF) == nil, "garbage PDF: no info")
 check(DecoderClient.pdfPage(garbagePDF, maxPixels: 400) == nil, "garbage PDF: no page")
 check(DecoderClient.mediaInfo(garbageMov, typeHint: "com.apple.quicktime-movie") == nil, "garbage movie: no info")
 check(DecoderClient.mediaPoster(garbageMov, typeHint: "com.apple.quicktime-movie", maxPixels: 400) == nil, "garbage movie: no poster")
+check(DecoderClient.rangedPosterJPEG(size: 65536, typeHint: "com.apple.quicktime-movie", maxPixels: 400) { _, _ in nil } == nil, "a source that gives nothing: no poster")
+check(DecoderClient.rangedPosterJPEG(size: 65536, typeHint: "com.apple.quicktime-movie", maxPixels: 400) { o, n in o >= 0 && o < 65536 ? Data(count: min(n, 65536 - Int(o))) : Data() } == nil, "garbage from a source: no poster")
 check(DecoderClient.mediaInfo(empty, typeHint: "public.mpeg-4") == nil, "empty file: no info")
 check(DecoderClient.mediaInfo(URL(fileURLWithPath: tmp + "/missing.mp4"), typeHint: "public.mpeg-4") == nil, "missing file: no info")
 if let first = CommandLine.arguments.dropFirst().first {

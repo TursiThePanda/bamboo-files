@@ -300,6 +300,37 @@ enum DecoderClient {
         return r.flatMap { cgImage($0.surface) }
     }
 
+    /// Answers the service's asks for the parts of a video (BAM-101) with `read`, on a thread of
+    /// its own so the connection keeps delivering. `read` blocks until it has the bytes or gives up.
+    private final class RangeServer: NSObject, RangeSource, @unchecked Sendable {
+        private let source: @Sendable (Int64, Int) -> Data?
+        init(_ source: @escaping @Sendable (Int64, Int) -> Data?) { self.source = source }
+        func read(offset: Int64, length: Int, reply: @escaping (Data?) -> Void) {
+            struct Reply: @unchecked Sendable { let send: (Data?) -> Void }
+            let r = Reply(send: reply)
+            DispatchQueue.global(qos: .utility).async { [source] in r.send(source(offset, length)) }
+        }
+    }
+
+    /// A frame of a video that is not on this Mac, as a JPEG at most `maxPixels` on the long
+    /// side: the service asks `read` for the parts it needs (offset, length; see RangedMedia
+    /// for its limits) of the `size` bytes. nil: no frame, a limit reached, or the service failed.
+    nonisolated static func rangedPosterJPEG(size: Int64, typeHint: String, maxPixels: Int,
+                                             read: @escaping @Sendable (Int64, Int) -> Data?) -> Data? {
+        guard size > 0 else { return nil }
+        let server = RangeServer(read)
+        struct Result: @unchecked Sendable { let surface: IOSurface }
+        let r: Result? = call(timeout: RangedMedia.seconds + 15) { p, done in
+            p.mediaPoster(ranged: server, size: size, typeHint: typeHint, maxPixels: maxPixels) { s, _, _ in done(s.map { Result(surface: $0) }) }
+        }
+        withExtendedLifetime(server) {}
+        guard let image = r.flatMap({ cgImage($0.surface) }) else { return nil }
+        let out = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(out, "public.jpeg" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
+        return CGImageDestinationFinalize(dest) ? out as Data : nil
+    }
+
     /// Wraps the service's surface without a copy; the surface stays locked for reading until
     /// the image is gone. Refuses anything but the fixed format (BGRA, 8 bit) and sane sizes.
     private nonisolated static func cgImage(_ s: IOSurface) -> CGImage? {

@@ -83,7 +83,7 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/mtp-thumb-tests"
 "$OUT/mtp-thumb-tests" "$OUT"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
-    "$ROOT/app/Sources/MTPClient.swift" "$ROOT/app/Sources/MTPThumbs.swift" "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" \
+    "$ROOT/app/Sources/MTPClient.swift" "$ROOT/app/Sources/MTPThumbs.swift" "$ROOT/app/Sources/MTPVideo.swift" "$ROOT/app/DecoderService/DecoderProtocol.swift" "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" \
     "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
     "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/MTPThumbs/main.swift" \
     -o "$OUT/mtp-thumbs-tests"

@@ -85,6 +85,10 @@ struct MTPThumbnail: Sendable, Equatable {
 /// The phone has no thumbnail for this file. The connection is fine.
 struct MTPNoThumbnail: Error {}
 
+/// The phone cannot send this part of a file: it has no partial read, or only a 32 bit one and
+/// the part starts at 4 GiB or later. The connection is fine; the file keeps its icon.
+struct MTPNoPartial: Error {}
+
 /// One phone through mtp-session. Requests are sent one at a time, foreground ones first.
 final class MTPClient: @unchecked Sendable, RemoteClient {
     let key: String
@@ -169,6 +173,24 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
             try? FileManager.default.removeItem(at: local)
             return nil
         }
+    }
+
+    /// BAM-101: up to `length` bytes of a file from `offset`, written to `local` (a part of a
+    /// video for the decoder). The helper keeps inside the file and cuts `length` to its own
+    /// limit, and the phone may send less than asked: go by `bytes` of the result (0 at or after
+    /// the end). Background, like thumbnails: it waits for the channel behind everything the
+    /// user asked for, and each part is a request of its own, so listings and copies go between
+    /// the parts. Throws MTPNoPartial when the phone cannot read parts (or past 4 GiB),
+    /// CancellationError when `cancelled` turned true before the request went out.
+    func range(_ path: String, offset: Int64, length: Int, to local: URL, cancelled: () -> Bool = { false },
+               holdWhile: () -> Bool = { false }) throws -> MTPThumbnail {
+        guard offset >= 0, length > 0 else { throw RemoteError.unexpected("range") }
+        let lines = try request(["range", path, String(offset), String(length), local.path], priority: .background,
+                                cancelled: cancelled, holdWhile: holdWhile)
+        guard let t = lines.first(where: { $0.first == "t" }), t.count >= 3, let n = Int(t[1]), n >= 0, n <= length else {
+            throw RemoteError.unexpected("range")
+        }
+        return MTPThumbnail(bytes: n, milliseconds: Int(t[2]) ?? 0)
     }
 
     // MARK: RemoteClient
@@ -258,6 +280,7 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
                 case "err":
                     if reply.count > 1, reply[1] == "cancel" { return [] }
                     if reply.count > 1, reply[1] == "nothumb" { throw MTPNoThumbnail() }
+                    if reply.count > 1, reply[1] == "nopartial" || reply[1] == "nooffset64" { throw MTPNoPartial() }
                     if reply.count > 1, reply[1] == "gone" { state.withLock { $0.alive = false } }
                     throw Self.error(reply, opening: false)
                 default: continue

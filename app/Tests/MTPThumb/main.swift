@@ -21,7 +21,7 @@ let source = """
 log=$1
 : > $log
 print "ready\\tFake\\tSER"
-while IFS=$'\\t' read -r op a b; do
+while IFS=$'\\t' read -r op a b c d; do
   print "$op $a" >> $log
   case $op in
     list) while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; sleep 0.3; print "e\\tx\\tf\\t1\\t1"; print ok ;;
@@ -34,6 +34,12 @@ while IFS=$'\\t' read -r op a b; do
         *fail*) print "err\tio\tThe phone did not send the thumbnail." ;;
         *hang*) print $$ > $log.pid; sleep 60 ;;
         *) print -n abc > $b; print "t\\t3\\t7"; print ok ;;
+      esac ;;
+    range)
+      case $a in
+        *nopartial*) print "err\tnooffset64\tThe phone cannot read past 4 GiB." ;;
+        *over*) print "t\t99999999\t1"; print ok ;;
+        *) head -c $c /dev/zero > $d; print "t\t$c\t5"; print ok ;;
       esac ;;
     quit) exit 0 ;;
     *) print "err\\tinval\\tUnknown request." ;;
@@ -211,6 +217,43 @@ do {
     }
     check(gone, "a hanging helper is terminated within a few seconds of close()")
     done.wait()
+}
+
+// BAM-101: a part of a file arrives in the file Bamboo named, with the bytes the helper reports.
+do {
+    let c = try makeClient()
+    let out = root.appendingPathComponent("part.bin")
+    let t = try c.range("/v/a.mp4", offset: 4_294_967_296, length: 100, to: out)
+    check(t == MTPThumbnail(bytes: 100, milliseconds: 5), "a part is reported with its size and the phone's time")
+    check((try? Data(contentsOf: out))?.count == 100, "the file holds the part")
+    check(started().last == "range /v/a.mp4", "it went to the phone as a range request: \(started())")
+    // A phone without 64 bit offsets: its own error, the session is fine.
+    var noPartial = false
+    do { _ = try c.range("/v/nopartial.mp4", offset: 5_000_000_000, length: 100, to: out) } catch is MTPNoPartial { noPartial = true }
+    check(noPartial, "nooffset64 is MTPNoPartial")
+    check(c.isAlive && (try? c.list("/")) != nil, "and the session goes on")
+    // More bytes than asked is not believed.
+    var bad = false
+    do { _ = try c.range("/v/over.mp4", offset: 0, length: 100, to: out) } catch { bad = true }
+    check(bad, "a helper that reports more than was asked is an error")
+    var invalid = false
+    do { _ = try c.range("/v/a.mp4", offset: -1, length: 100, to: out) } catch { invalid = true }
+    do { _ = try c.range("/v/a.mp4", offset: 0, length: 0, to: out) } catch { invalid = invalid && true }
+    check(invalid, "a negative offset or an empty ask never goes out")
+    check(started().filter { $0.hasPrefix("range") }.count == 3, "only the three good asks reached the helper: \(started())")
+    // It waits behind what the user asked for, like a thumbnail.
+    let gate = DispatchGroup()
+    let go = URL(fileURLWithPath: logURL.path + ".go")
+    try? FileManager.default.removeItem(at: go)
+    gate.enter()
+    DispatchQueue.global().async { _ = try? c.list("/gate"); gate.leave() }
+    check(waitFor { started().last == "list /gate" }, "the helper holds a listing")
+    gate.enter()
+    DispatchQueue.global().async { _ = try? c.range("/v/w.mp4", offset: 0, length: 10, to: root.appendingPathComponent("w.bin")); gate.leave() }
+    check(waitFor { c.waitingRequests.background == 1 }, "a part waits in the background")
+    try Data().write(to: go)
+    gate.wait()
+    c.close()
 }
 
 // The helper dies without an answer.

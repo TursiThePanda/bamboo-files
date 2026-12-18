@@ -1,7 +1,14 @@
 import Foundation
 import IOSurface
 
-final class Decoder: NSObject, DecoderProtocol {
+final class Decoder: NSObject, DecoderProtocol, @unchecked Sendable {
+    /// Set when the app's connection ends (it timed out, quit or crashed): reads of a video in
+    /// parts stop waiting for the app.
+    private let ended = NSLock()
+    nonisolated(unsafe) private var connectionEnded = false
+    func connectionGone() { ended.lock(); connectionEnded = true; ended.unlock() }
+    var isConnectionGone: Bool { ended.lock(); defer { ended.unlock() }; return connectionEnded }
+
     func hello(probePath: String, reply: @escaping (Int32, Bool) -> Void) {
         let fd = open(probePath, O_RDONLY)
         if fd >= 0 { close(fd) }
@@ -83,6 +90,15 @@ final class Decoder: NSObject, DecoderProtocol {
         guard maxPixels > 0, let r = DocumentDecoding.mediaPoster(file, typeHint: typeHint, maxPixels: maxPixels) else { reply(nil, 0, 0); return }
         reply(r.0, r.1, r.2)
     }
+
+    func mediaPoster(ranged source: RangeSource, size: Int64, typeHint: String, maxPixels: Int,
+                     reply: @escaping (IOSurface?, Int, Int) -> Void) {
+        let t = Watchdog.begin(); defer { Watchdog.end(t) }
+        guard maxPixels > 0, let r = DocumentDecoding.mediaPoster(ranged: source, size: size, typeHint: typeHint, maxPixels: maxPixels,
+                                                                  isGone: { [self] in isConnectionGone })
+        else { reply(nil, 0, 0); return }
+        reply(r.0, r.1, r.2)
+    }
 }
 
 /// A request that never ends (a codec bug, a crafted file) holds a thread of this process, and the
@@ -125,8 +141,11 @@ enum Watchdog {
 
 final class Delegate: NSObject, NSXPCListenerDelegate {
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection c: NSXPCConnection) -> Bool {
+        let decoder = Decoder()
         c.exportedInterface = .decoder()
-        c.exportedObject = Decoder()
+        c.exportedObject = decoder
+        c.invalidationHandler = { decoder.connectionGone() }
+        c.interruptionHandler = { decoder.connectionGone() }
         c.resume()
         return true
     }

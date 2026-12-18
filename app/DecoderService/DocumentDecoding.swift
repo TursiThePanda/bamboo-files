@@ -74,37 +74,122 @@ enum DocumentDecoding {
 
     // MARK: Media
 
-    /// Serves the mapped file to AVFoundation under a made-up URL: the service has no path.
+    /// Serves a file's bytes to AVFoundation under a made-up URL: the service has no path. The
+    /// bytes come from `source`, a mapped file or (BAM-101) a stranger's file read in parts.
+    /// Each request is served on its own thread, so one waiting for bytes never keeps another
+    /// (or the cancel of one) from running; `stop()` ends all of them.
     final class Feeder: NSObject, AVAssetResourceLoaderDelegate, @unchecked Sendable {
-        let data: Data
+        let length: Int64
         let type: String
-        init(data: Data, type: String) { self.data = data; self.type = type }
+        /// At most `n` bytes from `offset`; nil when they cannot be had; never called outside 0..<length.
+        private let source: @Sendable (Int64, Int) -> Data?
+        private let lock = NSLock()
+        private var stopped = false
+        private let queue = DispatchQueue(label: "bamboo.feeder.serve", qos: .utility, attributes: .concurrent)
+
+        init(length: Int64, type: String, source: @escaping @Sendable (Int64, Int) -> Data?) {
+            self.length = length; self.type = type; self.source = source
+        }
+
+        convenience init(data: Data, type: String) {
+            self.init(length: Int64(data.count), type: type) { offset, n in
+                guard offset >= 0, offset < Int64(data.count), n > 0 else { return nil }
+                let end = min(Int64(data.count), offset + Int64(n))
+                return data.subdata(in: Int(offset)..<Int(end))
+            }
+        }
+
+        func stop() { lock.lock(); stopped = true; lock.unlock() }
+        var isStopped: Bool { lock.lock(); defer { lock.unlock() }; return stopped }
 
         func resourceLoader(_ loader: AVAssetResourceLoader, shouldWaitForLoadingOfRequestedResource request: AVAssetResourceLoadingRequest) -> Bool {
             if let info = request.contentInformationRequest {
                 info.contentType = type
-                info.contentLength = Int64(data.count)
+                info.contentLength = length
                 info.isByteRangeAccessSupported = true
                 info.isEntireLengthAvailableOnDemand = true
             }
-            if let r = request.dataRequest {
-                var at = Int(r.requestedOffset)
-                guard at >= 0, at <= data.count else { request.finishLoading(with: NSError(domain: "bamboo", code: 1)); return true }
-                let end = r.requestsAllDataToEndOfResource ? data.count : min(data.count, at + r.requestedLength)
-                while at < end {
-                    let n = min(end - at, 1 << 20)
-                    r.respond(with: data.subdata(in: at..<(at + n)))
-                    at += n
+            guard let r = request.dataRequest else { request.finishLoading(); return true }
+            queue.async { self.serve(request, r) }
+            return true
+        }
+
+        private func serve(_ request: AVAssetResourceLoadingRequest, _ r: AVAssetResourceLoadingDataRequest) {
+            func fail() { if !request.isFinished { request.finishLoading(with: NSError(domain: "bamboo", code: 1)) } }
+            var at = r.requestedOffset
+            guard at >= 0, at <= length else { fail(); return }
+            let (sum, overflow) = at.addingReportingOverflow(Int64(r.requestedLength))
+            let end = r.requestsAllDataToEndOfResource ? length : (overflow ? length : min(length, sum))
+            while at < end {
+                if request.isCancelled || request.isFinished { return }
+                if isStopped { fail(); return }
+                let n = Int(min(end - at, Int64(RangedMedia.chunk)))
+                guard let d = source(at, n), !d.isEmpty, d.count <= n else { fail(); return }
+                if request.isCancelled || request.isFinished { return }
+                r.respond(with: d)
+                at += Int64(d.count)
+            }
+            if !request.isFinished { request.finishLoading() }
+        }
+    }
+
+    /// Reads a video that lives elsewhere, through the app's `RangeSource` (BAM-101). It is
+    /// the service's own guard, whatever the asker (AVFoundation, reading a stranger's file)
+    /// wants: nothing outside 0..<size, no ask over `RangedMedia.chunk`, no more than
+    /// `RangedMedia.maxBytes` and until `deadline` in all, and it gives up when the source does not
+    /// answer in time or the connection to the app has ended (`isGone`), so nothing waits for ever.
+    final class RangedReader: @unchecked Sendable {
+        let source: RangeSource
+        let size: Int64
+        let deadline: Double
+        let isGone: @Sendable () -> Bool
+        private let lock = NSLock()
+        private var taken = 0
+        private var ended = false
+
+        init(source: RangeSource, size: Int64, seconds: Double, isGone: @escaping @Sendable () -> Bool) {
+            self.source = source; self.size = size
+            self.deadline = Double(DispatchTime.now().uptimeNanoseconds) / 1e9 + seconds
+            self.isGone = isGone
+        }
+
+        private var now: Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
+        var bytesTaken: Int { lock.lock(); defer { lock.unlock() }; return taken }
+
+        func read(offset: Int64, length: Int) -> Data? {
+            guard offset >= 0, offset < size, length > 0 else { return nil }
+            lock.lock()
+            let room = RangedMedia.maxBytes - taken
+            let dead = ended
+            lock.unlock()
+            let n = min(length, RangedMedia.chunk, room, Int(min(size - offset, Int64(Int.max))))
+            guard !dead, n > 0 else { return nil }
+            let sem = DispatchSemaphore(value: 0)
+            let box = Box<Data>()
+            source.read(offset: offset, length: n) { box.set($0); sem.signal() }
+            let limit = min(now + RangedMedia.askSeconds, deadline)
+            while sem.wait(timeout: .now() + 0.25) == .timedOut {
+                if isGone() || now >= limit {
+                    lock.lock(); ended = true; lock.unlock()
+                    return nil
                 }
             }
-            request.finishLoading()
-            return true
+            guard let d = box.value, !d.isEmpty, d.count <= n else { return nil }
+            lock.lock(); taken += d.count; lock.unlock()
+            return d
         }
     }
 
     static func asset(_ file: FileHandle, typeHint: String) -> (AVURLAsset, Feeder)? {
         guard let data = ImageDecoding.map(file) else { return nil }
-        let feeder = Feeder(data: data, type: typeHint.isEmpty ? "public.mpeg-4" : String(typeHint.prefix(200)))
+        return asset(Feeder(data: data, type: feederType(typeHint)), typeHint: typeHint)
+    }
+
+    private static func feederType(_ typeHint: String) -> String {
+        typeHint.isEmpty ? "public.mpeg-4" : String(typeHint.prefix(200))
+    }
+
+    static func asset(_ feeder: Feeder, typeHint: String) -> (AVURLAsset, Feeder)? {
         let ext = UTType(typeHint)?.preferredFilenameExtension ?? "mp4"
         let mime = UTType(typeHint)?.preferredMIMEType ?? "video/mp4"
         let asset = AVURLAsset(url: URL(string: "bamboo-fd://file.\(ext)")!, options: [AVURLAssetOverrideMIMETypeKey: mime])
@@ -120,11 +205,11 @@ enum DocumentDecoding {
     }
 
     /// Runs async work to the end or `timeLimit`; nil on a timeout (the task is cancelled).
-    static func wait<T: Sendable>(_ work: @escaping @Sendable () async -> T?) -> T? {
+    static func wait<T: Sendable>(limit: Double = timeLimit, _ work: @escaping @Sendable () async -> T?) -> T? {
         let sem = DispatchSemaphore(value: 0)
         let box = Box<T>()
         let task = Task { box.set(await work()); sem.signal() }
-        if sem.wait(timeout: .now() + timeLimit) == .timedOut { task.cancel(); return nil }
+        if sem.wait(timeout: .now() + limit) == .timedOut { task.cancel(); return nil }
         return box.value
     }
 
@@ -168,8 +253,24 @@ enum DocumentDecoding {
     /// A frame of the first video track (at one second, or the middle of a shorter clip), upright.
     static func mediaPoster(_ file: FileHandle, typeHint: String, maxPixels: Int) -> (IOSurface, Int, Int)? {
         guard let (asset, feeder) = asset(file, typeHint: typeHint) else { return nil }
+        return poster(asset, feeder, maxPixels: maxPixels, limit: timeLimit)
+    }
+
+    /// BAM-101: the same for a video read in parts from `source` (see `RangedReader`). The
+    /// feeder is stopped when this returns, so no request of AVFoundation keeps asking.
+    static func mediaPoster(ranged source: RangeSource, size: Int64, typeHint: String, maxPixels: Int,
+                            isGone: @escaping @Sendable () -> Bool) -> (IOSurface, Int, Int)? {
+        guard size > 0 else { return nil }
+        let reader = RangedReader(source: source, size: size, seconds: RangedMedia.seconds, isGone: isGone)
+        let feeder = Feeder(length: size, type: feederType(typeHint)) { reader.read(offset: $0, length: $1) }
+        defer { feeder.stop() }
+        guard let (asset, _) = asset(feeder, typeHint: typeHint) else { return nil }
+        return poster(asset, feeder, maxPixels: maxPixels, limit: RangedMedia.seconds)
+    }
+
+    private static func poster(_ asset: AVURLAsset, _ feeder: Feeder, maxPixels: Int, limit: Double) -> (IOSurface, Int, Int)? {
         struct Frame: @unchecked Sendable { let surface: IOSurface; let w: Int; let h: Int }
-        let frame: Frame? = wait { () async -> Frame? in
+        let frame: Frame? = wait(limit: limit) { () async -> Frame? in
             defer { withExtendedLifetime(feeder) {} }
             guard let tracks = try? await asset.loadTracks(withMediaType: .video), !tracks.isEmpty,
                   let duration = try? await asset.load(.duration) else { return nil }

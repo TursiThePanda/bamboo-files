@@ -1,5 +1,6 @@
 import AppKit
 import os
+import UniformTypeIdentifiers
 
 // Android phones browsed by Bamboo itself over MTP, without macFUSE. A phone is one more
 // server address, mtp://<phone key>/<storage>/<path>, served by the helper Contents/Helpers/
@@ -110,6 +111,10 @@ enum MTPHousekeeping {
     static func start() {
         guard timer == nil else { return }
         MTPThumbs.clientFor = { MTPSessions.shared.openClient($0) }
+        MTPThumbs.videoFrame = { reader, name in
+            let hint = UTType(filenameExtension: (name as NSString).pathExtension)?.identifier ?? "public.mpeg-4"
+            return DecoderClient.rangedPosterJPEG(size: reader.size, typeHint: hint, maxPixels: 512) { reader.read(offset: $0, length: $1) }
+        }
         MTPThumbs.startUp()
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
             MainActor.assumeIsolated { tick() }

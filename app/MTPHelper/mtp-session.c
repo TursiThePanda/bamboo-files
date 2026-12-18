@@ -21,12 +21,23 @@
  *   thumb <path> <local file> -> t <bytes> <milliseconds> ok   (the thumbnail the phone keeps
  *                                for a picture: raw bytes written to the file as the phone
  *                                sent them; the helper never looks inside, Bamboo's decoder does)
+ *   range <path> <offset> <length> <local file> -> t <bytes> <milliseconds> ok   (BAM-101: at
+ *                                most `length` bytes of the file from `offset`, written to the
+ *                                local file; for the parts of a video the decoder asks for. The
+ *                                helper never reads past the end of the file (a Samsung phone
+ *                                hangs on that): an offset at or after the end gives 0 bytes, the
+ *                                length is cut to the file's end and to MAX_RANGE. The phone may
+ *                                send less than asked, so the caller goes by the bytes reported.
+ *                                Offsets are 64 bit; a phone that has only the 32 bit operation
+ *                                answers err nooffset64 for an offset of 4 GiB or more, and err
+ *                                nopartial when it has no partial read at all)
  *   put <local file> <path>  -> p <bytes> ... ok (sent under a temporary name, then renamed,
  *                                                so an old file is replaced only on success)
  *   quit
  *
  * Errors: "err <code> <message>"; codes noent, exist, isdir, notdir, inval, io, cancel,
- * nothumb (the phone answered that it has no thumbnail for this object). Any other failure of
+ * nothumb (the phone answered that it has no thumbnail for this object), nopartial, nooffset64
+ * (range only, see above). Any other failure of
  * a thumb request is io: it may pass, so it must not be remembered as "has none".
  * At start the helper prints "ready <product> <serial>" or "err <code> <message>" and exits.
  * If the phone is gone it prints "err gone ..." and exits with status 3.
@@ -50,6 +61,8 @@
 #define ROOT 0xFFFFFFFFu
 #define MAX_STORAGES 16
 #define MAX_CACHE 128
+/* The most one range request reads; the app asks for less, a bigger ask is cut. */
+#define MAX_RANGE (4u << 20)
 
 static LIBMTP_mtpdevice_t *g_dev;
 static volatile sig_atomic_t g_cancel;
@@ -582,6 +595,69 @@ static void do_thumb(const char *path, const char *local)
     ok();
 }
 
+/* BAM-101: a part of a file, for the decoder to read a video without the whole of it. */
+static void do_range(const char *path, const char *offset_text, const char *length_text, const char *local)
+{
+    place_t p;
+    const char *code;
+    char *end = NULL;
+    errno = 0;
+    unsigned long long off = strtoull(offset_text, &end, 10);
+    if (errno || !*offset_text || *end) { err("inval", "Bad offset."); return; }
+    unsigned long long want = strtoull(length_text, &end, 10);
+    if (errno || !*length_text || *end) { err("inval", "Bad length."); return; }
+    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (p.folder) { err("isdir", path); return; }
+    uint64_t t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    unsigned char *data = NULL;
+    unsigned int size = 0;
+    /* Never at or past the end (the phone may hang), never more than MAX_RANGE. */
+    if (off < p.size && want > 0) {
+        uint64_t n = want;
+        if (n > MAX_RANGE) n = MAX_RANGE;
+        if (n > p.size - off) n = p.size - off;
+        PTPParams *params = (PTPParams *) g_dev->params;
+        int has64 = ptp_operation_issupported(params, PTP_OC_ANDROID_GetPartialObject64);
+        if (!has64 && !ptp_operation_issupported(params, PTP_OC_GetPartialObject)) {
+            err("nopartial", "The phone cannot send parts of a file.");
+            return;
+        }
+        if (!has64 && (off >> 32) != 0) {
+            err("nooffset64", "The phone cannot read past 4 GiB.");
+            return;
+        }
+        LIBMTP_Clear_Errorstack(g_dev);
+        if (LIBMTP_GetPartialObject(g_dev, p.handle, off, (uint32_t) n, &data, &size) != 0) {
+            free(data);
+            LIBMTP_Clear_Errorstack(g_dev);
+            fail("io", "The phone did not send the part of the file.");
+            return;
+        }
+        if (size > n) size = (unsigned int) n;   /* never trust the phone with more than asked */
+    }
+    uint64_t ms = (clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - t0) / 1000000;
+    int fd = open(local, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    int e = errno;
+    int bad = fd < 0;
+    for (unsigned int done = 0; !bad && done < size;) {
+        ssize_t n = write(fd, data + done, size - done);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) { e = n < 0 ? errno : EIO; bad = 1; } else done += (unsigned int) n;
+    }
+    if (fd >= 0) close(fd);
+    free(data);
+    if (bad) {
+        if (fd >= 0) unlink(local);
+        err("io", strerror(e));
+        return;
+    }
+    char b[24], m[24];
+    snprintf(b, sizeof b, "%u", size);
+    snprintf(m, sizeof m, "%llu", (unsigned long long) ms);
+    reply("t", 2, b, m);
+    ok();
+}
+
 static void do_put(const char *local, const char *path)
 {
     place_t p;
@@ -704,8 +780,8 @@ int main(int argc, char **argv)
     while ((len = getline(&line, &cap, stdin)) > 0) {
         if (line[len - 1] == '\n') line[--len] = 0;
         if (len && line[len - 1] == '\r') line[--len] = 0;
-        char *f[4];
-        int n = split(line, f, 4);
+        char *f[5];
+        int n = split(line, f, 5);
         const char *op = f[0];
         if (!strcmp(op, "quit")) break;
         else if (!strcmp(op, "storages")) do_storages();
@@ -717,6 +793,7 @@ int main(int argc, char **argv)
         else if (!strcmp(op, "mv") && n >= 3) do_mv(f[1], f[2]);
         else if (!strcmp(op, "get") && n >= 3) do_get(f[1], f[2]);
         else if (!strcmp(op, "thumb") && n >= 3) do_thumb(f[1], f[2]);
+        else if (!strcmp(op, "range") && n >= 5) do_range(f[1], f[2], f[3], f[4]);
         else if (!strcmp(op, "put") && n >= 3) do_put(f[1], f[2]);
         else err("inval", "Unknown request.");
     }

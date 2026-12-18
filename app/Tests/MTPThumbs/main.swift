@@ -27,8 +27,8 @@ let source = """
 log=$1
 : > $log
 print "ready\\tFake\\tSER"
-while IFS=$'\\t' read -r op a b; do
-  print "$op $a" >> $log
+while IFS=$'\\t' read -r op a b c d; do
+  if [[ $op == range ]]; then print "range $a $b $c" >> $log; else print "$op $a" >> $log; fi
   case $op in
     list) sleep 0.8; print "e\\tx\\tf\\t1\\t1"; print ok ;;
     thumb)
@@ -36,6 +36,20 @@ while IFS=$'\\t' read -r op a b; do
         *none*) print "err\\tnothumb\\tThe phone has no thumbnail for this file." ;;
         *fail*) print "err\\tio\\tThe phone did not send the thumbnail." ;;
         *) print -n "jpeg of $a" > $b; print "t\\t12\\t7"; print ok ;;
+      esac ;;
+    range)
+      # A file of 3000000 bytes (100 MiB with "big" in the name); like the helper it never reads
+      # past the end and cuts the ask to 4 MiB.
+      case $a in
+        *nopartial*) print "err\\tnopartial\\tThe phone cannot send parts of a file." ;;
+        *gone*) print "err\\tgone\\tThe phone is no longer connected."; exit 3 ;;
+        *)
+          size=3000000; [[ $a == *big* ]] && size=104857600
+          n=$c; (( n > 4194304 )) && n=4194304; (( b + n > size )) && n=$(( size - b )); (( n < 0 )) && n=0
+          ms=3; [[ $a == *slowphone* ]] && ms=5000
+          [[ $a == *pace* ]] && sleep 0.08
+          [[ $a == *short* ]] && n=$(( n / 2 ))
+          head -c $n /dev/zero > $d; print "t\\t$n\\t$ms"; print ok ;;
       esac ;;
     quit) exit 0 ;;
     *) print "err\\tinval\\tUnknown request." ;;
@@ -106,7 +120,7 @@ do {
 do {
     let c = try open()
     check(Ask("/Internal/notes.txt").answer() == nil, "a text file gets no thumbnail")
-    check(Ask("/Internal/clip.mp4").answer() == nil, "a video gets none yet")
+    check(Ask("/Internal/clip.mkv").answer() == nil, "a video the system cannot open gets none")
     check(Ask("/Internal/empty.jpg", size: 0).answer() == nil, "an empty file gets none")
     check(started().isEmpty, "none of them reached the phone: \(started())")
     c.close()
@@ -233,6 +247,214 @@ do {
     settle(0.1)
     check(Ask("/o/closed.jpg").answer() == nil, "a closed session gives nil")
     check(started().isEmpty || !started().contains("thumb /o/closed.jpg"), "and is not asked")
+}
+
+// MARK: Videos (BAM-101). The decoder is replaced by a function that reads the parts it wants
+// from the reader, as the service would; the phone is the fake above.
+
+let mib = 1 << 20
+let smallJPEG = Data("small jpeg".utf8)
+func ranges(_ path: String) -> [String] { started().filter { $0.hasPrefix("range \(path) ") } }
+func cacheNames() -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: cacheDir.path)) ?? []).sorted() }
+func video(_ path: String, size: Int64 = 3_000_000) -> Ask { Ask(path, size: size) }
+
+// A video with its index at the front: the first part, then a picture. Only the picture is kept.
+do {
+    PhoneThumbCache.removeAll()
+    let c = try open()
+    let got = Box<Int>(0)
+    MTPThumbs.videoFrame = { reader, name in
+        got.set(reader.read(offset: 0, length: 4 * mib)?.count ?? -1)
+        return name == "a.mp4" ? smallJPEG : nil
+    }
+    let file = video("/v/a.mp4").answer()
+    check(contents(file) == "small jpeg", "the cache holds the finished picture")
+    check(got.get() == mib, "a longer ask is cut to one part (\(got.get()))")
+    check(ranges("/v/a.mp4") == ["range /v/a.mp4 0 1048576"], "one request went to the phone: \(ranges("/v/a.mp4"))")
+    check(cacheNames().count == 1, "nothing of the video is in the cache folder: \(cacheNames())")
+    check(video("/v/a.mp4").answer() == file && ranges("/v/a.mp4").count == 1, "the second ask is answered from the cache")
+    c.close()
+}
+
+// The index at the end, the end of the file, and the places outside it.
+do {
+    let c = try open()
+    let seen = Box<[Int]>([])
+    MTPThumbs.videoFrame = { reader, _ in
+        let size: Int64 = 3_000_000
+        let tail = reader.read(offset: size - 500_000, length: mib)
+        let past = reader.read(offset: size, length: 100)
+        let farPast = reader.read(offset: size + 5000, length: 100)
+        let negative = reader.read(offset: -1, length: 100)
+        let zero = reader.read(offset: 0, length: 0)
+        let last = reader.read(offset: size - 1, length: 4096)
+        let head = reader.read(offset: 0, length: 64)
+        seen.set([tail?.count ?? -1, past?.count ?? -1, farPast?.count ?? -1, negative?.count ?? -1, zero?.count ?? -1,
+                  last?.count ?? -1, head?.count ?? -1])
+        return smallJPEG
+    }
+    _ = video("/v/end.mp4").answer()
+    check(seen.get() == [500_000, 0, 0, -1, -1, 1, 64], "tail cut to the file, nothing past the end, last byte alone: \(seen.get())")
+    check(ranges("/v/end.mp4") == ["range /v/end.mp4 2500000 500000", "range /v/end.mp4 2999999 1", "range /v/end.mp4 0 64"],
+          "the phone was never asked for anything outside the file: \(ranges("/v/end.mp4"))")
+    c.close()
+}
+
+// A phone that sends less than asked: the reader reports what came.
+do {
+    let c = try open()
+    let n = Box<Int>(0)
+    MTPThumbs.videoFrame = { reader, _ in n.set(reader.read(offset: 0, length: mib)?.count ?? -1); return smallJPEG }
+    _ = video("/v/short.mp4").answer()
+    check(n.get() == mib / 2, "a short answer is passed on as it is (\(n.get()))")
+    c.close()
+}
+
+// The byte limit of one video: then it keeps its icon, and is not asked for again on this connection.
+do {
+    PhoneThumbCache.removeAll()
+    let c = try open()
+    let total = Box<Int>(0)
+    MTPThumbs.videoFrame = { reader, _ in
+        var at: Int64 = 0
+        while let d = reader.read(offset: at, length: mib) { at += Int64(d.count); total.set(Int(at)) }
+        return nil
+    }
+    let size: Int64 = 100 << 20
+    check(video("/v/big.mp4", size: size).answer() == nil, "a video over the byte limit gets no picture")
+    check(total.get() == RangedMedia.maxBytes, "it was read up to the limit and not a byte more (\(total.get()))")
+    check(ranges("/v/big.mp4").count == RangedMedia.maxBytes / mib, "in parts of one MiB: \(ranges("/v/big.mp4").count) requests")
+    let before = started().count
+    check(video("/v/big.mp4", size: size).answer() == nil && started().count == before, "and is not asked for again")
+    check(cacheNames().isEmpty, "nothing was written to the cache")
+    // The lane is not paused for it.
+    MTPThumbs.videoFrame = { _, _ in smallJPEG }
+    check(video("/v/after-big.mp4").answer() != nil, "other videos go on at once")
+    c.close()
+}
+
+// The time limit: the phone's own time counts, not the waiting.
+do {
+    let c = try open()
+    MTPThumbs.videoFrame = { reader, _ in
+        var at: Int64 = 0
+        while let d = reader.read(offset: at, length: mib) { at += Int64(d.count) }
+        return nil
+    }
+    check(video("/v/big-slowphone.mp4", size: 100 << 20).answer() == nil, "a slow phone: no picture")
+    let n = ranges("/v/big-slowphone.mp4").count
+    check(n == Int(RangedMedia.phoneSeconds * 1000 / 5000), "it stopped after \(RangedMedia.phoneSeconds) s of the phone's time: \(n) requests")
+    c.close()
+}
+
+// A phone without partial reads (or without 64 bit offsets): the icon stays, no pause, asked once.
+do {
+    let c = try open()
+    MTPThumbs.videoFrame = { reader, _ in reader.read(offset: 0, length: mib) == nil ? nil : smallJPEG }
+    check(video("/v/nopartial.mp4").answer() == nil, "no partial reads: no picture")
+    check(video("/v/nopartial.mp4").answer() == nil && ranges("/v/nopartial.mp4").count == 1, "and the phone is not asked again")
+    check(contents(Ask("/o/after-nopartial.jpg").answer()) == "jpeg of /o/after-nopartial.jpg", "the lane goes on")
+    c.close()
+}
+
+// A row that scrolls away in the middle of a video: the reading stops.
+do {
+    let c = try open()
+    MTPThumbs.videoFrame = { reader, _ in
+        var at: Int64 = 0
+        while let d = reader.read(offset: at, length: mib) { at += Int64(d.count) }
+        return nil
+    }
+    let ask = video("/v/pace-big.mp4", size: 100 << 20)
+    settle(0.5)
+    ask.cancel()
+    check(ask.answer() == nil, "a cancelled ask answers nil")
+    settle(0.4)
+    let n = ranges("/v/pace-big.mp4").count
+    settle(0.5)
+    check(n > 0 && n == ranges("/v/pace-big.mp4").count && n < 30, "the reading stopped with the row: \(n) requests")
+    c.close()
+}
+
+// Parts are requests of their own: a listing the user asked for goes between them.
+do {
+    let c = try open()
+    MTPThumbs.videoFrame = { reader, _ in
+        var at: Int64 = 0
+        for _ in 0..<12 { guard let d = reader.read(offset: at, length: mib) else { return nil }; at += Int64(d.count) }
+        return smallJPEG
+    }
+    let ask = video("/v/pace-big2.mp4", size: 100 << 20)
+    settle(0.4)
+    DispatchQueue.global().async { _ = try? c.list("/slowlist") }
+    check(ask.answer() != nil, "the video gets its picture")
+    let log = started()
+    let first = log.firstIndex { $0.hasPrefix("range /v/pace-big2.mp4") }
+    let last = log.lastIndex { $0.hasPrefix("range /v/pace-big2.mp4") }
+    let list = log.firstIndex(of: "list /slowlist")
+    check(first != nil && last != nil && list != nil && first! < list! && list! < last!, "the listing went between the parts: \(log)")
+    c.close()
+}
+
+// A copy for the phone holds the parts too, and they go on when it is done.
+do {
+    let c = try open()
+    MTPThumbs.videoFrame = { reader, _ in reader.read(offset: 0, length: mib) == nil ? nil : smallJPEG }
+    MTPThumbs.setCopying(["SER"])
+    let ask = video("/v/held.mp4")
+    settle(0.5)
+    check(ranges("/v/held.mp4").isEmpty, "no part is read while a copy runs")
+    MTPThumbs.setCopying([])
+    check(ask.answer() != nil && ranges("/v/held.mp4").count == 1, "it goes on when the copy is done")
+    c.close()
+}
+
+// The decoder gives up while a part waits behind a copy: the video is not at fault, asked again later.
+do {
+    let c = try open()
+    let first = Box<Bool>(true)
+    MTPThumbs.videoFrame = { reader, _ in
+        if first.get() {
+            first.set(false)
+            DispatchQueue.global().async { _ = reader.read(offset: 0, length: mib) }
+            Thread.sleep(forTimeInterval: 0.3)
+            return nil
+        }
+        return smallJPEG
+    }
+    MTPThumbs.setCopying(["SER"])
+    check(video("/v/later.mp4").answer() == nil, "the decoder ran out of time: no picture now")
+    MTPThumbs.setCopying([])
+    settle(0.2)
+    check(ranges("/v/later.mp4").isEmpty, "the part that waited was dropped, not sent late: \(ranges("/v/later.mp4"))")
+    check(contents(video("/v/later.mp4").answer()) == "small jpeg", "the next ask is tried again")
+    c.close()
+}
+
+// The phone goes away: while a copy holds the channel, while a part is asked, and for good.
+do {
+    let c = try open()
+    MTPThumbs.videoFrame = { reader, _ in reader.read(offset: 0, length: mib) == nil ? nil : smallJPEG }
+    MTPThumbs.setCopying(["SER"])
+    let ask = video("/v/unplugged.mp4")
+    settle(0.3)
+    c.close()
+    let t0 = Date()
+    check(ask.answer() == nil && Date().timeIntervalSince(t0) < 5, "a phone unplugged during a copy does not leave the video waiting")
+    MTPThumbs.setCopying([])
+    let c2 = try open()
+    check(video("/v/gone.mp4").answer() == nil, "a phone that goes while a part is asked: no picture")
+    check(!c2.isAlive, "the session ended")
+    c2.close()
+}
+
+// A video the decoder cannot take a frame from: the icon stays and the phone is not asked again.
+do {
+    let c = try open()
+    MTPThumbs.videoFrame = { reader, _ in _ = reader.read(offset: 0, length: 100); return nil }
+    check(video("/v/nocodec.mp4").answer() == nil, "no frame: no picture")
+    check(video("/v/nocodec.mp4").answer() == nil && ranges("/v/nocodec.mp4").count == 1, "and it is not tried again")
+    c.close()
 }
 
 // The cache keeps to its limit, oldest files first.

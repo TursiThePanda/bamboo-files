@@ -4,24 +4,30 @@ import CryptoKit
 // Thumbnails of the files on a phone Bamboo browses over MTP (DESIGN.md "Phones without
 // macFUSE"). The phone's own bytes are kept in a cache folder on disk, one file per picture, and
 // the decoder service turns them into an image (Thumbnails.image); this file never reads them.
-// Written for pictures first; videos (BAM-101) add a kind and the way their file is made, and
-// use the same queue and cache.
+// Videos (BAM-101) use the same queue and cache: the phone makes no thumbnail for them, so the
+// decoder service takes a frame from the video, reading only the parts it needs (MTPVideoReader);
+// what goes into the cache is that one small picture, never a part of the video.
 
 /// What a phone is asked for a picture of.
 enum MTPThumbKind: Sendable {
     /// A picture: the thumbnail the phone keeps for it.
     case photo
+    /// A video: one frame, taken by the decoder service from parts of the file read over MTP.
+    case video
 
     static let photoExtensions: Set<String> = ["jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "heif", "dng"]
+    /// What AVFoundation opens; others (mkv, webm, avi) keep their icon.
+    static let videoExtensions: Set<String> = ["mp4", "m4v", "mov", "3gp", "3g2"]
 
     static func of(_ path: String) -> MTPThumbKind? {
         let ext = (path as NSString).pathExtension.lowercased()
-        return photoExtensions.contains(ext) ? .photo : nil
+        if photoExtensions.contains(ext) { return .photo }
+        return videoExtensions.contains(ext) ? .video : nil
     }
 
     /// Part of the cache key: changes when what is stored for the kind changes.
     var tag: String {
-        switch self { case .photo: return "p1" }
+        switch self { case .photo: return "p1"; case .video: return "v1" }
     }
 }
 
@@ -115,6 +121,13 @@ enum MTPThumbs {
     /// A path whose request failed this many times is not asked again while the connection lasts.
     static let triesPerFile = 2
 
+    /// A small picture (JPEG) of a frame of the video the reader gives access to, or nil; set by the
+    /// app, which has the decoder service (BAM-101). The second argument is the file name, for its type.
+    nonisolated(unsafe) static var videoFrame: @Sendable (MTPVideoReader, String) -> Data? = { _, _ in nil }
+    /// A file the measurement of BAM-101 appends one line per video to (path, size, outcome, reads,
+    /// bytes, phone ms, seconds, tail read); the environment variable BAMBOO_MTP_VIDEO_STATS names it.
+    nonisolated(unsafe) static var statsFile: String? = ProcessInfo.processInfo.environment["BAMBOO_MTP_VIDEO_STATS"]
+
     /// The open session of a phone, never a new one: a thumbnail must not keep the phone from
     /// Droidmount (set by the app, which looks the session up without opening one).
     nonisolated(unsafe) static var clientFor: @Sendable (String) -> MTPClient? = { _ in nil }
@@ -134,15 +147,15 @@ enum MTPThumbs {
     }
 
     final class Job: @unchecked Sendable {
-        let serial: String, path: String, kind: MTPThumbKind, cacheFile: URL
+        let serial: String, path: String, kind: MTPThumbKind, cacheFile: URL, size: Int64
         private let lock = NSLock()
         private var cancelled = false
         private var finished = false
         private var continuation: CheckedContinuation<URL?, Never>?
         private var early: URL??
 
-        init(serial: String, path: String, kind: MTPThumbKind, cacheFile: URL) {
-            self.serial = serial; self.path = path; self.kind = kind; self.cacheFile = cacheFile
+        init(serial: String, path: String, kind: MTPThumbKind, cacheFile: URL, size: Int64 = 0) {
+            self.serial = serial; self.path = path; self.kind = kind; self.cacheFile = cacheFile; self.size = size
         }
 
         /// What the phone's answer is remembered by: the cache's key (path, size, date), so a
@@ -200,7 +213,7 @@ enum MTPThumbs {
         let cacheFile = PhoneThumbCache.file(serial: serial, path: path, size: size, modified: modified, kind: kind)
         if PhoneThumbCache.hit(cacheFile) { return cacheFile }
         do { try await Task.sleep(for: delay) } catch { return nil }
-        let job = Job(serial: serial, path: path, kind: kind, cacheFile: cacheFile)
+        let job = Job(serial: serial, path: path, kind: kind, cacheFile: cacheFile, size: size)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { (c: CheckedContinuation<URL?, Never>) in
                 job.attach(c)
@@ -304,6 +317,8 @@ enum MTPThumbs {
             case .photo:
                 fetched = try client.thumbnail(job.path, to: temp, cancelled: { job.isCancelled },
                                                holdWhile: { isCopying(serial) })
+            case .video:
+                fetched = try video(job, client, to: temp)
             }
             guard let fetched else {
                 note(serial, job.fileKey, outcome: .none)
@@ -317,13 +332,61 @@ enum MTPThumbs {
             job.finish(job.cacheFile)
         } catch is CancellationError {
             job.finish(nil)
+        } catch is MTPLater {
+            note(serial, job.fileKey, outcome: .later)
+            job.finish(nil)
         } catch {
             note(serial, job.fileKey, outcome: .failed)
             job.finish(nil)
         }
     }
 
-    private enum Outcome { case none, stored(Int64), failed }
+    /// The frame of a video as a small picture in `temp`; nil: the video keeps its icon (a limit,
+    /// no partial reads on this phone, or a file the decoder cannot take a frame from). Throws
+    /// what the lane counts as a failure (the phone did not answer), CancellationError when the
+    /// asker went away, and MTPLater when the video is not at fault.
+    private static func video(_ job: Job, _ client: MTPClient, to temp: URL) throws -> MTPThumbnail? {
+        let serial = job.serial
+        let reader = MTPVideoReader(client: client, path: job.path, size: job.size,
+                                    cancelled: { job.isCancelled }, holdWhile: { isCopying(serial) })
+        let jpeg = videoFrame(reader, (job.path as NSString).lastPathComponent)
+        reader.end()
+        var outcome = "error"
+        defer { recordStats(job, reader, outcome) }
+        if job.isCancelled || reader.stop == .dropped { outcome = "dropped"; throw CancellationError() }
+        if let jpeg, !jpeg.isEmpty, jpeg.count <= 4 << 20 {
+            try jpeg.write(to: temp)
+            outcome = "frame"
+            return MTPThumbnail(bytes: jpeg.count, milliseconds: Int(reader.seconds * 1000))
+        }
+        switch reader.stop {
+        case .overBudget: outcome = "over-budget"; return nil
+        case .noPartial: outcome = "no-partial"; return nil
+        case .phone: outcome = "phone"; throw RemoteError.connection("The phone did not send the parts of the video.")
+        default: break
+        }
+        if reader.wasWaiting { outcome = "later"; throw MTPLater() }
+        outcome = "no-frame"
+        return nil
+    }
+
+    private static func recordStats(_ job: Job, _ reader: MTPVideoReader, _ outcome: String) {
+        guard let statsFile else { return }
+        let r = reader.summary
+        let line = [job.path, String(job.size), outcome, String(r.reads), String(r.bytes), String(r.phoneMilliseconds),
+                    String(format: "%.1f", reader.seconds), r.touchedTail ? "tail" : "head"].joined(separator: "\t") + "\n"
+        if let h = FileHandle(forWritingAtPath: statsFile) ?? (FileManager.default.createFile(atPath: statsFile, contents: nil) ? FileHandle(forWritingAtPath: statsFile) : nil) {
+            h.seekToEndOfFile()
+            h.write(Data(line.utf8))
+            try? h.close()
+        }
+    }
+
+    /// The video was not at fault (the phone's channel was kept by a copy or a listing): not
+    /// remembered as "none", not counted against the phone; the next ask tries again.
+    struct MTPLater: Error {}
+
+    private enum Outcome { case none, stored(Int64), failed, later }
 
     /// Updates the lane; true when the cache should be trimmed now.
     @discardableResult
@@ -339,6 +402,8 @@ enum MTPThumbs {
                 lane.failures[path] = nil
                 lane.bytesSinceTrim += n
                 if lane.bytesSinceTrim > 8 << 20 { lane.bytesSinceTrim = 0; return true }
+            case .later:
+                lane.failures[path, default: 0] += 1
             case .failed:
                 lane.failures[path, default: 0] += 1
                 lane.consecutiveFailures += 1
