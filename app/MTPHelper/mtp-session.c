@@ -18,11 +18,15 @@
  *   rm <path>                -> ok              (folders with their contents)
  *   mv <from> <to>           -> ok              (rename and/or move)
  *   get <path> <local file>  -> p <bytes> ... ok
+ *   thumb <path> <local file> -> t <bytes> <milliseconds> ok   (the thumbnail the phone keeps
+ *                                for a picture: raw bytes written to the file as the phone
+ *                                sent them; the helper never looks inside, Bamboo's decoder does)
  *   put <local file> <path>  -> p <bytes> ... ok (sent under a temporary name, then renamed,
  *                                                so an old file is replaced only on success)
  *   quit
  *
- * Errors: "err <code> <message>"; codes noent, exist, isdir, notdir, inval, io, cancel.
+ * Errors: "err <code> <message>"; codes noent, exist, isdir, notdir, inval, io, cancel,
+ * nothumb (the phone has no thumbnail for this object; the connection is fine).
  * At start the helper prints "ready <product> <serial>" or "err <code> <message>" and exits.
  * If the phone is gone it prints "err gone ..." and exits with status 3.
  * SIGUSR1 cancels the running get or put.
@@ -36,6 +40,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 #include <libmtp.h>
 #include "mtp-batch.h"
@@ -522,6 +527,46 @@ static void do_get(const char *path, const char *local)
     ok();
 }
 
+static void do_thumb(const char *path, const char *local)
+{
+    place_t p;
+    const char *code;
+    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (p.folder) { err("isdir", path); return; }
+    LIBMTP_Clear_Errorstack(g_dev);
+    unsigned char *data = NULL;
+    unsigned int size = 0;
+    uint64_t t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    int r = LIBMTP_Get_Thumbnail(g_dev, p.handle, &data, &size);
+    uint64_t ms = (clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - t0) / 1000000;
+    if (r != 0 || !data || size == 0) {
+        free(data);
+        /* An object without a thumbnail is an answer, not a broken connection: only a phone
+         * that no longer answers at all ends the session. */
+        check_alive();
+        err("nothumb", "The phone has no thumbnail for this file.");
+        return;
+    }
+    int fd = open(local, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    int bad = fd < 0;
+    for (unsigned int done = 0; !bad && done < size;) {
+        ssize_t n = write(fd, data + done, size - done);
+        if (n <= 0) bad = 1; else done += (unsigned int) n;
+    }
+    if (fd >= 0) close(fd);
+    free(data);
+    if (bad) {
+        unlink(local);
+        err("io", strerror(errno));
+        return;
+    }
+    char b[24], m[24];
+    snprintf(b, sizeof b, "%u", size);
+    snprintf(m, sizeof m, "%llu", (unsigned long long) ms);
+    reply("t", 2, b, m);
+    ok();
+}
+
 static void do_put(const char *local, const char *path)
 {
     place_t p;
@@ -656,6 +701,7 @@ int main(int argc, char **argv)
         else if (!strcmp(op, "rm") && n >= 2) do_rm(f[1]);
         else if (!strcmp(op, "mv") && n >= 3) do_mv(f[1], f[2]);
         else if (!strcmp(op, "get") && n >= 3) do_get(f[1], f[2]);
+        else if (!strcmp(op, "thumb") && n >= 3) do_thumb(f[1], f[2]);
         else if (!strcmp(op, "put") && n >= 3) do_put(f[1], f[2]);
         else err("inval", "Unknown request.");
     }

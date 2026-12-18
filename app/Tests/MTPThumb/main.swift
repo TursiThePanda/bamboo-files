@@ -1,0 +1,159 @@
+import Foundation
+
+// Run with scripts/test.sh. Compiled with MTPClient.swift and the remote-client sources; the
+// phone is a shell script that speaks mtp-session's protocol and logs the order of requests.
+
+nonisolated(unsafe) var failures = 0   // checks run on the main thread only
+func check(_ ok: Bool, _ what: String, line: Int = #line) {
+    if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
+}
+
+guard CommandLine.arguments.count > 1 else { print("usage: mtp-thumb-tests <scratch folder>"); exit(1) }
+let root = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("mtp-thumb-\(getpid())")
+try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: root) }
+
+let logURL = root.appendingPathComponent("log")
+let script = root.appendingPathComponent("fake-mtp-session")
+let source = """
+#!/bin/zsh
+log=$1
+: > $log
+print "ready\\tFake\\tSER"
+while IFS=$'\\t' read -r op a b; do
+  print "$op $a" >> $log
+  case $op in
+    list) sleep 0.3; print "e\\tx\\tf\\t1\\t1"; print ok ;;
+    stat) print "e\\tx\\tf\\t1\\t1"; print ok ;;
+    thumb)
+      case $a in
+        *none*) print "err\\tnothumb\\tThe phone has no thumbnail for this file." ;;
+        *gone*) print "err\\tgone\\tThe phone is no longer connected."; exit 3 ;;
+        *die*) exit 1 ;;
+        *) print -n abc > $b; print "t\\t3\\t7"; print ok ;;
+      esac ;;
+    quit) exit 0 ;;
+    *) print "err\\tinval\\tUnknown request." ;;
+  esac
+done
+"""
+try source.write(to: script, atomically: true, encoding: .utf8)
+chmod(script.path, 0o755)
+
+func started() -> [String] {
+    ((try? String(contentsOf: logURL, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+}
+func makeClient() throws -> MTPClient {
+    try MTPClient(key: "SER", helper: script, arguments: [logURL.path])
+}
+func settle(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
+
+final class Box<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: T
+    init(_ v: T) { value = v }
+    func get() -> T { lock.withLock { value } }
+    func set(_ v: T) { lock.withLock { value = v } }
+}
+
+// A thumbnail arrives as the phone's bytes in the file Bamboo named.
+do {
+    let c = try makeClient()
+    let out = root.appendingPathComponent("a.jpg")
+    let t = try c.thumbnail("/Internal/DCIM/a.jpg", to: out)
+    check(t == MTPThumbnail(bytes: 3, milliseconds: 7), "a thumbnail is reported with its size and the phone's time")
+    check((try? Data(contentsOf: out)) == Data("abc".utf8), "the file holds the phone's bytes")
+    c.close()
+}
+
+// A file without a thumbnail is no error and leaves the session usable.
+do {
+    let c = try makeClient()
+    let out = root.appendingPathComponent("none.jpg")
+    try Data("old".utf8).write(to: out)
+    let t = try c.thumbnail("/Internal/none.jpg", to: out)
+    check(t == nil, "a missing thumbnail is nil")
+    check(!FileManager.default.fileExists(atPath: out.path), "nothing is left in the file")
+    check(c.isAlive, "a missing thumbnail does not end the session")
+    check((try? c.list("/")) != nil, "the session still answers a listing")
+    c.close()
+}
+
+// What the user asked for goes before a thumbnail, even one that asked first.
+do {
+    let c = try makeClient()
+    let done = DispatchGroup()
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.list("/slow"); done.leave() }
+    settle(0.1)
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.thumbnail("/t.jpg", to: root.appendingPathComponent("t.jpg")); done.leave() }
+    settle(0.1)
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.stat("/s"); done.leave() }
+    done.wait()
+    check(started() == ["list /slow", "stat /s", "thumb /t.jpg"], "a waiting stat goes before a waiting thumbnail: \(started())")
+    c.close()
+}
+
+// A thumbnail whose row has scrolled away is dropped before it reaches the phone.
+do {
+    let c = try makeClient()
+    let done = DispatchGroup()
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.list("/slow"); done.leave() }
+    settle(0.1)
+    let cancelled = Box(false)
+    let outcome = Box("")
+    done.enter()
+    DispatchQueue.global().async {
+        do { _ = try c.thumbnail("/t.jpg", to: root.appendingPathComponent("c.jpg"), cancelled: { cancelled.get() }); outcome.set("sent") }
+        catch is CancellationError { outcome.set("cancelled") } catch { outcome.set("error") }
+        done.leave()
+    }
+    settle(0.1)
+    cancelled.set(true)
+    done.wait()
+    check(outcome.get() == "cancelled", "a cancelled thumbnail throws CancellationError")
+    check(started() == ["list /slow"], "a cancelled thumbnail never reaches the phone: \(started())")
+    c.close()
+}
+
+// While `holdWhile` says so (a copy is queued for this phone), no thumbnail is asked for.
+do {
+    let c = try makeClient()
+    let hold = Box(true)
+    let done = DispatchGroup()
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.thumbnail("/h.jpg", to: root.appendingPathComponent("h.jpg"), holdWhile: { hold.get() }); done.leave() }
+    settle(0.3)
+    check(started().isEmpty, "a held thumbnail is not sent")
+    hold.set(false)
+    done.wait()
+    check(started() == ["thumb /h.jpg"], "a released thumbnail is sent")
+    c.close()
+}
+
+// The phone vanishes: the error says so and the session is over.
+do {
+    let c = try makeClient()
+    var message = ""
+    do { _ = try c.thumbnail("/gone.jpg", to: root.appendingPathComponent("g.jpg")) }
+    catch let e as RemoteError { if case .connection(let m) = e { message = m } } catch {}
+    check(!message.isEmpty, "a vanished phone is a connection error")
+    check(!c.isAlive, "a vanished phone ends the session")
+    var again = false
+    do { _ = try c.thumbnail("/t.jpg", to: root.appendingPathComponent("g2.jpg")) } catch { again = true }
+    check(again, "an ended session refuses a thumbnail")
+}
+
+// The helper dies without an answer.
+do {
+    let c = try makeClient()
+    var failed = false
+    do { _ = try c.thumbnail("/die.jpg", to: root.appendingPathComponent("d.jpg")) } catch { failed = true }
+    check(failed && !c.isAlive, "a helper that dies mid-request ends the session")
+}
+
+print(failures == 0 ? "all MTP thumbnail tests passed" : "\(failures) MTP thumbnail test(s) FAILED")
+exit(failures == 0 ? 0 : 1)
