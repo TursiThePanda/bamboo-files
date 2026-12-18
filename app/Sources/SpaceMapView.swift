@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class SpaceMapModel: ObservableObject {
     enum State { case scanning, done, stopped }
-    enum Selection: Equatable {
+    enum Selection: Hashable {
         /// A file or folder, by names from the top of the scan.
         case item([String])
         /// The "smaller items" tile of the folder at this path.
@@ -248,7 +248,7 @@ final class SpaceMapModel: ObservableObject {
 
     /// One line of the table beside the map: an item of the folder shown, largest first.
     struct Row: Identifiable, Equatable {
-        let id: Int
+        var id: Selection { selection }
         let name: String
         let allocated: Int64
         let share: Double
@@ -270,11 +270,10 @@ final class SpaceMapModel: ObservableObject {
         let total = max(1, node.allocated)
         let items = TreemapLayout.ordered(node.children).filter { $0.allocated > 0 || $0.isSmallerItems }
         let largest = max(1, items.map(\.allocated).max() ?? 1)
-        var colour = 0
+        let colors = TreemapLayout.colorIndexes(items)
         return items.prefix(limit).enumerated().map { index, child in
-            let color: Int? = child.isSmallerItems || colour >= TreemapMetrics.colorCount ? nil : colour
-            if !child.isSmallerItems { colour += 1 }
-            return Row(id: index, name: child.name, allocated: child.allocated, share: Double(child.allocated) / Double(total),
+            let color = colors[index]
+            return Row(name: child.name, allocated: child.allocated, share: Double(child.allocated) / Double(total),
                        colorIndex: color, relative: Double(child.allocated) / Double(largest), isDirectory: child.isDirectory,
                        isSmallerItems: child.isSmallerItems, items: child.items,
                        selection: child.isSmallerItems ? .smaller(path) : .item(path + [child.name]))
@@ -701,6 +700,10 @@ struct SpaceMapView: View {
                 // The cards changed (scan, Move to Trash, window size): what is under the mouse may be another item.
                 .onChange(of: cards) { _, now in
                     if let point = pointer.point { hover(at: point, in: now) }
+                }
+                // A folder was opened under a still mouse: the bubble shows, so the card must light up too.
+                .onAppear {
+                    if let point = pointer.point { hover(at: point, in: cards) }
                 }
             }
             .accessibilityLabel(Text("Space map of \(model.tree.root.name)"))

@@ -139,6 +139,18 @@ enum TreemapLayout {
             + nodes.filter(\.isSmallerItems)
     }
 
+    /// The colour of each of `items` (already in the order of `ordered`): the first items with a size
+    /// take the fixed colours in turn, the rest and "smaller items" are grey (nil). Whether an item
+    /// fits on the map does not matter, so the map and the list agree.
+    static func colorIndexes(_ items: [DiskNode]) -> [Int?] {
+        var next = 0
+        return items.map { node in
+            guard !node.isSmallerItems, node.allocated > 0 else { return nil }
+            defer { next += 1 }
+            return next < TreemapMetrics.colorCount ? next : nil
+        }
+    }
+
     /// Rectangles with whole-point edges and `gap` points between neighbours (half of it to the
     /// edge of `area`). Neighbours share the same rounded edge before the gap is cut out, so the
     /// gaps are equal everywhere. Items too small to keep a point get an empty rectangle.
@@ -158,10 +170,9 @@ enum TreemapLayout {
         let items = ordered(folder.children)
         let rects = snapped(items.map { Double(max(0, $0.allocated)) }, in: rect, gap: TreemapMetrics.cardGap)
         var out: [TreemapCard] = []
-        var colorIndex = 0
-        for (node, r) in zip(items, rects) {
-            let color: Int? = node.isSmallerItems || colorIndex >= TreemapMetrics.colorCount ? nil : colorIndex
-            if !node.isSmallerItems { colorIndex += 1 }
+        let colors = colorIndexes(items)
+        for (k, (node, r)) in zip(items, rects).enumerated() {
+            let color = colors[k]
             guard !r.isEmpty else { continue }
             var card = TreemapCard(name: node.name, allocated: node.allocated, rect: r, colorIndex: color,
                                    isSmallerItems: node.isSmallerItems, items: node.items, isDirectory: node.isDirectory,

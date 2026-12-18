@@ -181,5 +181,16 @@ check(TreemapLayout.cards(for: tree, in: CGRect(x: 0, y: 0, width: 0, height: 0)
 check(TreemapLayout.cards(for: DiskNode(name: "empty", allocated: 0, isDirectory: true), in: wide).isEmpty, "empty folder: no cards")
 check(tree.node(at: ["docs", "b.txt"])?.allocated == 100 && tree.node(at: []) == tree && tree.node(at: ["nope"]) == nil, "node(at:) finds items by path")
 
+// Colours count the same for the map and the list: items without size or too small to show still take their turn.
+let mixed = DiskNode(name: "m", allocated: 100_000, isDirectory: true,
+                     children: [file("zero", 0)] + (0..<9).map { file("g\($0)", Int64(90_000 - $0 * 10_000)) } + [file("dust", 1)])
+let mixedItems = TreemapLayout.ordered(mixed.children)
+let mixedColors = TreemapLayout.colorIndexes(mixedItems)
+check(zip(mixedItems, mixedColors).filter { $0.0.allocated > 0 }.map(\.1).prefix(7).elementsEqual((0..<7).map { Optional($0) }), "colours go to the first 7 items with a size")
+check(zip(mixedItems, mixedColors).allSatisfy { $0.0.allocated > 0 || $0.1 == nil }, "an item without size takes no colour")
+let mixedCards = TreemapLayout.cards(for: mixed, in: CGRect(x: 0, y: 0, width: 120, height: 60))
+let colorByName = Dictionary(uniqueKeysWithValues: zip(mixedItems.map(\.name), mixedColors))
+check(mixedCards.count < mixedItems.count && mixedCards.allSatisfy { colorByName[$0.name] == Optional($0.colorIndex) }, "cards that fit keep the colour the list gives them, whatever did not fit")
+
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all treemap tests passed")
