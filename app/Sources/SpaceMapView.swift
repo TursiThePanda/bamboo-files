@@ -1,27 +1,5 @@
 import SwiftUI
 
-extension SpaceGroup {
-    var color: Color {
-        switch self {
-        case .media: return .pink
-        case .documents: return .blue
-        case .apps: return .green
-        case .archives: return .orange
-        case .other: return .gray
-        }
-    }
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .media: return "Media"
-        case .documents: return "Documents"
-        case .apps: return "Apps"
-        case .archives: return "Archives"
-        case .other: return "Other"
-        }
-    }
-}
-
 /// One space map window's state: the growing scan, the folder shown and what is selected.
 @MainActor
 final class SpaceMapModel: ObservableObject {
@@ -71,7 +49,13 @@ final class SpaceMapModel: ObservableObject {
     private var started = false
     /// Counts snapshots, so a cached layout knows when it is out of date.
     private var version = 0
-    private var cache: (version: Int, folder: [String], size: CGSize, tiles: [TreemapTile])?
+    private var cache: (version: Int, folder: [String], size: CGSize, cards: [TreemapCard])?
+    /// The card (item of the folder shown) under the mouse, in the map or in the list; both
+    /// highlight it. `hoverTile` is the piece inside it when the mouse is on one.
+    @Published var hoverCard: Selection?
+    @Published var hoverTile: Selection?
+    /// Set by the window from the system setting: no animation when it is on.
+    var reduceMotion = false
 
     init(root: URL) {
         self.root = root
@@ -248,9 +232,14 @@ final class SpaceMapModel: ObservableObject {
 
     var currentNode: DiskNode { tree.root.node(at: currentFolder) ?? tree.root }
 
+    /// Shows another folder, with a short fade (not with Reduce Motion).
     func open(_ path: [String]) {
-        folder = path
-        selection = nil
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            folder = path
+            selection = nil
+            hoverCard = nil
+            hoverTile = nil
+        }
     }
 
     func up() { if !currentFolder.isEmpty { open(Array(currentFolder.dropLast())) } }
@@ -263,37 +252,85 @@ final class SpaceMapModel: ObservableObject {
         let name: String
         let allocated: Int64
         let share: Double
-        let group: SpaceGroup
+        /// Same colour as the card in the map; nil is grey.
+        let colorIndex: Int?
+        /// Size relative to the largest item, for the bar under the row.
+        let relative: Double
         let isDirectory: Bool
         let isSmallerItems: Bool
         let items: Int
         let selection: Selection
     }
 
-    /// The largest items of the folder shown (the map draws the same ones), for the table.
+    /// The largest items of the folder shown (the map draws the same ones, in the same order and
+    /// colours), for the table.
     func rows(limit: Int = 200) -> [Row] {
         let path = currentFolder
         let node = currentNode
         let total = max(1, node.allocated)
-        return node.children.prefix(limit).enumerated().map { index, child in
-            Row(id: index, name: child.name, allocated: child.allocated, share: Double(child.allocated) / Double(total),
-                group: child.isDirectory ? .other : .of(fileName: child.name), isDirectory: child.isDirectory,
-                isSmallerItems: child.isSmallerItems, items: child.items,
-                selection: child.isSmallerItems ? .smaller(path) : .item(path + [child.name]))
+        let items = TreemapLayout.ordered(node.children).filter { $0.allocated > 0 || $0.isSmallerItems }
+        let largest = max(1, items.map(\.allocated).max() ?? 1)
+        var colour = 0
+        return items.prefix(limit).enumerated().map { index, child in
+            let color: Int? = child.isSmallerItems || colour >= TreemapMetrics.colorCount ? nil : colour
+            if !child.isSmallerItems { colour += 1 }
+            return Row(id: index, name: child.name, allocated: child.allocated, share: Double(child.allocated) / Double(total),
+                       colorIndex: color, relative: Double(child.allocated) / Double(largest), isDirectory: child.isDirectory,
+                       isSmallerItems: child.isSmallerItems, items: child.items,
+                       selection: child.isSmallerItems ? .smaller(path) : .item(path + [child.name]))
         }
     }
 
-    /// Tiles for the folder shown. The layout is computed again only when the scan, the folder or
+    /// Cards for the folder shown. The layout is computed again only when the scan, the folder or
     /// the window size changed, not on every redraw (selection, hover).
-    func tiles(in size: CGSize) -> [TreemapTile] {
+    func cards(in size: CGSize) -> [TreemapCard] {
         let path = currentFolder
-        if let c = cache, c.version == version, c.folder == path, c.size == size { return c.tiles }
-        let tiles = TreemapLayout.tiles(for: currentNode, in: CGRect(origin: .zero, size: size))
-        cache = (version, path, size, tiles)
-        return tiles
+        if let c = cache, c.version == version, c.folder == path, c.size == size { return c.cards }
+        let cards = TreemapLayout.cards(for: currentNode, in: CGRect(origin: .zero, size: size))
+        cache = (version, path, size, cards)
+        return cards
     }
 
-    func fullPath(of tile: TreemapTile) -> [String] { currentFolder + tile.path }
+    func selection(of card: TreemapCard) -> Selection {
+        card.isSmallerItems ? .smaller(currentFolder) : .item(currentFolder + card.path)
+    }
+
+    func selection(of tile: TreemapTile) -> Selection {
+        tile.isSmallerItems ? .smaller(currentFolder + tile.path) : .item(currentFolder + tile.path)
+    }
+
+    /// The item of the folder shown that a selection is, or is inside: what the list highlights.
+    func cardLevel(_ selection: Selection?) -> Selection? {
+        let folder = currentFolder
+        switch selection {
+        case .item(let path)?:
+            return path.count > folder.count && path.starts(with: folder) ? .item(Array(path.prefix(folder.count + 1))) : nil
+        case .smaller(let path)?:
+            if path == folder { return .smaller(folder) }
+            return path.count > folder.count && path.starts(with: folder) ? .item(Array(path.prefix(folder.count + 1))) : nil
+        case nil:
+            return nil
+        }
+    }
+
+    /// A click on a card, its header or a piece: a folder opens, a file or "smaller items" is selected.
+    func activate(_ hit: TreemapHit?, in cards: [TreemapCard]) {
+        switch hit {
+        case .card(let c)?, .header(let c)?:
+            let card = cards[c]
+            if card.isDirectory, !card.isSmallerItems { open(currentFolder + card.path) } else { select(selection(of: card)) }
+        case .tile(let c, let t)?:
+            let tile = cards[c].tiles[t]
+            if tile.isDirectory, !tile.isSmallerItems { open(currentFolder + tile.path) } else { select(selection(of: tile)) }
+        case nil:
+            select(nil)
+        }
+    }
+
+    /// A click on a line of the list: the same as on the card.
+    func activate(_ row: Row) {
+        if row.isDirectory, !row.isSmallerItems, case .item(let path) = row.selection { open(path) } else { select(row.selection) }
+    }
 
     /// What the line under the map says: where the selected item is and what it takes.
     var selectionText: String {
@@ -315,24 +352,36 @@ final class SpaceMapModel: ObservableObject {
     }
 }
 
-/// What the space map window shows: path and controls above, the map, then the legend.
+/// The seven colours of the first seven items of a folder, in a fixed order, from the system's
+/// own colours so they follow the light and dark look; everything after is grey.
+enum SpacePalette {
+    static let colors: [Color] = [.blue, .orange, .teal, .yellow, .pink, .green, .purple]
+    static func color(_ index: Int?) -> Color { index.map { colors[$0 % colors.count] } ?? .gray }
+    static func symbol(isDirectory: Bool, isSmallerItems: Bool) -> String {
+        isSmallerItems ? "ellipsis.circle" : isDirectory ? "folder.fill" : "doc.fill"
+    }
+}
+
+/// What the space map window shows: the header with the path and controls, then the map beside the list.
 struct SpaceMapWindow: View {
     @StateObject private var model: SpaceMapModel
     @State private var hasFullDiskAccess = FileAccess.hasFullDiskAccess
     /// The access notice was closed; it comes back with the next scan if folders are still unreadable.
     @State private var noticeClosed = false
+    /// The window's width, from which the header's width is worked out (the toolbar item does not stretch by itself).
+    @State private var windowWidth: CGFloat = 900
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(root: URL) { _model = StateObject(wrappedValue: SpaceMapModel(root: root)) }
 
     var body: some View {
         VStack(spacing: 8) {
-            toolbar
             if model.needsScan { rescanNotice }
             if !model.tree.unreadable.isEmpty, !noticeClosed { accessNotice }
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 SpaceMapView(model: model)
                 SpaceMapTable(model: model)
-                    .frame(width: 250)
+                    .frame(width: 300)
             }
             Text(verbatim: model.selectionText)
                 .font(.callout).foregroundStyle(.secondary)
@@ -342,53 +391,25 @@ struct SpaceMapWindow: View {
         }
         .padding(12)
         .frame(minWidth: 760, minHeight: 360)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
+        // The path is in the header, so the title would only repeat it.
+        .toolbar(removing: .title)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                // The same glass capsules as the browser window's header.
+                GlassEffectContainer(spacing: HeaderBar<EmptyView>.gap) {
+                    SpaceMapHeader(model: model, width: max(420, windowWidth - 130))
+                }
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         .navigationTitle(Text("Space map of \(model.tree.root.name)"))
         .onAppear { model.startOnce(); model.resumeWatch() }
+        .onChange(of: reduceMotion, initial: true) { _, now in model.reduceMotion = now }
         .onDisappear { model.close() }
         .onChange(of: model.state) { _, state in if state == .scanning { noticeClosed = false } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             hasFullDiskAccess = FileAccess.hasFullDiskAccess
-        }
-    }
-
-    private var toolbar: some View {
-        HStack(spacing: 10) {
-            Button { model.up() } label: { Label("Up", systemImage: "arrow.up") }
-                // Esc goes up one folder, as the Up button does.
-                .keyboardShortcut(.cancelAction)
-                .disabled(model.currentFolder.isEmpty)
-            breadcrumbs
-            Spacer(minLength: 8)
-            if let title = model.undoTitle {
-                Button(title) { model.undoTrash() }
-                    .keyboardShortcut("z")
-            }
-            Text("Files: \(model.tree.files)").monospacedDigit()
-            Text("Folders: \(model.tree.folders)").monospacedDigit()
-            switch model.state {
-            case .scanning:
-                ProgressView().controlSize(.small)
-                Button("Stop") { model.stop() }
-            case .done, .stopped:
-                Button("Scan Again") { model.start() }
-            }
-        }
-        .font(.callout)
-    }
-
-    private var breadcrumbs: some View {
-        let path = model.currentFolder
-        return HStack(spacing: 2) {
-            ForEach(0...path.count, id: \.self) { depth in
-                if depth > 0 { Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary) }
-                let name = depth == 0 ? model.tree.root.name : path[depth - 1]
-                if depth == path.count {
-                    Text(verbatim: name).fontWeight(.semibold).lineLimit(1)
-                } else {
-                    Button { model.open(Array(path.prefix(depth))) } label: { Text(verbatim: name).lineLimit(1) }
-                        .buttonStyle(.link)
-                }
-            }
         }
     }
 
@@ -449,104 +470,317 @@ struct SpaceMapWindow: View {
     }
 }
 
-/// The largest items of the folder shown as a list, the same data as the map, for VoiceOver and
-/// for reading exact sizes. A click selects, a double click goes into a folder.
+/// The window header of the space map, built from the browser header's parts: Up in a glass
+/// capsule, the path as arrow pieces in a glass capsule, and the counts and scan controls in one more.
+struct SpaceMapHeader: View {
+    @ObservedObject var model: SpaceMapModel
+    var width: CGFloat
+
+    private var gap: CGFloat { HeaderBar<EmptyView>.gap }
+
+    var body: some View {
+        HStack(spacing: gap) {
+            Button { model.up() } label: { Label("Up", systemImage: "arrow.up") }
+                // Esc goes up one folder, as the Up button does.
+                .keyboardShortcut(.cancelAction)
+                .disabled(model.currentFolder.isEmpty)
+                .help("Enclosing folder")
+                .accessibilityLabel(String(localized: "Up"))
+                .labelStyle(.iconOnly)
+                .font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
+                .buttonStyle(HeaderIconButtonStyle())
+                .headerCapsule()
+            path
+                .frame(maxWidth: .infinity)
+                .frame(height: HeaderBar<EmptyView>.height)
+                .clipShape(Capsule())
+                .glassEffect(.regular, in: Capsule())
+            controls
+                .headerCapsule()
+        }
+        .frame(width: width, alignment: .leading)
+    }
+
+    /// The folders from the top of the scan to the one shown, as the browser's path bar draws them.
+    private var path: some View {
+        let parts = [model.tree.root.name] + model.currentFolder
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: -ArrowSegment.tip + 2) {
+                ForEach(parts.indices, id: \.self) { index in
+                    ArrowCrumb(name: parts[index], help: model.url(of: Array(model.currentFolder.prefix(index))).path,
+                               isFirst: index == 0, isCurrent: index == parts.count - 1) {
+                        model.open(Array(model.currentFolder.prefix(index)))
+                    }
+                    .zIndex(Double(parts.count - index))
+                }
+            }
+            // The last arrow keeps clear of the capsule's round end.
+            .padding(.trailing, 12)
+            .frame(height: HeaderBar<EmptyView>.height)
+        }
+        .defaultScrollAnchor(.trailing)
+    }
+
+    private var controls: some View {
+        HStack(spacing: 6) {
+            if let title = model.undoTitle {
+                Button(title) { model.undoTrash() }
+                    .keyboardShortcut("z")
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 8)
+            }
+            if width > 640 {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("Files: \(model.tree.files)")
+                    Text("Folders: \(model.tree.folders)")
+                }
+                .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                .padding(.leading, 8)
+            }
+            switch model.state {
+            case .scanning:
+                ProgressView().controlSize(.small).padding(.leading, 4)
+                Button { model.stop() } label: { Label("Stop", systemImage: "stop.fill") }
+                    .help("Stop")
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
+                    .buttonStyle(HeaderIconButtonStyle())
+            case .done, .stopped:
+                Button { model.start() } label: { Label("Scan Again", systemImage: "arrow.clockwise") }
+                    .help("Scan Again")
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
+                    .buttonStyle(HeaderIconButtonStyle())
+            }
+        }
+    }
+}
+
+/// The items of the folder shown as a list, the same data, order and colours as the map: name,
+/// size and share in aligned columns, a bar under each. A click opens a folder or selects a file,
+/// as on the map; the mouse over a line lights the card on the map and the other way round.
 struct SpaceMapTable: View {
     @ObservedObject var model: SpaceMapModel
+    private let sizeWidth: CGFloat = 70
+    private let shareWidth: CGFloat = 44
 
     var body: some View {
         let rows = model.rows()
-        List {
-            ForEach(rows) { row in
-                HStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 2).fill(row.isSmallerItems ? Color.gray : row.group.color).frame(width: 10, height: 10)
-                    VStack(alignment: .leading, spacing: 0) {
-                        if row.isSmallerItems { Text("Smaller items: \(row.items)").lineLimit(1) } else { Text(verbatim: row.name).lineLimit(1).truncationMode(.middle) }
-                        Text(verbatim: ByteCountFormatter.string(fromByteCount: row.allocated, countStyle: .file) + "  ·  " + percent(row))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 1)
-                .contentShape(Rectangle())
-                .listRowBackground(model.selection == row.selection ? Color.accentColor.opacity(0.25) : Color.clear)
-                .onTapGesture(count: 2) { open(row) }
-                .onTapGesture { model.select(row.selection) }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(label(of: row))
-                .accessibilityAddTraits(model.selection == row.selection ? [.isButton, .isSelected] : .isButton)
-                .accessibilityAction { model.select(row.selection) }
-                .accessibilityAction(named: Text("Open")) { open(row) }
+        let selected = model.cardLevel(model.selection)
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text("Name").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 24)
+                Text("Size").frame(width: sizeWidth, alignment: .trailing)
+                Text("Share").frame(width: shareWidth, alignment: .trailing)
             }
+            .font(.caption).foregroundStyle(.secondary)
+            .padding(.horizontal, 8).padding(.bottom, 4)
+            .accessibilityHidden(true)
+            ScrollView {
+                LazyVStack(spacing: 2) {
+                    ForEach(rows) { row in line(row, selected: selected == row.selection) }
+                }
+            }
+            .accessibilityLabel(Text("Largest items in \(model.currentNode.name)"))
         }
-        .listStyle(.plain)
-        .accessibilityLabel(Text("Largest items in \(model.currentNode.name)"))
+    }
+
+    private func line(_ row: SpaceMapModel.Row, selected: Bool) -> some View {
+        let hovering = model.hoverCard == row.selection
+        let color = SpacePalette.color(row.colorIndex)
+        return VStack(spacing: 4) {
+            HStack(spacing: 8) {
+                Image(systemName: SpacePalette.symbol(isDirectory: row.isDirectory, isSmallerItems: row.isSmallerItems))
+                    .foregroundStyle(color).frame(width: 16)
+                Group {
+                    if row.isSmallerItems { Text("Smaller items: \(row.items)") } else { Text(verbatim: row.name) }
+                }
+                .lineLimit(1).truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: ByteCountFormatter.string(fromByteCount: row.allocated, countStyle: .file))
+                    .monospacedDigit().foregroundStyle(.secondary).frame(width: sizeWidth, alignment: .trailing)
+                Text(verbatim: percent(row))
+                    .monospacedDigit().foregroundStyle(.secondary).frame(width: shareWidth, alignment: .trailing)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.08))
+                    Capsule().fill(color.opacity(0.75)).frame(width: max(2, geo.size.width * row.relative))
+                }
+            }
+            .frame(height: 3)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .background(Color.bambooTint.opacity(selected ? 0.42 : hovering ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 6))
+        .contentShape(Rectangle())
+        .onHover { inside in
+            if inside { model.hoverCard = row.selection; model.hoverTile = nil }
+            else if model.hoverCard == row.selection { model.hoverCard = nil }
+        }
+        .onTapGesture { model.activate(row) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label(of: row))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { model.select(row.selection) }
+        .accessibilityAction(named: Text("Open")) { model.activate(row) }
     }
 
     private func percent(_ row: SpaceMapModel.Row) -> String {
         row.share.formatted(.percent.precision(.fractionLength(row.share < 0.1 ? 1 : 0)))
     }
 
-    private func open(_ row: SpaceMapModel.Row) {
-        guard !row.isSmallerItems, row.isDirectory, case .item(let path) = row.selection else { return }
-        model.open(path)
-    }
-
     private func label(of row: SpaceMapModel.Row) -> Text {
         let size = ByteCountFormatter.string(fromByteCount: row.allocated, countStyle: .file)
         let share = percent(row)
         if row.isSmallerItems { return Text(verbatim: [String(localized: "Smaller items: \(row.items)"), size, share].joined(separator: ", ")) }
-        let kind: String
-        switch (row.isDirectory, row.group) {
-        case (true, _): kind = String(localized: "Folder")
-        case (_, .media): kind = String(localized: "Media")
-        case (_, .documents): kind = String(localized: "Documents")
-        case (_, .apps): kind = String(localized: "Apps")
-        case (_, .archives): kind = String(localized: "Archives")
-        case (_, .other): kind = String(localized: "Other")
-        }
-        return Text(verbatim: [row.name, kind, size, share].joined(separator: ", "))
+        let parts = row.isDirectory ? [row.name, String(localized: "Folder"), size, share] : [row.name, size, share]
+        return Text(verbatim: parts.joined(separator: ", "))
     }
 }
 
-/// The space map: one Canvas with a rectangle per file or folder, area = what it takes on disk,
-/// colour = kind of file, name and size written where they fit. A click selects, a double click
-/// goes into a folder.
+/// Fits a text to a width by cutting it and adding "…", measured with the system font.
+private enum MapText {
+    static func fit(_ text: String, font: NSFont, width: CGFloat) -> String {
+        func w(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
+        if width <= 0 { return "" }
+        if w(text) <= width { return text }
+        var low = 0, high = text.count
+        while low < high {
+            let mid = (low + high + 1) / 2
+            if w(String(text.prefix(mid)) + "…") <= width { low = mid } else { high = mid - 1 }
+        }
+        return low == 0 ? "" : String(text.prefix(low)) + "…"
+    }
+    static func width(_ text: String, font: NSFont) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
+}
+
+/// The space map: one Canvas with a card per item of the folder shown, area = what it takes on
+/// disk. A card has a header (icon, name, size) and, for a folder, its direct contents as pieces.
+/// A click opens a folder or selects a file, anywhere on the card; the mouse over a piece shows a
+/// bubble with its details and lights the card and its line in the list.
 struct SpaceMapView: View {
     @ObservedObject var model: SpaceMapModel
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    /// What the mouse is over and where, for the bubble.
+    @State private var pointer: (hit: TreemapHit, at: CGPoint)?
+
+    private static let titleFont = NSFont.systemFont(ofSize: 12, weight: .semibold)
+    private static let smallFont = NSFont.systemFont(ofSize: 11)
 
     var body: some View {
-        VStack(spacing: 6) {
+        // A new view for each folder, so opening one fades the old map out and the new one in.
+        ZStack {
             GeometryReader { geo in
-                let tiles = model.tiles(in: geo.size)
-                let selected = selectedTile(in: tiles)
-                Canvas { context, _ in
-                    for tile in tiles { draw(tile, selected: tile == selected, in: &context) }
+                let size = CGSize(width: geo.size.width.rounded(.down), height: geo.size.height.rounded(.down))
+                let cards = model.cards(in: size)
+                ZStack(alignment: .topLeading) {
+                    Canvas { context, _ in draw(cards, in: &context) }
+                        .contentShape(Rectangle())
+                        .overlay(MapContextMenu { point in
+                            guard let hit = TreemapLayout.hit(cards, at: point) else { return nil }
+                            let target: SpaceMapModel.Selection
+                            switch hit {
+                            case .card(let c), .header(let c): target = model.selection(of: cards[c])
+                            case .tile(let c, let t): target = model.selection(of: cards[c].tiles[t])
+                            }
+                            guard case .item(let path) = target else { return nil }
+                            model.select(target)
+                            return FileActions.nsMenu(menu(for: path))
+                        })
+                        .onContinuousHover { phase in
+                            switch phase {
+                            case .active(let point): hover(at: point, in: cards)
+                            case .ended: hover(at: nil, in: cards)
+                            }
+                        }
+                        .gesture(SpatialTapGesture().onEnded { model.activate(TreemapLayout.hit(cards, at: $0.location), in: cards) })
+                    if let pointer, let info = bubble(for: pointer.hit, in: cards) {
+                        bubbleView(info)
+                            .offset(x: min(pointer.at.x + 14, max(0, size.width - 260)),
+                                    y: pointer.at.y + 96 > size.height ? max(0, pointer.at.y - 90) : pointer.at.y + 18)
+                            .allowsHitTesting(false)
+                    }
                 }
-                .contentShape(Rectangle())
-                .overlay(MapContextMenu { point in
-                    guard let tile = tile(at: point, in: tiles), !tile.isSmallerItems else { return nil }
-                    model.select(.item(model.fullPath(of: tile)))
-                    return FileActions.nsMenu(menu(for: model.fullPath(of: tile)))
-                })
-                .gesture(SpatialTapGesture(count: 2).onEnded { enter(tileAt: $0.location, in: tiles) })
-                .simultaneousGesture(SpatialTapGesture().onEnded { select(tileAt: $0.location, in: tiles) })
             }
             .accessibilityLabel(Text("Space map of \(model.tree.root.name)"))
-            legend
+        }
+        .id(model.currentFolder)
+        .transition(.opacity)
+    }
+
+    // MARK: Hover
+
+    private func hover(at point: CGPoint?, in cards: [TreemapCard]) {
+        guard let point, let hit = TreemapLayout.hit(cards, at: point) else {
+            pointer = nil
+            if model.hoverCard != nil { model.hoverCard = nil }
+            if model.hoverTile != nil { model.hoverTile = nil }
+            return
+        }
+        pointer = (hit, point)
+        let card: Int, tile: SpaceMapModel.Selection?
+        switch hit {
+        case .card(let c), .header(let c): card = c; tile = nil
+        case .tile(let c, let t): card = c; tile = model.selection(of: cards[c].tiles[t])
+        }
+        let cardSel = model.selection(of: cards[card])
+        if model.hoverCard != cardSel { model.hoverCard = cardSel }
+        if model.hoverTile != tile { model.hoverTile = tile }
+    }
+
+    private struct Bubble {
+        var title: String
+        var location: String?
+        var size: Int64
+        var share: Double
+    }
+
+    private func bubble(for hit: TreemapHit, in cards: [TreemapCard]) -> Bubble? {
+        let total = Double(max(1, model.currentNode.allocated))
+        func place(_ path: [String]) -> String? {
+            let parent = Array(path.dropLast())
+            return model.url(of: parent).path
+        }
+        switch hit {
+        case .card(let c), .header(let c):
+            let card = cards[c]
+            if card.isSmallerItems {
+                return Bubble(title: String(localized: "Smaller items: \(card.items)"), location: model.url(of: model.currentFolder).path,
+                              size: card.allocated, share: Double(card.allocated) / total)
+            }
+            return Bubble(title: card.name, location: place(model.currentFolder + card.path), size: card.allocated,
+                          share: Double(card.allocated) / total)
+        case .tile(let c, let t):
+            let tile = cards[c].tiles[t]
+            if tile.isSmallerItems {
+                return Bubble(title: String(localized: "Smaller items: \(tile.items)"), location: model.url(of: model.currentFolder + tile.path).path,
+                              size: tile.allocated, share: Double(tile.allocated) / total)
+            }
+            return Bubble(title: tile.name, location: place(model.currentFolder + tile.path), size: tile.allocated,
+                          share: Double(tile.allocated) / total)
         }
     }
 
-    private var legend: some View {
-        HStack(spacing: 12) {
-            ForEach(SpaceGroup.allCases, id: \.self) { group in
-                HStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: 2).fill(group.color).frame(width: 10, height: 10)
-                    Text(group.title).font(.caption)
-                }
+    private func bubbleView(_ info: Bubble) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: info.title).fontWeight(.semibold).lineLimit(2).truncationMode(.middle)
+            if let location = info.location {
+                Text(verbatim: location).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
             }
-            Spacer()
+            HStack {
+                Text(verbatim: ByteCountFormatter.string(fromByteCount: info.size, countStyle: .file))
+                Spacer(minLength: 12)
+                Text(verbatim: info.share.formatted(.percent.precision(.fractionLength(info.share < 0.1 ? 1 : 0)))).foregroundStyle(.secondary)
+            }
+            .monospacedDigit()
         }
+        .font(.callout)
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(width: 240, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.15)))
+        .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
     }
 
     /// The commands for one item of the map.
@@ -563,47 +797,103 @@ struct SpaceMapView: View {
         return list
     }
 
-    private func tile(at point: CGPoint, in tiles: [TreemapTile]) -> TreemapTile? {
-        tiles.first { $0.rect.contains(point) }
-    }
+    // MARK: Drawing
 
-    private func selectedTile(in tiles: [TreemapTile]) -> TreemapTile? {
-        switch model.selection {
-        case .item(let path)?: return tiles.first { !$0.isSmallerItems && model.fullPath(of: $0) == path }
-        case .smaller(let path)?: return path == model.currentFolder ? tiles.first(where: \.isSmallerItems) : nil
-        case nil: return nil
+    /// How strongly a colour shows on the neutral card: calm by default, stronger with Increase Contrast.
+    private var tintAlpha: Double { (scheme == .dark ? 0.42 : 0.32) + (contrast == .increased ? 0.18 : 0) }
+
+    private func draw(_ cards: [TreemapCard], in context: inout GraphicsContext) {
+        let selected = model.cardLevel(model.selection)
+        for card in cards {
+            let cardSel = model.selection(of: card)
+            let color = SpacePalette.color(card.colorIndex)
+            let shape = Path(roundedRect: card.rect, cornerRadius: TreemapMetrics.cardRadius, style: .continuous)
+            let solid = card.tiles.isEmpty
+            // A folder with pieces is a neutral card with colour only inside; a file, or a folder
+            // too small for pieces, is coloured as a whole.
+            context.fill(shape, with: .color(solid ? color.opacity(tintAlpha) : Color(nsColor: .quaternaryLabelColor)))
+            if contrast == .increased { context.stroke(shape, with: .color(.primary.opacity(0.4)), lineWidth: 1) }
+            for tile in card.tiles { drawTile(tile, color: color, in: &context) }
+            if model.hoverCard == cardSel { context.fill(shape, with: .color(Color.bambooTint.opacity(0.16))) }
+            if selected == cardSel, model.selection == cardSel {
+                context.fill(shape, with: .color(Color.bambooTint.opacity(0.42)))
+                context.stroke(Path(roundedRect: card.rect.insetBy(dx: 1, dy: 1), cornerRadius: TreemapMetrics.cardRadius - 1, style: .continuous),
+                               with: .color(.primary), lineWidth: 2)
+            }
+            drawHeader(card, color: color, in: &context)
+        }
+        // A selected or hovered piece: drawn last so its outline is not covered by a neighbour.
+        for card in cards {
+            for tile in card.tiles {
+                let sel = model.selection(of: tile)
+                let shape = Path(roundedRect: tile.rect, cornerRadius: TreemapMetrics.pieceRadius, style: .continuous)
+                if model.hoverTile == sel { context.fill(shape, with: .color(Color.bambooTint.opacity(0.16))); context.stroke(shape, with: .color(.primary.opacity(0.6)), lineWidth: 1) }
+                if model.selection == sel {
+                    context.fill(shape, with: .color(Color.bambooTint.opacity(0.42)))
+                    context.stroke(Path(roundedRect: tile.rect.insetBy(dx: 1, dy: 1), cornerRadius: max(0, TreemapMetrics.pieceRadius - 1), style: .continuous),
+                                   with: .color(.primary), lineWidth: 2)
+                }
+            }
         }
     }
 
-    private func select(tileAt point: CGPoint, in tiles: [TreemapTile]) {
-        // The second click of a double click selects too, after the folder was entered.
-        if let event = NSApp.currentEvent, event.clickCount >= 2 { return }
-        guard let tile = tile(at: point, in: tiles) else { model.select(nil); return }
-        model.select(tile.isSmallerItems ? .smaller(model.currentFolder) : .item(model.fullPath(of: tile)))
+    private func drawHeader(_ card: TreemapCard, color: Color, in context: inout GraphicsContext) {
+        let h = card.header
+        guard !h.isEmpty else { return }
+        let size = ByteCountFormatter.string(fromByteCount: card.allocated, countStyle: .file)
+        let name = card.isSmallerItems ? String(localized: "Smaller items: \(card.items)") : card.name
+        let symbol = SpacePalette.symbol(isDirectory: card.isDirectory, isSmallerItems: card.isSmallerItems)
+        let midY = h.midY
+        var textX = h.minX + 9
+        if h.width >= 70 {
+            var icon = context.resolve(Image(systemName: symbol))
+            let tint: Color = card.tiles.isEmpty ? .primary : color
+            icon.shading = .color(tint)
+            context.draw(icon, at: CGPoint(x: textX + 7, y: midY), anchor: .center)
+            textX += 20
+        }
+        var right = h.maxX - 9
+        if h.width >= 120 {
+            let sizeWidth = MapText.width(size, font: Self.smallFont)
+            let text = Text(verbatim: size).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+            context.draw(context.resolve(text), at: CGPoint(x: right, y: midY), anchor: .trailing)
+            right -= sizeWidth + 8
+        }
+        let shown = MapText.fit(name, font: Self.titleFont, width: right - textX)
+        guard !shown.isEmpty else { return }
+        context.draw(context.resolve(Text(verbatim: shown).font(.system(size: 12, weight: .semibold)).foregroundStyle(.primary)),
+                     at: CGPoint(x: textX, y: midY), anchor: .leading)
+        // How much the folder holds, in small grey type, when the header has room left.
+        if card.isDirectory, !card.isSmallerItems, card.fileCount + card.folderCount > 0 {
+            let counts = [card.folderCount > 0 ? String(localized: "\(card.folderCount) folders") : nil,
+                          card.fileCount > 0 ? String(localized: "\(card.fileCount) files") : nil].compactMap { $0 }.joined(separator: ", ")
+            let used = MapText.width(shown, font: Self.titleFont)
+            let room = right - textX - used - 10
+            if shown == name, room >= MapText.width(counts, font: Self.smallFont) {
+                context.draw(context.resolve(Text(verbatim: counts).font(.system(size: 11)).foregroundStyle(.secondary)),
+                             at: CGPoint(x: textX + used + 10, y: midY), anchor: .leading)
+            }
+        }
     }
 
-    /// A folder opens; a file takes you into the folder it lies in (when that is a new one).
-    private func enter(tileAt point: CGPoint, in tiles: [TreemapTile]) {
-        guard let tile = tile(at: point, in: tiles), !tile.isSmallerItems else { return }
-        let full = model.fullPath(of: tile)
-        let target = tile.isDirectory ? full : Array(full.dropLast())
-        if target != model.currentFolder { model.open(target) } else { model.select(nil) }
-    }
-
-    private func draw(_ tile: TreemapTile, selected: Bool, in context: inout GraphicsContext) {
-        let r = tile.rect.insetBy(dx: 0.5, dy: 0.5)
-        guard r.width > 0, r.height > 0 else { return }
-        let fill = tile.isSmallerItems ? Color.gray.opacity(0.35) : tile.group.color.opacity(0.75)
-        context.fill(Path(r), with: .color(fill))
-        if selected { context.stroke(Path(r.insetBy(dx: 1, dy: 1)), with: .color(.primary), lineWidth: 2) }
-        // Two lines of caption text need about 32 pt; less is clipped to a stub that cannot be read.
-        guard r.width >= 64, r.height >= 34 else { return }
+    private func drawTile(_ tile: TreemapTile, color: Color, in context: inout GraphicsContext) {
+        let r = tile.rect
+        let shape = Path(roundedRect: r, cornerRadius: TreemapMetrics.pieceRadius, style: .continuous)
+        context.fill(shape, with: .color((tile.isSmallerItems ? Color.gray : color).opacity(tintAlpha)))
+        if contrast == .increased { context.stroke(shape, with: .color(.primary.opacity(0.4)), lineWidth: 0.5) }
+        // A piece too small for a label has none; the bubble tells what it is.
+        guard r.width >= 48, r.height >= 20 else { return }
         let name = tile.isSmallerItems ? String(localized: "Smaller items: \(tile.items)") : tile.name
-        let size = ByteCountFormatter.string(fromByteCount: tile.allocated, countStyle: .file)
-        let text = Text("\(name)\n\(size)").font(.caption).foregroundColor(.white)
-        var clipped = context
-        clipped.clip(to: Path(r.insetBy(dx: 3, dy: 2)))
-        clipped.draw(clipped.resolve(text), at: CGPoint(x: r.minX + 4, y: r.minY + 3), anchor: .topLeading)
+        let shown = MapText.fit(name, font: Self.smallFont, width: r.width - 12)
+        guard !shown.isEmpty else { return }
+        let twoLines = r.width >= 60 && r.height >= 38
+        let title = Text(verbatim: shown).font(.system(size: 11)).foregroundStyle(.primary)
+        context.draw(context.resolve(title), at: CGPoint(x: r.minX + 6, y: r.minY + (twoLines ? 6 : r.height / 2)), anchor: twoLines ? .topLeading : .leading)
+        if twoLines {
+            let size = ByteCountFormatter.string(fromByteCount: tile.allocated, countStyle: .file)
+            context.draw(context.resolve(Text(verbatim: size).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)),
+                         at: CGPoint(x: r.minX + 6, y: r.minY + 21), anchor: .topLeading)
+        }
     }
 }
 

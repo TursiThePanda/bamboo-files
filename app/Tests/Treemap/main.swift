@@ -72,34 +72,87 @@ check(abs(rects.reduce(0) { $0 + area($1) } - 480_000) < 1, "2000 items: areas a
 let thin = TreemapLayout.squarify([1, 1], in: CGRect(x: 0, y: 0, width: 1000, height: 0.5))
 check(abs(area(thin[0]) + area(thin[1]) - 500) < 1e-6 && noOverlap(thin), "very thin box works")
 
-// Tiles from a tree.
+// keepOrder places the rectangles in the order given, even when a later one is the biggest.
+let ordered: [Double] = [10, 5, 3, 40]
+rects = TreemapLayout.squarify(ordered, in: box, keepOrder: true)
+check(zip(ordered, rects).allSatisfy { abs(area($1) / area(box) - $0 / 58) < 1e-6 } && noOverlap(rects) && inside(rects, box), "keepOrder: areas follow the sizes, no overlap")
+check(rects[3].maxX >= rects[0].maxX || rects[3].maxY >= rects[0].maxY, "keepOrder: the big last item is placed after the first one")
+
+// Cards from a tree.
+func file(_ n: String, _ size: Int64) -> DiskNode { DiskNode(name: n, allocated: size, isDirectory: false) }
 let tree = DiskNode(name: "root", allocated: 1000, isDirectory: true, children: [
-    DiskNode(name: "movie.mp4", allocated: 500, isDirectory: false),
-    DiskNode(name: "docs", allocated: 300, isDirectory: true, children: [
-        DiskNode(name: "a.pdf", allocated: 200, isDirectory: false),
-        DiskNode(name: "b.txt", allocated: 100, isDirectory: false),
-    ]),
-    DiskNode(name: "x.zip", allocated: 100, isDirectory: false),
+    file("x.zip", 100),
+    DiskNode(name: "", allocated: 150, isDirectory: false, isSmallerItems: true, items: 40),
+    file("movie.mp4", 400),
     DiskNode(name: "link", allocated: 0, isDirectory: false, isHardLink: true),
-    DiskNode(name: "", allocated: 100, isDirectory: false, isSmallerItems: true, items: 40),
+    DiskNode(name: "docs", allocated: 350, isDirectory: true, children: [
+        file("b.txt", 100),
+        DiskNode(name: "deep", allocated: 200, isDirectory: true, children: [file("c.bin", 200)]),
+        DiskNode(name: "", allocated: 50, isDirectory: false, isSmallerItems: true, items: 7),
+    ]),
 ])
-let tiles = TreemapLayout.tiles(for: tree, in: box)
-let names = Set(tiles.map(\.name))
-check(names == ["movie.mp4", "a.pdf", "b.txt", "x.zip", ""], "tiles are the files and smaller items, not the divided folder or empty items (\(names))")
-check(noOverlap(tiles.map(\.rect)) && inside(tiles.map(\.rect), box), "tiles: no overlap, inside")
-check(tiles.first { $0.name == "movie.mp4" }?.group == .media, "mp4 is media")
-check(tiles.first { $0.name == "a.pdf" }?.group == .documents, "pdf is documents")
-check(tiles.first { $0.name == "x.zip" }?.group == .archives, "zip is archives")
-check(SpaceGroup.of(fileName: "Safari.app") == .apps, "app is apps")
-check(SpaceGroup.of(fileName: "noextension") == .other && SpaceGroup.of(fileName: "x.qwertyzz") == .other, "unknown is other")
-check(tiles.first { $0.isSmallerItems }?.items == 40, "smaller items keep their count")
-check(TreemapLayout.tiles(for: tree, in: box, maxDepth: 1).contains { $0.name == "docs" }, "depth limit keeps a folder as one tile")
-check(tiles.first { $0.name == "a.pdf" }?.path == ["docs", "a.pdf"], "a tile knows its path")
-check(tiles.first { $0.isSmallerItems }?.path == [], "smaller items have no path")
+let wide = CGRect(x: 0, y: 0, width: 600, height: 400)
+let cards = TreemapLayout.cards(for: tree, in: wide)
+check(cards.map(\.name) == ["movie.mp4", "docs", "x.zip", ""], "cards: largest first, smaller items last even though it is bigger than x.zip (\(cards.map(\.name)))")
+check(TreemapLayout.ordered(tree.children).map(\.name) == ["movie.mp4", "docs", "x.zip", "link", ""], "ordered: the list order, smaller items last")
+check(cards.last?.isSmallerItems == true && cards.last?.colorIndex == nil && cards.last?.path == [], "smaller items: grey, no path")
+check(cards.prefix(3).map(\.colorIndex) == [0, 1, 2], "the first items have the colours in a fixed order")
+check(noOverlap(cards.map(\.rect)) && inside(cards.map(\.rect), wide), "cards: no overlap, inside")
+
+let docs = cards[1]
+check(docs.tiles.map(\.name) == ["deep", "b.txt", ""], "a folder card holds its direct contents only: \(docs.tiles.map(\.name))")
+check(docs.tiles.allSatisfy { !$0.rect.isEmpty && docs.rect.contains($0.rect) }, "pieces lie inside their card")
+check(docs.tiles.allSatisfy { $0.rect.minY >= docs.header.maxY }, "pieces lie below the header")
+check(noOverlap(docs.tiles.map(\.rect)), "pieces do not overlap")
+check(docs.tiles.first { $0.name == "deep" }?.path == ["docs", "deep"] && docs.tiles.first { $0.isSmallerItems }?.path == ["docs"], "a piece knows its path; smaller items the folder they are in")
+check(docs.fileCount == 1 + 7 && docs.folderCount == 1, "a card counts the files and folders it holds")
+check(cards[0].tiles.isEmpty && cards[0].header.height == TreemapMetrics.headerHeight, "a file card has a header and no pieces")
+check(cards.allSatisfy { $0.tiles.allSatisfy { $0.path.count <= 2 } }, "at most two levels")
+
+// Whole points everywhere, the same gaps.
+func whole(_ r: CGRect) -> Bool { [r.minX, r.minY, r.width, r.height].allSatisfy { $0 == $0.rounded() } }
+let odd = CGRect(x: 0, y: 0, width: 641, height: 437)
+let oddCards = TreemapLayout.cards(for: tree, in: odd)
+check(oddCards.allSatisfy { whole($0.rect) && whole($0.header) && $0.tiles.allSatisfy { whole($0.rect) } }, "all coordinates are whole points")
+func gapsOK(_ rs: [CGRect], _ gap: CGFloat) -> Bool {
+    // Two rectangles that touch along a side (after the gap is added) are exactly `gap` apart there.
+    for i in rs.indices { for j in rs.indices where j > i {
+        let a = rs[i], b = rs[j]
+        let overlapY = min(a.maxY, b.maxY) - max(a.minY, b.minY), overlapX = min(a.maxX, b.maxX) - max(a.minX, b.minX)
+        if overlapY > 0 { let d = max(b.minX - a.maxX, a.minX - b.maxX); if d >= 0 && d < gap + 0.5 && d != gap { return false } }
+        if overlapX > 0 { let d = max(b.minY - a.maxY, a.minY - b.maxY); if d >= 0 && d < gap + 0.5 && d != gap { return false } }
+    } }
+    return true
+}
+check(gapsOK(oddCards.map(\.rect), TreemapMetrics.cardGap), "cards are 4 points apart")
+check(oddCards.allSatisfy { gapsOK($0.tiles.map(\.rect), TreemapMetrics.pieceGap) }, "pieces are 2 points apart")
+
+// More than seven items: the rest are grey.
+let crowd = DiskNode(name: "c", allocated: 10_000, isDirectory: true, children: (0..<12).map { file("f\($0)", Int64(1000 - $0 * 10)) })
+let crowdCards = TreemapLayout.cards(for: crowd, in: wide)
+check(crowdCards.count == 12 && crowdCards.prefix(7).allSatisfy { $0.colorIndex != nil } && crowdCards.dropFirst(7).allSatisfy { $0.colorIndex == nil }, "only the first 7 get a colour")
+check(crowdCards.map(\.name) == (0..<12).map { "f\($0)" }, "cards follow the size order")
+
+// Hit testing.
+let probe = cards[1]
+let pc = CGPoint(x: probe.header.midX, y: probe.header.midY)
+check(TreemapLayout.hit(cards, at: pc) == .header(1), "a point in the header finds the header")
+if let t = probe.tiles.first {
+    check(TreemapLayout.hit(cards, at: CGPoint(x: t.rect.midX, y: t.rect.midY)) == .tile(card: 1, tile: 0), "a point in a piece finds the piece")
+    let gapPoint = CGPoint(x: t.rect.minX - 0.5, y: t.rect.midY)
+    check(TreemapLayout.hit(cards, at: gapPoint) == .card(1), "a point between pieces finds the card")
+}
+check(TreemapLayout.hit(cards, at: CGPoint(x: cards[0].rect.midX, y: cards[0].rect.maxY - 2)) == .card(0), "a point in a file card below the header finds the card")
+check(TreemapLayout.hit(cards, at: CGPoint(x: -5, y: -5)) == nil, "a point outside finds nothing")
+check(TreemapLayout.hit(cards, at: CGPoint(x: cards[0].rect.maxX + 1, y: cards[0].rect.minY - 1)) == nil, "the gap between cards finds nothing")
+
+// Small cards.
+let tiny = TreemapLayout.cards(for: tree, in: CGRect(x: 0, y: 0, width: 60, height: 40))
+check(tiny.allSatisfy { $0.tiles.isEmpty || $0.rect.height >= TreemapMetrics.headerHeight + 14 }, "a card too small has no pieces")
+check(tiny.allSatisfy { noOverlap($0.tiles.map(\.rect)) && inside($0.tiles.map(\.rect), $0.rect) }, "small cards: pieces inside")
+check(TreemapLayout.cards(for: tree, in: CGRect(x: 0, y: 0, width: 0, height: 0)).isEmpty, "empty box: no cards")
+check(TreemapLayout.cards(for: DiskNode(name: "empty", allocated: 0, isDirectory: true), in: wide).isEmpty, "empty folder: no cards")
 check(tree.node(at: ["docs", "b.txt"])?.allocated == 100 && tree.node(at: []) == tree && tree.node(at: ["nope"]) == nil, "node(at:) finds items by path")
-check(tiles.first { $0.name == "docs" } == nil && TreemapLayout.tiles(for: tree, in: box, maxDepth: 1).first { $0.name == "docs" }?.isDirectory == true, "a folder tile is marked as a folder")
-check(TreemapLayout.tiles(for: tree, in: CGRect(x: 0, y: 0, width: 0, height: 0)).isEmpty, "empty box: no tiles")
-check(TreemapLayout.tiles(for: DiskNode(name: "empty", allocated: 0, isDirectory: true), in: box).isEmpty, "empty folder: no tiles")
 
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all treemap tests passed")
