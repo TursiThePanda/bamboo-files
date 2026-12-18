@@ -25,7 +25,7 @@ final class Updater: NSObject, ObservableObject {
         let info = Bundle.main.infoDictionary ?? [:]
         let key = info["SUPublicEDKey"] as? String ?? ""
         let feed = info["SUFeedURL"] as? String ?? ""
-        return !key.isEmpty && !key.hasPrefix("@")
+        return !AppIdentity.isDevelopment && !key.isEmpty && !key.hasPrefix("@")
             && (feed.hasPrefix("https://") || feed.hasPrefix("http://127.0.0.1"))
     }()
 

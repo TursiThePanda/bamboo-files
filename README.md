@@ -117,6 +117,8 @@ Needs the Xcode command line tools (Swift 6) on macOS 26 or newer, Apple Silicon
 
 The app lands in `build/Bamboo Files.app`. `scripts/build.sh --dmg` also makes the DMG a release ships; it needs `app/sparkle-public-key.txt`.
 
+`scripts/build.sh --dev` makes a development / test copy, `build/Bamboo Files Dev.app`, with the bundle id `cz.red-panda.bamboo.dev`: its settings, Keychain items, caches, XPC services and phone agent are its own, so it can run next to the installed Bamboo without touching its data. It never updates itself and does not change Finder's defaults. A release is always built without `--dev` (`--dmg` refuses it, and `make-dmg.sh` refuses an app with another id).
+
 - `app/Sources/` the Swift code (SwiftUI window, AppKit file lists)
 - `app/Info.plist` bundle settings
 - `docs/help/` the help pages in English, `docs/help/<language>/` their translations, all bundled into the app

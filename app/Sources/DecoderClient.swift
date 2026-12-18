@@ -23,7 +23,7 @@ enum DecoderClient {
         state.lock()
         defer { state.unlock() }
         if let shared { return shared }
-        let c = NSXPCConnection(serviceName: "cz.red-panda.bamboo.decoder")
+        let c = NSXPCConnection(serviceName: AppIdentity.sub("decoder"))
         c.remoteObjectInterface = .decoder()
         c.invalidationHandler = { [weak c] in
             state.lock(); if shared === c { shared = nil }; state.unlock()

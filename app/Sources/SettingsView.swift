@@ -45,13 +45,15 @@ private struct GeneralSettings: View {
                 ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
             }
             Toggle("Show hidden files", isOn: $settings.showHidden)
-            Toggle("Open “Show in Finder” in Bamboo Files", isOn: $replacesFinder)
-                .onChange(of: replacesFinder) { _, on in
-                    guard on != DefaultFileViewer.isOn else { return }
-                    DefaultFileViewer.set(on)
-                }
-            Text("“Show in Finder” in other apps opens Bamboo Files. Apps that are already open switch after they restart. Folders opened from the Dock, Spotlight or other apps stay in Finder, because macOS does not let any app take them over.")
-                .font(.callout).foregroundStyle(.secondary)
+            if DefaultFileViewer.isAvailable {
+                Toggle("Open “Show in Finder” in Bamboo Files", isOn: $replacesFinder)
+                    .onChange(of: replacesFinder) { _, on in
+                        guard on != DefaultFileViewer.isOn else { return }
+                        DefaultFileViewer.set(on)
+                    }
+                Text("“Show in Finder” in other apps opens Bamboo Files. Apps that are already open switch after they restart. Folders opened from the Dock, Spotlight or other apps stay in Finder, because macOS does not let any app take them over.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
             // A noun label with nominative values: "Open pictures in" + an option made a sentence
             // that only worked in English.
             Picker("Picture viewer", selection: $settings.imageApp) {
@@ -351,13 +353,13 @@ struct LanguageSettings: View {
         ("en", "English"), ("cs", "Čeština"), ("de", "Deutsch"), ("fr", "Français"),
         ("pl", "Polski"), ("es", "Español"), ("it", "Italiano"),
     ]
-    private static let agentDomain = "cz.red-panda.bamboo.phones"
+    private static let agentDomain = AppIdentity.sub("phones")
 
     @State private var choice = LanguageSettings.current
     private let atLaunch = LanguageSettings.current
 
     static var current: String {
-        (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"]
+        (UserDefaults.standard.persistentDomain(forName: AppIdentity.id)?["AppleLanguages"]
             as? [String])?.first ?? ""
     }
 
@@ -379,7 +381,7 @@ struct LanguageSettings: View {
     }
 
     private static func set(_ code: String) {
-        for domain in [Bundle.main.bundleIdentifier ?? "", agentDomain] {
+        for domain in [AppIdentity.id, agentDomain] {
             let value: CFPropertyList? = code.isEmpty ? nil : [code] as CFArray
             CFPreferencesSetAppValue("AppleLanguages" as CFString, value, domain as CFString)
             CFPreferencesAppSynchronize(domain as CFString)

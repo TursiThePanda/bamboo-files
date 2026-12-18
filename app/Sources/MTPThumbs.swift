@@ -48,7 +48,7 @@ enum PhoneThumbCache {
         if let d = lock.withLock({ customDirectory }) { return d }
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return caches.appendingPathComponent(Bundle.main.bundleIdentifier ?? "Bamboo Files", isDirectory: true)
+        return caches.appendingPathComponent(AppIdentity.id, isDirectory: true)
             .appendingPathComponent("phone-thumbs", isDirectory: true)
     }
 

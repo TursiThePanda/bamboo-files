@@ -14,7 +14,11 @@ import AppKit
 @MainActor
 enum DefaultFileViewer {
     private static let key = "NSFileViewer" as CFString
-    private static var bundleID: String { Bundle.main.bundleIdentifier ?? "cz.red-panda.bamboo" }
+    private static var bundleID: String { AppIdentity.id }
+
+    /// Not offered by a development build: NSFileViewer is one setting for the whole Mac and
+    /// would name the test copy.
+    static var isAvailable: Bool { !AppIdentity.isDevelopment }
 
     static var isOn: Bool {
         let value = CFPreferencesCopyValue(key, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
@@ -22,6 +26,7 @@ enum DefaultFileViewer {
     }
 
     static func set(_ on: Bool) {
+        guard isAvailable else { return }
         CFPreferencesSetValue(key, on ? bundleID as CFString : nil,
                               kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
