@@ -102,13 +102,14 @@ enum PhoneThumbCache {
 
 /// The queue of thumbnails to fetch, one lane per phone. A row that scrolls into view asks; the
 /// ask waits ~150 ms (fast scrolling asks for nothing), then queues behind the others of its
-/// phone, newest first; a row that scrolled away (the asker is cancelled) leaves the queue. One
+/// phone, newest first; a row that scrolled away (the asker is cancelled) leaves the queue, and
+/// that is the only way out: the queue has no cap, so a big window of small icons gets them all. One
 /// request at a time goes to the phone, behind everything the user asked for (MTPClient's
 /// gate), and none while a copy to or from the phone is queued or running. Three failures in a
-/// row (a locked phone, a cable pulled) stop the lane for 30 s.
+/// row (a locked phone, a cable pulled) stop the lane for 30 s; what is queued waits and goes on
+/// after the pause, unless the phone is gone, which empties the queue at once.
 enum MTPThumbs {
     nonisolated(unsafe) static var delay: Duration = .milliseconds(150)
-    static let maxQueued = 64
     static let failuresBeforePause = 3
     nonisolated(unsafe) static var pause: TimeInterval = 30
     /// A path whose request failed this many times is not asked again while the connection lasts.
@@ -143,6 +144,10 @@ enum MTPThumbs {
         init(serial: String, path: String, kind: MTPThumbKind, cacheFile: URL) {
             self.serial = serial; self.path = path; self.kind = kind; self.cacheFile = cacheFile
         }
+
+        /// What the phone's answer is remembered by: the cache's key (path, size, date), so a
+        /// file replaced during the connection is tried again.
+        var fileKey: String { cacheFile.lastPathComponent }
 
         var isCancelled: Bool { lock.withLock { cancelled } }
 
@@ -205,22 +210,19 @@ enum MTPThumbs {
     }
 
     private static func enqueue(_ job: Job) {
-        var dropped: [Job] = []
         var start = false
         var refuse = false
         state.withLock {
             let lane = lanes[job.serial] ?? Lane()
             lanes[job.serial] = lane
-            if job.isCancelled || Date() < lane.pausedUntil {
+            if job.isCancelled {
                 refuse = true
                 return
             }
             lane.queue.append(job)
-            while lane.queue.count > maxQueued { dropped.append(lane.queue.removeFirst()) }
             if !lane.running { lane.running = true; start = true }
         }
         if refuse { job.finish(nil) }
-        dropped.forEach { $0.finish(nil) }
         if start { DispatchQueue.global(qos: .utility).async { work(job.serial) } }
     }
 
@@ -241,8 +243,39 @@ enum MTPThumbs {
     }
 
     private static func work(_ serial: String) {
-        while let job = next(serial) {
+        while waitOutPause(serial), let job = next(serial) {
             run(job)
+        }
+    }
+
+    /// Waits while the lane is paused. False when the phone went away meanwhile: everything
+    /// queued is answered nil at once and the lane stops.
+    private static func waitOutPause(_ serial: String) -> Bool {
+        while true {
+            let (paused, id): (Bool, UUID?) = state.withLock {
+                guard let lane = lanes[serial] else { return (false, nil) }
+                return (Date() < lane.pausedUntil, lane.clientID)
+            }
+            guard paused else { return true }
+            let client = clientFor(serial)
+            if client == nil || !(client?.isAlive ?? false) {
+                let released: [Job] = state.withLock {
+                    guard let lane = lanes[serial] else { return [] }
+                    let q = lane.queue
+                    lane.queue = []
+                    lane.running = false
+                    lane.pausedUntil = .distantPast
+                    return q
+                }
+                released.forEach { $0.finish(nil) }
+                return false
+            }
+            if let c = client, c.sessionID != id {
+                // A new connection: the pause was for the old one.
+                state.withLock { lanes[serial]?.pausedUntil = .distantPast }
+                return true
+            }
+            Thread.sleep(forTimeInterval: 0.1)
         }
     }
 
@@ -257,8 +290,9 @@ enum MTPThumbs {
                 lane.noThumbnail = []
                 lane.failures = [:]
                 lane.consecutiveFailures = 0
+                lane.pausedUntil = .distantPast
             }
-            return lane.noThumbnail.contains(job.path) || lane.failures[job.path, default: 0] >= triesPerFile
+            return lane.noThumbnail.contains(job.fileKey) || lane.failures[job.fileKey, default: 0] >= triesPerFile
         }
         if skip { job.finish(nil); return }
         PhoneThumbCache.ensureDirectory()
@@ -272,19 +306,19 @@ enum MTPThumbs {
                                                holdWhile: { isCopying(serial) })
             }
             guard let fetched else {
-                note(serial, job.path, outcome: .none)
+                note(serial, job.fileKey, outcome: .none)
                 job.finish(nil)
                 return
             }
             try? FileManager.default.removeItem(at: job.cacheFile)
             try FileManager.default.moveItem(at: temp, to: job.cacheFile)
-            let trim = note(serial, job.path, outcome: .stored(Int64(fetched.bytes)))
+            let trim = note(serial, job.fileKey, outcome: .stored(Int64(fetched.bytes)))
             if trim { DispatchQueue.global(qos: .utility).async { PhoneThumbCache.trim() } }
             job.finish(job.cacheFile)
         } catch is CancellationError {
             job.finish(nil)
         } catch {
-            note(serial, job.path, outcome: .failed)
+            note(serial, job.fileKey, outcome: .failed)
             job.finish(nil)
         }
     }
@@ -294,7 +328,6 @@ enum MTPThumbs {
     /// Updates the lane; true when the cache should be trimmed now.
     @discardableResult
     private static func note(_ serial: String, _ path: String, outcome: Outcome) -> Bool {
-        var released: [Job] = []
         let trim: Bool = state.withLock {
             guard let lane = lanes[serial] else { return false }
             switch outcome {
@@ -312,13 +345,10 @@ enum MTPThumbs {
                 if lane.consecutiveFailures >= failuresBeforePause {
                     lane.consecutiveFailures = 0
                     lane.pausedUntil = Date().addingTimeInterval(pause)
-                    released = lane.queue
-                    lane.queue = []
                 }
             }
             return false
         }
-        released.forEach { $0.finish(nil) }
         return trim
     }
 }

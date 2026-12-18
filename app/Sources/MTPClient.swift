@@ -10,11 +10,18 @@ final class MTPGate: @unchecked Sendable {
     private let cond = NSCondition()
     private var busy = false
     private var foregroundWaiting = 0
+    private var backgroundWaiting = 0
+
+    /// For tests: how many foreground and background callers are waiting for the channel.
+    var waiting: (foreground: Int, background: Int) {
+        cond.lock(); defer { cond.unlock() }
+        return (foregroundWaiting, backgroundWaiting)
+    }
 
     /// Waits for the channel and takes it. A background caller returns false, without the
     /// channel, as soon as `cancelled` says so; `holdWhile` keeps it waiting for other reasons
     /// (a copy for this phone is queued). Both closures are called without the gate's lock,
-    /// polled every 50 ms and checked again once the channel is taken, so they may take any
+    /// polled every 50 ms (500 ms while `holdWhile` holds) and checked again once the channel is taken, so they may take any
     /// lock of the caller's; they must not call into the client.
     func enter(background: Bool, cancelled: () -> Bool = { false }, holdWhile: () -> Bool = { false }) -> Bool {
         if !background {
@@ -26,9 +33,12 @@ final class MTPGate: @unchecked Sendable {
             busy = true
             return true
         }
+        cond.lock(); backgroundWaiting += 1; cond.unlock()
+        defer { cond.lock(); backgroundWaiting -= 1; cond.unlock() }
         while true {
             if cancelled() { return false }
-            if !holdWhile() {
+            let held = holdWhile()
+            if !held {
                 cond.lock()
                 if !busy && foregroundWaiting == 0 {
                     busy = true
@@ -42,7 +52,8 @@ final class MTPGate: @unchecked Sendable {
                 cond.unlock()
             }
             cond.lock()
-            cond.wait(until: Date().addingTimeInterval(0.05))
+            // A copy can hold the thumbnails for an hour: ask rarely then. leave() wakes it anyway.
+            cond.wait(until: Date().addingTimeInterval(held ? 0.5 : 0.05))
             cond.unlock()
         }
     }
@@ -84,10 +95,16 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     private let output: FileHandle
     private let gate = MTPGate()
     private var buffer = Data()
-    private let state = OSAllocatedUnfairLock(initialState: (alive: true, lastUse: Date()))
+    private let state = OSAllocatedUnfairLock(initialState: (alive: true, lastUse: Date(), foreground: 0))
 
     var isAlive: Bool { state.withLock { $0.alive } && process.isRunning }
     var lastUse: Date { state.withLock { $0.lastUse } }
+    /// Whether a request the user asked for is running or waiting for the channel (a listing, a
+    /// stat, a copy); thumbnails do not count, or they would hold the phone against Droidmount.
+    /// The idle close must not end the session under such a request.
+    var isBusy: Bool { state.withLock { $0.foreground > 0 } }
+    /// For tests: callers waiting for the channel.
+    var waitingRequests: (foreground: Int, background: Int) { gate.waiting }
     var hasPermissions: Bool { false }
 
     /// Starts `helper` with `arguments` and waits for its "ready" line.
@@ -205,6 +222,8 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     private func request(_ fields: [String], progress: ((Int64) -> Bool)? = nil,
                          priority: MTPPriority = .foreground, cancelled: () -> Bool = { false },
                          holdWhile: () -> Bool = { false }) throws -> [[String]] {
+        if priority == .foreground { state.withLock { $0.foreground += 1 } }
+        defer { if priority == .foreground { state.withLock { $0.foreground -= 1 } } }
         guard gate.enter(background: priority == .background, cancelled: cancelled, holdWhile: holdWhile) else {
             throw CancellationError()
         }

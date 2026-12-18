@@ -599,14 +599,14 @@ enum Thumbnails {
     /// Pictures on a phone browsed over MTP: the thumbnail the phone keeps (MTPThumbs fetches and
     /// caches its bytes), decoded by the decoder service. Nil (the icon stays) for a file the
     /// phone has no thumbnail for, one that is not a picture, or a row that scrolled away.
-    private static var undecodable: Set<String> = []
+    private static var undecodable: [String: Int] = [:]
 
     private static func phoneImage(for url: URL, size: CGFloat, modified: Date?, byteSize: Int64?) async -> NSImage? {
         guard let serial = url.host, let byteSize, byteSize > 0, MTPThumbKind.of(url.path) != nil else { return nil }
         let side = bucket(size)
         let key = "\(url.absoluteString)#\(side)#\(byteSize)#\(modified?.timeIntervalSinceReferenceDate ?? 0)"
         if let hit = cache.object(forKey: key as NSString) { return hit }
-        if undecodable.contains(key) { return nil }
+        if undecodable[key, default: 0] >= 2 { return nil }
         guard let file = await MTPThumbs.file(serial: serial, path: url.path, size: byteSize, modified: modified),
               !Task.isCancelled else { return nil }
         let scale = NSScreen.main?.backingScaleFactor ?? 2
@@ -615,9 +615,10 @@ enum Thumbnails {
         let decoded = try? await offMain { DecoderClient.decodeImage(file, maxPixels: pixels, fromImageAlways: false).map { Decoded(image: $0.image) } }
         guard let image = decoded else {
             if Task.isCancelled { return nil }
-            // Not a picture the decoder takes: forget the file, and do not ask the phone for it again.
+            // Not a picture the decoder takes (or the decoder timed out): forget the file; one
+            // more try, then the phone is not asked for it again.
             try? FileManager.default.removeItem(at: file)
-            undecodable.insert(key)
+            undecodable[key, default: 0] += 1
             return nil
         }
         let result = NSImage(cgImage: image.image, size: NSSize(width: CGFloat(image.image.width) / scale, height: CGFloat(image.image.height) / scale))

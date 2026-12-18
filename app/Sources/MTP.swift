@@ -76,6 +76,9 @@ final class MTPSessions: @unchecked Sendable {
 
     func lastUse(_ key: String) -> Date? { lock.withLock { clients[key]?.lastUse } }
 
+    /// Whether something the user asked for is running on the session (not a thumbnail).
+    func isBusy(_ key: String) -> Bool { lock.withLock { clients[key]?.isBusy ?? false } }
+
     /// Ends the session, so another app (Droidmount, Bamboo Phones) can open the phone.
     func close(_ key: String) {
         let c = lock.withLock { clients.removeValue(forKey: key) }
@@ -182,7 +185,10 @@ enum MTPHousekeeping {
         for key in sessions.openKeys where !busy.contains(key) {
             let idle = Date().timeIntervalSince(sessions.lastUse(key) ?? .distantPast) > idleClose
             let yield = mounterReady && !browsedByChoice.contains(key)
-            if !plugged.contains(key) || yield || (idle && !shown.contains(key)) {
+            // A request the user asked for (RemoteEdits, RemoteFiles, a listing) is not cut off
+            // to make room for a mounter or because nothing was asked for 30 s: it is running.
+            let working = sessions.isBusy(key)
+            if !plugged.contains(key) || (!working && (yield || (idle && !shown.contains(key)))) {
                 sessions.close(key)
             }
         }

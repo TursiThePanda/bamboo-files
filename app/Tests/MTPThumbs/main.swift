@@ -180,15 +180,50 @@ do {
     check(Ask("/o/fail2.jpg").answer() == nil, "a second failure: nil")
     check(Ask("/o/fail3.jpg").answer() == nil, "a third failure: nil")
     check(started().count == 3, "three requests went out: \(started())")
-    check(Ask("/o/fine1.jpg").answer() == nil, "the lane is paused: nil")
+    let waiting = Ask("/o/fine1.jpg")
+    let late = Ask("/o/fine3.jpg")
+    settle(0.3)
     check(started().count == 3, "nothing is sent during the pause: \(started())")
-    settle(MTPThumbs.pause + 0.2)
-    check(contents(Ask("/o/fine2.jpg").answer()) == "jpeg of /o/fine2.jpg", "after the pause thumbnails flow again")
+    check(contents(waiting.answer()) == "jpeg of /o/fine1.jpg", "a request that waited through the pause is answered after it")
+    check(contents(late.answer()) == "jpeg of /o/fine3.jpg", "so is the one that came during it")
+    check(contents(Ask("/o/fine2.jpg").answer()) == "jpeg of /o/fine2.jpg", "thumbnails flow again")
     check(Ask("/o/fail1.jpg").answer() == nil, "a file that failed once may be tried again")
     check(Ask("/o/fail1.jpg").answer() == nil, "and is left alone after the second failure")
     let n = started().filter { $0 == "thumb /o/fail1.jpg" }.count
     check(n == 2, "it was asked twice, not forever: \(n)")
     c.close()
+}
+
+// A file replaced during the connection is asked for again; the answer is kept by path, size, date.
+do {
+    let c = try open()
+    check(Ask("/o/none2.jpg").answer() == nil, "no thumbnail")
+    check(Ask("/o/none2.jpg", size: 200).answer() == nil, "a replaced file: asked again")
+    check(started() == ["thumb /o/none2.jpg", "thumb /o/none2.jpg"], "the phone saw both: \(started())")
+    c.close()
+}
+
+// Cancelling rows is the only way out of the queue: 200 visible rows all get theirs.
+do {
+    let c = try open()
+    let asks = (0..<200).map { Ask("/many/p\($0).jpg") }
+    let answers = asks.map { $0.answer() }
+    check(answers.allSatisfy { $0 != nil }, "200 asks at once all get a thumbnail: \(answers.filter { $0 == nil }.count) missing")
+    c.close()
+}
+
+// The phone pulled out during a pause: the queue empties at once.
+do {
+    let c = try open()
+    MTPThumbs.pause = 30
+    for i in 1...3 { _ = Ask("/u/fail\(i).jpg").answer() }
+    let queued = (0..<5).map { Ask("/u/q\($0).jpg") }
+    settle(0.3)
+    c.close()
+    let t0 = Date()
+    check(queued.allSatisfy { $0.answer() == nil }, "queued asks are answered nil when the phone goes")
+    check(Date().timeIntervalSince(t0) < 5, "and at once, not after the pause")
+    MTPThumbs.pause = 0.6
 }
 
 // No session, no thumbnail: a closed phone is never reopened for one.

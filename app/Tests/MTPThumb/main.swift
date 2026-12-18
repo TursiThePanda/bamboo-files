@@ -24,7 +24,7 @@ print "ready\\tFake\\tSER"
 while IFS=$'\\t' read -r op a b; do
   print "$op $a" >> $log
   case $op in
-    list) sleep 0.3; print "e\\tx\\tf\\t1\\t1"; print ok ;;
+    list) while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; sleep 0.3; print "e\\tx\\tf\\t1\\t1"; print ok ;;
     stat) print "e\\tx\\tf\\t1\\t1"; print ok ;;
     thumb)
       case $a in
@@ -48,6 +48,10 @@ func started() -> [String] {
 }
 func makeClient() throws -> MTPClient {
     try MTPClient(key: "SER", helper: script, arguments: [logURL.path])
+}
+func waitFor(_ what: () -> Bool) -> Bool {
+    for _ in 0..<500 { if what() { return true }; Thread.sleep(forTimeInterval: 0.01) }
+    return false
 }
 func settle(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
 
@@ -85,17 +89,40 @@ do {
 // What the user asked for goes before a thumbnail, even one that asked first.
 do {
     let c = try makeClient()
+    let go = URL(fileURLWithPath: logURL.path + ".go")
+    try? FileManager.default.removeItem(at: go)
     let done = DispatchGroup()
     done.enter()
-    DispatchQueue.global().async { _ = try? c.list("/slow"); done.leave() }
-    settle(0.1)
+    DispatchQueue.global().async { _ = try? c.list("/gate"); done.leave() }
+    check(waitFor { started() == ["list /gate"] }, "the helper has the listing, which it holds")
+    check(c.isBusy, "a running listing makes the session busy")
     done.enter()
     DispatchQueue.global().async { _ = try? c.thumbnail("/t.jpg", to: root.appendingPathComponent("t.jpg")); done.leave() }
-    settle(0.1)
+    check(waitFor { c.waitingRequests.background == 1 }, "the thumbnail waits")
+    check(c.waitingRequests.foreground == 0, "nothing else waits yet")
     done.enter()
     DispatchQueue.global().async { _ = try? c.stat("/s"); done.leave() }
+    check(waitFor { c.waitingRequests.foreground == 1 }, "the stat waits")
+    try Data().write(to: go)
     done.wait()
-    check(started() == ["list /slow", "stat /s", "thumb /t.jpg"], "a waiting stat goes before a waiting thumbnail: \(started())")
+    check(started() == ["list /gate", "stat /s", "thumb /t.jpg"], "a waiting stat goes before a waiting thumbnail: \(started())")
+    check(!c.isBusy, "an idle session is not busy")
+    c.close()
+}
+
+// A thumbnail, waiting or running, does not make the session busy (it would hold the phone
+// against Droidmount); a request the user asked for does, so the idle close leaves it alone.
+do {
+    let c = try makeClient()
+    let hold = Box(true)
+    let done = DispatchGroup()
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.thumbnail("/b.jpg", to: root.appendingPathComponent("b.jpg"), holdWhile: { hold.get() }); done.leave() }
+    check(waitFor { c.waitingRequests.background == 1 }, "the thumbnail waits")
+    check(!c.isBusy, "a waiting thumbnail does not make the session busy")
+    hold.set(false)
+    done.wait()
+    check(!c.isBusy, "nor does a finished one")
     c.close()
 }
 
