@@ -95,6 +95,22 @@ do {
     check(!r.canContinue, "depth limit leaves nothing to continue")
 }
 
+// Depth cut survives a continued run; with skipped folders the result carries both.
+do {
+    let tree: [String: [String]] = ["/": ["a/", "b/", "f/"], "/a": ["c/"], "/b": ["x"], "/f": []]
+    var lim = RemoteSearch.Limits(); lim.depth = 1
+    lim.folders = 2
+    let s = FakeServer(tree)
+    let (r1, _) = search(s, "zz", limits: lim)
+    check(r1.outcome == .incomplete(.folderLimit), "first run stops at the folder limit")
+    lim.folders = 100
+    let (r2, _) = search(s, "zz", limits: lim, resume: r1.state)
+    check(r2.outcome == .incomplete(.depthLimit), "continued run is not 'done' after a depth cut: \(r2.outcome)")
+    let s2 = FakeServer(tree); s2.failing["/b"] = RemoteError.status(3, "")
+    let (r3, _) = search(s2, "zz", limits: lim)
+    check(r3.outcome == .incomplete(.skippedAndDepth(1)), "skipped and depth both reported: \(r3.outcome)")
+}
+
 // Folder limit and continuation without doubles.
 do {
     let s = FakeServer(basic)
@@ -143,6 +159,61 @@ do {
     check(r.outcome == .incomplete(.folderTimeout("/a")), "folder timeout")
     check(c.paths == ["/report.txt"], "finds before it stay")
     check(r.state.pending.first?.path == "/a", "the folder is first in line")
+    // Continue: the second timeout skips it and counts it.
+    let (r2, c2) = search(s, "report", limits: lim, resume: r.state, into: c)
+    check(r2.outcome == .incomplete(.skipped(1)) && r2.state.skippedFolders == ["/a"], "second timeout skips the folder: \(r2.outcome)")
+    check(Set(c2.paths) == ["/report.txt"], "the rest was searched (/b has no match)")
+    check(r2.state.pending.isEmpty, "nothing left in line")
+}
+
+// Cancel while a folder is slow: ends at once, the folder stays in line.
+do {
+    let s = FakeServer(basic)
+    s.slow["/a"] = 3.0
+    let cancel = RemoteSearch.Cancel()
+    s.onList = { if $0 == "/a" { DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { cancel.cancel() } } }
+    let t0 = ProcessInfo.processInfo.systemUptime
+    let (r, _) = search(s, "report", cancel: cancel)
+    let took = ProcessInfo.processInfo.systemUptime - t0
+    check(r.outcome == .cancelled && took < 0.5, "cancel during a slow answer ends fast (\(took) s)")
+    check(r.state.pending.first?.path == "/a", "the slow folder stays in line")
+}
+
+// Error scope: real FTP and S3 error types.
+do {
+    typealias S = RemoteSearch
+    check(S.scope(of: FTPError.reply(550, "x")) == .folder, "FTP 550 skips the folder")
+    check(S.scope(of: FTPError.reply(421, "x")) == .connection, "FTP 421 ends")
+    check(S.scope(of: FTPError.reply(530, "x")) == .connection, "FTP 530 ends")
+    check(S.scope(of: FTPError.connection("x")) == .connection, "FTP connection error ends")
+    check(S.scope(of: S3Error.service(403, "AccessDenied", "")) == .folder, "S3 AccessDenied skips")
+    check(S.scope(of: S3Error.service(404, "NoSuchKey", "")) == .folder, "S3 NoSuchKey skips")
+    check(S.scope(of: S3Error.service(503, "SlowDown", "")) == .connection, "S3 SlowDown ends")
+    check(S.scope(of: S3Error.service(503, "ServiceUnavailable", "")) == .connection, "S3 503 ends")
+    check(S.scope(of: S3Error.service(403, "InvalidAccessKeyId", "")) == .connection, "S3 bad key ends")
+    check(S.scope(of: S3Error.service(403, "SignatureDoesNotMatch", "")) == .connection, "S3 bad signature ends")
+    check(S.scope(of: RemoteError.status(3, "")) == .folder, "SFTP permission skips")
+    // Through the walk, so that Continue gets past such a folder.
+    let s = FakeServer(basic)
+    s.failing["/a"] = FTPError.reply(550, "Permission denied")
+    let (r, c) = search(s, "report")
+    check(r.outcome == .incomplete(.skipped(1)) && Set(c.paths) == ["/report.txt"], "FTP 550 folder skipped in the walk: \(r.outcome)")
+    check(!r.state.pending.contains { $0.path == "/a" }, "skipped folder is not in line again")
+    let s2 = FakeServer(basic)
+    s2.failing["/a"] = S3Error.service(403, "AccessDenied", "")
+    check(search(s2, "report").0.outcome == .incomplete(.skipped(1)), "S3 AccessDenied skipped in the walk")
+    let s3 = FakeServer(basic)
+    s3.failing["/a"] = FTPError.reply(421, "closing")
+    let (r3, _) = search(s3, "report")
+    if case .incomplete(.connection) = r3.outcome { check(true, "FTP 421 ends the walk") } else { check(false, "FTP 421 ends the walk") }
+}
+
+// The start folder cannot be read: its error, not "skipped 1".
+do {
+    let s = FakeServer(["/": []]); s.failing["/"] = FTPError.reply(550, "No access")
+    let (r, _) = search(s, "x")
+    if case .incomplete(.startFolder(let m)) = r.outcome { check(m.contains("No access"), "start folder error returned: \(m)") } else { check(false, "start folder error returned: \(r.outcome)") }
+    check(r.canContinue, "start folder stays in line")
 }
 
 // Cancel in the middle.

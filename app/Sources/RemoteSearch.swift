@@ -35,11 +35,15 @@ enum RemoteSearch {
         case folderLimit
         case resultLimit
         case timeLimit
-        /// One folder did not answer in time; the search stops, as the request cannot be taken back.
+        /// One folder did not answer in time; the search stops. The second time it is skipped.
         case folderTimeout(String)
         case connection(String)
+        /// The folder the search started in cannot be read: the error itself, nothing was searched.
+        case startFolder(String)
         /// Folders that could not be read (permission, vanished) and were left out.
         case skipped(Int)
+        /// Both: folders left out and folders below the depth limit not searched.
+        case skippedAndDepth(Int)
     }
 
     enum Outcome: Equatable, Sendable {
@@ -60,6 +64,10 @@ enum RemoteSearch {
         fileprivate(set) var found = 0
         fileprivate(set) var folders = 0
         fileprivate(set) var skippedFolders: [String] = []
+        /// Some folder lay below the depth limit; kept over runs, so a later "done" is not a lie.
+        fileprivate(set) var depthCut = false
+        /// Folders that did not answer once; the second time they are skipped.
+        fileprivate(set) var timedOut: Set<String> = []
     }
 
     struct Result: Sendable {
@@ -71,6 +79,28 @@ enum RemoteSearch {
             case .done: return false
             case .cancelled, .incomplete: return !state.pending.isEmpty
             }
+        }
+    }
+
+    enum ErrorScope: Equatable, Sendable {
+        /// Only this folder cannot be read: skip it and go on.
+        case folder
+        /// The connection or the login is gone: stop, the caller may continue later.
+        case connection
+    }
+
+    /// One place that says what an error of a listing means, for SFTP, FTP and S3.
+    static func scope(of error: Error) -> ErrorScope {
+        switch error {
+        case let e as RemoteError:
+            switch e {
+            case .status(let code, _): return code == 6 || code == 7 ? .connection : .folder   // SFTP no connection / lost
+            case .unexpected: return .folder
+            case .connection: return .connection
+            }
+        case FTPError.reply(let code, _): return code == 550 ? .folder : .connection
+        case S3Error.service(_, let code, _): return code == "AccessDenied" || code == "NoSuchKey" ? .folder : .connection
+        default: return .connection
         }
     }
 
@@ -102,7 +132,6 @@ enum RemoteSearch {
         let began = clock()
         var foundNow = 0
         var foldersNow = 0
-        var depthCut = false
 
         func finish(_ outcome: Outcome) -> Result { Result(outcome: outcome, state: state) }
 
@@ -113,12 +142,22 @@ enum RemoteSearch {
             let folder = state.pending[0]
 
             let entries: [RemoteEntry]
-            switch listWithTimeout(folder.path, seconds: limits.secondsPerFolder, list: list) {
+            switch listWithTimeout(folder.path, seconds: limits.secondsPerFolder, cancel: cancel, list: list) {
             case .success(let e): entries = e
-            case .timeout: return finish(.incomplete(.folderTimeout(folder.path)))
+            case .cancelled: return finish(.cancelled)
+            case .timeout:
+                if state.timedOut.contains(folder.path) {   // the second time: give up on this folder
+                    state.skippedFolders.append(folder.path); state.pending.removeFirst(); foldersNow += 1
+                    continue
+                }
+                state.timedOut.insert(folder.path)
+                return finish(.incomplete(.folderTimeout(folder.path)))
             case .failure(let error):
-                if case RemoteError.status = error { state.skippedFolders.append(folder.path); state.pending.removeFirst(); foldersNow += 1; continue }
-                if case RemoteError.unexpected = error { state.skippedFolders.append(folder.path); state.pending.removeFirst(); foldersNow += 1; continue }
+                if scope(of: error) == .folder {
+                    if folder.depth == 0 { return finish(.incomplete(.startFolder(error.localizedDescription))) }
+                    state.skippedFolders.append(folder.path); state.pending.removeFirst(); foldersNow += 1
+                    continue
+                }
                 return finish(.incomplete(.connection(error.localizedDescription)))
             }
             // Cancelled while the server was answering: leave the folder for "Continue".
@@ -138,7 +177,7 @@ enum RemoteSearch {
                 }
                 // A symlink is a find, but nothing is searched behind it.
                 if entry.attributes.isDirectory, !entry.attributes.isSymlink {
-                    if folder.depth + 1 > limits.depth { depthCut = true } else { children.append(Pending(path: path, depth: folder.depth + 1)) }
+                    if folder.depth + 1 > limits.depth { state.depthCut = true } else { children.append(Pending(path: path, depth: folder.depth + 1)) }
                 }
             }
             if full {   // the folder stays first in line
@@ -152,8 +191,10 @@ enum RemoteSearch {
             foldersNow += 1
             update(Update(hits: hits, found: state.found, folders: state.folders))
         }
-        if !state.skippedFolders.isEmpty { return finish(.incomplete(.skipped(state.skippedFolders.count))) }
-        if depthCut { return finish(.incomplete(.depthLimit)) }
+        let skipped = state.skippedFolders.count
+        if skipped > 0 && state.depthCut { return finish(.incomplete(.skippedAndDepth(skipped))) }
+        if skipped > 0 { return finish(.incomplete(.skipped(skipped))) }
+        if state.depthCut { return finish(.incomplete(.depthLimit)) }
         return finish(.done)
     }
 
@@ -161,6 +202,7 @@ enum RemoteSearch {
         case success([RemoteEntry])
         case failure(Error)
         case timeout
+        case cancelled
     }
 
     private final class Slot: @unchecked Sendable {
@@ -170,7 +212,7 @@ enum RemoteSearch {
 
     /// The call cannot be interrupted, so a folder that does not answer is given up on: its thread
     /// is left alone and its answer, if one ever comes, is thrown away.
-    private static func listWithTimeout(_ path: String, seconds: TimeInterval, list: @escaping @Sendable (String) throws -> [RemoteEntry]) -> Listing {
+    private static func listWithTimeout(_ path: String, seconds: TimeInterval, cancel: Cancel, list: @escaping @Sendable (String) throws -> [RemoteEntry]) -> Listing {
         let done = DispatchSemaphore(value: 0)
         let slot = Slot()
         Thread.detachNewThread {
@@ -179,7 +221,12 @@ enum RemoteSearch {
             slot.lock.lock(); slot.value = r; slot.lock.unlock()
             done.signal()
         }
-        if done.wait(timeout: .now() + seconds) == .timedOut { return .timeout }
+        // Wait in short steps so that Cancel is seen within a fraction of a second.
+        let end = DispatchTime.now() + seconds
+        while done.wait(timeout: min(end, .now() + 0.05)) == .timedOut {
+            if cancel.isCancelled { return .cancelled }
+            if DispatchTime.now() >= end { return .timeout }
+        }
         slot.lock.lock(); defer { slot.lock.unlock() }
         return slot.value ?? .timeout
     }
