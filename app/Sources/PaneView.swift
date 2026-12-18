@@ -72,7 +72,7 @@ private struct TabContent: View {
 /// Under the list while a folder on a server is searched: the progress, Cancel, and after an
 /// incomplete search the reason and Continue.
 private struct ServerSearchBar: View {
-    let tab: TabModel
+    @ObservedObject var tab: TabModel
     @ObservedObject var search: ServerSearch
 
     var body: some View {
@@ -81,7 +81,7 @@ private struct ServerSearchBar: View {
         } else {
             HStack(spacing: 8) {
                 if search.isRunning { ProgressView().controlSize(.mini) }
-                Text(search.statusText)
+                Text(search.statusText(shown: tab.shownFinds))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)

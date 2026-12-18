@@ -10,7 +10,7 @@ enum ServerSearchRunner {
         return { query, resume, cancel, update in
             let client: RemoteClient
             do { client = try RemoteSessions.client(for: scope) } catch {
-                return RemoteSearch.notStarted(in: path, message: error.localizedDescription)
+                return RemoteSearch.notStarted(in: path, message: error.localizedDescription, resume: resume)
             }
             if let s3 = client as? S3Client {
                 return RemoteSearch.runFlat(query: query, in: path, resume: resume, cancel: cancel,

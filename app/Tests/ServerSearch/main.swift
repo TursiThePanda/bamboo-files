@@ -266,5 +266,139 @@ do {
     check(paths(s) == ["/report.txt", "/a/c/deep-report.txt"], "replace: the finds of one folder are replaced: \(paths(s))")
 }
 
+// Hidden finds: only the part of the path below the searched folder counts (a find inside .config is shown).
+do {
+    func hit(_ path: String) -> RemoteSearch.Hit {
+        var a = RemoteAttributes(); a.permissions = 0o100644
+        return RemoteSearch.Hit(path: path, entry: RemoteEntry(name: String(path.split(separator: "/").last!), longName: "", attributes: a))
+    }
+    let hits = [hit("/home/x/.config/app/report.txt"), hit("/home/x/.config/.cache/report.txt"), hit("/home/x/.config/.report.txt"), hit("/home/x/docs/report.txt"), hit("/home/x/docs/other.txt")]
+    func names(_ scope: String, _ text: String, _ hidden: Bool) -> [String] {
+        ServerSearch.shownHits(hits.filter { $0.path.hasPrefix(scope.hasSuffix("/") ? scope : scope + "/") }, scope: scope, text: text, showHidden: hidden).map(\.path)
+    }
+    check(names("/home/x/.config", "report", false) == ["/home/x/.config/app/report.txt"], "hidden: inside a hidden folder the finds are shown: \(names("/home/x/.config", "report", false))")
+    check(names("/home/x/.config/", "report", false) == ["/home/x/.config/app/report.txt"], "hidden: a scope with a slash works too")
+    check(names("/home/x", "report", false) == ["/home/x/docs/report.txt"], "hidden: below a visible folder hidden ones are left out: \(names("/home/x", "report", false))")
+    check(names("/home/x", "report", true).count == 4, "hidden: shown when hidden files are shown")
+    check(names("/home/x", "REPORT", true).count == 4 && names("/home/x", "", true).isEmpty, "the text narrows the finds, case does not matter, empty shows none")
+    check(ServerSearch.relativePath("/a/b", below: "/") == "a/b" && ServerSearch.relativePath("/a/b", below: "/a") == "b" && ServerSearch.relativePath("/x", below: "/a") == "/x", "relative path")
+}
+
+// The same server: protocol, user, host and port, not the path.
+do {
+    func same(_ a: String, _ b: String) -> Bool { ServerSearch.sameServer(URL(string: a)!, URL(string: b)!) }
+    check(same("sftp://u@host/backup", "sftp://u@host/other"), "same server: the path does not matter")
+    check(same("sftp://u@Host:22/backup", "sftp://u@host:22/backup"), "same server: the host in any case")
+    check(!same("sftp://u@host/backup", "sftp://u@other/backup"), "other host")
+    check(!same("sftp://u@host/backup", "sftp://v@host/backup"), "other user")
+    check(!same("sftp://u@host/backup", "ftp://u@host/backup"), "other protocol")
+    check(!same("sftp://u@host:22/backup", "sftp://u@host:2222/backup"), "other port")
+}
+
+// The text of the field changes: finds are narrowed, or the old search goes.
+do {
+    check(ServerSearch.narrows("report", to: "report 2024") && ServerSearch.narrows("report", to: "Annual-REPORT") && ServerSearch.narrows(" report ", to: "report"), "narrows: the new text contains the old one")
+    check(!ServerSearch.narrows("report", to: "repor") && !ServerSearch.narrows("report", to: "") && !ServerSearch.narrows("", to: "x") && !ServerSearch.narrows("report", to: "invoice"), "narrows: anything else does not")
+    let s = ServerSearch()
+    s.textChanged(to: "x")   // nothing to do
+    s.start(query: "report", countsPages: false, make: { _ in runner(FakeServer(basic)) }, confirmShared: noConfirm)
+    check(waitFor { finished(s) }, "text: the search ends")
+    s.textChanged(to: "report-a")
+    check(s.hits.count == 3 && s.query == "report", "text: a text that contains the searched one keeps the finds")
+    s.textChanged(to: "repor")
+    check(s.hits.isEmpty && s.result == nil && !s.canContinue && s.query == "", "text: another text ends the old search: no finds, no Continue")
+    if case .idle = s.phase { check(true, "text: idle") } else { check(false, "text: idle") }
+
+    // A running one is cancelled and its late answers are dropped.
+    let seen = Seen()
+    let slow = FakeServer(basic)
+    slow.held = ["/a"]
+    let t = ServerSearch()
+    t.start(query: "report", countsPages: false, make: { _ in runner(slow, seen) }, confirmShared: noConfirm)
+    check(waitFor { t.hits.count == 1 }, "text running: the first find")
+    t.textChanged(to: "invoice")
+    check(seen.cancels[0].isCancelled, "text running: the old search is cancelled")
+    slow.release()
+    pump(0.3)
+    check(t.hits.isEmpty && t.result == nil, "text running: nothing comes late")
+}
+
+// The number in the bar is the shown finds.
+do {
+    let s = ServerSearch()
+    check(s.statusText(shown: 7).contains("7"), "status: the number given is the one told")
+}
+
+// Esc: Cancel first, the next Esc ends the search at once, also while it is cancelling or connecting.
+do {
+    let slow = FakeServer(basic)
+    slow.held = ["/a"]
+    let s = ServerSearch()
+    check(s.escapeStep == .end, "esc: no search, ends")
+    s.start(query: "report", countsPages: false, make: { _ in runner(slow) }, confirmShared: noConfirm)
+    check(s.escapeStep == .cancel, "esc: running, cancels")
+    check(waitFor { s.hits.count == 1 }, "esc: the first find")
+    s.cancel()
+    if case .cancelling = s.phase { check(s.escapeStep == .end, "esc: cancelling, the second Esc ends") } else { check(false, "esc: cancelling") }
+    s.reset()
+    if case .idle = s.phase { check(true, "esc: ended at once") } else { check(false, "esc: ended at once") }
+    slow.release()
+    pump(0.3)
+    check(s.hits.isEmpty && s.result == nil, "esc: late answers are dropped")
+    let t = ServerSearch()
+    t.start(query: "report", countsPages: false, make: { _ in runner(FakeServer(basic)) }, confirmShared: noConfirm)
+    check(waitFor { finished(t) }, "esc: finished")
+    check(t.escapeStep == .end, "esc: finished, ends")
+}
+
+// Continue that cannot connect keeps where the search stood; the next Continue goes on from there.
+do {
+    final class Flag: @unchecked Sendable { var connectFails = false }
+    let flag = Flag()
+    let slow = FakeServer(basic)
+    slow.held = ["/a"]
+    let inner = runner(slow)
+    let make: (Bool) -> ServerSearch.Runner = { _ in
+        { query, resume, cancel, update in
+            if flag.connectFails { return RemoteSearch.notStarted(in: "/", message: "No route", resume: resume) }
+            return inner(query, resume, cancel, update)
+        }
+    }
+    let s = ServerSearch()
+    s.start(query: "report", countsPages: false, make: make, confirmShared: noConfirm)
+    check(waitFor { s.hits.count == 1 }, "reconnect: the first find")
+    s.cancel()
+    check(waitFor { finished(s) }, "reconnect: cancelled")
+    slow.release()
+    slow.held = []
+    let before = s.result?.state.pending.map(\.path) ?? []
+    flag.connectFails = true
+    s.continueSearch()
+    check(waitFor { if case .incomplete(.connection)? = s.result?.outcome { return true }; return false }, "reconnect: Continue that cannot connect says so")
+    check(s.result?.state.pending.map(\.path) == before && s.found == 1 && s.hits.count == 1, "reconnect: the state is the one before: \(String(describing: s.result?.state.pending.map(\.path))) vs \(before)")
+    check(s.canContinue, "reconnect: Continue is still offered")
+    flag.connectFails = false
+    s.continueSearch()
+    check(waitFor { finished(s) }, "reconnect: the next Continue ends")
+    check(paths(s) == all && s.hits.count == 3 && s.found == 3, "reconnect: all finds, none twice, the count is right: \(s.hits.count) \(s.found)")
+    // A first search that cannot connect still starts from the start folder.
+    let n = RemoteSearch.notStarted(in: "/x", message: "No route")
+    check(n.state.pending.map(\.path) == ["/x"] && n.canContinue, "not started: the start folder is to do")
+}
+
+// The answer to the finds of a folder read again belongs to the search it was asked in.
+do {
+    let s = ServerSearch()
+    s.start(query: "report", countsPages: false, make: { _ in runner(FakeServer(basic)) }, confirmShared: noConfirm)
+    check(waitFor { finished(s) }, "recheck: the search ends")
+    let old = s.generation
+    s.replaceHits(inFolder: "/a", with: [], ifGeneration: old)
+    check(paths(s) == ["/report.txt", "/a/c/deep-report.txt"], "recheck: the same search is updated")
+    s.start(query: "report", countsPages: false, make: { _ in runner(FakeServer(basic)) }, confirmShared: noConfirm)
+    check(waitFor { finished(s) }, "recheck: a new search ends")
+    s.replaceHits(inFolder: "/a", with: [], ifGeneration: old)
+    check(paths(s) == all, "recheck: the answer of an old search is thrown away: \(paths(s))")
+}
+
 if failures > 0 { print("\(failures) FAILED"); exit(1) }
 print("all passed")

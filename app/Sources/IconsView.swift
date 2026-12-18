@@ -442,6 +442,8 @@ private struct IconCell: View {
         .frame(width: max(104, size + 40), height: size + 56, alignment: .top)
         .contentShape(Rectangle())
         .onHover { hovering = $0; onHover($0) }
+        // A find of a search below the folder: where it lies.
+        .help(item.foundIn ?? "")
         // One element for VoiceOver: the name, its tags, and whether it is selected.
         .accessibilityElement(children: renaming ? .contain : .ignore)
         .accessibilityLabel(item.tags.isEmpty ? item.displayName

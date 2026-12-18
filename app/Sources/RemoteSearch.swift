@@ -98,8 +98,10 @@ enum RemoteSearch {
 
     /// A search that could not begin (no connection to the server): nothing was searched, the start
     /// folder is still to do, so "Continue" tries again.
-    static func notStarted(in start: String, message: String) -> Result {
-        Result(outcome: .incomplete(.connection(message)), state: State(pending: [Pending(path: start.isEmpty ? "/" : start, depth: 0)]))
+    /// A search that was being continued keeps its `resume` state: the next try goes on from there.
+    static func notStarted(in start: String, message: String, resume: State? = nil) -> Result {
+        if let resume { return Result(outcome: .incomplete(.connection(message)), state: resume) }
+        return Result(outcome: .incomplete(.connection(message)), state: State(pending: [Pending(path: start.isEmpty ? "/" : start, depth: 0)]))
     }
 
     enum ErrorScope: Equatable, Sendable {

@@ -29,7 +29,10 @@ final class ServerSearch: ObservableObject {
     private(set) var countsPages = false
     private(set) var query = ""
 
-    private var generation = 0
+    /// Counts the searches (and the continuations) of this model; an answer that carries another number is stale.
+    private(set) var generation = 0
+    /// The folder the finds belong to; nil only in tests.
+    private(set) var scope: URL?
     nonisolated(unsafe) private var cancelFlag: RemoteSearch.Cancel?
     private var make: ((Bool) -> Runner)?
     private var confirmShared: (@MainActor (String) -> Bool)?
@@ -62,9 +65,10 @@ final class ServerSearch: ObservableObject {
     /// A new search: the old one is cancelled and its late answers are thrown away.
     /// `make(shared)` gives the runner; `confirmShared` is asked when an FTP server refuses a second
     /// connection, and says whether the connection of the panels may be used.
-    func start(query: String, countsPages: Bool, make: @escaping (Bool) -> Runner, confirmShared: @escaping @MainActor (String) -> Bool) {
+    func start(query: String, scope: URL? = nil, countsPages: Bool, make: @escaping (Bool) -> Runner, confirmShared: @escaping @MainActor (String) -> Bool) {
         abort()
         self.query = query
+        self.scope = scope
         self.countsPages = countsPages
         self.make = make
         self.confirmShared = confirmShared
@@ -95,10 +99,30 @@ final class ServerSearch: ObservableObject {
         folders = 0
         make = nil
         confirmShared = nil
+        query = ""
+        scope = nil
     }
 
-    /// The finds below one folder are replaced (a rename or a delete there changed them).
-    func replaceHits(inFolder folder: String, with new: [RemoteSearch.Hit]) {
+    /// The text of the search field changed. Finds stay while the new text still contains the
+    /// searched one (the list only narrows); otherwise the search belongs to a text that is gone:
+    /// it is ended and its finds and its Continue are dropped.
+    func textChanged(to text: String) {
+        if case .idle = phase, hits.isEmpty { return }
+        if !Self.narrows(query, to: text) { reset() }
+    }
+
+    /// What Esc does now: a running search is cancelled (its finds stay); a second Esc, while it is
+    /// still cancelling (or connecting), or Esc with no search running, ends the search at once.
+    enum EscapeStep: Equatable { case cancel, end }
+    var escapeStep: EscapeStep {
+        if case .running = phase { return .cancel }
+        return .end
+    }
+
+    /// The finds below one folder are replaced (a rename or a delete there changed them), unless the
+    /// search they were read for is not the one that runs now (`generation` was taken before the wait).
+    func replaceHits(inFolder folder: String, with new: [RemoteSearch.Hit], ifGeneration expected: Int? = nil) {
+        if let expected, expected != generation { return }
         let keep = hits.filter { Self.parent(of: $0.path) != folder }
         hits = keep + new
     }
@@ -106,6 +130,40 @@ final class ServerSearch: ObservableObject {
     static func parent(of path: String) -> String {
         guard let slash = path.lastIndex(of: "/") else { return "/" }
         return slash == path.startIndex ? "/" : String(path[..<slash])
+    }
+
+    // MARK: Rules (no state: the window and the tests use the same ones)
+
+    /// The same server: protocol, user, host and port (the path is not part of it).
+    static func sameServer(_ a: URL, _ b: URL) -> Bool {
+        guard let x = URLComponents(url: a, resolvingAgainstBaseURL: false), let y = URLComponents(url: b, resolvingAgainstBaseURL: false) else { return false }
+        return x.scheme?.lowercased() == y.scheme?.lowercased() && x.user == y.user
+            && x.host?.lowercased() == y.host?.lowercased() && x.port == y.port
+    }
+
+    /// Do the finds of a search for `old` still hold for the text `new`? Every name that matches
+    /// `new` then matches `old` too, so the finds only need narrowing.
+    static func narrows(_ old: String, to new: String) -> Bool {
+        let o = old.trimmingCharacters(in: .whitespaces), n = new.trimmingCharacters(in: .whitespaces)
+        return !o.isEmpty && n.range(of: o, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
+
+    /// The path of a find below the searched folder; a path outside it stays as it is.
+    static func relativePath(_ path: String, below scope: String) -> String {
+        let base = scope.hasSuffix("/") ? scope : scope + "/"
+        return path.hasPrefix(base) ? String(path.dropFirst(base.count)) : path
+    }
+
+    /// The finds the list shows for `text`: names that match, and no hidden ones unless hidden files
+    /// are shown. A dot counts only in the part of the path below the searched folder, so searching
+    /// inside /home/x/.config finds what is in it.
+    static func shownHits(_ hits: [RemoteSearch.Hit], scope: String, text: String, showHidden: Bool) -> [RemoteSearch.Hit] {
+        let query = text.trimmingCharacters(in: .whitespaces)
+        return hits.filter { hit in
+            guard RemoteSearch.matches(hit.entry.name, query: query) else { return false }
+            if showHidden { return true }
+            return !relativePath(hit.path, below: scope).split(separator: "/").contains { $0.hasPrefix(".") }
+        }
     }
 
     // MARK: Running
@@ -150,6 +208,8 @@ final class ServerSearch: ObservableObject {
         found = result.state.found
         folders = result.state.folders
         if case .incomplete(.needsSharedConnection(let message)) = result.outcome, !shared, let confirmShared, confirmShared(message) {
+            // The question is a modal dialog: the search may have been replaced or ended meanwhile.
+            guard mine == generation else { return }
             shared = true
             launch(resume: result.state)
             return
@@ -189,8 +249,10 @@ final class ServerSearch: ObservableObject {
     }
 
     /// The line under the list: where the search is, or how it ended.
-    var statusText: String {
-        let count = hits.count
+    var statusText: String { statusText(shown: hits.count) }
+
+    /// `shown`: the finds the list shows (the number in the line must be the one in the list).
+    func statusText(shown count: Int) -> String {
         let progress = countsPages
             ? String(localized: "Found \(count) · read \(folders) pages of the file list", comment: "Search on an S3 server: finds, then pages read")
             : String(localized: "Found \(count) · searched \(folders) folders", comment: "Search on a server: finds, then folders searched")

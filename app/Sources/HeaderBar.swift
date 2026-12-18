@@ -445,6 +445,21 @@ extension View {
     }
 }
 
+/// Its own view: it must follow the search (running or not), which the field does not observe.
+private struct SearchSubfoldersButton: View {
+    @ObservedObject var search: ServerSearch
+    let text: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Text("Search Subfolders") }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || search.isRunning)
+            .help("Search the folders below this one on the server (Return)")
+    }
+}
+
 /// The path bar while searching: a field, results as you type, Esc or ✕ goes back to the folder.
 struct SearchField: View {
     @ObservedObject var tab: TabModel
@@ -470,13 +485,7 @@ struct SearchField: View {
             if tab.isLoading && tab.isSearch { ProgressView().controlSize(.mini) }
             if tab.isServerSearch {
                 // Typing filters the open folder; the folders below are only searched on request.
-                Button { submitted = text; tab.submitSearch(text) } label: {
-                    Text("Search Subfolders")
-                }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || tab.serverSearch.isRunning)
-                    .help("Search the folders below this one on the server (Return)")
+                SearchSubfoldersButton(search: tab.serverSearch, text: text) { submitted = text; tab.submitSearch(text) }
             }
             Button { saveSearch() } label: {
                 Image(systemName: "plus.magnifyingglass").foregroundStyle(.secondary)
