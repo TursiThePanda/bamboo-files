@@ -13,7 +13,7 @@ final class TabModel: ObservableObject, Identifiable {
     @Published var sortOrder = Settings.shared.sortOrder {
         didSet {
             guard sortOrder != oldValue else { return }
-            items = sortOrder.sort(items)
+            rebuildShown()
             // Recents keeps its own order; real folders share one remembered order.
             if !isVirtual { Settings.shared.sortOrder = sortOrder }
         }
@@ -22,13 +22,21 @@ final class TabModel: ObservableObject, Identifiable {
     /// Set by the app when an item should go straight into rename mode.
     @Published var renameRequest: URL?
     /// The text in the search field while searching; nil when the path bar shows the path.
-    @Published var searchText: String?
+    @Published var searchText: String? {
+        didSet { if searchScope?.isRemote == true { rebuildShown() } }
+    }
     /// The folder a search looks in.
     private(set) var searchScope: URL?
+    /// The search below the folder on a server (SFTP, FTP, S3): its finds and progress.
+    let serverSearch = ServerSearch()
 
-    /// Search works in local folders and mounted shares (not on SFTP servers, not inside lists).
-    var canSearch: Bool { url.isFileURL || isSearch }
+    /// Search works in local folders, on mounted shares and on SFTP, FTP and S3 servers (an S3 account
+    /// lists buckets, which have no names to search in; a phone and the lists have no search).
+    var canSearch: Bool { url.isFileURL || isSearch || canSearchServer }
     var isSearch: Bool { if case .search = VirtualLocation(url) { return true }; return false }
+    var canSearchServer: Bool { url.isSFTP || url.isFTP || (url.isS3 && url.path.split(separator: "/").count >= 1) }
+    /// The search field is on a server folder: typing filters this folder, Return searches below it.
+    var isServerSearch: Bool { searchText != nil && searchScope?.isRemote == true }
 
     func startSearch() {
         guard canSearch else { return }
@@ -45,8 +53,9 @@ final class TabModel: ObservableObject, Identifiable {
     }
 
     /// Shows the results for the text; typing more replaces the results instead of adding history.
+    /// On a server typing only filters the folder that is open (searchText does that).
     func runSearch(_ text: String) {
-        guard let scope = searchScope else { return }
+        guard let scope = searchScope, !scope.isRemote else { return }
         let clean = text.trimmingCharacters(in: .whitespaces)
         if clean.isEmpty {
             if isSearch { go(to: scope, recordHistory: false, keepSearch: true) }
@@ -55,12 +64,58 @@ final class TabModel: ObservableObject, Identifiable {
         go(to: VirtualLocation.search(clean, in: scope).url, recordHistory: !isSearch, keepSearch: true)
     }
 
+    /// Return in the search field, or the button: a folder on a server is searched below, anything else as typed.
+    func submitSearch(_ text: String) {
+        if searchScope?.isRemote == true { searchServer(text) } else { runSearch(text) }
+    }
+
+    /// Searches the folders below the one open, on the server. A whole S3 bucket asks first.
+    func searchServer(_ text: String) {
+        let clean = text.trimmingCharacters(in: .whitespaces)
+        guard !clean.isEmpty, let scope = searchScope, scope.isRemote else { return }
+        if scope.isS3, RemoteSearch.coversWholeBucket(scope.path) {
+            let ok = Alerts.confirm(String(localized: "Search the whole bucket?", comment: "Question before a search in a whole S3 bucket"),
+                                    detail: String(localized: "Every file in the bucket will be listed, which takes long in a big bucket. With paid storage the listing costs a little for every 1000 files. To search less, open a folder in the bucket first.", comment: "Warning before a search in a whole S3 bucket"),
+                                    button: String(localized: "Search", comment: "Button that starts the search"))
+            guard ok else { return }
+        }
+        serverSearch.start(query: clean, countsPages: scope.isS3,
+                           make: { ServerSearchRunner.make(scope: scope, shared: $0) },
+                           confirmShared: { message in
+            Alerts.confirm(String(localized: "Use the shared connection for the search?", comment: "Question when an FTP server refuses a second connection"),
+                           detail: String(localized: "The server does not allow a second connection (\(message)). The search can use the connection of the panels, but then this panel and its transfers wait while the search runs.", comment: "%@ is the server's answer"),
+                           button: String(localized: "Use Shared Connection", comment: "Button"))
+        })
+    }
+
+    /// Esc: stops a search that runs and keeps what it found; the next Esc ends the search.
+    func escapeSearch() {
+        if serverSearch.isRunning { serverSearch.cancel() } else { endSearch() }
+    }
+
+    /// Opens the folder an item of a server search lies in, with the item selected.
+    func showInEnclosingFolder(_ item: FileItem) {
+        go(to: item.url.deletingLastPathComponent())
+        selection = [item.url]
+    }
+
+    /// The tab is closed: a search on a server must not go on.
+    func close() {
+        serverSearch.reset()
+        loadTask?.cancel()
+    }
+
     func endSearch() {
+        serverSearch.reset()
         searchText = nil
         if isSearch, let scope = searchScope { go(to: scope) }
         searchScope = nil
     }
 
+    /// The folder as listed; `items` is this, or its filtered part and the finds of a search below it.
+    private var folderItems: [FileItem] = []
+    private var serverHits: [RemoteSearch.Hit] = []
+    private var serverSearchObserver: AnyCancellable?
     private var back: [URL] = []
     private var forward: [URL] = []
     private var watcher: DirectoryWatcher?
@@ -95,7 +150,7 @@ final class TabModel: ObservableObject, Identifiable {
                 // A folder URL may or may not end in a slash; compare paths for local folders.
                 let same = folder.isFileURL ? self.url.isFileURL && self.url.standardizedFileURL.path == folder.standardizedFileURL.path
                                             : self.url == folder.normalized
-                if same { self.reload() }
+                if same { self.reload() } else { self.recheckHits(in: folder) }
             }
         }
         // A disk or phone that is ejected or unplugged takes its folders with it: go home
@@ -120,6 +175,12 @@ final class TabModel: ObservableObject, Identifiable {
                 if folders.contains(self.url) || self.isVirtual { self.reload() }
             }
         }
+        serverSearchObserver = serverSearch.$hits.sink { [weak self] hits in
+            MainActor.assumeIsolated {
+                self?.serverHits = hits
+                self?.rebuildShown()
+            }
+        }
         load()
     }
 
@@ -131,8 +192,10 @@ final class TabModel: ObservableObject, Identifiable {
         if !keepSearch, searchText != nil, VirtualLocation(target).map({ if case .search = $0 { return false }; return true }) ?? true {
             searchText = nil
             searchScope = nil
+            serverSearch.reset()
         }
         guard target != url else { reload(); return }
+        serverSearch.reset()
         if recordHistory {
             back.append(url)
             forward.removeAll()
@@ -213,7 +276,7 @@ final class TabModel: ObservableObject, Identifiable {
         let order = sortOrder
         isLoading = true
         error = nil
-        if !keepSelection { items = [] }
+        if !keepSelection { folderItems = []; items = [] }
         // Listing runs off the main thread: a slow network share must not freeze the window.
         loadTask = Task { [weak self] in
             let result = await Task.detached(priority: .userInitiated) { () -> Result<[FileItem], Error> in
@@ -264,14 +327,57 @@ final class TabModel: ObservableObject, Identifiable {
         isLoading = false
         switch result {
         case .success(let list):
-            items = list
-            let present = Set(list.map(\.url))
-            selection = selection.filter { present.contains($0) }
+            folderItems = list
+            rebuildShown()
         case .failure(let err):
+            folderItems = []
             items = []
             error = err.localizedDescription
         }
         watch()
+    }
+
+    /// What the list shows: the folder, and while a search runs on a server only the names that match
+    /// the text, with the finds from the folders below. A find that lies in the folder itself is that item.
+    private func rebuildShown() {
+        var list = folderItems
+        if isServerSearch, let scope = searchScope {
+            let query = (searchText ?? "").trimmingCharacters(in: .whitespaces)
+            list = query.isEmpty ? list : list.filter { RemoteSearch.matches($0.name, query: query) }
+            if !query.isEmpty, let target = RemoteTarget(scope) {
+                var seen = Set(list.map(\.url))
+                let showHidden = Settings.shared.showHidden
+                for hit in serverHits where RemoteSearch.matches(hit.entry.name, query: query) {
+                    if !showHidden, hit.path.split(separator: "/").contains(where: { $0.hasPrefix(".") }) { continue }
+                    let parent = ServerSearch.parent(of: hit.path)
+                    var item = FileItem(remote: target.url(path: parent).normalized.appendingPathComponent(hit.entry.name), entry: hit.entry)
+                    guard seen.insert(item.url).inserted else { continue }
+                    let base = scope.path.hasSuffix("/") ? scope.path : scope.path + "/"
+                    item.foundIn = parent.hasPrefix(base) ? String(parent.dropFirst(base.count)) : parent
+                    list.append(item)
+                }
+            }
+        }
+        items = sortOrder.sort(list)
+        let present = Set(items.map(\.url))
+        selection = selection.filter { present.contains($0) }
+    }
+
+    /// Something was renamed or deleted in a folder that holds finds: they are read again from it.
+    private func recheckHits(in folder: URL) {
+        let path = folder.normalized.path
+        guard serverSearch.hits.contains(where: { ServerSearch.parent(of: $0.path) == path }), folder.isRemote else { return }
+        let query = serverSearch.query
+        Task { [weak self] in
+            let entries = await Task.detached(priority: .userInitiated) { () -> [RemoteEntry]? in
+                try? RemoteSessions.client(for: folder).list(path)
+            }.value
+            guard let self, let entries else { return }
+            let base = path.hasSuffix("/") ? path : path + "/"
+            let fresh = entries.filter { RemoteSearch.matches($0.name, query: query) && RemoteName.isSafe($0.name) }
+                .map { RemoteSearch.Hit(path: base + $0.name, entry: $0) }
+            self.serverSearch.replaceHits(inFolder: path, with: fresh)
+        }
     }
 
     private func watch() {
@@ -311,6 +417,7 @@ final class PaneModel: ObservableObject, Identifiable {
     func closeTab(_ id: UUID? = nil) -> Bool {
         let target = id ?? activeTabID
         guard tabs.count > 1, let index = tabs.firstIndex(where: { $0.id == target }) else { return false }
+        tabs[index].close()
         tabs.remove(at: index)
         if target == activeTabID { activeTabID = tabs[min(index, tabs.count - 1)].id }
         return true

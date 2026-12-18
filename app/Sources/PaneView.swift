@@ -52,11 +52,50 @@ private struct TabContent: View {
                 } else if tab.isLoading && tab.items.isEmpty {
                     ProgressView().controlSize(.small)
                 } else if tab.items.isEmpty {
-                    Text("Empty folder").foregroundStyle(.secondary)
+                    if tab.isServerSearch, !(tab.searchText ?? "").isEmpty {
+                        Text("No match in this folder").foregroundStyle(.secondary)
+                    } else {
+                        Text("Empty folder").foregroundStyle(.secondary)
+                    }
                 }
+            }
+            if tab.isServerSearch {
+                Divider()
+                ServerSearchBar(tab: tab, search: tab.serverSearch)
             }
             Divider()
             StatusLine(tab: tab)
+        }
+    }
+}
+
+/// Under the list while a folder on a server is searched: the progress, Cancel, and after an
+/// incomplete search the reason and Continue.
+private struct ServerSearchBar: View {
+    let tab: TabModel
+    @ObservedObject var search: ServerSearch
+
+    var body: some View {
+        if case .idle = search.phase {
+            EmptyView()
+        } else {
+            HStack(spacing: 8) {
+                if search.isRunning { ProgressView().controlSize(.mini) }
+                Text(search.statusText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .textSelection(.enabled)
+                Spacer()
+                if case .running = search.phase {
+                    Button("Cancel") { search.cancel() }.controlSize(.small)
+                }
+                if search.canContinue {
+                    Button("Continue") { search.continueSearch() }.controlSize(.small)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
         }
     }
 }

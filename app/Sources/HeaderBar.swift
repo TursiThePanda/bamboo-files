@@ -78,7 +78,7 @@ enum Tips {
     static var newFolder: String { String(localized: "New folder in this folder") }
     static var newTextFile: String { String(localized: "New empty text file in this folder") }
     static var search: String { String(localized: "Search this folder and its subfolders by name") }
-    static var searchNotHere: String { String(localized: "Search works in folders on this Mac and on mounted shares") }
+    static var searchNotHere: String { String(localized: "Search works in folders on this Mac, on mounted shares and on SFTP, FTP and S3 servers") }
     static var reload: String { String(localized: "Reload this folder") }
     static var share: String { String(localized: "Share the selected files: AirDrop, Messages, Mail…") }
     static var shareNothing: String { String(localized: "Share: select files first") }
@@ -465,9 +465,19 @@ struct SearchField: View {
             TextField(prompt, text: $text)
                 .textFieldStyle(.plain)
                 .focused($focused)
-                .onSubmit { submitted = text; tab.runSearch(text) }
-                .onExitCommand { tab.endSearch() }
+                .onSubmit { submitted = text; tab.submitSearch(text) }
+                .onExitCommand { tab.escapeSearch() }
             if tab.isLoading && tab.isSearch { ProgressView().controlSize(.mini) }
+            if tab.isServerSearch {
+                // Typing filters the open folder; the folders below are only searched on request.
+                Button { submitted = text; tab.submitSearch(text) } label: {
+                    Text("Search Subfolders")
+                }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || tab.serverSearch.isRunning)
+                    .help("Search the folders below this one on the server (Return)")
+            }
             Button { saveSearch() } label: {
                 Image(systemName: "plus.magnifyingglass").foregroundStyle(.secondary)
                     .accessibilityLabel(String(localized: "Save Search"))
@@ -497,7 +507,7 @@ struct SearchField: View {
     }
 
     private var canSave: Bool {
-        tab.searchScope != nil && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        tab.searchScope?.isFileURL == true && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// Asks for a name (text and folder to start with) and keeps the search in the sidebar list.

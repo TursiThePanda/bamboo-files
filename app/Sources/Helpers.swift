@@ -12,6 +12,17 @@ enum Alerts {
         alert.runModal()
     }
 
+    /// A question with two answers; true for the first button.
+    @MainActor
+    static func confirm(_ title: String, detail: String, button: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = detail
+        alert.addButton(withTitle: button)
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
     /// Asks for one line of text; nil when cancelled.
     @MainActor
     static func ask(_ title: String, value: String, button: String = String(localized: "OK")) -> String? {

@@ -96,6 +96,12 @@ enum RemoteSearch {
         }
     }
 
+    /// A search that could not begin (no connection to the server): nothing was searched, the start
+    /// folder is still to do, so "Continue" tries again.
+    static func notStarted(in start: String, message: String) -> Result {
+        Result(outcome: .incomplete(.connection(message)), state: State(pending: [Pending(path: start.isEmpty ? "/" : start, depth: 0)]))
+    }
+
     enum ErrorScope: Equatable, Sendable {
         /// Only this folder cannot be read: skip it and go on.
         case folder

@@ -425,6 +425,7 @@ struct DetailsView: NSViewRepresentable {
                     }
                 }
                 if tab.isVirtual { cell.toolTip = item.url.deletingLastPathComponent().displayPath }
+                else if let folder = item.foundIn { cell.toolTip = folder }
             case "modified":
                 cell.textField?.stringValue = Format.listDate(item.modified)
             case "created":
@@ -469,6 +470,14 @@ struct DetailsView: NSViewRepresentable {
                 .font: NSFont.systemFont(ofSize: NSFont.systemFontSize),
                 .paragraphStyle: paragraph,
             ], range: NSRange(location: 0, length: text.length))
+            // A find in a folder below: where it lies, after the name.
+            if let folder = item.foundIn {
+                text.append(NSAttributedString(string: "  " + folder, attributes: [
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                    .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+                    .paragraphStyle: paragraph,
+                ]))
+            }
             return text
         }
 

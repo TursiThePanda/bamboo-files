@@ -461,6 +461,8 @@ final class FTPFake: @unchecked Sendable {
     var silentFrom = Int.max
     /// MLSD of these closes the connection, the first time only.
     var dropOnce: Set<String> = []
+    /// MLSD of these is answered with this reply line, once, and the connection is closed.
+    var replyOnce: [String: String] = [:]
     let events = Log()
     private let lock = NSLock()
     private var count = 0
@@ -509,6 +511,7 @@ final class FTPFake: @unchecked Sendable {
             case "MLSD":
                 if hang.contains(arg) { while readLine(fd) != nil {}; return }
                 if lock.withLock({ dropOnce.remove(arg) != nil }) { return }
+                if let reply = lock.withLock({ replyOnce.removeValue(forKey: arg) }) { box.ready.signal(); writeAll(fd, reply + "\r\n"); return }
                 if busy.contains(arg) { box.ready.signal(); writeAll(fd, "450 busy\r\n"); continue }
                 guard let names = tree[arg] else { box.ready.signal(); writeAll(fd, "550 no such folder\r\n"); continue }
                 box.payload = names.map { n in
@@ -673,6 +676,22 @@ do {
     let (r2, _) = ftpSearch(search, "report", resume: r.state, into: c)
     check(r2.outcome == .done && Set(c.paths) == ["/report.txt", "/a/report-a.txt"], "FTP drop: Continue finishes: \(r2.outcome) \(c.paths)")
     check(fake.connections == 3, "FTP drop: Continue used a new connection (\(fake.connections))")
+    search.close(); main.close()
+}
+
+// The server says it is closing the connection (421, 425, 426) without the socket being lost yet:
+// the connection is dropped all the same, so the first "Continue" does not fail on a dead one.
+for code in [421, 425, 426] {
+    let fake = FTPFake(ftpTree)
+    fake.replyOnce = ["/a": "\(code) closing"]
+    let main = try fake.client()
+    let search = FTPSearchConnection(owner: main)
+    let (r, c) = ftpSearch(search, "report")
+    if case .incomplete(.connection) = r.outcome { check(r.canContinue, "FTP \(code): the search is incomplete and can go on") }
+    else { check(false, "FTP \(code): the search is incomplete: \(r.outcome)") }
+    let (r2, _) = ftpSearch(search, "report", resume: r.state, into: c)
+    check(r2.outcome == .done && Set(c.paths) == ["/report.txt", "/a/report-a.txt"], "FTP \(code): the first Continue finishes: \(r2.outcome) \(c.paths)")
+    check(fake.connections == 3, "FTP \(code): Continue used a new connection (\(fake.connections))")
     search.close(); main.close()
 }
 

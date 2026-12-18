@@ -702,15 +702,26 @@ final class FTPSearchConnection: @unchecked Sendable {
             }
             if !kept { client.close(); throw FTPError.connection(String(localized: "Not connected.")) }
         }
-        do { return try client.list(path) } catch FTPError.connection(let text) {
-            // The connection is gone: the next call (Continue) opens a new one.
-            let dropped = lock.withLock { () -> Bool in
-                guard current === client else { return false }
-                current = nil
-                return true
+        do { return try client.list(path) } catch {
+            // The connection is gone, or the server says it is closing it (421, 425, 426): the next
+            // call (Continue) opens a new one instead of reusing a dead one.
+            if Self.endsConnection(error) {
+                let dropped = lock.withLock { () -> Bool in
+                    guard current === client else { return false }
+                    current = nil
+                    return true
+                }
+                if dropped { client.close() }
             }
-            if dropped { client.close() }
-            throw FTPError.connection(text)
+            throw error
+        }
+    }
+
+    private static func endsConnection(_ error: Error) -> Bool {
+        switch error {
+        case FTPError.connection: return true
+        case FTPError.reply(let code, _): return [421, 425, 426].contains(code)
+        default: return false
         }
     }
 
