@@ -386,6 +386,29 @@ do {
     check(n.state.pending.map(\.path) == ["/x"] && n.canContinue, "not started: the start folder is to do")
 }
 
+// A delete or rename in the searched folder or in a found folder takes the finds with it.
+do {
+    func hit(_ path: String) -> RemoteSearch.Hit {
+        var a = RemoteAttributes(); a.permissions = 0o100644
+        return RemoteSearch.Hit(path: path, entry: RemoteEntry(name: String(path.split(separator: "/").last!), longName: "", attributes: a))
+    }
+    let s = ServerSearch()
+    s.start(query: "report", countsPages: false, make: { _ in runner(FakeServer(basic)) }, confirmShared: noConfirm)
+    check(waitFor { finished(s) }, "gone: the search ends")
+    // Delete in the searched folder "/": /report.txt is gone, /a stays.
+    s.replaceHits(inFolder: "/", with: [], names: ["a"])
+    check(paths(s) == all.filter { $0 != "/report.txt" }, "gone: a deleted find in the start folder disappears: \(paths(s))")
+    // Rename: the old name goes, the new one is listed.
+    s.replaceHits(inFolder: "/", with: [hit("/report2.txt")], names: ["a", "report2.txt"])
+    check(paths(s).contains("/report2.txt") && !paths(s).contains("/report.txt"), "gone: a renamed find is replaced")
+    // Folder /a deleted or renamed: its finds go, also the deep ones.
+    s.replaceHits(inFolder: "/", with: [], names: ["b"])
+    check(!paths(s).contains { $0.hasPrefix("/a/") }, "gone: finds inside a deleted folder disappear: \(paths(s))")
+    check(ServerSearch.keepsHit("/a/c/x.txt", whenFolderChanged: "/a", names: ["c"]), "gone: finds in a folder that stays are kept")
+    check(!ServerSearch.keepsHit("/a/c/x.txt", whenFolderChanged: "/a", names: ["d"]), "gone: finds in a renamed folder go")
+    check(ServerSearch.keepsHit("/ab/x.txt", whenFolderChanged: "/a", names: []), "gone: a sibling with the same prefix is not touched")
+}
+
 // The answer to the finds of a folder read again belongs to the search it was asked in.
 do {
     let s = ServerSearch()

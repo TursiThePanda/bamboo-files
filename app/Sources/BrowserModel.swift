@@ -164,7 +164,8 @@ final class TabModel: ObservableObject, Identifiable {
                 // A folder URL may or may not end in a slash; compare paths for local folders.
                 let same = folder.isFileURL ? self.url.isFileURL && self.url.standardizedFileURL.path == folder.standardizedFileURL.path
                                             : self.url == folder.normalized
-                if same { self.reload() } else { self.recheckHits(in: folder) }
+                if same { self.reload() }
+                self.recheckHits(in: folder)
             }
         }
         // A disk or phone that is ejected or unplugged takes its folders with it: go home
@@ -408,7 +409,8 @@ final class TabModel: ObservableObject, Identifiable {
     private func recheckHits(in folder: URL) {
         guard folder.isRemote, let searchScope = serverSearch.scope, ServerSearch.sameServer(folder, searchScope) else { return }
         let path = folder.normalized.path
-        guard serverSearch.hits.contains(where: { ServerSearch.parent(of: $0.path) == path }) else { return }
+        let below = path.hasSuffix("/") ? path : path + "/"
+        guard serverSearch.hits.contains(where: { ServerSearch.parent(of: $0.path) == path || $0.path.hasPrefix(below) }) else { return }
         let query = serverSearch.query
         let generation = serverSearch.generation
         Task { [weak self] in
@@ -419,7 +421,7 @@ final class TabModel: ObservableObject, Identifiable {
             let base = path.hasSuffix("/") ? path : path + "/"
             let fresh = entries.filter { RemoteSearch.matches($0.name, query: query) && RemoteName.isSafe($0.name) }
                 .map { RemoteSearch.Hit(path: base + $0.name, entry: $0) }
-            self.serverSearch.replaceHits(inFolder: path, with: fresh, ifGeneration: generation)
+            self.serverSearch.replaceHits(inFolder: path, with: fresh, names: Set(entries.map(\.name)), ifGeneration: generation)
         }
     }
 
