@@ -302,7 +302,8 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
     /// Closes every socket of this client at once, from any thread, without waiting for a call in
     /// progress (close() would wait for it). That call then fails. For a search connection that is
-    /// given up on.
+    /// given up on. A socket that is still connecting is not in the list yet and cannot be reached:
+    /// it ends by its own limit (30 s).
     func abort() {
         let sockets = liveLock.withLock { Array(live.values) }
         for s in sockets { s.close() }
@@ -524,7 +525,8 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             if control == nil { try connect() }
             let data = try openData()
             track(data)
-            defer { untrack(data) }
+            // Closed here too: when send() fails (after abort() it usually does) the socket is not left open.
+            defer { data.close(); untrack(data) }
             let start = try send(command)
             guard start.code == 150 || start.code == 125 else { data.close(); throw FTPError.reply(start.code, start.text) }
             let finished: Bool

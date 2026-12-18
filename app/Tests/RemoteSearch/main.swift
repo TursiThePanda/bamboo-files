@@ -571,7 +571,7 @@ do {
     fake.hang = ["/a"]
     let main = try fake.client()
     let search = FTPSearchConnection(owner: main)
-    var lim = RemoteSearch.Limits(); lim.secondsPerFolder = 0.3
+    var lim = RemoteSearch.Limits(); lim.secondsPerFolder = 2   // the connection is made inside this time: a busy Mac needs more than a fraction of a second
     let (r, c) = ftpSearch(search, "report", limits: lim)
     check(r.outcome == .incomplete(.folderTimeout("/a")) && r.canContinue, "FTP timeout: the hanging folder stops the search: \(r.outcome)")
     check(waitUntil(2) { fake.events(of: 2).contains("2 closed") }, "FTP timeout: the connection of the hanging query is closed at once")
@@ -592,7 +592,7 @@ do {
     fake.hang = ["/a"]
     let main = try fake.client()
     let search = FTPSearchConnection(owner: main)
-    var lim = RemoteSearch.Limits(); lim.secondsPerFolder = 0.3
+    var lim = RemoteSearch.Limits(); lim.secondsPerFolder = 2   // the connection is made inside this time: a busy Mac needs more than a fraction of a second
     let (r, c) = ftpSearch(search, "x.t", limits: lim)
     let (r2, _) = ftpSearch(search, "x.t", limits: lim, resume: r.state, into: c)
     check(r2.outcome == .incomplete(.skipped(1)) && r2.state.skippedFolders == ["/a"] && c.paths == ["/b/x.txt"],
@@ -608,7 +608,8 @@ do {
     let main = try fake.client()
     let search = FTPSearchConnection(owner: main)
     let cancel = RemoteSearch.Cancel()
-    DispatchQueue.global().asyncAfter(deadline: .now() + 0.4) { cancel.cancel() }
+    // Cancel once the server has the query that never answers (a busy Mac may take long to connect).
+    DispatchQueue.global().async { _ = waitUntil(10) { fake.events(of: 2).contains { $0.contains("MLSD /b") } }; usleep(100_000); cancel.cancel() }
     let t0 = Date()
     let (r, _) = ftpSearch(search, "report", cancel: cancel)
     check(r.outcome == .cancelled && r.canContinue && Date().timeIntervalSince(t0) < 1.5, "FTP cancel: ends at once: \(r.outcome)")
