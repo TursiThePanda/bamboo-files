@@ -19,6 +19,7 @@ enum RemoteSearch {
         /// S3 only: pages of 1000 keys, instead of folders.
         var pages = 200
         var results = 2_000
+        /// Looked at between folders only, so a run can overrun it by up to `secondsPerFolder`.
         var seconds: TimeInterval = 180
         var secondsPerFolder: TimeInterval = 30
         static let standard = Limits()
@@ -111,7 +112,10 @@ enum RemoteSearch {
             case .unexpected: return .folder
             case .connection: return .connection
             }
-        case FTPError.reply(let code, _): return code == 550 || code == 450 ? .folder : .connection   // 450: this folder is busy or locked, not the connection
+        // Only a closing service, a lost login or a lost data connection ends the search; any other
+        // reply (450, 451, 452, 550, 553 ...) is about this folder.
+        case FTPError.reply(let code, _): return [421, 425, 426, 331, 332, 530].contains(code) ? .connection : .folder
+        case FTPError.connection: return .connection
         case S3Error.service(_, let code, _): return code == "AccessDenied" || code == "NoSuchKey" ? .folder : .connection
         default: return .connection
         }
@@ -159,13 +163,18 @@ enum RemoteSearch {
         var foundNow = 0
         var foldersNow = 0
 
-        func finish(_ outcome: Outcome) -> Result { Result(outcome: outcome, state: state) }
+        // `head` is the first folder still to do; the array is cut once, when the state is handed out.
+        var head = 0
+        func finish(_ outcome: Outcome) -> Result {
+            if head > 0 { state.pending.removeFirst(head); head = 0 }
+            return Result(outcome: outcome, state: state)
+        }
 
-        while !state.pending.isEmpty {
+        while head < state.pending.count {
             if cancel.isCancelled { return finish(.cancelled) }
             if clock() - began >= limits.seconds { return finish(.incomplete(.timeLimit)) }
             if foldersNow >= limits.folders { return finish(.incomplete(.folderLimit)) }
-            let folder = state.pending[0]
+            let folder = state.pending[head]
 
             let entries: [RemoteEntry]
             switch listWithTimeout(folder.path, seconds: limits.secondsPerFolder, cancel: cancel, list: list) {
@@ -175,7 +184,7 @@ enum RemoteSearch {
                 abandon()
                 if state.timedOut.contains(folder.path) {   // the second time: give up on this folder
                     if folder.depth == 0 { return finish(.incomplete(.startFolder(noAnswer))) }
-                    state.skippedFolders.append(folder.path); state.pending.removeFirst(); foldersNow += 1
+                    state.skippedFolders.append(folder.path); head += 1; foldersNow += 1
                     continue
                 }
                 state.timedOut.insert(folder.path)
@@ -184,7 +193,7 @@ enum RemoteSearch {
                 if let refused = error as? ConnectionRefused { return finish(.incomplete(.needsSharedConnection(refused.message))) }
                 if scope(of: error) == .folder {
                     if folder.depth == 0 { return finish(.incomplete(.startFolder(error.localizedDescription))) }
-                    state.skippedFolders.append(folder.path); state.pending.removeFirst(); foldersNow += 1
+                    state.skippedFolders.append(folder.path); head += 1; foldersNow += 1
                     continue
                 }
                 return finish(.incomplete(.connection(error.localizedDescription)))
@@ -214,7 +223,7 @@ enum RemoteSearch {
                 return finish(.incomplete(.resultLimit))
             }
 
-            state.pending.removeFirst()
+            head += 1
             state.pending.append(contentsOf: children)
             state.folders += 1
             foldersNow += 1

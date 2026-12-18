@@ -288,7 +288,13 @@ do {
 do {
     typealias S = RemoteSearch
     check(S.scope(of: FTPError.reply(450, "busy")) == .folder, "FTP 450 belongs to the folder")
-    check(S.scope(of: FTPError.reply(421, "x")) == .connection, "FTP 421 stays a connection error")
+    for code in [450, 451, 452, 550, 553, 501, 502] {
+        check(S.scope(of: FTPError.reply(code, "x")) == .folder, "FTP \(code) belongs to the folder")
+    }
+    for code in [421, 425, 426, 331, 332, 530] {
+        check(S.scope(of: FTPError.reply(code, "x")) == .connection, "FTP \(code) ends the search")
+    }
+    check(S.scope(of: FTPError.connection("x")) == .connection, "FTP connection error ends the search")
     // The start folder times out twice: that is the start folder's error, not "skipped 1".
     let s = FakeServer(["/": ["a.txt"]])
     s.slow["/"] = 1.0
@@ -552,6 +558,21 @@ do {
     search.close()
     check(waitUntil(2) { fake.events(of: 3).contains("3 closed") }, "FTP timeout: and it is closed at the end")
     main.close()
+}
+
+// After a folder is given up on (second timeout), the next one is really asked, not skipped.
+do {
+    let fake = FTPFake(ftpTree)
+    fake.hang = ["/a"]
+    let main = try fake.client()
+    let search = FTPSearchConnection(owner: main)
+    var lim = RemoteSearch.Limits(); lim.secondsPerFolder = 0.3
+    let (r, c) = ftpSearch(search, "x.t", limits: lim)
+    let (r2, _) = ftpSearch(search, "x.t", limits: lim, resume: r.state, into: c)
+    check(r2.outcome == .incomplete(.skipped(1)) && r2.state.skippedFolders == ["/a"] && c.paths == ["/b/x.txt"],
+          "FTP timeout: the next folder is listed after one was given up: \(r2.outcome) \(c.paths)")
+    check(fake.events(of: fake.connections).contains { $0.contains("MLSD /b") }, "FTP timeout: the server was asked for /b")
+    search.close(); main.close()
 }
 
 // Cancel during a hanging query closes the connection too.
