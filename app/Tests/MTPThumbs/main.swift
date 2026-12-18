@@ -209,6 +209,18 @@ do {
     c.close()
 }
 
+// The second try after a failure does not come at once: it waits laterDelay.
+do {
+    let c = try open()
+    MTPThumbs.laterDelay = .seconds(1)
+    let ask = Ask("/o/fail4.jpg")
+    settle(0.5)
+    check(started() == ["thumb /o/fail4.jpg"], "no second try right after a failure: \(started())")
+    check(ask.answer() == nil && started().count == 2, "the second try comes after the delay: \(started())")
+    MTPThumbs.laterDelay = .milliseconds(100)
+    c.close()
+}
+
 // A file replaced during the connection is asked for again; the answer is kept by path, size, date.
 do {
     let c = try open()

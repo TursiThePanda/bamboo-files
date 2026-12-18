@@ -25,6 +25,7 @@ while IFS=$'\\t' read -r op a b c d; do
   print "$op $a" >> $log
   case $op in
     list) while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; sleep 0.3; print "e\\tx\\tf\\t1\\t1"; print ok ;;
+    rm) while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; print ok ;;
     stat) print "e\\tx\\tf\\t1\\t1"; print ok ;;
     thumb)
       case $a in
@@ -145,12 +146,73 @@ do {
     check(waitFor { started() == ["list /gate"] }, "the helper has the listing, which it holds")
     check(c.isBusy, "a request that just started is busy")
     settle(0.6)
-    check(!c.isBusy, "a request without a sign of life for a while is not")
+    check(!c.isBusy, "a listing without a sign of life for a while is not")
     try Data().write(to: go)
     done.wait()
     MTPClient.stuckAfter = 300
     c.close()
 }
+
+// A silent request that changes something holds the session, however long, and the tick keeps it.
+do {
+    let c = try makeClient()
+    let go = URL(fileURLWithPath: logURL.path + ".go")
+    try? FileManager.default.removeItem(at: go)
+    MTPClient.stuckAfter = 0.4
+    let done = DispatchGroup()
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.removeRecursively("/gate/x"); done.leave() }
+    check(waitFor { started() == ["rm /gate/x"] }, "the helper has the delete, which it holds")
+    settle(0.6)
+    check(c.isBusy, "a silent delete longer than stuckAfter still holds the session")
+    check(!MTPClient.closesSession(plugged: true, busy: c.isBusy, yield: true, idle: false, shown: false),
+          "the tick does not close it to yield to a mounter")
+    check(!MTPClient.closesSession(plugged: true, busy: c.isBusy, yield: false, idle: true, shown: false),
+          "nor when idle and not shown")
+    check(MTPClient.closesSession(plugged: false, busy: c.isBusy, yield: false, idle: false, shown: true),
+          "but an unplugged phone ends it")
+    // A listing waiting behind the delete changes nothing.
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.list("/after"); done.leave() }
+    check(waitFor { c.waitingRequests.foreground == 1 }, "a listing waits behind the delete")
+    settle(0.6)
+    check(c.isBusy, "a running delete with a listing waiting: still busy")
+    try Data().write(to: go)
+    done.wait()
+    check(started() == ["rm /gate/x", "list /after"], "both ran: \(started())")
+    settle(0.6)
+    check(!c.isBusy, "idle again")
+    MTPClient.stuckAfter = 300
+    c.close()
+}
+
+// A hung listing with a delete behind it that has not started: the session may be closed.
+do {
+    let c = try makeClient()
+    let go = URL(fileURLWithPath: logURL.path + ".go")
+    try? FileManager.default.removeItem(at: go)
+    MTPClient.stuckAfter = 0.4
+    let done = DispatchGroup()
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.list("/gate"); done.leave() }
+    check(waitFor { started() == ["list /gate"] }, "the helper has the listing, which it holds")
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.removeRecursively("/gone"); done.leave() }
+    check(waitFor { c.waitingRequests.foreground == 1 }, "the delete waits")
+    settle(0.6)
+    check(!c.isBusy, "a hung listing with a delete waiting that has not started is not busy")
+    check(MTPClient.closesSession(plugged: true, busy: c.isBusy, yield: true, idle: false, shown: true),
+          "the tick may close it to yield")
+    check(MTPClient.closesSession(plugged: true, busy: c.isBusy, yield: false, idle: true, shown: false),
+          "and when idle and not shown")
+    try Data().write(to: go)
+    done.wait()
+    MTPClient.stuckAfter = 300
+    c.close()
+}
+
+check(MTPClient.isReadOnly("list") && MTPClient.isReadOnly("stat") && MTPClient.isReadOnly("storages"), "reads may be cut off")
+check(!["rm", "mv", "mkdir", "touch", "put", "get", "frobnicate"].contains(where: MTPClient.isReadOnly), "everything else holds, unknown kinds too")
 
 // A thumbnail whose row has scrolled away is dropped before it reaches the phone.
 do {

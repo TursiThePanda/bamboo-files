@@ -99,19 +99,34 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     private let output: FileHandle
     private let gate = MTPGate()
     private var buffer = Data()
-    private let state = OSAllocatedUnfairLock(initialState: (alive: true, lastUse: Date(), foreground: 0))
+    private let state = OSAllocatedUnfairLock(initialState: (alive: true, lastUse: Date(), foreground: 0, holding: false))
 
     var isAlive: Bool { state.withLock { $0.alive } && process.isRunning }
     var lastUse: Date { state.withLock { $0.lastUse } }
     /// Whether a request the user asked for is running or waiting for the channel (a listing, a
     /// stat, a copy); thumbnails do not count, or they would hold the phone against Droidmount.
     /// The idle close must not end the session under such a request.
-    /// A request that shows no sign of life (no start, no progress line) for `stuckAfter` does
-    /// not count: a phone that hangs mid-request must not keep the session from Droidmount for ever.
-    var isBusy: Bool { state.withLock { $0.foreground > 0 && Date().timeIntervalSince($0.lastUse) < Self.stuckAfter } }
-    /// Only get/put send progress lines; rm, list and the end of a put are silent while alive, so
-    /// the limit is far above any plausible single request (a recursive rm of a big folder).
-    nonisolated(unsafe) static var stuckAfter: TimeInterval = 1800
+    /// A running request that changes something (rm, mv, mkdir, touch, put, get, and any kind
+    /// not known here) keeps the session busy until it ends or the phone goes, however long it
+    /// is silent: cutting it off would leave a half-deleted folder or a half-written file.
+    /// A request that only reads (list, stat, storages) and shows no sign of life (no start, no
+    /// progress line) for `stuckAfter` does not count: a phone that hangs there must not keep the
+    /// session from Droidmount for ever. So a hung listing with a delete behind it that has not
+    /// started lets the session close; a running delete with a listing behind it does not.
+    var isBusy: Bool {
+        state.withLock { $0.holding || ($0.foreground > 0 && Date().timeIntervalSince($0.lastUse) < Self.stuckAfter) }
+    }
+    nonisolated(unsafe) static var stuckAfter: TimeInterval = 300
+
+    /// Whether a request of this kind may be cut off when it shows no sign of life. Only reads
+    /// without consequences; a kind not listed holds the session.
+    static func isReadOnly(_ op: String) -> Bool { ["list", "stat", "storages"].contains(op) }
+
+    /// What the housekeeping tick does with an open session: close it when the phone is gone, or
+    /// when it is not busy and a mounter wants it (`yield`) or it is idle and no tab shows it.
+    static func closesSession(plugged: Bool, busy: Bool, yield: Bool, idle: Bool, shown: Bool) -> Bool {
+        !plugged || (!busy && (yield || (idle && !shown)))
+    }
     /// For tests: callers waiting for the channel.
     var waitingRequests: (foreground: Int, background: Int) { gate.waiting }
     var hasPermissions: Bool { false }
@@ -255,6 +270,9 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
             throw CancellationError()
         }
         defer { gate.leave() }
+        let holds = priority == .foreground && !Self.isReadOnly(fields.first ?? "")
+        if holds { state.withLock { $0.holding = true } }
+        defer { if holds { state.withLock { $0.holding = false } } }
         return try { () throws -> [[String]] in
             guard state.withLock({ $0.alive }) else {
                 throw RemoteError.connection(String(localized: "The connection to the phone was closed."))

@@ -193,7 +193,8 @@ enum MTPHousekeeping {
             // A request the user asked for (RemoteEdits, RemoteFiles, a listing) is not cut off
             // to make room for a mounter or because nothing was asked for 30 s: it is running.
             let working = sessions.isBusy(key)
-            if !plugged.contains(key) || (!working && (yield || (idle && !shown.contains(key)))) {
+            if MTPClient.closesSession(plugged: plugged.contains(key), busy: working, yield: yield,
+                                       idle: idle, shown: shown.contains(key)) {
                 sessions.close(key)
             }
         }
