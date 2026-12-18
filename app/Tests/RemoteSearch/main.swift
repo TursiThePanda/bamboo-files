@@ -283,5 +283,321 @@ do {
     check(RemoteSearch.child("/", "a") == "/a" && RemoteSearch.child("/x", "a") == "/x/a", "child paths")
 }
 
+// MARK: Scope and start folder (BAM-94)
+
+do {
+    typealias S = RemoteSearch
+    check(S.scope(of: FTPError.reply(450, "busy")) == .folder, "FTP 450 belongs to the folder")
+    check(S.scope(of: FTPError.reply(421, "x")) == .connection, "FTP 421 stays a connection error")
+    // The start folder times out twice: that is the start folder's error, not "skipped 1".
+    let s = FakeServer(["/": ["a.txt"]])
+    s.slow["/"] = 1.0
+    var lim = RemoteSearch.Limits(); lim.secondsPerFolder = 0.1
+    let (r, _) = search(s, "a", limits: lim)
+    check(r.outcome == .incomplete(.folderTimeout("/")), "start folder: first timeout stops")
+    let (r2, _) = search(s, "a", limits: lim, resume: r.state)
+    if case .incomplete(.startFolder) = r2.outcome { check(true, "start folder: second timeout is .startFolder") } else { check(false, "start folder: second timeout is .startFolder: \(r2.outcome)") }
+    check(r2.state.skippedFolders.isEmpty, "start folder: nothing counted as skipped")
+    // A 450 folder below is skipped like a 550 one.
+    let s2 = FakeServer(basic); s2.failing["/a"] = FTPError.reply(450, "busy")
+    check(search(s2, "report").0.outcome == .incomplete(.skipped(1)), "FTP 450 folder skipped in the walk")
+    check(S.coversWholeBucket("/bkt") && S.coversWholeBucket("/bkt/") && !S.coversWholeBucket("/bkt/dir") && !S.coversWholeBucket("/"), "whole bucket is told")
+}
+
+// MARK: S3, a listing without a delimiter (BAM-94)
+
+/// A fake S3 that holds `keys` and answers a list with `pageSize` of them and a continuation token.
+func s3Paged(_ keys: [String], pageSize: Int, requests: Log, denied: Bool = false) -> Loopback {
+    s3Server(requests) { _, target in
+        if denied { return (403, "<Error><Code>AccessDenied</Code><Message>no</Message></Error>") }
+        let items = URLComponents(string: "http://h" + target)?.queryItems ?? []
+        func q(_ n: String) -> String? { items.first { $0.name == n }?.value }
+        let all = keys.filter { $0.hasPrefix(q("prefix") ?? "") }
+        let start = q("continuation-token").flatMap { Int($0.dropFirst()) } ?? 0
+        let slice = all[min(start, all.count)..<min(start + pageSize, all.count)]
+        let more = start + pageSize < all.count
+        let contents = slice.map { "<Contents><Key>\($0)</Key><Size>5</Size></Contents>" }.joined()
+        let next = more ? "<NextContinuationToken>t\(start + pageSize)</NextContinuationToken>" : ""
+        return (200, "<?xml version=\"1.0\"?><ListBucketResult><IsTruncated>\(more)</IsTruncated>\(next)\(contents)</ListBucketResult>")
+    }
+}
+
+func flatSearch(_ client: S3Client, _ path: String, _ q: String, limits: RemoteSearch.Limits = .standard,
+                resume: RemoteSearch.State? = nil, into c: Collector = Collector()) -> (RemoteSearch.Result, Collector) {
+    let r = RemoteSearch.runFlat(query: q, in: path, resume: resume, limits: limits, page: { try client.listFlat(path, token: $0) }) { c.batches.append($0) }
+    return (r, c)
+}
+
+let photoKeys = ["fotky/2024/a.jpg", "fotky/2024/b.jpg", "fotky/2023/c.jpg", "docs/2024-plan.txt", "dir//x2024", "dir/x2024", "other/readme.md"]
+
+do {
+    let log = Log()
+    let server = s3Paged(photoKeys, pageSize: 3, requests: log)
+    let (r, c) = flatSearch(s3Client(server), "/bkt", "2024")
+    check(r.outcome == .done && !r.canContinue, "S3 flat: ends done: \(r.outcome)")
+    check(Set(c.paths) == ["/bkt/fotky/2024", "/bkt/docs/2024-plan.txt", "/bkt/dir/x2024"], "S3 flat: a folder from the middle of a key, files by name: \(c.paths)")
+    check(c.paths.filter { $0 == "/bkt/fotky/2024" }.count == 1, "S3 flat: the folder holding two keys is found once")
+    check(!c.paths.contains { $0.contains("//") }, "S3 flat: the \"dir//x2024\" key is left out")
+    let folder = c.batches.flatMap(\.hits).first { $0.path == "/bkt/fotky/2024" }
+    check(folder?.entry.attributes.isDirectory == true && folder?.entry.name == "2024", "S3 flat: the folder hit is a folder entry named by its last part")
+    let file = c.batches.flatMap(\.hits).first { $0.path == "/bkt/dir/x2024" }
+    check(file?.entry.attributes.isDirectory == false && file?.entry.attributes.size == 5, "S3 flat: the file hit is a file with its size")
+    let gets = log.all.filter { $0.hasPrefix("GET") }
+    check(gets.count == 3 && c.batches.count == 3 && c.batches.last?.folders == 3, "S3 flat: 7 keys on pages of 3 are 3 requests and 3 updates: \(gets.count)")
+    check(!gets.contains { $0.contains("delimiter") }, "S3 flat: no delimiter in any request")
+    check(gets.dropFirst().allSatisfy { $0.contains("continuation-token=") } && !gets[0].contains("continuation-token"), "S3 flat: the later pages carry the token")
+}
+
+// A folder below the bucket: keys are relative to its prefix, paths are joined to it.
+do {
+    let log = Log()
+    let server = s3Paged(photoKeys, pageSize: 100, requests: log)
+    let (r, c) = flatSearch(s3Client(server), "/bkt/fotky", "2023")
+    check(r.outcome == .done && c.paths == ["/bkt/fotky/2023"], "S3 flat: below a folder: \(c.paths)")
+    check(log.all.first?.contains("prefix=fotky%2F") == true, "S3 flat: the prefix is the open folder")
+    // A match in the folder's own name above the prefix is not a find.
+    check(flatSearch(s3Client(server), "/bkt/fotky", "fotky").1.paths.isEmpty, "S3 flat: the open folder's own name does not match")
+}
+
+// A folder marker key is a folder, not a file.
+do {
+    let server = s3Paged(["photos/", "photos/2024/", "photos/2024/a.jpg"], pageSize: 100, requests: Log())
+    let c = flatSearch(s3Client(server), "/bkt", "2024").1
+    check(c.paths == ["/bkt/photos/2024"] && c.batches.flatMap(\.hits).first?.entry.attributes.isDirectory == true, "S3 flat: a marker \"photos/2024/\" and a file below it give one folder: \(c.paths)")
+}
+
+// The page limit, then Continue: no page twice, no find twice.
+do {
+    let log = Log()
+    let server = s3Paged(photoKeys, pageSize: 3, requests: log)
+    var lim = RemoteSearch.Limits(); lim.pages = 1
+    let client = s3Client(server)
+    let (r, c) = flatSearch(client, "/bkt", "2024", limits: lim)
+    check(r.outcome == .incomplete(.pageLimit) && r.canContinue, "S3 flat: the page limit stops, Continue makes sense: \(r.outcome)")
+    check(c.paths == ["/bkt/fotky/2024"], "S3 flat: what the first page held is reported: \(c.paths)")
+    let (r2, _) = flatSearch(client, "/bkt", "2024", limits: lim, resume: r.state, into: c)
+    check(r2.outcome == .incomplete(.pageLimit), "S3 flat: a continued run has its own page limit")
+    let (r3, _) = flatSearch(client, "/bkt", "2024", resume: r2.state, into: c)
+    check(r3.outcome == .done, "S3 flat: and ends done")
+    check(Set(c.paths).count == c.paths.count && Set(c.paths) == ["/bkt/fotky/2024", "/bkt/docs/2024-plan.txt", "/bkt/dir/x2024"], "S3 flat: all found once over the three runs: \(c.paths)")
+    let gets = log.all.filter { $0.hasPrefix("GET") }
+    check(gets.count == 3 && Set(gets).count == 3, "S3 flat: three pages asked once each")
+}
+
+// The result limit in the middle of a page: the page is asked again, nothing is reported twice.
+do {
+    let server = s3Paged(["a/x1", "a/x2", "a/x3", "a/x4", "a/x5"], pageSize: 10, requests: Log())
+    var lim = RemoteSearch.Limits(); lim.results = 2
+    let client = s3Client(server)
+    let (r, c) = flatSearch(client, "/bkt", "x", limits: lim)
+    check(r.outcome == .incomplete(.resultLimit) && c.paths.count == 2 && r.canContinue, "S3 flat: result limit stops with 2: \(r.outcome)")
+    let (r2, _) = flatSearch(client, "/bkt", "x", limits: lim, resume: r.state, into: c)
+    check(r2.outcome == .incomplete(.resultLimit) && Set(c.paths).count == 4 && c.paths.count == 4, "S3 flat: Continue goes on without a repeat: \(c.paths)")
+    let (r3, _) = flatSearch(client, "/bkt", "x", resume: r2.state, into: c)
+    check(r3.outcome == .done && c.paths.count == 5 && Set(c.paths).count == 5, "S3 flat: and ends done")
+}
+
+// Errors: the first page is the folder itself.
+do {
+    let denied = s3Paged([], pageSize: 1, requests: Log(), denied: true)
+    let (r, _) = flatSearch(s3Client(denied), "/bkt/secret", "x")
+    if case .incomplete(.startFolder) = r.outcome { check(true, "S3 flat: AccessDenied on the first page is .startFolder") } else { check(false, "S3 flat: AccessDenied on the first page is .startFolder: \(r.outcome)") }
+    let none = s3Paged(["a/b"], pageSize: 1, requests: Log())
+    let (r2, _) = flatSearch(s3Client(none), "/bkt/missing", "x")
+    if case .incomplete(.startFolder) = r2.outcome { check(true, "S3 flat: a folder that does not exist is .startFolder") } else { check(false, "S3 flat: a folder that does not exist is .startFolder: \(r2.outcome)") }
+}
+
+// A page that does not answer; a cancel.
+do {
+    nonisolated(unsafe) var calls = 0
+    var lim = RemoteSearch.Limits(); lim.secondsPerFolder = 0.1
+    let slow: @Sendable (String?) throws -> RemoteSearch.FlatPage = { _ in Thread.sleep(forTimeInterval: 1); return RemoteSearch.FlatPage(objects: [], next: nil) }
+    let r = RemoteSearch.runFlat(query: "x", in: "/bkt", limits: lim, page: slow) { _ in calls += 1 }
+    check(r.outcome == .incomplete(.folderTimeout("/bkt")) && r.canContinue, "S3 flat: a page that does not answer stops the search")
+    let r2 = RemoteSearch.runFlat(query: "x", in: "/bkt", resume: r.state, limits: lim, page: slow) { _ in }
+    if case .incomplete(.startFolder) = r2.outcome { check(true, "S3 flat: the second time on the first page is .startFolder") } else { check(false, "S3 flat: the second time on the first page is .startFolder: \(r2.outcome)") }
+    let cancel = RemoteSearch.Cancel()
+    DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { cancel.cancel() }
+    let t0 = ProcessInfo.processInfo.systemUptime
+    let r3 = RemoteSearch.runFlat(query: "x", in: "/bkt", cancel: cancel, page: slow) { _ in }
+    check(r3.outcome == .cancelled && r3.canContinue && ProcessInfo.processInfo.systemUptime - t0 < 0.8, "S3 flat: cancel ends a waiting page at once")
+}
+
+// MARK: FTP, a connection of its own for the search (BAM-94)
+
+/// A fake FTP server with MLSD over a passive data connection. `tree`: folder -> names, "/" at the end
+/// of a name for a folder. `hang`: MLSD of these never answers. `busy`: answered 450. From the
+/// connection number `refuseFrom` on the greeting is 421. Every event is logged with the number
+/// of its connection: "1 MLSD /", "2 closed".
+final class FTPFake: @unchecked Sendable {
+    let tree: [String: [String]]
+    var hang: Set<String> = []
+    var busy: Set<String> = []
+    var refuseFrom = Int.max
+    let events = Log()
+    private let lock = NSLock()
+    private var count = 0
+    private var dataServers: [Loopback] = []
+    var server: Loopback!
+
+    init(_ tree: [String: [String]]) {
+        self.tree = tree
+        server = Loopback { [unowned self] fd in self.serve(fd) }
+    }
+
+    var connections: Int { lock.withLock { count } }
+    func events(of id: Int) -> [String] { events.all.filter { $0.hasPrefix("\(id) ") } }
+
+    private final class Box: @unchecked Sendable {
+        let ready = DispatchSemaphore(value: 0)
+        var payload = ""
+    }
+
+    private func serve(_ fd: Int32) {
+        let id = lock.withLock { count += 1; return count }
+        events.add("\(id) open")
+        defer { events.add("\(id) closed") }
+        if id >= refuseFrom { writeAll(fd, "421 Too many connections\r\n"); return }
+        writeAll(fd, "220 fake\r\n")
+        var box = Box()
+        while let line = readLine(fd) {
+            let verb = line.split(separator: " ").first.map { $0.uppercased() } ?? ""
+            let arg = line.count > verb.count ? String(line.dropFirst(verb.count + 1)) : ""
+            if verb == "MLSD" { events.add("\(id) MLSD \(arg)") }
+            switch verb {
+            case "USER": writeAll(fd, "331 password please\r\n")
+            case "PASS": writeAll(fd, "230 in\r\n")
+            case "FEAT": writeAll(fd, "211-Features:\r\n MLST type*;size*;modify*;\r\n UTF8\r\n211 End\r\n")
+            case "OPTS", "TYPE", "NOOP": writeAll(fd, "200 ok\r\n")
+            case "EPSV":
+                let mine = Box()
+                box = mine
+                let data = Loopback { dfd in
+                    _ = mine.ready.wait(timeout: .now() + 5)
+                    writeAll(dfd, mine.payload)
+                }
+                lock.withLock { dataServers.append(data) }
+                writeAll(fd, "229 Entering Extended Passive Mode (|||\(data.port)|)\r\n")
+            case "MLSD":
+                if hang.contains(arg) { while readLine(fd) != nil {}; return }
+                if busy.contains(arg) { box.ready.signal(); writeAll(fd, "450 busy\r\n"); continue }
+                guard let names = tree[arg] else { box.ready.signal(); writeAll(fd, "550 no such folder\r\n"); continue }
+                box.payload = names.map { n in
+                    n.hasSuffix("/") ? "type=dir;modify=20261205101500; \(n.dropLast())\r\n" : "type=file;size=12;modify=20261205101500; \(n)\r\n"
+                }.joined()
+                writeAll(fd, "150 here it comes\r\n")
+                box.ready.signal()
+                // The data connection is closed by its own thread when the payload is out.
+                usleep(50_000)
+                writeAll(fd, "226 done\r\n")
+            case "QUIT": writeAll(fd, "221 bye\r\n"); return
+            default: writeAll(fd, "502 not here\r\n")
+            }
+        }
+    }
+
+    func client() throws -> FTPClient {
+        let target = RemoteTarget(URL(string: "ftp://u@127.0.0.1:\(server.port)/")!)!
+        return try FTPClient(target: target, config: FTPConfig(), password: "p")
+    }
+}
+
+func ftpSearch(_ search: FTPSearchConnection, _ q: String, limits: RemoteSearch.Limits = .standard, resume: RemoteSearch.State? = nil,
+               cancel: RemoteSearch.Cancel = RemoteSearch.Cancel(), into c: Collector = Collector()) -> (RemoteSearch.Result, Collector) {
+    let r = RemoteSearch.run(query: q, in: "/", resume: resume, limits: limits, cancel: cancel, abandon: { search.abandon() }, list: { try search.list($0) }) { c.batches.append($0) }
+    return (r, c)
+}
+
+func waitUntil(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+    let end = Date().addingTimeInterval(seconds)
+    while Date() < end { if condition() { return true }; usleep(20_000) }
+    return condition()
+}
+
+let ftpTree: [String: [String]] = ["/": ["a/", "b/", "report.txt"], "/a": ["report-a.txt"], "/b": ["x.txt"]]
+
+// The search runs on a second connection, which is closed at the end.
+do {
+    let fake = FTPFake(ftpTree)
+    let main = try fake.client()
+    let search = FTPSearchConnection(owner: main)
+    let (r, c) = ftpSearch(search, "report")
+    check(r.outcome == .done && Set(c.paths) == ["/report.txt", "/a/report-a.txt"], "FTP search: finds over MLSD: \(c.paths) \(r.outcome)")
+    check(fake.connections == 2, "FTP search: a second connection was opened: \(fake.connections)")
+    check(fake.events(of: 1).allSatisfy { !$0.contains("MLSD") }, "FTP search: the shared connection listed nothing")
+    check(fake.events(of: 2).filter { $0.contains("MLSD") }.count == 3, "FTP search: all three folders on the second one")
+    search.close()
+    check(waitUntil(2) { fake.events(of: 2).contains("2 closed") }, "FTP search: the second connection is closed after the search")
+    check((try? main.list("/").count) == 3, "FTP search: the shared connection still works")
+    main.close()
+}
+
+// A folder that never answers: the search connection is aborted at once, the shared one is not held up,
+// and Continue uses a new connection.
+do {
+    let fake = FTPFake(ftpTree)
+    fake.hang = ["/a"]
+    let main = try fake.client()
+    let search = FTPSearchConnection(owner: main)
+    var lim = RemoteSearch.Limits(); lim.secondsPerFolder = 0.3
+    let (r, c) = ftpSearch(search, "report", limits: lim)
+    check(r.outcome == .incomplete(.folderTimeout("/a")) && r.canContinue, "FTP timeout: the hanging folder stops the search: \(r.outcome)")
+    check(waitUntil(2) { fake.events(of: 2).contains("2 closed") }, "FTP timeout: the connection of the hanging query is closed at once")
+    let t0 = Date()
+    check((try? main.list("/").count) == 3 && Date().timeIntervalSince(t0) < 1, "FTP timeout: the shared connection is not held up")
+    fake.hang = []
+    let (r2, _) = ftpSearch(search, "report", limits: lim, resume: r.state, into: c)
+    check(r2.outcome == .done && Set(c.paths) == ["/report.txt", "/a/report-a.txt"], "FTP timeout: Continue finishes: \(r2.outcome) \(c.paths)")
+    check(fake.connections == 3 && fake.events(of: 3).contains { $0.contains("MLSD /a") }, "FTP timeout: Continue used a new connection (\(fake.connections))")
+    search.close()
+    check(waitUntil(2) { fake.events(of: 3).contains("3 closed") }, "FTP timeout: and it is closed at the end")
+    main.close()
+}
+
+// Cancel during a hanging query closes the connection too.
+do {
+    let fake = FTPFake(ftpTree)
+    fake.hang = ["/b"]
+    let main = try fake.client()
+    let search = FTPSearchConnection(owner: main)
+    let cancel = RemoteSearch.Cancel()
+    DispatchQueue.global().asyncAfter(deadline: .now() + 0.4) { cancel.cancel() }
+    let t0 = Date()
+    let (r, _) = ftpSearch(search, "report", cancel: cancel)
+    check(r.outcome == .cancelled && r.canContinue && Date().timeIntervalSince(t0) < 1.5, "FTP cancel: ends at once: \(r.outcome)")
+    check(waitUntil(2) { fake.events(of: 2).contains("2 closed") }, "FTP cancel: the connection of the hanging query is closed")
+    check((try? main.list("/").count) == 3, "FTP cancel: the shared connection works")
+    main.close()
+}
+
+// A folder the server answers 450 to is skipped; the search connection stays.
+do {
+    let fake = FTPFake(ftpTree)
+    fake.busy = ["/a"]
+    let main = try fake.client()
+    let search = FTPSearchConnection(owner: main)
+    let (r, c) = ftpSearch(search, "x.t")
+    check(r.outcome == .incomplete(.skipped(1)) && c.paths == ["/b/x.txt"], "FTP 450: the folder is skipped, the walk goes on: \(r.outcome) \(c.paths)")
+    check(fake.connections == 2, "FTP 450: no new connection for it")
+    search.close(); main.close()
+}
+
+// 421 on the second connection: the caller is asked, nothing was listed.
+do {
+    let fake = FTPFake(ftpTree)
+    fake.refuseFrom = 2
+    let main = try fake.client()
+    let search = FTPSearchConnection(owner: main)
+    let (r, c) = ftpSearch(search, "report")
+    if case .incomplete(.needsSharedConnection(let text)) = r.outcome { check(text.contains("Too many"), "FTP 421: the state asks for the shared connection, with the server's text") }
+    else { check(false, "FTP 421: the state asks for the shared connection: \(r.outcome)") }
+    check(c.paths.isEmpty && r.canContinue, "FTP 421: nothing found yet, Continue possible")
+    // The caller said yes: the same State runs on the shared connection.
+    let c2 = Collector()
+    let r2 = RemoteSearch.run(query: "report", in: "/", resume: r.state, list: { try main.list($0) }) { c2.batches.append($0) }
+    check(r2.outcome == .done && Set(c2.paths) == ["/report.txt", "/a/report-a.txt"], "FTP 421: the shared connection finishes the same search: \(c2.paths)")
+    search.close(); main.close()
+}
+
 if failures > 0 { print("\(failures) FAILED"); exit(1) }
 print("all passed")

@@ -2697,6 +2697,47 @@
         }
       }
     },
+    "%lld system folders are closed even to apps with Full Disk Access. That is normal: macOS protects them, and they are not counted in the map." : {
+      "comment" : "Space map window notice when Full Disk Access is on; the count of folders",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systémových složek, které jsou zavřené i pro aplikace s Plným přístupem k disku: %lld. To je normální: macOS je chrání a v mapě se nepočítají."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Systemordner sind selbst für Apps mit Vollständigem Festplattenzugriff gesperrt. Das ist normal: macOS schützt sie, und sie werden in der Karte nicht mitgezählt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld carpetas del sistema están cerradas incluso para las apps con Acceso total al disco. Es normal: macOS las protege y no se cuentan en el mapa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dossiers système sont fermés même aux apps disposant de l’Accès complet au disque. C’est normal : macOS les protège et ils ne sont pas comptés dans la carte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld cartelle di sistema sono chiuse anche alle app con Accesso completo al disco. È normale: macOS le protegge e non vengono conteggiate nella mappa."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folderów systemowych zamkniętych nawet dla aplikacji z Pełnym dostępem do dysku: %lld. To normalne: macOS je chroni i nie są liczone na mapie."
+          }
+        }
+      }
+    },
     "%lld%%" : {
 
     },
@@ -18240,6 +18281,47 @@
         }
       }
     },
+    "Largest items in %@" : {
+      "comment" : "VoiceOver label of the table of the largest items of a folder in the space map; the folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Největší položky ve složce %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größte Objekte in %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementos más grandes de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus gros éléments dans %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementi più grandi in %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Największe elementy w %@"
+          }
+        }
+      }
+    },
     "Last checked %@. An update installs when you quit Bamboo Files, or at once if you choose so." : {
       "comment" : "The placeholder is a relative date, e.g. yesterday or 2 hours ago.",
       "localizations" : {
@@ -28994,6 +29076,9 @@
         }
       }
     },
+    "Search a bucket or a folder in it." : {
+
+    },
     "Search Help" : {
       "localizations" : {
         "cs" : {
@@ -31943,6 +32028,47 @@
         }
       }
     },
+    "System folders cannot be read" : {
+      "comment" : "Space map window notice title when Full Disk Access is already on and only protected system folders are closed",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systémové složky nelze přečíst"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemordner können nicht gelesen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pueden leer las carpetas del sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les dossiers système ne peuvent pas être lus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cartelle di sistema non possono essere lette"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folderów systemowych nie można odczytać"
+          }
+        }
+      }
+    },
     "tags" : {
 
     },
@@ -33151,6 +33277,9 @@
           }
         }
       }
+    },
+    "The folder did not answer in time." : {
+
     },
     "The folder is not empty." : {
       "localizations" : {
@@ -38292,129 +38421,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dopasuj do okna"
-          }
-        }
-      }
-    },
-    "System folders cannot be read" : {
-      "comment" : "Space map window notice title when Full Disk Access is already on and only protected system folders are closed",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systémové složky nelze přečíst"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systemordner können nicht gelesen werden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pueden leer las carpetas del sistema"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les dossiers système ne peuvent pas être lus"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le cartelle di sistema non possono essere lette"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Folderów systemowych nie można odczytać"
-          }
-        }
-      }
-    },
-    "%lld system folders are closed even to apps with Full Disk Access. That is normal: macOS protects them, and they are not counted in the map." : {
-      "comment" : "Space map window notice when Full Disk Access is on; the count of folders",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systémových složek, které jsou zavřené i pro aplikace s Plným přístupem k disku: %lld. To je normální: macOS je chrání a v mapě se nepočítají."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Systemordner sind selbst für Apps mit Vollständigem Festplattenzugriff gesperrt. Das ist normal: macOS schützt sie, und sie werden in der Karte nicht mitgezählt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld carpetas del sistema están cerradas incluso para las apps con Acceso total al disco. Es normal: macOS las protege y no se cuentan en el mapa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld dossiers système sont fermés même aux apps disposant de l’Accès complet au disque. C’est normal : macOS les protège et ils ne sont pas comptés dans la carte."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld cartelle di sistema sono chiuse anche alle app con Accesso completo al disco. È normale: macOS le protegge e non vengono conteggiate nella mappa."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Folderów systemowych zamkniętych nawet dla aplikacji z Pełnym dostępem do dysku: %lld. To normalne: macOS je chroni i nie są liczone na mapie."
-          }
-        }
-      }
-    },
-    "Largest items in %@" : {
-      "comment" : "VoiceOver label of the table of the largest items of a folder in the space map; the folder name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Největší položky ve složce %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Größte Objekte in %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elementos más grandes de %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus gros éléments dans %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elementi più grandi in %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Największe elementy w %@"
           }
         }
       }

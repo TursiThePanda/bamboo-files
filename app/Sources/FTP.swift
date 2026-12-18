@@ -267,6 +267,10 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     private var protectedData = false
     private let lock = NSRecursiveLock()
     private var lastUse = Date()
+    /// The open sockets, kept apart from `lock` so that `abort()` can close them while a call that
+    /// holds `lock` waits on one of them.
+    private let liveLock = NSLock()
+    private var live: [ObjectIdentifier: FTPSocket] = [:]
 
     var hasPermissions: Bool { true }
 
@@ -296,6 +300,17 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         }
     }
 
+    /// Closes every socket of this client at once, from any thread, without waiting for a call in
+    /// progress (close() would wait for it). That call then fails. For a search connection that is
+    /// given up on.
+    func abort() {
+        let sockets = liveLock.withLock { Array(live.values) }
+        for s in sockets { s.close() }
+    }
+
+    private func track(_ socket: FTPSocket) { liveLock.withLock { live[ObjectIdentifier(socket)] = socket } }
+    private func untrack(_ socket: FTPSocket) { _ = liveLock.withLock { live.removeValue(forKey: ObjectIdentifier(socket)) } }
+
     private var tls: Bool { config.security != .plain }
 
     private func connect() throws {
@@ -303,6 +318,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         let socket = try FTPSocket(host: target.host, port: port, tls: config.security == .implicit,
                                    trustAny: config.trustAnyCertificate)
         control = socket
+        track(socket)
         pending = Data()
         let hello = try reply()
         guard hello.code == 220 else { throw FTPError.reply(hello.code, hello.text) }
@@ -507,6 +523,8 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         _ = try lock.withLock {
             if control == nil { try connect() }
             let data = try openData()
+            track(data)
+            defer { untrack(data) }
             let start = try send(command)
             guard start.code == 150 || start.code == 125 else { data.close(); throw FTPError.reply(start.code, start.text) }
             let finished: Bool
@@ -612,6 +630,12 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         try FTPClient(target: target, config: config, password: password)
     }
 
+    /// A connection for a search only, outside the shared one: panels and transfers are never held
+    /// up by a search. A server that refuses it (421, too many connections) throws ConnectionRefused.
+    func searchClient() throws -> FTPClient {
+        do { return try transferClient() } catch FTPError.reply(421, let text) { throw RemoteSearch.ConnectionRefused(message: text) }
+    }
+
     func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws {
         let c = try transferClient()
         defer { c.close() }
@@ -649,6 +673,38 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         _ = progress(done)
         // Keep the permissions where the server allows it; many do not, which is fine.
         if mode != 0 { _ = try? c.lock.withLock { try c.send("SITE CHMOD \(String(mode & 0o777, radix: 8)) \(remote)") } }
+    }
+}
+
+/// The listing of a search on a connection of its own, opened at the first call. When the search
+/// gives up on a listing (`abandon`) the connection is aborted at once, as it may sit in a
+/// command that never answers and holds its client's lock; the next call opens a new one.
+final class FTPSearchConnection: @unchecked Sendable {
+    private let owner: FTPClient
+    private let lock = NSLock()
+    private var current: FTPClient?
+
+    init(owner: FTPClient) { self.owner = owner }
+
+    func list(_ path: String) throws -> [RemoteEntry] {
+        let client = try lock.withLock { () throws -> FTPClient in
+            if let current { return current }
+            let c = try owner.searchClient()
+            current = c
+            return c
+        }
+        return try client.list(path)
+    }
+
+    func abandon() {
+        let old = lock.withLock { () -> FTPClient? in defer { current = nil }; return current }
+        old?.abort()
+    }
+
+    /// When the search is over, whatever way.
+    func close() {
+        let old = lock.withLock { () -> FTPClient? in defer { current = nil }; return current }
+        old?.close()
     }
 }
 

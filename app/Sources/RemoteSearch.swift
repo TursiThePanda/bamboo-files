@@ -4,6 +4,10 @@ import Foundation
 // breadth first, one folder at a time, one request at a time. Finds are handed on after every
 // folder, never only at the end. No UI here and no protocol code: the caller passes `list`.
 //
+// S3 has no folders to walk: `runFlat` lists everything below a prefix, page after page, and takes
+// the folders from the middle of the keys. It gives the same Result, State and Updates, so what
+// shows them does not ask which protocol it is. There a "folder" of a Limits or an Update is a page.
+//
 // A search that stops early (a limit, a lost connection, Cancel) leaves a State with the folders
 // not searched yet; running again with that State goes on without reporting a find twice.
 
@@ -12,6 +16,8 @@ enum RemoteSearch {
     struct Limits: Sendable {
         var depth = 12
         var folders = 5_000
+        /// S3 only: pages of 1000 keys, instead of folders.
+        var pages = 200
         var results = 2_000
         var seconds: TimeInterval = 180
         var secondsPerFolder: TimeInterval = 30
@@ -33,11 +39,16 @@ enum RemoteSearch {
     enum Reason: Equatable, Sendable {
         case depthLimit
         case folderLimit
+        /// S3: the pages of one run are used up.
+        case pageLimit
         case resultLimit
         case timeLimit
         /// One folder did not answer in time; the search stops. The second time it is skipped.
         case folderTimeout(String)
         case connection(String)
+        /// FTP: the server refused a second connection for the search (421). The caller asks whether
+        /// the shared connection may be used, and runs again with its `list`.
+        case needsSharedConnection(String)
         /// The folder the search started in cannot be read: the error itself, nothing was searched.
         case startFolder(String)
         /// Folders that could not be read (permission, vanished) and were left out.
@@ -68,6 +79,8 @@ enum RemoteSearch {
         fileprivate(set) var depthCut = false
         /// Folders that did not answer once; the second time they are skipped.
         fileprivate(set) var timedOut: Set<String> = []
+        /// S3: the page to ask for next; nil for the first one.
+        fileprivate(set) var pageToken: String?
     }
 
     struct Result: Sendable {
@@ -98,10 +111,20 @@ enum RemoteSearch {
             case .unexpected: return .folder
             case .connection: return .connection
             }
-        case FTPError.reply(let code, _): return code == 550 ? .folder : .connection
+        case FTPError.reply(let code, _): return code == 550 || code == 450 ? .folder : .connection   // 450: this folder is busy or locked, not the connection
         case S3Error.service(_, let code, _): return code == "AccessDenied" || code == "NoSuchKey" ? .folder : .connection
         default: return .connection
         }
+    }
+
+    /// A server that does not let the search have a connection of its own (FTP 421). Thrown by `list`.
+    struct ConnectionRefused: Error, Sendable {
+        let message: String
+    }
+
+    /// S3: the path is a bucket itself, so a search there reads every key of it.
+    static func coversWholeBucket(_ path: String) -> Bool {
+        path.split(separator: "/", omittingEmptySubsequences: true).count == 1
     }
 
     /// Cancel from any thread; the search looks at it between folders.
@@ -122,9 +145,12 @@ enum RemoteSearch {
     }
 
     /// Blocks until the search ends: call it off the main thread. `update` runs on the calling thread.
+    /// `abandon` runs when a listing is given up on (timeout, Cancel): the connection it waits on
+    /// is to be closed, a later `list` opens a new one.
     static func run(
         query: String, in start: String, resume: State? = nil, limits: Limits = .standard, cancel: Cancel = Cancel(),
         clock: @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        abandon: @Sendable () -> Void = {},
         list: @escaping @Sendable (String) throws -> [RemoteEntry],
         update: (Update) -> Void
     ) -> Result {
@@ -144,15 +170,18 @@ enum RemoteSearch {
             let entries: [RemoteEntry]
             switch listWithTimeout(folder.path, seconds: limits.secondsPerFolder, cancel: cancel, list: list) {
             case .success(let e): entries = e
-            case .cancelled: return finish(.cancelled)
+            case .cancelled: abandon(); return finish(.cancelled)
             case .timeout:
+                abandon()
                 if state.timedOut.contains(folder.path) {   // the second time: give up on this folder
+                    if folder.depth == 0 { return finish(.incomplete(.startFolder(noAnswer))) }
                     state.skippedFolders.append(folder.path); state.pending.removeFirst(); foldersNow += 1
                     continue
                 }
                 state.timedOut.insert(folder.path)
                 return finish(.incomplete(.folderTimeout(folder.path)))
             case .failure(let error):
+                if let refused = error as? ConnectionRefused { return finish(.incomplete(.needsSharedConnection(refused.message))) }
                 if scope(of: error) == .folder {
                     if folder.depth == 0 { return finish(.incomplete(.startFolder(error.localizedDescription))) }
                     state.skippedFolders.append(folder.path); state.pending.removeFirst(); foldersNow += 1
@@ -198,26 +227,116 @@ enum RemoteSearch {
         return finish(.done)
     }
 
-    private enum Listing {
-        case success([RemoteEntry])
+    /// One object of an S3 listing, its key relative to the folder searched.
+    struct FlatObject: Sendable {
+        let key: String
+        let size: UInt64
+        let modified: Date?
+    }
+
+    /// One page of keys, and the token of the next one (nil on the last).
+    struct FlatPage: Sendable {
+        let objects: [FlatObject]
+        let next: String?
+    }
+
+    /// S3: searches every key below `start` page by page (`page` gets the continuation token).
+    /// A name matches in the last part of a key (a file) and in any part before it (a folder, once,
+    /// whatever number of keys lie in it). Keys with an empty or unsafe part ("dir//x") are left out.
+    /// Limits: `pages`, `results`, `seconds`, and `secondsPerFolder` for one page.
+    static func runFlat(
+        query: String, in start: String, resume: State? = nil, limits: Limits = .standard, cancel: Cancel = Cancel(),
+        clock: @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        page: @escaping @Sendable (String?) throws -> FlatPage,
+        update: (Update) -> Void
+    ) -> Result {
+        var state = resume ?? State(pending: [Pending(path: start.isEmpty ? "/" : start, depth: 0)])
+        let began = clock()
+        var foundNow = 0
+        var pagesNow = 0
+
+        func finish(_ outcome: Outcome) -> Result { Result(outcome: outcome, state: state) }
+        /// A problem of the first page means the folder itself cannot be searched.
+        func failed(_ message: String) -> Result {
+            finish(.incomplete(state.pageToken == nil ? .startFolder(message) : .connection(message)))
+        }
+
+        while !state.pending.isEmpty {
+            if cancel.isCancelled { return finish(.cancelled) }
+            if clock() - began >= limits.seconds { return finish(.incomplete(.timeLimit)) }
+            if pagesNow >= limits.pages { return finish(.incomplete(.pageLimit)) }
+            let token = state.pageToken
+            let slotKey = start + "\0" + (token ?? "")
+
+            let got: FlatPage
+            switch callWithTimeout(seconds: limits.secondsPerFolder, cancel: cancel, call: { try page(token) }) {
+            case .success(let p): got = p
+            case .cancelled: return finish(.cancelled)
+            case .timeout:
+                if state.timedOut.contains(slotKey) { return failed(noAnswer) }
+                state.timedOut.insert(slotKey)
+                return finish(.incomplete(.folderTimeout(start)))
+            case .failure(let error): return failed(error.localizedDescription)
+            }
+            if cancel.isCancelled { return finish(.cancelled) }
+
+            var hits: [Hit] = []
+            var full = false
+            scan: for object in got.objects {
+                var parts = object.key.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+                let marker = object.key.hasSuffix("/")   // "photos/2024/": a folder, no file
+                if marker { parts.removeLast() }
+                guard !parts.isEmpty, parts.allSatisfy(RemoteName.isSafe) else { continue }
+                for (i, name) in parts.enumerated() where matches(name, query: query) {
+                    let path = child(start, parts[0...i].joined(separator: "/"))
+                    if state.reported.contains(path) { continue }
+                    if foundNow >= limits.results { full = true; break scan }
+                    let isFile = i == parts.count - 1 && !marker
+                    hits.append(Hit(path: path, entry: isFile ? S3Client.file(name, size: object.size, modified: object.modified) : S3Client.folder(name)))
+                    state.reported.insert(path)
+                    foundNow += 1
+                    state.found += 1
+                }
+            }
+            if full {   // the page stays first in line; what was reported is not reported again
+                if !hits.isEmpty { update(Update(hits: hits, found: state.found, folders: state.folders)) }
+                return finish(.incomplete(.resultLimit))
+            }
+
+            if let next = got.next, next != token { state.pageToken = next } else { state.pageToken = nil; state.pending.removeFirst() }
+            state.folders += 1
+            pagesNow += 1
+            update(Update(hits: hits, found: state.found, folders: state.folders))
+        }
+        return finish(.done)
+    }
+
+    private static var noAnswer: String { String(localized: "The folder did not answer in time.") }
+
+    private enum Listing<T: Sendable> {
+        case success(T)
         case failure(Error)
         case timeout
         case cancelled
     }
 
-    private final class Slot: @unchecked Sendable {
+    private final class Slot<T: Sendable>: @unchecked Sendable {
         let lock = NSLock()
-        var value: Listing?
+        var value: Listing<T>?
     }
 
     /// The call cannot be interrupted, so a folder that does not answer is given up on: its thread
     /// is left alone and its answer, if one ever comes, is thrown away.
-    private static func listWithTimeout(_ path: String, seconds: TimeInterval, cancel: Cancel, list: @escaping @Sendable (String) throws -> [RemoteEntry]) -> Listing {
+    private static func listWithTimeout(_ path: String, seconds: TimeInterval, cancel: Cancel, list: @escaping @Sendable (String) throws -> [RemoteEntry]) -> Listing<[RemoteEntry]> {
+        callWithTimeout(seconds: seconds, cancel: cancel) { try list(path) }
+    }
+
+    private static func callWithTimeout<T: Sendable>(seconds: TimeInterval, cancel: Cancel, call: @escaping @Sendable () throws -> T) -> Listing<T> {
         let done = DispatchSemaphore(value: 0)
-        let slot = Slot()
+        let slot = Slot<T>()
         Thread.detachNewThread {
-            let r: Listing
-            do { r = .success(try list(path)) } catch { r = .failure(error) }
+            let r: Listing<T>
+            do { r = .success(try call()) } catch { r = .failure(error) }
             slot.lock.lock(); slot.value = r; slot.lock.unlock()
             done.signal()
         }
