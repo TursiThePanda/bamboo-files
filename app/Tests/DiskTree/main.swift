@@ -161,5 +161,30 @@ do {
     check(root.insert(folder!, under: []) && root.children.map(\.name) == ["sub", ""], "insert: a folder goes back before the smaller-items tile")
 }
 
+// Every snapshot, also one in the middle of a walk and the last one kept after a cancel, adds up on each
+// level (folder = its items, root = total) and no item is larger than the whole.
+func adds(_ n: DiskNode) -> Bool {
+    if n.isDirectory && n.allocated != n.children.reduce(0, { $0 + $1.allocated }) { return false }
+    return n.children.allSatisfy(adds)
+}
+let nested = base.appendingPathComponent("nested")
+for i in 0..<400 { try write(nested.appendingPathComponent("a\(i % 7)/b\(i % 5)/c\(i % 3)/f\(i).bin"), 2000 + i * 50) }
+try write(nested.appendingPathComponent("a0/big/huge.bin"), 30_000_000)
+let sums = await Task.detached { () -> (snapshots: Int, bad: Int, over: Int, lastOK: Bool) in
+    var snapshots = 0, bad = 0, over = 0
+    var last: DiskTree?
+    for await t in DiskTree.scan(nested, reportInterval: 0) {
+        snapshots += 1
+        if !adds(t.root) { bad += 1 }
+        if t.root.children.contains(where: { $0.allocated > t.root.allocated }) { over += 1 }
+        last = t
+        if snapshots == 5 { withUnsafeCurrentTask { $0?.cancel() } }
+    }
+    return (snapshots, bad, over, last.map { adds($0.root) } ?? false)
+}.value
+check(sums.snapshots >= 2, "snapshots arrived (\(sums.snapshots))")
+check(sums.bad == 0, "every snapshot adds up on each level (\(sums.bad) did not)")
+check(sums.over == 0 && sums.lastOK, "no item above the whole; the snapshot kept after a cancel adds up")
+
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")
