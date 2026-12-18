@@ -255,7 +255,9 @@ enum MTPThumbs {
             if Task.isCancelled { return nil }
             switch job.wantsRetry {
             case .no: return nil
-            case .failed: continue
+            case .failed:
+                do { try await Task.sleep(for: laterDelay) } catch { return nil }
+                continue
             case .later:
                 laters += 1
                 if laters > laterTries { return nil }

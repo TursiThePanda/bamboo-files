@@ -109,7 +109,9 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     /// A request that shows no sign of life (no start, no progress line) for `stuckAfter` does
     /// not count: a phone that hangs mid-request must not keep the session from Droidmount for ever.
     var isBusy: Bool { state.withLock { $0.foreground > 0 && Date().timeIntervalSince($0.lastUse) < Self.stuckAfter } }
-    nonisolated(unsafe) static var stuckAfter: TimeInterval = 300
+    /// Only get/put send progress lines; rm, list and the end of a put are silent while alive, so
+    /// the limit is far above any plausible single request (a recursive rm of a big folder).
+    nonisolated(unsafe) static var stuckAfter: TimeInterval = 1800
     /// For tests: callers waiting for the channel.
     var waitingRequests: (foreground: Int, background: Int) { gate.waiting }
     var hasPermissions: Bool { false }
