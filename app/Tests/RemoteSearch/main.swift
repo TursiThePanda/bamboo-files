@@ -413,6 +413,23 @@ do {
     if case .incomplete(.startFolder) = r2.outcome { check(true, "S3 flat: a folder that does not exist is .startFolder") } else { check(false, "S3 flat: a folder that does not exist is .startFolder: \(r2.outcome)") }
 }
 
+// IsTruncated without a token, or with the token that was asked with, is incomplete, not done.
+do {
+    let noToken = s3Server(Log()) { _, _ in
+        (200, "<ListBucketResult><IsTruncated>true</IsTruncated><Contents><Key>a/x1</Key><Size>5</Size></Contents></ListBucketResult>")
+    }
+    let (r, c) = flatSearch(s3Client(noToken), "/bkt", "x")
+    if case .incomplete(.connection(let why)) = r.outcome { check(!why.isEmpty && c.paths == ["/bkt/a/x1"], "S3 flat: truncated without a token is incomplete with a reason, the page is reported") }
+    else { check(false, "S3 flat: truncated without a token is incomplete: \(r.outcome)") }
+    check(r.canContinue, "S3 flat: and can be continued")
+    let same = s3Server(Log()) { _, _ in
+        (200, "<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>t</NextContinuationToken><Contents><Key>a/x1</Key><Size>5</Size></Contents></ListBucketResult>")
+    }
+    let (r2, _) = flatSearch(s3Client(same), "/bkt", "x")
+    if case .incomplete(.connection) = r2.outcome { check(true, "S3 flat: the same token again is incomplete") }
+    else { check(false, "S3 flat: the same token again is incomplete: \(r2.outcome)") }
+}
+
 // A page that does not answer; a cancel.
 do {
     nonisolated(unsafe) var calls = 0
@@ -440,6 +457,10 @@ final class FTPFake: @unchecked Sendable {
     var hang: Set<String> = []
     var busy: Set<String> = []
     var refuseFrom = Int.max
+    /// From this connection number on the server accepts and says nothing.
+    var silentFrom = Int.max
+    /// MLSD of these closes the connection, the first time only.
+    var dropOnce: Set<String> = []
     let events = Log()
     private let lock = NSLock()
     private var count = 0
@@ -464,6 +485,7 @@ final class FTPFake: @unchecked Sendable {
         events.add("\(id) open")
         defer { events.add("\(id) closed") }
         if id >= refuseFrom { writeAll(fd, "421 Too many connections\r\n"); return }
+        if id >= silentFrom { while readLine(fd) != nil {}; return }
         writeAll(fd, "220 fake\r\n")
         var box = Box()
         while let line = readLine(fd) {
@@ -486,6 +508,7 @@ final class FTPFake: @unchecked Sendable {
                 writeAll(fd, "229 Entering Extended Passive Mode (|||\(data.port)|)\r\n")
             case "MLSD":
                 if hang.contains(arg) { while readLine(fd) != nil {}; return }
+                if lock.withLock({ dropOnce.remove(arg) != nil }) { return }
                 if busy.contains(arg) { box.ready.signal(); writeAll(fd, "450 busy\r\n"); continue }
                 guard let names = tree[arg] else { box.ready.signal(); writeAll(fd, "550 no such folder\r\n"); continue }
                 box.payload = names.map { n in
@@ -617,6 +640,39 @@ do {
     let c2 = Collector()
     let r2 = RemoteSearch.run(query: "report", in: "/", resume: r.state, list: { try main.list($0) }) { c2.batches.append($0) }
     check(r2.outcome == .done && Set(c2.paths) == ["/report.txt", "/a/report-a.txt"], "FTP 421: the shared connection finishes the same search: \(c2.paths)")
+    search.close(); main.close()
+}
+
+// A server that accepts the second connection and says nothing: Cancel does not wait for the connecting.
+do {
+    let fake = FTPFake(ftpTree)
+    fake.silentFrom = 2
+    let main = try fake.client()
+    let search = FTPSearchConnection(owner: main)
+    let cancel = RemoteSearch.Cancel()
+    DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { cancel.cancel() }
+    let t0 = Date()
+    let (r, _) = ftpSearch(search, "report", cancel: cancel)
+    check(r.outcome == .cancelled && Date().timeIntervalSince(t0) < 1.5, "FTP silent: cancel ends the search: \(r.outcome)")
+    let t1 = Date()
+    search.abandon(); search.close()
+    check(Date().timeIntervalSince(t1) < 0.5, "FTP silent: abandon and close do not wait for the connecting")
+    check((try? main.list("/").count) == 3, "FTP silent: the shared connection works")
+    main.close()
+}
+
+// The server closes the connection in the middle of the search: Continue opens a new one.
+do {
+    let fake = FTPFake(ftpTree)
+    fake.dropOnce = ["/a"]
+    let main = try fake.client()
+    let search = FTPSearchConnection(owner: main)
+    let (r, c) = ftpSearch(search, "report")
+    if case .incomplete(.connection) = r.outcome { check(r.canContinue, "FTP drop: the search is incomplete and can go on") }
+    else { check(false, "FTP drop: the lost connection is reported: \(r.outcome)") }
+    let (r2, _) = ftpSearch(search, "report", resume: r.state, into: c)
+    check(r2.outcome == .done && Set(c.paths) == ["/report.txt", "/a/report-a.txt"], "FTP drop: Continue finishes: \(r2.outcome) \(c.paths)")
+    check(fake.connections == 3, "FTP drop: Continue used a new connection (\(fake.connections))")
     search.close(); main.close()
 }
 

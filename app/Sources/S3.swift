@@ -166,11 +166,13 @@ final class S3Client: @unchecked Sendable, RemoteClient {
                 key: String(full.dropFirst(prefix.count)), size: UInt64(c.child("Size")?.text ?? "") ?? 0,
                 modified: c.child("LastModified")?.text.flatMap(Self.parseDate)))
         }
-        let next = xml.first("IsTruncated")?.text == "true" ? xml.first("NextContinuationToken")?.text : nil
-        if token == nil, next == nil, objects.isEmpty, !prefix.isEmpty, !(try exists(prefix: prefix, bucket: bucket)) {
+        let truncated = xml.first("IsTruncated")?.text == "true"
+        let nextText = truncated ? xml.first("NextContinuationToken")?.text : nil
+        let next = (nextText ?? "").isEmpty ? nil : nextText
+        if token == nil, next == nil, !truncated, objects.isEmpty, !prefix.isEmpty, !(try exists(prefix: prefix, bucket: bucket)) {
             throw S3Error.service(404, "NoSuchKey", "The folder does not exist.")
         }
-        return RemoteSearch.FlatPage(objects: objects, next: next)
+        return RemoteSearch.FlatPage(objects: objects, next: next, cut: truncated && next == nil)
     }
 
     private func listBuckets() throws -> [RemoteEntry] {

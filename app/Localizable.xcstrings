@@ -29077,7 +29077,44 @@
       }
     },
     "Search a bucket or a folder in it." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledejte v bucketu nebo v některé jeho složce."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsuchen Sie einen Bucket oder einen Ordner darin."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca en un bucket o en una carpeta de él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cherchez dans un bucket ou dans l’un de ses dossiers."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca in un bucket o in una cartella al suo interno."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj w buckecie lub w jego folderze."
+          }
+        }
+      }
     },
     "Search Help" : {
       "localizations" : {
@@ -33279,7 +33316,44 @@
       }
     },
     "The folder did not answer in time." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka neodpověděla včas."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner hat nicht rechtzeitig geantwortet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta no respondió a tiempo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier n’a pas répondu à temps."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cartella non ha risposto in tempo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder nie odpowiedział na czas."
+          }
+        }
+      }
     },
     "The folder is not empty." : {
       "localizations" : {
@@ -34265,6 +34339,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer zamknął połączenie."
+          }
+        }
+      }
+    },
+    "The server's list ends without a way to ask for the rest." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seznam od serveru končí bez možnosti zeptat se na zbytek."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Liste des Servers endet ohne Möglichkeit, den Rest abzufragen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista del servidor termina sin forma de pedir el resto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liste du serveur s’arrête sans moyen de demander la suite."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’elenco del server termina senza modo di chiedere il resto."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista z serwera kończy się bez możliwości pobrania reszty."
           }
         }
       }

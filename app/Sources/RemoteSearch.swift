@@ -247,6 +247,8 @@ enum RemoteSearch {
     struct FlatPage: Sendable {
         let objects: [FlatObject]
         let next: String?
+        /// The server said the list goes on but gave no way to ask for the rest.
+        var cut = false
     }
 
     /// S3: searches every key below `start` page by page (`page` gets the continuation token).
@@ -312,7 +314,13 @@ enum RemoteSearch {
                 return finish(.incomplete(.resultLimit))
             }
 
-            if let next = got.next, next != token { state.pageToken = next } else { state.pageToken = nil; state.pending.removeFirst() }
+            if got.cut || (got.next != nil && got.next == token) {
+                // "More follows" with no new token: what lies beyond is unknown, so "done" would be a lie.
+                state.folders += 1
+                update(Update(hits: hits, found: state.found, folders: state.folders))
+                return finish(.incomplete(.connection(String(localized: "The server's list ends without a way to ask for the rest."))))
+            }
+            if let next = got.next { state.pageToken = next } else { state.pageToken = nil; state.pending.removeFirst() }
             state.folders += 1
             pagesNow += 1
             update(Update(hits: hits, found: state.found, folders: state.folders))
