@@ -74,9 +74,11 @@ enum DecoderClient {
             w.cond.unlock()
             if let proxy = c.remoteObjectProxyWithErrorHandler({ _ in w.finish(.failed) }) as? DecoderProtocol {
                 proxy.hello(probePath: "/") { _, _ in w.finish(.ready) }
-                DispatchQueue.global().asyncAfter(deadline: .now() + 60) { [weak c] in
+                // NSXPCConnection is not Sendable; it is only handed to drop(), which takes `state` itself.
+                nonisolated(unsafe) weak let weakConnection = c
+                DispatchQueue.global().asyncAfter(deadline: .now() + 60) {
                     w.cond.lock(); let stuck = w.state == .running; w.cond.unlock()
-                    if stuck { w.finish(.failed); if let c { drop(c) } }
+                    if stuck { w.finish(.failed); if let c = weakConnection { drop(c) } }
                 }
             } else {
                 w.finish(.failed)

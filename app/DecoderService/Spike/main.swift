@@ -6,13 +6,13 @@ import IOSurface
 func ms(_ t: UInt64) -> Double { Double(t) / 1e6 }
 func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
 
-let conn = NSXPCConnection(serviceName: "cz.red-panda.bamboo.decoder")
+nonisolated(unsafe) let conn = NSXPCConnection(serviceName: "cz.red-panda.bamboo.decoder")
 conn.remoteObjectInterface = NSXPCInterface(with: DecoderProtocol.self)
-var interrupted = 0
-conn.interruptionHandler = { interrupted += 1 }
+nonisolated(unsafe) var interrupted = 0   // a spike: one thread, read after the calls
+conn.interruptionHandler = { @Sendable in interrupted += 1 }
 conn.resume()
 let errs = NSLock()
-var lastError = ""
+nonisolated(unsafe) var lastError = ""   // guarded by `errs`
 func clearError() { errs.lock(); lastError = ""; errs.unlock() }
 func currentError() -> String { errs.lock(); defer { errs.unlock() }; return lastError }
 func proxy() -> DecoderProtocol {

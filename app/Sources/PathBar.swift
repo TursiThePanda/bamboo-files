@@ -263,18 +263,39 @@ private struct Crumb: View {
     let isFirst: Bool
     let isCurrent: Bool
     let action: () -> Void
+
+    var body: some View {
+        ArrowCrumb(name: part.name, symbol: part.symbol, help: part.url.isFileURL ? part.url.path : part.name,
+                   isFirst: isFirst, isCurrent: isCurrent, action: action)
+            .dropDestination(for: URL.self) { urls, _ in
+                guard part.url.isFileURL else { return false }
+                FileQueue.shared.copyOrMove(urls, to: part.url)
+                return true
+            }
+    }
+}
+
+/// One arrow-shaped step of a path bar (the space map's path uses it too): the drawing and the
+/// hover only, nothing about where the step leads.
+struct ArrowCrumb: View {
+    let name: String
+    var symbol: String? = nil
+    var help = ""
+    let isFirst: Bool
+    let isCurrent: Bool
+    let action: () -> Void
     @State private var hover = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                if let symbol = part.symbol { Image(systemName: symbol).font(.caption) }
+                if let symbol { Image(systemName: symbol).font(.caption) }
                 // Every step shows its name, home too ("house david › Downloads"), so the path reads
                 // the same as on disk. (A bare house for home looked like the path was cut short.)
                 // Never cut short: the home folder showed as "da…" with the bar two thirds empty.
                 // A path too long for the bar folds into "…" and scrolls instead.
-                Text(part.name).lineLimit(1).fixedSize()
+                Text(name).lineLimit(1).fixedSize()
             }
             .padding(.leading, isFirst ? 14 : ArrowSegment.tip + 7)
             .padding(.trailing, ArrowSegment.tip + 6)
@@ -290,14 +311,8 @@ private struct Crumb: View {
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .help(part.url.isFileURL ? part.url.path : part.name)
-        .dropDestination(for: URL.self) { urls, _ in
-            guard part.url.isFileURL else { return false }
-            FileQueue.shared.copyOrMove(urls, to: part.url)
-            return true
-        }
+        .help(help)
     }
-
 
     private var fill: Color {
         if isCurrent { return Color.bambooTint.opacity(hover ? 0.36 : 0.28) }

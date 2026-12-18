@@ -307,9 +307,9 @@ final class ViewerModel: ObservableObject {
         var value: Int { lock.lock(); defer { lock.unlock() }; return n }
         func next() -> Int { lock.lock(); defer { lock.unlock() }; n += 1; return n }
     }
-    private static let generation = Generation()
+    private nonisolated static let generation = Generation()
     /// At most two picture decodes are in the service at once, so a burst of steps cannot fill it.
-    private static let decodeSlots = DispatchSemaphore(value: 2)
+    private nonisolated static let decodeSlots = DispatchSemaphore(value: 2)
 
     /// Decodes the picture off the main thread; the neighbours are decoded too, so stepping is
     /// instant. Stepping on cancels what is no longer wanted.
@@ -686,7 +686,7 @@ enum ImageFile {
         guard size > 0 else { return }
         var names = [CChar](repeating: 0, count: size)
         guard listxattr(source.path, &names, size, XATTR_NOFOLLOW) == size else { return }
-        for name in names.split(separator: 0).map({ String(cString: Array($0) + [0]) }) {
+        for name in names.split(separator: 0).map({ String(decoding: $0.map { UInt8(bitPattern: $0) }, as: UTF8.self) }) {
             guard getxattr(target.path, name, nil, 0, 0, XATTR_NOFOLLOW) < 0 else { continue }
             let length = getxattr(source.path, name, nil, 0, 0, XATTR_NOFOLLOW)
             guard length >= 0 else { continue }

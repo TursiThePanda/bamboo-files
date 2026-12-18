@@ -105,7 +105,7 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
     /// A bomb must not fill the disk: below this much free space 7-Zip is stopped.
     static let floorBytes: Int64 = 2 << 30
 
-    func prepare(session id: String, names: [String], parts: [FileHandle], reply: @escaping (String) -> Void) {
+    func prepare(session id: String, names: [String], parts: [FileHandle], reply: @escaping @Sendable (String) -> Void) {
         guard !names.isEmpty, names.count == parts.count, names.count <= 999 else {
             reply("received \(parts.count) handles for \(names.count) names"); return
         }
@@ -122,7 +122,7 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
 
     // Both calls answer from a background queue: the connection delivers calls one at a time, and
     // `cancel` must get through while an extraction runs.
-    func isEncrypted(session id: String, reply: @escaping (Bool) -> Void) {
+    func isEncrypted(session id: String, reply: @escaping @Sendable (Bool) -> Void) {
         guard let s = Sessions.get(id), let archive = s.archive else { reply(false); return }
         DispatchQueue.global().async {
             // No -p: 7-Zip reads a password from stdin when it needs one; an empty stdin makes it give up.
@@ -131,7 +131,7 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
         }
     }
 
-    func extract(session id: String, tool: Int, password: String?, reply: @escaping (Int, String, String) -> Void) {
+    func extract(session id: String, tool: Int, password: String?, reply: @escaping @Sendable (Int, String, String) -> Void) {
         guard let s = Sessions.get(id), let archive = s.archive else { reply(ArchiverStatus.failed, "No archive", ""); return }
         DispatchQueue.global().async {
             // A retry with another password starts from an empty folder: a wrong one can leave broken files.
@@ -155,7 +155,7 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
     func close(session id: String) { Sessions.remove(id) }
 
 #if ARCHIVER_TESTING
-    func probe(path: String, reply: @escaping (Bool, Bool) -> Void) {
+    func probe(path: String, reply: @escaping @Sendable (Bool, Bool) -> Void) {
         let r = Darwin.open(path, O_RDONLY)
         if r >= 0 { Darwin.close(r) }
         let w = Darwin.open(path + ".bamboo-probe", O_WRONLY | O_CREAT, 0o600)

@@ -101,10 +101,10 @@ do {
     c.resume()
     let sem = DispatchSemaphore(value: 0)
     nonisolated(unsafe) var result: (Bool, Bool)?
-    guard let proxy = c.remoteObjectProxyWithErrorHandler({ _ in sem.signal() }) as? ArchiverProtocol else {
+    guard let proxy = c.remoteObjectProxyWithErrorHandler({ @Sendable _ in sem.signal() }) as? ArchiverProtocol else {
         print("no service proxy"); exit(1)
     }
-    proxy.probe(path: outside.appendingPathComponent("secret.txt").path) { r, w in result = (r, w); sem.signal() }
+    proxy.probe(path: outside.appendingPathComponent("secret.txt").path) { @Sendable r, w in result = (r, w); sem.signal() }
     _ = sem.wait(timeout: .now() + 10)
     check("service cannot read outside its container", result?.0 == false, "\(String(describing: result))")
     check("service cannot write outside its container", result?.1 == false, "\(String(describing: result))")

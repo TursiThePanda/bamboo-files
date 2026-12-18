@@ -7,7 +7,7 @@ import CoreGraphics
 func ms(_ t: UInt64) -> Double { Double(t) / 1e6 }
 func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
 
-var failures = 0
+nonisolated(unsafe) var failures = 0   // the spike runs on one thread
 func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(what)"); if !ok { failures += 1 } }
 
 let tmp = NSTemporaryDirectory() + "decoder-media-\(getpid())"

@@ -24,7 +24,7 @@ fi
 rm -rf "$XPC"
 mkdir -p "$XPC/Contents/MacOS"
 # shellcheck disable=SC2086
-swiftc $OPT $SWIFTC_EXTRA -swift-version 5 -strict-concurrency=complete -target arm64-apple-macos26.0 \
+swiftc $OPT $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     ${ARCHIVER_FLAGS:-} "$SRC/main.swift" "$SRC/ArchiverProtocol.swift" -o "$XPC/Contents/MacOS/Bamboo Archiver"
 cp "$ROOT/app/Tools/7zz" "$XPC/Contents/MacOS/7zz"
 sed -e "s/@VERSION@/$VERSION/g" "$SRC/Info.plist" > "$XPC/Contents/Info.plist"

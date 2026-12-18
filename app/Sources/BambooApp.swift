@@ -40,6 +40,14 @@ struct BambooApp: App {
             SidebarCommands()
         }
 
+        // One window per folder asked for; closing it ends its scan. Not brought back at launch.
+        WindowGroup("Space Map", id: "space-map", for: URL.self) { $url in
+            if let url { SpaceMapWindow(root: url).bambooTinted() }
+        }
+        .defaultSize(width: 900, height: 640)
+        .restorationBehavior(.disabled)
+        .handlesExternalEvents(matching: [])
+
         SwiftUI.Settings { SettingsView().bambooTinted() }
     }
 }

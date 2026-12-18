@@ -7,211 +7,6 @@
     ".%@" : {
       "shouldTranslate" : false
     },
-    "Ask each time" : {
-      "comment" : "Copy conflict, For all: no rule",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ptát se vždy"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jedes Mal fragen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preguntar siempre"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toujours demander"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiedi ogni volta"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pytaj za każdym razem"
-          }
-        }
-      }
-    },
-    "For all:" : {
-      "comment" : "Copy conflict: label of the rule applied to every conflict",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro všechny:"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für alle:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para todos:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour tous :"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per tutti:"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dla wszystkich:"
-          }
-        }
-      }
-    },
-    "More than %lld items" : {
-      "comment" : "Copy conflict: a folder too big to count; %lld is how many were counted",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Více než %lld položek"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mehr als %lld Objekte"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más de %lld elementos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus de %lld éléments"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Più di %lld elementi"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ponad %lld elementów"
-          }
-        }
-      }
-    },
-    "Replace only older" : {
-      "comment" : "Copy conflict, For all: replace an item only with a newer one, skip the rest",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahradit jen starší"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur ältere ersetzen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reemplazar solo los más antiguos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remplacer seulement les plus anciens"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sostituisci solo i più vecchi"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zastąp tylko starsze"
-          }
-        }
-      }
-    },
-    "Skip same" : {
-      "comment" : "Copy conflict, For all: skip items with the same size and date",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přeskočit stejné"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gleiche überspringen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Omitir los iguales"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignorer les identiques"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salta gli identici"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pomiń takie same"
-          }
-        }
-      }
-    },
     "“%@” already exists in %@." : {
       "comment" : "Copy conflict; first %@ is a file name, second a folder name",
       "localizations" : {
@@ -500,6 +295,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się zapisać „%@” w tym miejscu"
+          }
+        }
+      }
+    },
+    "“%@” did not arrive complete, so the original was left where it is." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ nedorazila celá, proto byl originál ponechán na místě."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist nicht vollständig angekommen, deshalb wurde das Original belassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no llegó completo, así que el original se dejó donde estaba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas arrivé en entier, l’original a donc été laissé en place."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è arrivato completo, quindi l’originale è stato lasciato dov’è."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” nie dotarł w całości, dlatego oryginał został na miejscu."
           }
         }
       }
@@ -915,6 +751,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@\n\nMożesz go zamiast tego pobrać z jego witryny."
+          }
+        }
+      }
+    },
+    "%@\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@\n%2$@"
           }
         }
       }
@@ -5103,6 +4949,47 @@
         }
       }
     },
+    "Apps" : {
+      "comment" : "Colour group of the space map",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacje"
+          }
+        }
+      }
+    },
     "Archive" : {
       "comment" : "Name of a new archive made from several items",
       "localizations" : {
@@ -5340,6 +5227,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rosnąco"
+          }
+        }
+      }
+    },
+    "Ask each time" : {
+      "comment" : "Copy conflict, For all: no rule",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ptát se vždy"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Mal fragen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar siempre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours demander"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi ogni volta"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pytaj za każdym razem"
           }
         }
       }
@@ -14785,6 +14713,47 @@
         }
       }
     },
+    "Files: %lld" : {
+      "comment" : "Space map window: how many files the scan has counted",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubory: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers : %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File: %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki: %lld"
+          }
+        }
+      }
+    },
     "Find" : {
       "localizations" : {
         "cs" : {
@@ -15364,6 +15333,128 @@
         }
       }
     },
+    "folders nested too deep (a link to itself?)" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "složky vnořené příliš hluboko (odkaz sám na sebe?)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner zu tief verschachtelt (ein Link auf sich selbst?)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "carpetas anidadas demasiado profundo (¿un enlace a sí mismo?)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dossiers imbriqués trop profondément (un lien vers lui-même ?)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cartelle annidate troppo in profondità (un collegamento a se stesse?)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "foldery zagnieżdżone zbyt głęboko (dowiązanie do samego siebie?)"
+          }
+        }
+      }
+    },
+    "Folders: %lld" : {
+      "comment" : "Space map window: how many folders the scan has counted",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složky: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers : %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartelle: %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery: %lld"
+          }
+        }
+      }
+    },
+    "For all:" : {
+      "comment" : "Copy conflict: label of the rule applied to every conflict",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro všechny:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für alle:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para todos:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour tous :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per tutti:"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dla wszystkich:"
+          }
+        }
+      }
+    },
     "For that, macOS needs **macFUSE**, a free and widely used add-on that lets apps show other kinds of disks. Many apps use it for cloud and network drives. Its developer signs it and Apple checks it before it can be installed. Bamboo Files uses it through FSKit, Apple’s own interface for such add-ons, so no kernel extension and no change to your Mac’s security settings is needed." : {
       "localizations" : {
         "cs" : {
@@ -15680,6 +15771,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pełny dostęp do dysku"
+          }
+        }
+      }
+    },
+    "Full Disk Access is on, but %lld folders still cannot be read. If you turned it on after this scan began, scan again to include them." : {
+      "comment" : "Space map window notice when Full Disk Access is on; the count",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plný přístup k disku je zapnutý, ale %lld složek se stále nedá přečíst. Pokud jste ho zapnuli až po začátku tohoto skenu, skenujte znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vollständiger Festplattenzugriff ist aktiv, aber %lld Ordner lassen sich weiterhin nicht lesen. Falls Sie ihn erst nach Beginn dieses Scans aktiviert haben, scannen Sie erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso total al disco está activado, pero %lld carpetas siguen sin poder leerse. Si lo activaste después de empezar este análisis, vuelve a analizar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès complet au disque est activé, mais %lld dossiers restent illisibles. Si vous l’avez activé après le début de cette analyse, analysez à nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accesso completo al disco è attivo, ma %lld cartelle restano illeggibili. Se l’hai attivato dopo l’inizio di questa scansione, scansiona di nuovo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pełny dostęp do dysku jest włączony, ale %lld folderów nadal nie da się odczytać. Jeśli włączono go po rozpoczęciu skanowania, skanuj ponownie."
           }
         }
       }
@@ -17667,6 +17799,46 @@
         }
       }
     },
+    "Items were put back that the map cannot place. Scan again to include them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrácené položky se do mapy nedají zařadit. Skenujte znovu, aby v ní byly."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückgelegte Objekte lassen sich in der Karte nicht einordnen. Scannen Sie erneut, um sie einzubeziehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los elementos devueltos no caben en el mapa. Vuelva a analizar para incluirlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les éléments remis en place ne peuvent pas figurer sur la carte. Analysez à nouveau pour les inclure."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli elementi rimessi a posto non trovano posto nella mappa. Scansiona di nuovo per includerli."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróconych elementów nie da się umieścić na mapie. Zeskanuj ponownie, aby je uwzględnić."
+          }
+        }
+      }
+    },
     "Its saved password is deleted from the Keychain too. Files on the server are not touched." : {
       "localizations" : {
         "cs" : {
@@ -18752,6 +18924,47 @@
         }
       }
     },
+    "macOS keeps %lld of them closed to Bamboo Files, so the map is smaller than your disk. Bamboo Files cannot allow itself in: turn it on in System Settings > Privacy & Security > Full Disk Access (macOS may ask you to reopen Bamboo Files), then scan again. The map does not add them by itself." : {
+      "comment" : "Space map window notice: folders are closed without Full Disk Access; the count",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS před Bamboo Files uzavírá několik z nich (%lld), proto je mapa menší než váš disk. Bamboo Files si přístup nemůže povolit samo: zapněte ho v Nastavení systému > Soukromí a zabezpečení > Plný přístup k disku (macOS může požádat o opětovné spuštění Bamboo Files) a pak skenujte znovu. Mapa je sama nedoplní."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hält %lld davon für Bamboo Files geschlossen, deshalb ist die Karte kleiner als Ihre Festplatte. Bamboo Files kann sich den Zugriff nicht selbst erlauben: Aktivieren Sie ihn in Systemeinstellungen > Datenschutz & Sicherheit > Vollständiger Festplattenzugriff (macOS fragt eventuell nach einem Neustart von Bamboo Files) und scannen Sie dann erneut. Die Karte ergänzt sie nicht von selbst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS mantiene cerradas %lld de ellas para Bamboo Files, así que el mapa es más pequeño que tu disco. Bamboo Files no puede darse acceso a sí mismo: actívalo en Ajustes del Sistema > Privacidad y seguridad > Acceso total al disco (macOS puede pedirte que vuelvas a abrir Bamboo Files) y vuelve a analizar. El mapa no las añade por sí solo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS garde %lld d’entre eux fermés à Bamboo Files, donc la carte est plus petite que votre disque. Bamboo Files ne peut pas s’accorder l’accès : activez-le dans Réglages Système > Confidentialité et sécurité > Accès complet au disque (macOS peut demander de rouvrir Bamboo Files), puis analysez à nouveau. La carte ne les ajoute pas d’elle-même."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne tiene chiuse %lld per Bamboo Files, quindi la mappa è più piccola del tuo disco. Bamboo Files non può darsi l’accesso da solo: attivalo in Impostazioni di Sistema > Privacy e sicurezza > Accesso completo al disco (macOS potrebbe chiederti di riaprire Bamboo Files) e poi scansiona di nuovo. La mappa non le aggiunge da sola."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS trzyma %lld z nich zamknięte przed Bamboo Files, więc mapa jest mniejsza niż dysk. Bamboo Files nie może samo sobie nadać dostępu: włącz go w Ustawieniach systemowych > Prywatność i ochrona > Pełny dostęp do dysku (macOS może poprosić o ponowne otwarcie Bamboo Files), a potem skanuj ponownie. Mapa nie doda ich sama."
+          }
+        }
+      }
+    },
     "macOS lets only apps with Full Disk Access look inside the Trash. Turn it on for Bamboo Files in System Settings > Privacy & Security > Full Disk Access, then open the Trash again.\n\n(%@)" : {
       "comment" : "%@ is the system's error message",
       "localizations" : {
@@ -18913,6 +19126,47 @@
         }
       }
     },
+    "Media" : {
+      "comment" : "Media",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Média"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multimedia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Médias"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenuti multimediali"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multimedia"
+          }
+        }
+      }
+    },
     "Medium (1280 px)" : {
       "localizations" : {
         "cs" : {
@@ -19030,6 +19284,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scal"
+          }
+        }
+      }
+    },
+    "Merge keeps the items that are only in the existing folder. Replace deletes the whole existing folder, those items too, for good: this place has no Trash, so it cannot be undone." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sloučení ponechá položky, které jsou jen ve stávající složce. Nahrazení smaže celou stávající složku i s těmito položkami natrvalo: toto místo nemá Koš, takže to nejde vrátit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Zusammenführen bleiben die Objekte erhalten, die nur im vorhandenen Ordner liegen. Beim Ersetzen wird der gesamte vorhandene Ordner samt diesen Objekten endgültig gelöscht: Dieser Ort hat keinen Papierkorb, das lässt sich nicht rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combinar conserva los ítems que solo están en la carpeta existente. Reemplazar elimina toda la carpeta existente, esos ítems incluidos, de forma definitiva: este lugar no tiene Papelera, así que no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner conserve les éléments qui ne sont que dans le dossier existant. Remplacer supprime définitivement tout le dossier existant, ces éléments compris : cet endroit n’a pas de corbeille, l’action est irréversible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unisci mantiene gli elementi presenti solo nella cartella esistente. Sostituisci elimina definitivamente l’intera cartella esistente, questi elementi compresi: questo posto non ha il Cestino, quindi non si può annullare."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scalenie zachowuje rzeczy, które są tylko w istniejącym folderze. Zastąpienie usuwa cały istniejący folder wraz z nimi na stałe: to miejsce nie ma Kosza, więc nie można tego cofnąć."
           }
         }
       }
@@ -19276,6 +19570,47 @@
     },
     "more than %lld items" : {
       "comment" : "Status line: the folder holds more items than were counted."
+    },
+    "More than %lld items" : {
+      "comment" : "Copy conflict: a folder too big to count; %lld is how many were counted",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Více než %lld položek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr als %lld Objekte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más de %lld elementos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus de %lld éléments"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più di %lld elementi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponad %lld elementów"
+          }
+        }
+      }
     },
     "Move" : {
       "comment" : "Undo action name (Edit > Undo Move)",
@@ -23277,6 +23612,47 @@
         }
       }
     },
+    "Other" : {
+      "comment" : "Colour group of the space map",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatní"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonstiges"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altro"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inne"
+          }
+        }
+      }
+    },
     "Owner" : {
       "localizations" : {
         "cs" : {
@@ -26891,6 +27267,47 @@
         }
       }
     },
+    "Replace only older" : {
+      "comment" : "Copy conflict, For all: replace an item only with a newer one, skip the rest",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahradit jen starší"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur ältere ersetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplazar solo los más antiguos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer seulement les plus anciens"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sostituisci solo i più vecchi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastąp tylko starsze"
+          }
+        }
+      }
+    },
     "Replace the file with the version from %@" : {
       "localizations" : {
         "cs" : {
@@ -27047,6 +27464,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zastąpiono wersją z %@."
+          }
+        }
+      }
+    },
+    "Replacing it deletes the existing item for good: this place has no Trash, so it cannot be undone." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrazením se stávající položka smaže natrvalo: toto místo nemá Koš, takže to nejde vrátit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Ersetzen wird das vorhandene Objekt endgültig gelöscht: Dieser Ort hat keinen Papierkorb, das lässt sich nicht rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al reemplazarlo, el ítem existente se elimina de forma definitiva: este lugar no tiene Papelera, así que no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le remplacement supprime définitivement l’élément existant : cet endroit n’a pas de corbeille, l’action est irréversible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sostituzione elimina definitivamente l’elemento esistente: questo posto non ha il Cestino, quindi non si può annullare."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastąpienie usuwa istniejącą rzecz na stałe: to miejsce nie ma Kosza, więc nie można tego cofnąć."
           }
         }
       }
@@ -27488,6 +27945,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wznów"
+          }
+        }
+      }
+    },
+    "Reveal in Bamboo" : {
+      "comment" : "Space map context menu: show the item in the file browser window",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhalit v Bamboo"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Bamboo anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar en Bamboo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher dans Bamboo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra in Bamboo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż w Bamboo"
           }
         }
       }
@@ -28411,6 +28909,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "zapisane wyszukiwania"
+          }
+        }
+      }
+    },
+    "Scan Again" : {
+      "comment" : "Space map window button: scan the folder again from the start",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skenovat znovu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut scannen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a analizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyser à nouveau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scansiona di nuovo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skanuj ponownie"
           }
         }
       }
@@ -29590,6 +30129,47 @@
         }
       }
     },
+    "Show Space Map" : {
+      "comment" : "Context menu: disk usage map of this folder",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit mapu místa"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherplatzkarte zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar mapa de espacio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la carte de l’espace"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra mappa dello spazio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż mapę miejsca"
+          }
+        }
+      }
+    },
     "Show the preview pane for the selected file" : {
       "localizations" : {
         "cs" : {
@@ -29870,6 +30450,47 @@
         }
       }
     },
+    "Skip same" : {
+      "comment" : "Copy conflict, For all: skip items with the same size and date",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přeskočit stejné"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleiche überspringen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitir los iguales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer les identiques"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta gli identici"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomiń takie same"
+          }
+        }
+      }
+    },
     "Skipped: animated, several pages or RAW pictures are not converted." : {
       "localizations" : {
         "cs" : {
@@ -29990,6 +30611,47 @@
         }
       }
     },
+    "Smaller items: %lld" : {
+      "comment" : "Space map tile standing for many small items; the count of items (a folder counts as one)",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menší položky: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kleinere Objekte: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementos más pequeños: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éléments plus petits : %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementi più piccoli: %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mniejsze elementy: %lld"
+          }
+        }
+      }
+    },
     "Software" : {
       "localizations" : {
         "cs" : {
@@ -30026,6 +30688,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oprogramowanie"
+          }
+        }
+      }
+    },
+    "Some folders could not be read" : {
+      "comment" : "Space map window notice title",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé složky se nepodařilo přečíst"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Ordner konnten nicht gelesen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer algunas carpetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains dossiers n’ont pas pu être lus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcune cartelle non possono essere lette"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się odczytać niektórych folderów"
           }
         }
       }
@@ -30589,6 +31292,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sortowanie: %@, malejąco"
+          }
+        }
+      }
+    },
+    "Space Map" : {
+      "comment" : "Title of the space map window",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa místa"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherplatzkarte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa de espacio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carte de l’espace"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappa dello spazio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa miejsca"
+          }
+        }
+      }
+    },
+    "Space map of %@" : {
+      "comment" : "Accessibility label of the space map; the folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa místa: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherplatzkarte von %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa de espacio de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carte de l’espace de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappa dello spazio di %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa miejsca: %@"
           }
         }
       }
@@ -32363,6 +33148,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folder „%@” jest niedostępny."
+          }
+        }
+      }
+    },
+    "The folder is not empty." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka není prázdná."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner ist nicht leer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta no está vacía."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier n’est pas vide."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cartella non è vuota."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder nie jest pusty."
           }
         }
       }
@@ -37471,163 +38296,125 @@
         }
       }
     },
-    "Merge keeps the items that are only in the existing folder. Replace deletes the whole existing folder, those items too, for good: this place has no Trash, so it cannot be undone." : {
+    "System folders cannot be read" : {
+      "comment" : "Space map window notice title when Full Disk Access is already on and only protected system folders are closed",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sloučení ponechá položky, které jsou jen ve stávající složce. Nahrazení smaže celou stávající složku i s těmito položkami natrvalo: toto místo nemá Koš, takže to nejde vrátit."
+            "value" : "Systémové složky nelze přečíst"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beim Zusammenführen bleiben die Objekte erhalten, die nur im vorhandenen Ordner liegen. Beim Ersetzen wird der gesamte vorhandene Ordner samt diesen Objekten endgültig gelöscht: Dieser Ort hat keinen Papierkorb, das lässt sich nicht rückgängig machen."
+            "value" : "Systemordner können nicht gelesen werden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Combinar conserva los ítems que solo están en la carpeta existente. Reemplazar elimina toda la carpeta existente, esos ítems incluidos, de forma definitiva: este lugar no tiene Papelera, así que no se puede deshacer."
+            "value" : "No se pueden leer las carpetas del sistema"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fusionner conserve les éléments qui ne sont que dans le dossier existant. Remplacer supprime définitivement tout le dossier existant, ces éléments compris : cet endroit n’a pas de corbeille, l’action est irréversible."
+            "value" : "Les dossiers système ne peuvent pas être lus"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unisci mantiene gli elementi presenti solo nella cartella esistente. Sostituisci elimina definitivamente l’intera cartella esistente, questi elementi compresi: questo posto non ha il Cestino, quindi non si può annullare."
+            "value" : "Le cartelle di sistema non possono essere lette"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scalenie zachowuje rzeczy, które są tylko w istniejącym folderze. Zastąpienie usuwa cały istniejący folder wraz z nimi na stałe: to miejsce nie ma Kosza, więc nie można tego cofnąć."
+            "value" : "Folderów systemowych nie można odczytać"
           }
         }
       }
     },
-    "Replacing it deletes the existing item for good: this place has no Trash, so it cannot be undone." : {
+    "%lld system folders are closed even to apps with Full Disk Access. That is normal: macOS protects them, and they are not counted in the map." : {
+      "comment" : "Space map window notice when Full Disk Access is on; the count of folders",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nahrazením se stávající položka smaže natrvalo: toto místo nemá Koš, takže to nejde vrátit."
+            "value" : "Systémových složek, které jsou zavřené i pro aplikace s Plným přístupem k disku: %lld. To je normální: macOS je chrání a v mapě se nepočítají."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beim Ersetzen wird das vorhandene Objekt endgültig gelöscht: Dieser Ort hat keinen Papierkorb, das lässt sich nicht rückgängig machen."
+            "value" : "%lld Systemordner sind selbst für Apps mit Vollständigem Festplattenzugriff gesperrt. Das ist normal: macOS schützt sie, und sie werden in der Karte nicht mitgezählt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al reemplazarlo, el ítem existente se elimina de forma definitiva: este lugar no tiene Papelera, así que no se puede deshacer."
+            "value" : "%lld carpetas del sistema están cerradas incluso para las apps con Acceso total al disco. Es normal: macOS las protege y no se cuentan en el mapa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le remplacement supprime définitivement l’élément existant : cet endroit n’a pas de corbeille, l’action est irréversible."
+            "value" : "%lld dossiers système sont fermés même aux apps disposant de l’Accès complet au disque. C’est normal : macOS les protège et ils ne sont pas comptés dans la carte."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La sostituzione elimina definitivamente l’elemento esistente: questo posto non ha il Cestino, quindi non si può annullare."
+            "value" : "%lld cartelle di sistema sono chiuse anche alle app con Accesso completo al disco. È normale: macOS le protegge e non vengono conteggiate nella mappa."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zastąpienie usuwa istniejącą rzecz na stałe: to miejsce nie ma Kosza, więc nie można tego cofnąć."
+            "value" : "Folderów systemowych zamkniętych nawet dla aplikacji z Pełnym dostępem do dysku: %lld. To normalne: macOS je chroni i nie są liczone na mapie."
           }
         }
       }
     },
-    "“%@” did not arrive complete, so the original was left where it is." : {
-      "comment" : "%@ is a file name",
+    "Largest items in %@" : {
+      "comment" : "VoiceOver label of the table of the largest items of a folder in the space map; the folder name",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ nedorazila celá, proto byl originál ponechán na místě."
+            "value" : "Největší položky ve složce %@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ ist nicht vollständig angekommen, deshalb wurde das Original belassen."
+            "value" : "Größte Objekte in %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» no llegó completo, así que el original se dejó donde estaba."
+            "value" : "Elementos más grandes de %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » n’est pas arrivé en entier, l’original a donc été laissé en place."
+            "value" : "Plus gros éléments dans %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” non è arrivato completo, quindi l’originale è stato lasciato dov’è."
+            "value" : "Elementi più grandi in %@"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@” nie dotarł w całości, dlatego oryginał został na miejscu."
-          }
-        }
-      }
-    },
-    "folders nested too deep (a link to itself?)" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "složky vnořené příliš hluboko (odkaz sám na sebe?)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordner zu tief verschachtelt (ein Link auf sich selbst?)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "carpetas anidadas demasiado profundo (¿un enlace a sí mismo?)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dossiers imbriqués trop profondément (un lien vers lui-même ?)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cartelle annidate troppo in profondità (un collegamento a se stesse?)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "foldery zagnieżdżone zbyt głęboko (dowiązanie do samego siebie?)"
+            "value" : "Największe elementy w %@"
           }
         }
       }

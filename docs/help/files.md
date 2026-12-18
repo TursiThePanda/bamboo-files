@@ -71,3 +71,15 @@ Edit > Undo (⌘Z) takes back the last Move to Trash, rename, move, copy, duplic
 ## Opening files
 
 Return or a double-click opens a file in its default app. Right-click > Open With picks another app. Pictures open in the viewer of Bamboo Files; see [Pictures](pictures.md). A file on a server is downloaded first; see [Servers and network folders](servers.md) for how edits go back to the server.
+
+## Space map
+
+Right-click a folder, a disk or a favourite and choose **Show Space Map** (or use the same command in the File menu) to see what takes the space. Every item of the folder is a card, the larger the card, the more room it takes on disk, largest at the top left. A folder's card has a header with its name and size and shows what it holds inside; open it to go deeper. The first seven items have a colour each, the same in the list beside the map, the rest are grey. The map fills in while Bamboo counts; the Stop button in the window's header ends the count early and keeps what was found, **Scan Again** starts it over.
+
+Hold the mouse over a piece to see its name, place, size and share in a bubble; its line in the list lights up too, and the other way round. Click a folder to open it and a file to see its path and size under the map, on the map and in the list alike. The Up button, Esc or a step of the path above the map go back. A card for **Smaller items** stands for many items too small to draw. Right-click anything, also a card's header, for **Reveal in Bamboo**, **Show in Finder** and **Move to Trash**. Moving to the Trash can be undone with Edit > Undo, and the map adds up the sizes again without a new scan.
+
+Beside the map is a list of the largest items of the folder shown, with their size and share. It shows the same items as the map and is made for VoiceOver: each line says the name, the kind, the size and the share, and the Open action goes into a folder.
+
+The total can differ from what Finder shows. Bamboo adds up what files take on disk. On an APFS disk, clones (copies that share their data) and snapshots can be counted twice, and a file with several names is counted once. Treat the numbers as a good guide to where the space went, not as an exact balance.
+
+Some folders cannot be read without **Full Disk Access**. Without it the map says how many were closed and offers the button to open System Settings; turn Bamboo Files on there and scan again. Bamboo Files cannot turn it on by itself. When it is already on, a few system folders stay closed even so, because macOS protects them from every app. The map then says so and does not ask again; that is normal, and the notice can be closed.

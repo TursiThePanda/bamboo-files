@@ -71,3 +71,15 @@ Bamboo používá štítky Finderu, které jsou uložené přímo u souborů. So
 ## Otevírání souborů
 
 Return nebo dvojité kliknutí otevře soubor ve výchozí aplikaci. Pravým kliknutím > Otevřít v aplikaci zvolíte jinou aplikaci. Obrázky se otevírají v prohlížeči Bamboo Files, viz [Obrázky](pictures.md). Soubor na serveru se nejdřív stáhne. Jak se úpravy dostanou zpět na server, popisuje stránka [Servery a síťové složky](servers.md).
+
+## Mapa místa
+
+Klikněte pravým tlačítkem na složku, disk nebo oblíbenou položku a zvolte **Zobrazit mapu místa** (nebo stejný příkaz v nabídce Soubor), abyste viděli, co zabírá místo. Každá položka složky je karta, čím větší karta, tím víc místa na disku zabírá, největší vlevo nahoře. Karta složky má záhlaví s názvem a velikostí a uvnitř ukazuje, co obsahuje; otevřením se dostanete hlouběji. Prvních sedm položek má každá svou barvu, stejnou jako v seznamu vedle mapy, ostatní jsou šedé. Mapa se plní, zatímco Bamboo počítá; tlačítko Zastavit v záhlaví okna počítání předčasně ukončí a ponechá, co se našlo, **Skenovat znovu** začne od začátku.
+
+Najeďte myší na kousek a v bublině uvidíte jeho název, umístění, velikost a podíl; zvýrazní se i jeho řádek v seznamu, a naopak. Kliknutím na složku ji otevřete, kliknutím na soubor uvidíte pod mapou jeho cestu a velikost, na mapě i v seznamu stejně. Zpět vás vrátí tlačítko Nahoru, Esc nebo krok cesty nad mapou. Karta **Menší položky** zastupuje mnoho položek, které jsou příliš malé na vykreslení. Pravým tlačítkem na cokoli, i na záhlaví karty, vyvoláte **Odhalit v Bamboo**, **Zobrazit ve Finderu** a **Přesunout do koše**. Přesun do koše lze vrátit příkazem Úpravy > Zpět a mapa velikosti přepočítá bez nového měření.
+
+Vedle mapy je seznam největších položek zobrazené složky s velikostí a podílem. Ukazuje stejné položky jako mapa a je určený pro VoiceOver: každý řádek říká název, druh, velikost a podíl a akce Otevřít vstoupí do složky.
+
+Součet se může lišit od toho, co ukazuje Finder. Bamboo sčítá, co soubory zabírají na disku. Na disku APFS se klony (kopie sdílející data) a snímky mohou započítat dvakrát a soubor s více jmény se počítá jednou. Čísla berte jako dobré vodítko, kam místo zmizelo, ne jako přesnou bilanci.
+
+Některé složky nejdou bez **Plný přístup k disku** přečíst. Bez něj mapa řekne, kolik jich zůstalo zavřených, a nabídne tlačítko, které otevře Nastavení systému; zapněte tam Bamboo Files a skenujte znovu. Bamboo Files si ho samo zapnout nemůže. Když už je zapnutý, několik systémových složek zůstane zavřených i tak, protože je macOS chrání před každou aplikací. Mapa to řekne a znovu o přístup nežádá; je to normální a upozornění jde zavřít.

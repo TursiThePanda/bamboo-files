@@ -15,23 +15,20 @@ struct FolderSize: Equatable, Sendable {
     static func measure(_ roots: [URL]) -> AsyncStream<FolderSize> {
         AsyncStream { continuation in
             let task = Task.detached(priority: .utility) {
-                let keys: [URLResourceKey] = [.fileSizeKey, .totalFileAllocatedSizeKey, .isRegularFileKey, .isDirectoryKey, .isVolumeKey]
                 var size = FolderSize()
                 var lastReport = Date()
                 for root in roots {
-                    let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys)
+                    let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: FolderWalk.keys)
                     while let url = walker?.nextObject() as? URL {
                         if Task.isCancelled { continuation.finish(); return }
-                        let v = try? url.resourceValues(forKeys: Set(keys))
-                        if v?.isVolume == true {
-                            // Another disk mounted inside (a server, /System/Volumes/Data under /): not part of this folder.
-                            walker?.skipDescendants()
-                        } else if v?.isDirectory == true {
-                            size.folders += 1
-                        } else if v?.isRegularFile == true {
-                            size.bytes += Int64(v?.fileSize ?? 0)
-                            size.allocated += Int64(v?.totalFileAllocatedSize ?? 0)
+                        switch FolderWalk.kind(of: url) {
+                        case .volume: walker?.skipDescendants()
+                        case .directory: size.folders += 1
+                        case .file(let bytes, let allocated, _):
+                            size.bytes += bytes
+                            size.allocated += allocated
                             size.files += 1
+                        case .other: break
                         }
                         if Date().timeIntervalSince(lastReport) > 0.2 { continuation.yield(size); lastReport = Date() }
                     }

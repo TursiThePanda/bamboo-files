@@ -71,3 +71,15 @@ Edición > Deshacer (⌘Z) anula el último traslado a la Papelera, cambio de no
 ## Abrir archivos
 
 Retorno o un doble clic abre un archivo en su app por omisión. Clic derecho > Abrir con elige otra app. Las imágenes se abren en el visor de Bamboo Files; consulta [Imágenes](pictures.md). Un archivo de un servidor se descarga primero; consulta [Servidores y carpetas de red](servers.md) para ver cómo vuelven los cambios al servidor.
+
+## Mapa de espacio
+
+Haz clic derecho en una carpeta, un disco o un favorito y elige **Mostrar mapa de espacio** (o el mismo comando del menú Archivo) para ver qué ocupa el espacio. Cada elemento de la carpeta es una tarjeta: cuanto mayor es la tarjeta, más espacio ocupa en el disco, la mayor arriba a la izquierda. La tarjeta de una carpeta tiene un encabezado con su nombre y tamaño y muestra lo que contiene; ábrela para ir más a fondo. Los siete primeros elementos tienen un color cada uno, el mismo que en la lista junto al mapa; el resto es gris. El mapa se va llenando mientras Bamboo cuenta; el botón Detener del encabezado de la ventana termina el recuento antes de tiempo y conserva lo encontrado, **Volver a analizar** empieza de nuevo.
+
+Pasa el ratón sobre una pieza para ver en un globo su nombre, ubicación, tamaño y proporción; su línea en la lista también se ilumina, y al revés. Haz clic en una carpeta para abrirla y en un archivo para ver su ruta y tamaño bajo el mapa, igual en el mapa y en la lista. El botón Subir, Esc o un paso de la ruta sobre el mapa vuelven atrás. Una tarjeta de **Elementos más pequeños** representa muchos elementos demasiado pequeños para dibujarlos. Haz clic derecho en cualquier cosa, también en el encabezado de una tarjeta, para **Mostrar en Bamboo**, **Mostrar en Finder** y **Trasladar a la Papelera**. Mover a la papelera se puede deshacer con Edición > Deshacer, y el mapa vuelve a sumar los tamaños sin un nuevo análisis.
+
+Junto al mapa hay una lista de los elementos más grandes de la carpeta mostrada, con su tamaño y proporción. Muestra los mismos elementos que el mapa y está pensada para VoiceOver: cada línea dice el nombre, el tipo, el tamaño y la proporción, y la acción Abrir entra en una carpeta.
+
+El total puede diferir del que muestra Finder. Bamboo suma lo que los archivos ocupan en el disco. En un disco APFS, los clones (copias que comparten datos) y las instantáneas pueden contarse dos veces, y un archivo con varios nombres se cuenta una vez. Tome las cifras como una buena guía de adónde fue el espacio, no como un balance exacto.
+
+Algunas carpetas no se pueden leer sin **Acceso total al disco**. Sin él, el mapa dice cuántas quedaron cerradas y ofrece un botón que abre Ajustes del Sistema; active allí Bamboo Files y vuelva a analizar. Bamboo Files no puede activarlo por sí mismo. Si ya está activado, algunas carpetas del sistema siguen cerradas porque macOS las protege de todas las apps. El mapa lo dice y no vuelve a pedir el acceso; es normal, y el aviso se puede cerrar.

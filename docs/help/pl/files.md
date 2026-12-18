@@ -71,3 +71,15 @@ Edycja > Cofnij (⌘Z) cofa ostatnie przeniesienie do Kosza, zmianę nazwy, prze
 ## Otwieranie plików
 
 Return lub dwukrotne kliknięcie otwiera plik w domyślnej aplikacji. Prawy przycisk > Otwórz za pomocą pozwala wybrać inną aplikację. Obrazy otwierają się w przeglądarce Bamboo Files; zobacz [Obrazy](pictures.md). Plik z serwera jest najpierw pobierany. Jak zmiany wracają na serwer, opisuje strona [Serwery i foldery sieciowe](servers.md).
+
+## Mapa miejsca
+
+Kliknij prawym przyciskiem folder, dysk lub ulubioną pozycję i wybierz **Pokaż mapę miejsca** (albo to samo polecenie w menu Plik), aby zobaczyć, co zajmuje miejsce. Każda pozycja folderu to karta: im większa karta, tym więcej miejsca zajmuje na dysku, największa u góry po lewej. Karta folderu ma nagłówek z nazwą i rozmiarem i pokazuje, co zawiera; otwórz ją, aby zejść głębiej. Pierwsze siedem pozycji ma po jednym kolorze, takim samym jak na liście obok mapy, reszta jest szara. Mapa wypełnia się, gdy Bamboo liczy; przycisk Zatrzymaj w nagłówku okna kończy liczenie wcześniej i zachowuje to, co znaleziono, **Skanuj ponownie** zaczyna od początku.
+
+Najedź myszą na kawałek, aby zobaczyć w dymku jego nazwę, miejsce, rozmiar i udział; jego wiersz na liście też się podświetla, i odwrotnie. Kliknij folder, aby go otworzyć, a plik, aby zobaczyć jego ścieżkę i rozmiar pod mapą, tak samo na mapie i na liście. Wracasz przyciskiem W górę, klawiszem Esc albo krokiem ścieżki nad mapą. Karta **Mniejsze elementy** oznacza wiele elementów zbyt małych, by je narysować. Kliknij prawym przyciskiem cokolwiek, także nagłówek karty, aby wybrać **Pokaż w Bamboo**, **Pokaż w Finderze** i **Przenieś do Kosza**. Przeniesienie do kosza można cofnąć poleceniem Edycja > Cofnij, a mapa przelicza rozmiary bez nowego skanowania.
+
+Obok mapy jest lista największych elementów wyświetlanego folderu z rozmiarem i udziałem. Pokazuje te same elementy co mapa i jest przeznaczona dla VoiceOver: każdy wiersz podaje nazwę, rodzaj, rozmiar i udział, a akcja Otwórz wchodzi do folderu.
+
+Suma może się różnić od tego, co pokazuje Finder. Bamboo dodaje to, co pliki zajmują na dysku. Na dysku APFS klony (kopie współdzielące dane) i migawki mogą być policzone dwa razy, a plik o kilku nazwach jest liczony raz. Traktuj liczby jako dobrą wskazówkę, gdzie podziało się miejsce, a nie dokładny bilans.
+
+Niektórych folderów nie można odczytać bez **Pełny dostęp do dysku**. Bez niego mapa podaje, ile pozostało zamkniętych, i oferuje przycisk otwierający Ustawienia systemowe; włącz tam Bamboo Files i skanuj ponownie. Bamboo Files nie może włączyć go samo. Gdy jest już włączony, kilka folderów systemowych pozostaje zamkniętych, bo macOS chroni je przed każdą aplikacją. Mapa to mówi i nie prosi ponownie o dostęp; to normalne, a komunikat można zamknąć.

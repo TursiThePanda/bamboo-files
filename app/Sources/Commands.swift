@@ -105,6 +105,10 @@ struct BambooCommands: Commands {
                 // ⇧⌘T: ⌥⌘T is the system's Show/Hide Toolbar shortcut.
                 .keyboardShortcut("t", modifiers: [.command, .shift])
                 .disabled(window == nil)
+            Button {
+                if let url = window?.activeTab.url { openWindow(id: "space-map", value: url) }
+            } label: { Label("Show Space Map", systemImage: "square.grid.3x3.fill") }
+                .disabled(window == nil || window?.activeTab.isVirtual == true || window?.activeTab.url.isFileURL != true)
             Button { window?.activeTab.startSearch() } label: { Label("Find", systemImage: "magnifyingglass") }
                 .keyboardShortcut("f")
                 .disabled(window == nil)

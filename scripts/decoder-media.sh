@@ -15,7 +15,7 @@ SWIFTC_EXTRA=${BAMBOO_SWIFTC_FLAGS:-}
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/XPCServices"
 # shellcheck disable=SC2086
-swiftc -O $SWIFTC_EXTRA -swift-version 5 -target arm64-apple-macos26.0 \
+swiftc -O $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$SRC/Spike/media/main.swift" "$SRC/Spike/media/UTTypeHint.swift" "$ROOT/app/Sources/DecoderClient.swift" \
     "$SRC/DecoderProtocol.swift" -o "$APP/Contents/MacOS/Media"
 "$ROOT/scripts/build-decoder.sh" "$APP/Contents/XPCServices"

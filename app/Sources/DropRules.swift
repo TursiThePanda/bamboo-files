@@ -94,7 +94,7 @@ enum DropRules {
         let receivers = promises(info)
         guard folder.isFileURL, !receivers.isEmpty else { return false }
         for receiver in receivers {
-            receiver.receivePromisedFiles(atDestination: folder, options: [:], operationQueue: promiseQueue) { url, error in
+            receiver.receivePromisedFiles(atDestination: folder, options: [:], operationQueue: promiseQueue) { @Sendable url, error in
                 let name = url.lastPathComponent
                 let message = error?.localizedDescription
                 DispatchQueue.main.async {

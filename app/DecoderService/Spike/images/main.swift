@@ -8,7 +8,7 @@ import ImageIO
 func ms(_ t: UInt64) -> Double { Double(t) / 1e6 }
 func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
 
-var failures = 0
+nonisolated(unsafe) var failures = 0   // the spike runs on one thread
 final class ManagedAtomicCounter: @unchecked Sendable {
     private let l = NSLock(); private var n = 0
     func add() { l.lock(); n += 1; l.unlock() }

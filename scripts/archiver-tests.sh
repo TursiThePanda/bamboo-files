@@ -19,7 +19,7 @@ OTHER=${1:--}
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/XPCServices"
 # shellcheck disable=SC2086
-swiftc -O $SWIFTC_EXTRA -D ARCHIVER_TESTING -swift-version 5 -target arm64-apple-macos26.0 \
+swiftc -O $SWIFTC_EXTRA -D ARCHIVER_TESTING -swift-version 6 -target arm64-apple-macos26.0 \
     "$SRC/Spike/tests/main.swift" "$ROOT/app/Sources/ArchiverClient.swift" "$SRC/ArchiverProtocol.swift" \
     -o "$APP/Contents/MacOS/Tests"
 ARCHIVER_FLAGS="-D ARCHIVER_TESTING" "$ROOT/scripts/build-archiver.sh" "$APP/Contents/XPCServices"
