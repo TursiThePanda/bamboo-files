@@ -295,6 +295,15 @@ do {
     check(!same("sftp://u@host:22/backup", "sftp://u@host:2222/backup"), "other port")
 }
 
+// The address a saved search keeps: no password, only protocol, user, host, port and path.
+do {
+    check(ServerSearch.address(of: URL(string: "sftp://u:secret@host:2222/home/x")!) == "sftp://u@host:2222/home/x", "address: the password is left out")
+    check(ServerSearch.address(of: URL(string: "ftp://host/")!) == "ftp://host/", "address: no user, root")
+    check(ServerSearch.address(of: URL(string: "s3://KEY:SECRET@s3.example.com/bucket/dir")!) == "s3://KEY@s3.example.com/bucket/dir", "address: the S3 secret is left out")
+    check(ServerSearch.address(of: URL(string: "sftp://u@host/a%20b")!) == "sftp://u@host/a%20b", "address: the path keeps its spaces encoded")
+    check(ServerSearch.address(of: URL(fileURLWithPath: "/tmp")) == nil && ServerSearch.address(of: URL(string: "mtp://phone/x")!) == nil, "address: only SFTP, FTP and S3")
+}
+
 // The text of the field changes: finds are narrowed, or the old search goes.
 do {
     check(ServerSearch.narrows("report", to: "report 2024") && ServerSearch.narrows("report", to: "Annual-REPORT") && ServerSearch.narrows(" report ", to: "report"), "narrows: the new text contains the old one")

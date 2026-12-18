@@ -75,6 +75,15 @@ final class TabModel: ObservableObject, Identifiable {
         if searchScope?.isRemote == true { searchServer(text) } else { runSearch(text) }
     }
 
+    /// A saved search on a server: the folder is open and connected; the field shows the text and the
+    /// search below the folder starts (a whole S3 bucket asks first, as it does for a typed search).
+    func startServerSearch(_ text: String, in folder: URL) {
+        searchScope = folder
+        searchText = text
+        NotificationCenter.default.post(name: .focusSearch, object: self)
+        searchServer(text)
+    }
+
     /// Searches the folders below the one open, on the server. A whole S3 bucket asks first.
     func searchServer(_ text: String) {
         let clean = text.trimmingCharacters(in: .whitespaces)

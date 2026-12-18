@@ -141,6 +141,14 @@ final class ServerSearch: ObservableObject {
             && x.host?.lowercased() == y.host?.lowercased() && x.port == y.port
     }
 
+    /// The address a saved search keeps for a folder on a server: protocol, user, host, port and path,
+    /// built from the parts, so a password in the URL (or anything else) never goes with it. nil for
+    /// anything that is not an SFTP, FTP or S3 address.
+    static func address(of folder: URL) -> String? {
+        guard let target = RemoteTarget(folder), ["sftp", "ftp", "s3"].contains(target.scheme) else { return nil }
+        return target.url(path: folder.path).absoluteString
+    }
+
     /// Do the finds of a search for `old` still hold for the text `new`? Every name that matches
     /// `new` then matches `old` too, so the finds only need narrowing.
     static func narrows(_ old: String, to new: String) -> Bool {

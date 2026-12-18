@@ -51,6 +51,28 @@ raw.insert(["name": 5], at: 1)
 defaults.set(try JSONSerialization.data(withJSONObject: raw), forKey: SavedSearchStore.key)
 check(SavedSearchStore(defaults: defaults).items.map(\.id) == [a.id, c.id], "bad entry is skipped")
 
+// Searches on servers: the address is kept, and the same text and path on two servers are two searches.
+let s1 = store.add(name: nil, text: "report", folder: "/home/x", address: "sftp://u@one.example/home/x")!
+let s2 = store.add(name: nil, text: "report", folder: "/home/x", address: "sftp://u@two.example/home/x")!
+check(s1.id != s2.id && store.items.count == 4, "same text and path on two servers are two searches")
+check(store.add(name: "again", text: "report", folder: "/home/x", address: "sftp://u@one.example/home/x")?.id == s1.id, "same search on the same server is kept once")
+check(store.add(name: nil, text: "report", folder: "/home/x")?.address == nil, "a local search with the same path is another one")
+check(s1.isServer && s1.serverURL?.host == "one.example" && !a.isServer && a.serverURL == nil, "server searches say so")
+check(SavedSearch.defaultName(text: "report", folder: "/home/x", host: "one.example") == "report – x · one.example" && SavedSearch.defaultName(text: "t", folder: "/", host: "h") == "t – h", "default name of a server search")
+let reloaded2 = SavedSearchStore(defaults: defaults)
+check(reloaded2.items == store.items && reloaded2.items.contains { $0.address == "sftp://u@two.example/home/x" }, "the address is saved and loads again")
+let stored = String(decoding: defaults.data(forKey: SavedSearchStore.key)!, as: UTF8.self)
+check(!stored.contains("secret") && !stored.lowercased().contains("password"), "nothing secret is stored")
+
+// The old format (before servers): no address, still loads, and is local.
+let oldID = UUID()
+let oldJSON = "[{\"id\":\"\(oldID.uuidString)\",\"name\":\"Old\",\"text\":\"tax\",\"folder\":\"/Users/x\"}]"
+defaults.set(Data(oldJSON.utf8), forKey: SavedSearchStore.key)
+let old = SavedSearchStore(defaults: defaults)
+check(old.items.count == 1 && old.items[0].id == oldID && old.items[0].name == "Old" && old.items[0].address == nil && !old.items[0].isServer, "old saved search loads unchanged, as a local one")
+old.add(name: nil, text: "x", folder: "/y", address: "ftp://h/y")
+check(SavedSearchStore(defaults: defaults).items.map(\.name).first == "Old" && SavedSearchStore(defaults: defaults).items.count == 2, "old and new entries live in one list")
+
 cleanUp()
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")

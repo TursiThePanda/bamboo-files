@@ -516,18 +516,22 @@ struct SearchField: View {
     }
 
     private var canSave: Bool {
-        tab.searchScope?.isFileURL == true && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard let scope = tab.searchScope, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        return scope.isFileURL || ServerSearch.address(of: scope) != nil
     }
 
     /// Asks for a name (text and folder to start with) and keeps the search in the sidebar list.
+    /// On a server the address of the folder is kept (never a password), not a path of this Mac.
     private func saveSearch() {
-        guard canSave, let folder = tab.searchScope?.path else { return }
+        guard canSave, let scope = tab.searchScope else { return }
+        let folder = scope.path
+        let address = scope.isFileURL ? nil : ServerSearch.address(of: scope)
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = Alerts.ask(String(localized: "Save this search as", comment: "Asks for the name of a saved search"),
-                              value: SavedSearch.defaultName(text: clean, folder: folder),
+                              value: SavedSearch.defaultName(text: clean, folder: folder, host: address == nil ? nil : scope.host),
                               button: String(localized: "Save"))
         guard let name else { return }
-        SavedSearchStore.shared.add(name: name, text: clean, folder: folder)
+        SavedSearchStore.shared.add(name: name, text: clean, folder: folder, address: address)
     }
 
     private var prompt: String {
