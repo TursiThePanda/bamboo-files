@@ -91,13 +91,19 @@ final class Decoder: NSObject, DecoderProtocol, @unchecked Sendable {
         reply(r.0, r.1, r.2)
     }
 
+    /// Not on the connection's queue: the work waits for answers of `source`, which arrive on that
+    /// queue, and it would stop every other request of the app meanwhile.
     func mediaPoster(ranged source: RangeSource, size: Int64, typeHint: String, maxPixels: Int,
                      reply: @escaping (IOSurface?, Int, Int) -> Void) {
-        let t = Watchdog.begin(); defer { Watchdog.end(t) }
-        guard maxPixels > 0, let r = DocumentDecoding.mediaPoster(ranged: source, size: size, typeHint: typeHint, maxPixels: maxPixels,
-                                                                  isGone: { [self] in isConnectionGone })
-        else { reply(nil, 0, 0); return }
-        reply(r.0, r.1, r.2)
+        struct Call: @unchecked Sendable { let source: RangeSource; let reply: (IOSurface?, Int, Int) -> Void }
+        let call = Call(source: source, reply: reply)
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            let t = Watchdog.begin(); defer { Watchdog.end(t) }
+            guard maxPixels > 0, let r = DocumentDecoding.mediaPoster(ranged: call.source, size: size, typeHint: typeHint, maxPixels: maxPixels,
+                                                                      isGone: { [self] in isConnectionGone })
+            else { call.reply(nil, 0, 0); return }
+            call.reply(r.0, r.1, r.2)
+        }
     }
 }
 

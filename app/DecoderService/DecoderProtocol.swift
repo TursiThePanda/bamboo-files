@@ -94,6 +94,11 @@ import IOSurface
 enum RangedMedia {
     /// The most one ask for a part may be (the service cuts longer asks into pieces this long).
     static let chunk = 1 << 20
+    /// The service asks for whole aligned blocks of this size, so the many small reads of
+    /// AVFoundation become few asks of the phone (a bigger read is asked for up to `chunk`).
+    static let block = 64 << 10
+    /// The most of one video's blocks the service keeps in memory (the oldest go first).
+    static let cacheBytes = 16 << 20
     /// The most bytes taken from one video; past it the video keeps its icon.
     static let maxBytes = 48 << 20
     /// The most seconds the service spends on one video, asking included (it also waits there

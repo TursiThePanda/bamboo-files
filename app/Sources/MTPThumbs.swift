@@ -246,10 +246,11 @@ enum MTPThumbs {
     private static func next(_ serial: String) -> Job? {
         state.withLock {
             guard let lane = lanes[serial] else { return nil }
-            // The newest first: it is the row the user is looking at.
-            while let job = lane.queue.popLast() {
-                if !job.isCancelled { return job }
-            }
+            // The newest first: it is the row the user is looking at. Pictures before videos: one
+            // video can hold the phone for tens of seconds.
+            lane.queue.removeAll { $0.isCancelled }
+            if let i = lane.queue.lastIndex(where: { $0.kind == .photo }) { return lane.queue.remove(at: i) }
+            if let job = lane.queue.popLast() { return job }
             lane.running = false
             return nil
         }
@@ -403,7 +404,7 @@ enum MTPThumbs {
                 lane.bytesSinceTrim += n
                 if lane.bytesSinceTrim > 8 << 20 { lane.bytesSinceTrim = 0; return true }
             case .later:
-                lane.failures[path, default: 0] += 1
+                break
             case .failed:
                 lane.failures[path, default: 0] += 1
                 lane.consecutiveFailures += 1

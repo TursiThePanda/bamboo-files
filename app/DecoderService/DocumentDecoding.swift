@@ -85,14 +85,16 @@ enum DocumentDecoding {
         private let source: @Sendable (Int64, Int) -> Data?
         private let lock = NSLock()
         private var stopped = false
-        private let queue = DispatchQueue(label: "bamboo.feeder.serve", qos: .utility, attributes: .concurrent)
+        private let queue: DispatchQueue
 
-        init(length: Int64, type: String, source: @escaping @Sendable (Int64, Int) -> Data?) {
+        init(length: Int64, type: String, qos: DispatchQoS = .utility, source: @escaping @Sendable (Int64, Int) -> Data?) {
             self.length = length; self.type = type; self.source = source
+            queue = DispatchQueue(label: "bamboo.feeder.serve", qos: qos, attributes: .concurrent)
         }
 
+        /// A file on this Mac (mapped): someone waits for the answer, so it runs at user priority.
         convenience init(data: Data, type: String) {
-            self.init(length: Int64(data.count), type: type) { offset, n in
+            self.init(length: Int64(data.count), type: type, qos: .userInitiated) { offset, n in
                 guard offset >= 0, offset < Int64(data.count), n > 0 else { return nil }
                 let end = min(Int64(data.count), offset + Int64(n))
                 return data.subdata(in: Int(offset)..<Int(end))
@@ -146,6 +148,11 @@ enum DocumentDecoding {
         private let lock = NSLock()
         private var taken = 0
         private var ended = false
+        /// One ask of the source at a time; `lock` guards the rest.
+        private let fetching = NSLock()
+        private var blocks: [Int64: Data] = [:]
+        private var order: [Int64] = []
+        private var cached = 0
 
         init(source: RangeSource, size: Int64, seconds: Double, isGone: @escaping @Sendable () -> Bool) {
             self.source = source; self.size = size
@@ -154,29 +161,100 @@ enum DocumentDecoding {
         }
 
         private var now: Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
+        /// What really came from the source (not what was served from memory).
         var bytesTaken: Int { lock.lock(); defer { lock.unlock() }; return taken }
 
+        private func blockLength(_ index: Int64) -> Int {
+            Int(min(Int64(RangedMedia.block), size - index * Int64(RangedMedia.block)))
+        }
+
+        /// Whether the block is in memory whole (call with `lock` held).
+        private func has(_ index: Int64) -> Bool { blocks[index]?.count == blockLength(index) }
+
+        /// The bytes from `offset`, at most `n`, as many in a row as are in memory (`lock` held).
+        private func cut(_ offset: Int64, _ n: Int) -> Data? {
+            var out = Data()
+            var at = offset
+            let end = min(size, offset + Int64(n))
+            while at < end {
+                let index = at / Int64(RangedMedia.block)
+                guard let b = blocks[index] else { break }
+                let from = Int(at - index * Int64(RangedMedia.block))
+                guard from < b.count else { break }
+                let take = min(b.count - from, Int(end - at))
+                out.append(b.subdata(in: from..<(from + take)))
+                at += Int64(take)
+            }
+            return out.isEmpty ? nil : out
+        }
+
+        /// `lock` held.
+        private func store(_ index: Int64, _ d: Data) {
+            if let old = blocks[index] { cached -= old.count } else { order.append(index) }
+            blocks[index] = d
+            cached += d.count
+            while cached > RangedMedia.cacheBytes, let oldest = order.first, oldest != index {
+                order.removeFirst()
+                cached -= blocks.removeValue(forKey: oldest)?.count ?? 0
+            }
+        }
+
+        /// AVFoundation asks for a few bytes at a time, often the same place again. The source is
+        /// a phone, where every ask is a request of its own, so it is asked for whole aligned
+        /// blocks (`RangedMedia.block`; a bigger read gets a bigger ask, up to `chunk`), which are
+        /// kept for this video, up to `RangedMedia.cacheBytes`.
         func read(offset: Int64, length: Int) -> Data? {
             guard offset >= 0, offset < size, length > 0 else { return nil }
+            fetching.lock(); defer { fetching.unlock() }
+            let want = min(length, RangedMedia.chunk, Int(min(size - offset, Int64(Int.max))))
+            let block = Int64(RangedMedia.block)
+            let last = (offset + Int64(want) - 1) / block
+            var index = offset / block
+            while index <= last {
+                lock.lock()
+                if has(index) { lock.unlock(); index += 1; continue }
+                // A run of missing blocks is asked for in one go (at most `chunk`).
+                var run = index
+                while run + 1 <= last, !has(run + 1), (run + 2 - index) * block <= Int64(RangedMedia.chunk) { run += 1 }
+                lock.unlock()
+                guard fetch(from: index, to: run) else { break }
+                index = run + 1
+            }
+            lock.lock(); defer { lock.unlock() }
+            return cut(offset, want)
+        }
+
+        /// Asks the source for blocks `first...last`; false when nothing more can be had.
+        private func fetch(from first: Int64, to last: Int64) -> Bool {
             lock.lock()
             let room = RangedMedia.maxBytes - taken
             let dead = ended
             lock.unlock()
-            let n = min(length, RangedMedia.chunk, room, Int(min(size - offset, Int64(Int.max))))
-            guard !dead, n > 0 else { return nil }
+            let start = first * Int64(RangedMedia.block)
+            let n = min(Int(min(size - start, (last - first + 1) * Int64(RangedMedia.block))), room)
+            guard !dead, n > 0 else { return false }
             let sem = DispatchSemaphore(value: 0)
             let box = Box<Data>()
-            source.read(offset: offset, length: n) { box.set($0); sem.signal() }
+            source.read(offset: start, length: n) { box.set($0); sem.signal() }
             let limit = min(now + RangedMedia.askSeconds, deadline)
             while sem.wait(timeout: .now() + 0.25) == .timedOut {
                 if isGone() || now >= limit {
                     lock.lock(); ended = true; lock.unlock()
-                    return nil
+                    return false
                 }
             }
-            guard let d = box.value, !d.isEmpty, d.count <= n else { return nil }
-            lock.lock(); taken += d.count; lock.unlock()
-            return d
+            guard let d = box.value, !d.isEmpty, d.count <= n else { return false }
+            lock.lock(); defer { lock.unlock() }
+            taken += d.count
+            var at = 0
+            var index = first
+            while at < d.count {
+                let piece = min(blockLength(index), d.count - at)
+                store(index, d.subdata(in: at..<(at + piece)))
+                at += piece
+                index += 1
+            }
+            return true
         }
     }
 

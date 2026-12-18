@@ -52,6 +52,28 @@ for path in CommandLine.arguments.dropFirst() {
                 check(log.outside == 0, "\(name): the service asked only inside the file (\(log.outside) outside)")
                 check(log.longest <= RangedMedia.chunk, "\(name): no ask over \(RangedMedia.chunk) bytes (\(log.longest))")
                 check(log.bytes <= RangedMedia.maxBytes, "\(name): within the byte limit")
+                check(log.reads <= 16, "\(name): few reads of the phone (\(log.reads), aimed at about 10)")
+                // While a poster is taken from a slow source, the service must answer another request.
+                let slow = Log()
+                let box = Atomic()
+                let worker = Thread {
+                    _ = DecoderClient.rangedPosterJPEG(size: Int64(data.count), typeHint: hint, maxPixels: 512) { offset, length in
+                        slow.add(offset, length, data.count)
+                        Thread.sleep(forTimeInterval: 0.4)
+                        guard offset >= 0, offset < Int64(data.count) else { return Data() }
+                        return data.subdata(in: Int(offset)..<min(data.count, Int(offset) + length))
+                    }
+                    box.finish()
+                }
+                worker.start()
+                while slow.reads == 0, !box.done { Thread.sleep(forTimeInterval: 0.02) }
+                let t5 = now()
+                let other = DecoderClient.mediaInfo(url, typeHint: hint)
+                let t6 = now()
+                let stillReading = !box.done
+                check(other != nil && ms(t6 - t5) < 5000, String(format: "%@: another request answered in %.0f ms during the poster", name, ms(t6 - t5)))
+                check(stillReading || slow.reads <= 2, "\(name): the poster was still being read meanwhile")
+                while !box.done { Thread.sleep(forTimeInterval: 0.05) }
             }
         } else {
             check(poster == nil, "\(name): no poster for audio")
@@ -59,13 +81,25 @@ for path in CommandLine.arguments.dropFirst() {
     }
 }
 
+final class Atomic: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    var done: Bool { lock.lock(); defer { lock.unlock() }; return flag }
+    func finish() { lock.lock(); flag = true; lock.unlock() }
+}
+
 final class Log: @unchecked Sendable {
     private let lock = NSLock()
-    private(set) var reads = 0, bytes = 0, outside = 0, longest = 0, lastOffset = 0
+    private var counts = (reads: 0, bytes: 0, outside: 0, longest: 0, lastOffset: 0)
+    var reads: Int { lock.lock(); defer { lock.unlock() }; return counts.reads }
+    var bytes: Int { lock.lock(); defer { lock.unlock() }; return counts.bytes }
+    var outside: Int { lock.lock(); defer { lock.unlock() }; return counts.outside }
+    var longest: Int { lock.lock(); defer { lock.unlock() }; return counts.longest }
+    var lastOffset: Int { lock.lock(); defer { lock.unlock() }; return counts.lastOffset }
     func add(_ offset: Int64, _ length: Int, _ size: Int) {
         lock.lock(); defer { lock.unlock() }
-        reads += 1; bytes += length; longest = max(longest, length); lastOffset = Int(offset)
-        if offset < 0 || offset >= Int64(size) || length <= 0 || offset + Int64(length) > Int64(size) { outside += 1 }
+        counts.reads += 1; counts.bytes += length; counts.longest = max(counts.longest, length); counts.lastOffset = Int(offset)
+        if offset < 0 || offset >= Int64(size) || length <= 0 || offset + Int64(length) > Int64(size) { counts.outside += 1 }
     }
 }
 
