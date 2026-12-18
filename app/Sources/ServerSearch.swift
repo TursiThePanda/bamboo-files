@@ -121,10 +121,22 @@ final class ServerSearch: ObservableObject {
 
     /// The finds below one folder are replaced (a rename or a delete there changed them), unless the
     /// search they were read for is not the one that runs now (`generation` was taken before the wait).
-    func replaceHits(inFolder folder: String, with new: [RemoteSearch.Hit], ifGeneration expected: Int? = nil) {
+    /// `names` are the entries now in that folder: finds deeper below it survive only inside a name that
+    /// is still there (a folder that was deleted or renamed takes its finds with it).
+    func replaceHits(inFolder folder: String, with new: [RemoteSearch.Hit], names: Set<String>? = nil, ifGeneration expected: Int? = nil) {
         if let expected, expected != generation { return }
-        let keep = hits.filter { Self.parent(of: $0.path) != folder }
+        let keep = hits.filter { Self.keepsHit($0.path, whenFolderChanged: folder, names: names) }
         hits = keep + new
+    }
+
+    /// Does a find stay after `folder` was read again? Not when it lies directly in it (the new read
+    /// replaces those), nor below a subfolder of it that is no longer listed.
+    static func keepsHit(_ path: String, whenFolderChanged folder: String, names: Set<String>?) -> Bool {
+        if parent(of: path) == folder { return false }
+        let base = folder.hasSuffix("/") ? folder : folder + "/"
+        guard let names, path.hasPrefix(base) else { return true }
+        let first = path.dropFirst(base.count).split(separator: "/", maxSplits: 1).first.map(String.init) ?? ""
+        return names.contains(first)
     }
 
     static func parent(of path: String) -> String {
