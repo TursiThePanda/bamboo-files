@@ -68,6 +68,9 @@ final class MTPSessions: @unchecked Sendable {
         return c
     }
 
+    /// The open session of a phone, or nil. Never opens one.
+    func openClient(_ key: String) -> MTPClient? { lock.withLock { clients[key] }.flatMap { $0.isAlive ? $0 : nil } }
+
     /// Keys of the phones with an open session.
     var openKeys: [String] { lock.withLock { clients.filter { $0.value.isAlive }.map(\.key) } }
 
@@ -103,6 +106,8 @@ enum MTPHousekeeping {
 
     static func start() {
         guard timer == nil else { return }
+        MTPThumbs.clientFor = { MTPSessions.shared.openClient($0) }
+        MTPThumbs.startUp()
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
             MainActor.assumeIsolated { tick() }
         }
@@ -143,7 +148,7 @@ enum MTPHousekeeping {
     }
 
     /// Phones a copy in the queue still needs.
-    private static var busyKeys: Set<String> {
+    static var busyKeys: Set<String> {
         Set(FileQueue.shared.jobs.compactMap { job -> [String]? in
             switch job.state {
             case .waiting, .running, .paused: return ([job.destination] + job.sources).filter(\.isMTP).compactMap(\.host)
@@ -151,6 +156,9 @@ enum MTPHousekeeping {
             }
         }.flatMap { $0 })
     }
+
+    /// Tells the thumbnail queue which phones a copy needs (their thumbnails wait).
+    static func publishBusy() { MTPThumbs.setCopying(busyKeys) }
 
     static func tick() {
         let plugged = Set(PhoneDetector.shared.phones.map(\.key))
@@ -168,6 +176,7 @@ enum MTPHousekeeping {
         }
 
         let busy = busyKeys
+        MTPThumbs.setCopying(busy)
         let shown = Set(tabs.filter { $0.url.isMTP }.compactMap { $0.url.host })
         let sessions = MTPSessions.shared
         for key in sessions.openKeys where !busy.contains(key) {

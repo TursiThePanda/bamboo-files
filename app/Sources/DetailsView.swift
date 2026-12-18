@@ -379,6 +379,17 @@ struct DetailsView: NSViewRepresentable {
 
         func numberOfRows(in tableView: NSTableView) -> Int { items.count }
 
+        /// The picture tasks of the cells, by cell, so a cell that leaves the screen or is used for another file stops its own.
+        private var thumbnailTasks: [ObjectIdentifier: Task<Void, Never>] = [:]
+
+        func tableView(_ tableView: NSTableView, didRemove rowView: NSTableRowView, forRow row: Int) {
+            for column in 0..<rowView.numberOfColumns {
+                guard let cell = rowView.view(atColumn: column) as? NSView else { continue }
+                thumbnailTasks[ObjectIdentifier(cell)]?.cancel()
+                thumbnailTasks[ObjectIdentifier(cell)] = nil
+            }
+        }
+
         func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
             tableView.makeView(withIdentifier: .tintedRow, owner: self) as? TintedRowView ?? {
                 let view = TintedRowView()
@@ -412,12 +423,15 @@ struct DetailsView: NSViewRepresentable {
                 cell.imageView?.image = item.icon
                 for c in cell.imageView?.constraints ?? [] where c.firstAttribute == .width || c.firstAttribute == .height { c.constant = size }
                 // From 32 points a picture shows what is in the file, like Finder's list.
-                if size >= 32, !measuring, item.url.isFileURL, !item.isDirectory, let imageView = cell.imageView {
-                    let url = item.url, modified = item.modified
-                    Task { @MainActor in
+                thumbnailTasks[ObjectIdentifier(cell)]?.cancel()
+                thumbnailTasks[ObjectIdentifier(cell)] = nil
+                if size >= 32, !measuring, item.url.isFileURL || item.url.isMTP, !item.isDirectory, let imageView = cell.imageView {
+                    let url = item.url, modified = item.modified, byteSize = item.size
+                    // A row that scrolls away cancels its task, so a phone is not asked for its picture.
+                    thumbnailTasks[ObjectIdentifier(cell)] = Task { @MainActor in
                         // Only while this cell still shows that row: a cell that scrolled away
                         // is used again for another file, which then got this file's picture.
-                        if let thumb = await Thumbnails.image(for: url, size: size, modified: modified),
+                        if let thumb = await Thumbnails.image(for: url, size: size, modified: modified, byteSize: byteSize),
                            row < self.items.count, self.items[row].url == url,
                            tableView.view(atColumn: tableView.column(withIdentifier: id), row: row, makeIfNecessary: false) === cell {
                             imageView.image = thumb

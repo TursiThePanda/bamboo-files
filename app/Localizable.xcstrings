@@ -39624,6 +39624,166 @@
           }
         }
       }
+    },
+    "Phone thumbnails" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Náhledy z telefonu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon-Vorschaubilder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miniaturas del teléfono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miniatures du téléphone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprime del telefono"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miniatury z telefonu"
+          }
+        }
+      }
+    },
+    "Kept on this Mac" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uloženo v tomto Macu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac gespeichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardadas en este Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservées sur ce Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvate su questo Mac"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisane na tym Macu"
+          }
+        }
+      }
+    },
+    "Delete Phone Thumbnails" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smazat náhledy z telefonu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon-Vorschaubilder löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar miniaturas del teléfono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les miniatures du téléphone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina le anteprime del telefono"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń miniatury z telefonu"
+          }
+        }
+      }
+    },
+    "The small pictures a phone sends for its photos are kept here, up to 200 MB, so a folder opens faster the next time. They show what is in your photos: delete them here whenever you like." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Malé obrázky, které telefon posílá k fotkám, se ukládají sem, nejvýš 200 MB, aby se složka příště otevřela rychleji. Ukazují, co na fotkách je: smazat je tu můžeš kdykoli."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die kleinen Bilder, die ein Telefon zu seinen Fotos sendet, werden hier gespeichert (bis zu 200 MB), damit sich ein Ordner beim nächsten Mal schneller öffnet. Sie zeigen, was auf Ihren Fotos zu sehen ist: Löschen Sie sie hier jederzeit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las imágenes pequeñas que el teléfono envía para sus fotos se guardan aquí, hasta 200 MB, para que la carpeta se abra más rápido la próxima vez. Muestran lo que hay en tus fotos: bórralas aquí cuando quieras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les petites images que le téléphone envoie pour ses photos sont conservées ici, jusqu’à 200 Mo, pour que le dossier s’ouvre plus vite la prochaine fois. Elles montrent ce que contiennent vos photos : supprimez-les ici quand vous voulez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le piccole immagini che il telefono invia per le sue foto vengono salvate qui, fino a 200 MB, così la cartella si apre più in fretta la volta successiva. Mostrano il contenuto delle tue foto: eliminale qui quando vuoi."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Małe obrazki, które telefon wysyła do zdjęć, są zapisywane tutaj (do 200 MB), aby folder otwierał się szybciej następnym razem. Pokazują, co jest na zdjęciach: możesz je tu usunąć w każdej chwili."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

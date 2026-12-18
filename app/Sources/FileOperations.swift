@@ -110,7 +110,10 @@ enum ConflictChoice { case replace, keepBoth, skip, cancel, merge }
 @MainActor
 final class FileQueue: ObservableObject {
     static let shared = FileQueue()
-    @Published private(set) var jobs: [FileJob] = []
+    @Published private(set) var jobs: [FileJob] = [] {
+        // A copy to or from a phone stops its thumbnails at once, not at the next housekeeping tick.
+        didSet { MTPHousekeeping.publishBusy() }
+    }
     private var running = false
 
     var visibleJobs: [FileJob] { jobs.filter { !$0.isFinished } }

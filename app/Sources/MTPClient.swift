@@ -57,7 +57,6 @@ final class MTPGate: @unchecked Sendable {
 
 
 /// How urgent a request to the phone is.
-/// How urgent a request to the phone is.
 enum MTPPriority: Sendable {
     /// What the user waits for: listings, copies, deletes.
     case foreground
@@ -78,6 +77,8 @@ struct MTPNoThumbnail: Error {}
 /// One phone through mtp-session. Requests are sent one at a time, foreground ones first.
 final class MTPClient: @unchecked Sendable, RemoteClient {
     let key: String
+    /// Tells this session from an earlier one of the same phone (an object address can be reused).
+    let sessionID = UUID()
     private let process = Process()
     private let input: FileHandle
     private let output: FileHandle
@@ -212,8 +213,11 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
             guard state.withLock({ $0.alive }) else {
                 throw RemoteError.connection(String(localized: "The connection to the phone was closed."))
             }
-            state.withLock { $0.lastUse = Date() }
-            defer { state.withLock { $0.lastUse = Date() } }
+            // Only what the user asked for counts as use: thumbnails must not keep the session
+            // open past the idle close (MTPHousekeeping) or hold the phone against Droidmount.
+            let counts = priority == .foreground
+            if counts { state.withLock { $0.lastUse = Date() } }
+            defer { if counts { state.withLock { $0.lastUse = Date() } } }
             let line = fields.map(Self.escape).joined(separator: "\t") + "\n"
             do { try input.write(contentsOf: Data(line.utf8)) } catch {
                 state.withLock { $0.alive = false }

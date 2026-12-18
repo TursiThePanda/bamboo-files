@@ -91,6 +91,7 @@ private struct GeneralSettings: View {
             Text("Off: every date in the list is written the same way, so the dates line up.")
                 .font(.callout).foregroundStyle(.secondary)
             PhoneSettings()
+            PhoneThumbnailSettings()
             FileAccessSettings()
             UpdateSettings()
         }
