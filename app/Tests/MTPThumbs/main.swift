@@ -19,6 +19,7 @@ PhoneThumbCache.use(directory: cacheDir)
 PhoneThumbCache.ensureDirectory()
 MTPThumbs.delay = .milliseconds(30)
 MTPThumbs.pause = 0.6
+MTPThumbs.laterDelay = .milliseconds(100)
 
 let logURL = root.appendingPathComponent("log")
 let script = root.appendingPathComponent("fake-mtp-session")
@@ -187,24 +188,24 @@ do {
     c.close()
 }
 
-// Three failures in a row stop the lane for a while; a file that failed twice is left alone.
+// A failed row asks again by itself, at most twice per file; three failures in a row stop the lane.
 do {
     let c = try open()
-    check(Ask("/o/fail1.jpg").answer() == nil, "a failure: nil")
-    check(Ask("/o/fail2.jpg").answer() == nil, "a second failure: nil")
-    check(Ask("/o/fail3.jpg").answer() == nil, "a third failure: nil")
-    check(started().count == 3, "three requests went out: \(started())")
+    check(Ask("/o/fail1.jpg").answer() == nil, "a failure: nil in the end")
+    check(started() == ["thumb /o/fail1.jpg", "thumb /o/fail1.jpg"], "the row asked twice, no more: \(started())")
+    check(Ask("/o/fail1.jpg").answer() == nil && started().count == 2, "a file that failed twice is left alone")
+    // The third failure in a row (this one's first try) pauses the lane; what waits goes on after it.
+    let bad = Ask("/o/fail2.jpg")
+    settle(0.2)
     let waiting = Ask("/o/fine1.jpg")
     let late = Ask("/o/fine3.jpg")
-    settle(0.3)
-    check(started().count == 3, "nothing is sent during the pause: \(started())")
+    settle(0.2)
+    check(started().count == 3, "nothing more is sent during the pause: \(started())")
     check(contents(waiting.answer()) == "jpeg of /o/fine1.jpg", "a request that waited through the pause is answered after it")
     check(contents(late.answer()) == "jpeg of /o/fine3.jpg", "so is the one that came during it")
+    check(bad.answer() == nil, "the failing file gives up after its two tries")
+    check(started().filter { $0 == "thumb /o/fail2.jpg" }.count == 2, "fail2 was asked twice: \(started())")
     check(contents(Ask("/o/fine2.jpg").answer()) == "jpeg of /o/fine2.jpg", "thumbnails flow again")
-    check(Ask("/o/fail1.jpg").answer() == nil, "a file that failed once may be tried again")
-    check(Ask("/o/fail1.jpg").answer() == nil, "and is left alone after the second failure")
-    let n = started().filter { $0 == "thumb /o/fail1.jpg" }.count
-    check(n == 2, "it was asked twice, not forever: \(n)")
     c.close()
 }
 
@@ -409,7 +410,8 @@ do {
     c.close()
 }
 
-// The decoder gives up while a part waits behind a copy: the video is not at fault, asked again later.
+// The decoder gives up while a part waits behind a copy: the video is not at fault. The row asks
+// again after a pause, not before the copy is done, and the try is not counted.
 do {
     let c = try open()
     let first = Box<Bool>(true)
@@ -423,11 +425,12 @@ do {
         return smallJPEG
     }
     MTPThumbs.setCopying(["SER"])
-    check(video("/v/later.mp4").answer() == nil, "the decoder ran out of time: no picture now")
+    let ask = video("/v/later.mp4")
+    settle(0.8)
+    check(ranges("/v/later.mp4").isEmpty, "nothing is sent while the copy runs, nor in a tight loop: \(ranges("/v/later.mp4"))")
     MTPThumbs.setCopying([])
-    settle(0.2)
+    check(contents(ask.answer()) == "small jpeg", "the same ask gets its picture once the copy is done")
     check(ranges("/v/later.mp4").isEmpty, "the part that waited was dropped, not sent late: \(ranges("/v/later.mp4"))")
-    check(contents(video("/v/later.mp4").answer()) == "small jpeg", "the next ask is tried again")
     c.close()
 }
 
@@ -471,6 +474,40 @@ do {
     check(left == ["f3.thumb", "f4.thumb"], "the oldest files go first: \(left)")
     PhoneThumbCache.removeAll()
     check(PhoneThumbCache.totalBytes() == 0, "Settings can delete them all")
+}
+
+// A full cache: a new picture goes in, the oldest go out, the new one stays; Settings' delete
+// leaves a fetch in progress alone.
+do {
+    PhoneThumbCache.removeAll()
+    for i in 0..<4 {
+        let f = cacheDir.appendingPathComponent("old\(i).thumb")
+        try Data(count: 1000).write(to: f)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: Double(i - 100))], ofItemAtPath: f.path)
+    }
+    let c = try open()
+    let fresh = Ask("/full/new.jpg").answer()
+    check(fresh != nil, "a picture is stored in a full cache")
+    PhoneThumbCache.trim(to: 1500)
+    let left = cacheNames()
+    check(fresh.map { left.contains($0.lastPathComponent) } == true, "the new picture survives the trim: \(left)")
+    check(!left.contains("old0.thumb") && !left.contains("old1.thumb"), "the oldest went: \(left)")
+    let tmp = PhoneThumbCache.temporary()
+    try Data(count: 10).write(to: tmp)
+    PhoneThumbCache.removeAll()
+    check(FileManager.default.fileExists(atPath: tmp.path), "a fetch in progress keeps its temporary file")
+    check(cacheNames() == [tmp.lastPathComponent], "everything else is deleted: \(cacheNames())")
+    try? FileManager.default.removeItem(at: tmp)
+    c.close()
+}
+
+// A second ask for a file another ask has fetched meanwhile is answered from the cache.
+do {
+    let c = try open()
+    let a = Ask("/dup/a.jpg", size: 100), b = Ask("/dup/a.jpg", size: 100)
+    _ = a.answer(); _ = b.answer()
+    check(started().filter { $0 == "thumb /dup/a.jpg" }.count == 1, "the phone sent it once: \(started())")
+    c.close()
 }
 
 print(failures == 0 ? "all MTP thumbnail queue tests passed" : "\(failures) MTP thumbnail queue test(s) FAILED")

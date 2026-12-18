@@ -19,6 +19,11 @@ struct DetailsView: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
+    /// A closed tab or window: the pictures its rows still wait for are not fetched for nobody.
+    static func dismantleNSView(_ view: NSScrollView, coordinator: Coordinator) {
+        coordinator.cancelThumbnails()
+    }
+
     func makeNSView(context: Context) -> NSScrollView {
         let table = BambooTableView()
         table.coordinator = context.coordinator
@@ -381,6 +386,11 @@ struct DetailsView: NSViewRepresentable {
 
         /// The picture tasks of the cells, by cell, so a cell that leaves the screen or is used for another file stops its own.
         private var thumbnailTasks: [ObjectIdentifier: Task<Void, Never>] = [:]
+
+        func cancelThumbnails() {
+            for task in thumbnailTasks.values { task.cancel() }
+            thumbnailTasks = [:]
+        }
 
         func tableView(_ tableView: NSTableView, didRemove rowView: NSTableRowView, forRow row: Int) {
             for column in 0..<rowView.numberOfColumns {

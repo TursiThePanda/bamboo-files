@@ -615,6 +615,9 @@ enum Thumbnails {
         let decoded = try? await offMain { DecoderClient.decodeImage(file, maxPixels: pixels, fromImageAlways: false).map { Decoded(image: $0.image) } }
         guard let image = decoded else {
             if Task.isCancelled { return nil }
+            // The file went (Settings deleted the cache, the trim, a second fetch of the same
+            // picture): not the picture's fault, and nothing to count.
+            guard FileManager.default.fileExists(atPath: file.path) else { return nil }
             // Not a picture the decoder takes (or the decoder timed out): forget the file; one
             // more try, then the phone is not asked for it again.
             try? FileManager.default.removeItem(at: file)

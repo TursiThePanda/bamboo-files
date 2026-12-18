@@ -153,6 +153,9 @@ enum DocumentDecoding {
         private var blocks: [Int64: Data] = [:]
         private var order: [Int64] = []
         private var cached = 0
+        /// The blocks of the read in hand (`lock` guards it): never dropped to make room, or
+        /// `cut` would find a hole in what the read itself fetched.
+        private var keep: (first: Int64, last: Int64)?
 
         init(source: RangeSource, size: Int64, seconds: Double, isGone: @escaping @Sendable () -> Bool) {
             self.source = source; self.size = size
@@ -193,8 +196,9 @@ enum DocumentDecoding {
             if let old = blocks[index] { cached -= old.count } else { order.append(index) }
             blocks[index] = d
             cached += d.count
-            while cached > RangedMedia.cacheBytes, let oldest = order.first, oldest != index {
-                order.removeFirst()
+            while cached > RangedMedia.cacheBytes,
+                  let at = order.firstIndex(where: { i in i != index && !(keep.map { i >= $0.first && i <= $0.last } ?? false) }) {
+                let oldest = order.remove(at: at)
                 cached -= blocks.removeValue(forKey: oldest)?.count ?? 0
             }
         }
@@ -210,6 +214,8 @@ enum DocumentDecoding {
             let block = Int64(RangedMedia.block)
             let last = (offset + Int64(want) - 1) / block
             var index = offset / block
+            lock.lock(); keep = (index, last); lock.unlock()
+            defer { lock.lock(); keep = nil; lock.unlock() }
             while index <= last {
                 lock.lock()
                 if has(index) { lock.unlock(); index += 1; continue }

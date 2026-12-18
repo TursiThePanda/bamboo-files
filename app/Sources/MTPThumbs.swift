@@ -102,7 +102,12 @@ enum PhoneThumbCache {
 
     /// Settings: forget every thumbnail.
     static func removeAll() {
-        for e in entries() { try? FileManager.default.removeItem(at: e.url) }
+        for e in entries() {
+            // A fetch in progress keeps its file (it would fail on the missing temp file and count
+            // against the phone); a stale one is trim's.
+            if e.url.lastPathComponent.hasPrefix("tmp-"), Date().timeIntervalSince(e.date) <= 3600 { continue }
+            try? FileManager.default.removeItem(at: e.url)
+        }
     }
 }
 
@@ -151,6 +156,7 @@ enum MTPThumbs {
         private let lock = NSLock()
         private var cancelled = false
         private var finished = false
+        private var retry: Retry = .no
         private var continuation: CheckedContinuation<URL?, Never>?
         private var early: URL??
 
@@ -174,6 +180,12 @@ enum MTPThumbs {
             if let ready { c.resume(returning: ready) }
         }
 
+        /// Whether the asker should queue again (set before `finish`).
+        var wantsRetry: Retry {
+            get { lock.withLock { retry } }
+            set { lock.withLock { retry = newValue } }
+        }
+
         func finish(_ url: URL?) {
             let c: CheckedContinuation<URL?, Never>? = lock.withLock {
                 if finished { return nil }
@@ -192,6 +204,21 @@ enum MTPThumbs {
             finish(nil)
         }
     }
+
+    /// What a job that ended without a file says to its asker.
+    enum Retry: Sendable {
+        /// Nothing to wait for: no thumbnail, cancelled, or the file has failed enough.
+        case no
+        /// The request failed (the lane counts it, at most `triesPerFile` per file): ask again.
+        case failed
+        /// Not the file's fault (a copy or a listing held the phone): ask again after a while,
+        /// without counting a try.
+        case later
+    }
+
+    /// How long a row waits before it asks again after `.later`, and how often it may.
+    nonisolated(unsafe) static var laterDelay: Duration = .seconds(5)
+    static let laterTries = 3
 
     private final class Lane {
         var queue: [Job] = []
@@ -213,13 +240,32 @@ enum MTPThumbs {
         let cacheFile = PhoneThumbCache.file(serial: serial, path: path, size: size, modified: modified, kind: kind)
         if PhoneThumbCache.hit(cacheFile) { return cacheFile }
         do { try await Task.sleep(for: delay) } catch { return nil }
-        let job = Job(serial: serial, path: path, kind: kind, cacheFile: cacheFile, size: size)
-        return await withTaskCancellationHandler {
-            await withCheckedContinuation { (c: CheckedContinuation<URL?, Never>) in
-                job.attach(c)
-                enqueue(job)
+        // A row that is still on screen asks again after a failure (the lane allows `triesPerFile`
+        // per file) or when a copy kept the phone busy (not counted, and not in a tight loop).
+        var laters = 0
+        while true {
+            let job = Job(serial: serial, path: path, kind: kind, cacheFile: cacheFile, size: size)
+            let url: URL? = await withTaskCancellationHandler {
+                await withCheckedContinuation { (c: CheckedContinuation<URL?, Never>) in
+                    job.attach(c)
+                    enqueue(job)
+                }
+            } onCancel: { job.cancel() }
+            if let url { return url }
+            if Task.isCancelled { return nil }
+            switch job.wantsRetry {
+            case .no: return nil
+            case .failed: continue
+            case .later:
+                laters += 1
+                if laters > laterTries { return nil }
+                do { try await Task.sleep(for: laterDelay) } catch { return nil }
+                // While a copy runs the lane would hold the job anyway; wait it out here.
+                while isCopying(serial) {
+                    do { try await Task.sleep(for: laterDelay) } catch { return nil }
+                }
             }
-        } onCancel: { job.cancel() }
+        }
     }
 
     private static func enqueue(_ job: Job) {
@@ -309,6 +355,8 @@ enum MTPThumbs {
             return lane.noThumbnail.contains(job.fileKey) || lane.failures[job.fileKey, default: 0] >= triesPerFile
         }
         if skip { job.finish(nil); return }
+        // Another ask for the same file (another size of icon) may have fetched it meanwhile.
+        if PhoneThumbCache.hit(job.cacheFile) { job.finish(job.cacheFile); return }
         PhoneThumbCache.ensureDirectory()
         let temp = PhoneThumbCache.temporary()
         defer { try? FileManager.default.removeItem(at: temp) }
@@ -335,9 +383,12 @@ enum MTPThumbs {
             job.finish(nil)
         } catch is MTPLater {
             note(serial, job.fileKey, outcome: .later)
+            job.wantsRetry = .later
             job.finish(nil)
         } catch {
             note(serial, job.fileKey, outcome: .failed)
+            let used = state.withLock { lanes[serial]?.failures[job.fileKey, default: 0] ?? triesPerFile }
+            job.wantsRetry = used < triesPerFile ? .failed : .no
             job.finish(nil)
         }
     }

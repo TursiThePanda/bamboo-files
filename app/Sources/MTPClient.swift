@@ -106,7 +106,10 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     /// Whether a request the user asked for is running or waiting for the channel (a listing, a
     /// stat, a copy); thumbnails do not count, or they would hold the phone against Droidmount.
     /// The idle close must not end the session under such a request.
-    var isBusy: Bool { state.withLock { $0.foreground > 0 } }
+    /// A request that shows no sign of life (no start, no progress line) for `stuckAfter` does
+    /// not count: a phone that hangs mid-request must not keep the session from Droidmount for ever.
+    var isBusy: Bool { state.withLock { $0.foreground > 0 && Date().timeIntervalSince($0.lastUse) < Self.stuckAfter } }
+    nonisolated(unsafe) static var stuckAfter: TimeInterval = 300
     /// For tests: callers waiting for the channel.
     var waitingRequests: (foreground: Int, background: Int) { gate.waiting }
     var hasPermissions: Bool { false }
@@ -273,6 +276,7 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
                 case "e", "s": result.append(Array(reply.dropFirst()))
                 case "t": result.append(reply)
                 case "p":
+                    if priority == .foreground { state.withLock { $0.lastUse = Date() } }
                     if let progress, !stopped, let n = Int64(reply.count > 1 ? reply[1] : ""), !progress(n) {
                         stopped = true
                         kill(process.processIdentifier, SIGUSR1)

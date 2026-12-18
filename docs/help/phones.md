@@ -45,6 +45,19 @@ The speed depends on the phone and the cable. A USB 2 cable gives roughly 5 to 2
 
 When the phone is open as a disk and a file cannot be sent (the phone was locked, its storage is full, the cable came out), nothing is lost: a copy is kept, and a notification says so. Right-click the phone in the sidebar and choose Show Unsent Files.
 
+## Thumbnails
+
+When Bamboo Files shows the phone itself (not as a disk), photos and videos show a small picture instead of the file's icon, from an icon size of 32 points in the list and in the Icons view.
+
+- **Photos** (JPG, PNG, GIF, BMP, WebP, HEIC, HEIF, DNG) show the small picture the phone keeps for them.
+- **Videos** (MP4, M4V, MOV, 3GP) show one frame. Bamboo Files reads only the few parts of the video it needs, never the whole file.
+
+Only the rows you can see get a picture, a moment after you stop scrolling, and a picture that fails to load is tried once more. They wait while you copy to or from the phone, and whatever you ask for (opening a folder, copying) goes first.
+
+Some files keep their icon: other video types (MKV, WebM, AVI), files the phone has no small picture for, files that are damaged, and videos too big or too slow to read quickly. A phone that is locked or unplugged shows icons only.
+
+The small pictures are kept on the Mac, in ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, up to 200 MB; the oldest go first. They show what is in your photos. To delete them all, choose Settings > General > Delete Phone Thumbnails.
+
 ## Changes made on the phone
 
 The phone does not tell the Mac when its files change. In Bamboo Files, reload the folder (⌘R) to see a photo taken on the phone while it is plugged in.

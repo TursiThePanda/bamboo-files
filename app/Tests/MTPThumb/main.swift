@@ -132,6 +132,26 @@ do {
     c.close()
 }
 
+// A request that shows no sign of life for stuckAfter no longer holds the session against the
+// idle close and Droidmount; one that does (any request just started) still does.
+do {
+    let c = try makeClient()
+    let go = URL(fileURLWithPath: logURL.path + ".go")
+    try? FileManager.default.removeItem(at: go)
+    MTPClient.stuckAfter = 0.4
+    let done = DispatchGroup()
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.list("/gate"); done.leave() }
+    check(waitFor { started() == ["list /gate"] }, "the helper has the listing, which it holds")
+    check(c.isBusy, "a request that just started is busy")
+    settle(0.6)
+    check(!c.isBusy, "a request without a sign of life for a while is not")
+    try Data().write(to: go)
+    done.wait()
+    MTPClient.stuckAfter = 300
+    c.close()
+}
+
 // A thumbnail whose row has scrolled away is dropped before it reaches the phone.
 do {
     let c = try makeClient()

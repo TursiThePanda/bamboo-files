@@ -88,6 +88,14 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/MTPThumbs/main.swift" \
     -o "$OUT/mtp-thumbs-tests"
 "$OUT/mtp-thumbs-tests" "$OUT"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/DecoderService/DocumentDecoding.swift" "$ROOT/app/DecoderService/ImageDecoding.swift" "$ROOT/app/DecoderService/DecoderProtocol.swift" "$ROOT/app/Tests/RangedReader/main.swift" \
+    -o "$OUT/ranged-reader-tests"
+"$OUT/ranged-reader-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/DecoderService/ImageDecoding.swift" "$ROOT/app/Tests/ImageDecoding/main.swift" \
+    -o "$OUT/image-decoding-tests"
+"$OUT/image-decoding-tests" "$OUT"
 
 # The app must not parse media itself (DESIGN.md, sandboxed decoder service): the service does, and
 # only AVPlayer (AVKit, to play a video) opens a file in the app.

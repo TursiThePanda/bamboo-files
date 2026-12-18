@@ -100,13 +100,13 @@ enum RangedMedia {
     /// The most of one video's blocks the service keeps in memory (the oldest go first).
     static let cacheBytes = 16 << 20
     /// The most bytes taken from one video; past it the video keeps its icon.
-    static let maxBytes = 48 << 20
+    static let maxBytes = 16 << 20
     /// The most seconds the service spends on one video, asking included (it also waits there
     /// while a copy goes first); the Watchdog ends the service at 90.
-    static let seconds = 45.0
+    static let seconds = 20.0
     /// The most seconds the phone may spend sending the parts of one video; the time spent
     /// waiting behind other requests does not count.
-    static let phoneSeconds = 20.0
+    static let phoneSeconds = 10.0
     /// How long the service waits for one answer of the source.
     static let askSeconds = 30.0
 }

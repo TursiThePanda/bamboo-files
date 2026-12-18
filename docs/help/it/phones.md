@@ -45,6 +45,19 @@ La velocità dipende dal telefono e dal cavo. Un cavo USB 2 offre all’incirca 
 
 Quando il telefono è aperto come disco e un file non può essere inviato (il telefono si è bloccato, la sua memoria è piena, il cavo si è staccato), non si perde nulla: viene conservata una copia e una notifica lo segnala. Fai clic con il tasto destro sul telefono nella barra laterale e scegli Mostra file non inviati.
 
+## Anteprime
+
+Quando Bamboo Files mostra il telefono stesso (non come disco), foto e video mostrano una piccola immagine al posto dell'icona del file, da una dimensione delle icone di 32 punti, nell'elenco e nella vista Icone.
+
+- **Foto** (JPG, PNG, GIF, BMP, WebP, HEIC, HEIF, DNG): mostrano la piccola immagine che il telefono conserva per loro.
+- **Video** (MP4, M4V, MOV, 3GP): mostrano un fotogramma. Bamboo Files legge solo le poche parti del video che gli servono, mai il file intero.
+
+Solo le righe visibili ricevono un'anteprima, un attimo dopo che smetti di scorrere, e un'anteprima che non si carica viene riprovata una volta. Aspettano mentre copi verso il telefono o dal telefono, e tutto ciò che chiedi (aprire una cartella, copiare) passa per primo.
+
+Alcuni file mantengono l'icona: altri tipi di video (MKV, WebM, AVI), file per cui il telefono non ha una piccola immagine, file danneggiati e video troppo grandi o troppo lenti da leggere in fretta. Un telefono bloccato o scollegato mostra solo icone.
+
+Le piccole immagini sono conservate sul Mac, in ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, fino a 200 MB; le più vecchie vengono eliminate per prime. Mostrano il contenuto delle tue foto. Per eliminarle tutte, scegli Impostazioni > Generali > Elimina le anteprime del telefono.
+
 ## Modifiche fatte sul telefono
 
 Il telefono non avvisa il Mac quando i suoi file cambiano. In Bamboo Files, ricarica la cartella (⌘R) per vedere una foto scattata con il telefono mentre è collegato.
