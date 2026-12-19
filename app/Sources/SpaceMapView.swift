@@ -503,21 +503,26 @@ struct SpaceMapHeader: View {
     /// The folders from the top of the scan to the one shown, as the browser's path bar draws them.
     private var path: some View {
         let parts = [model.tree.root.name] + model.currentFolder
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: -ArrowSegment.tip + 2) {
-                ForEach(parts.indices, id: \.self) { index in
-                    ArrowCrumb(name: parts[index], help: model.url(of: Array(model.currentFolder.prefix(index))).path,
-                               isFirst: index == 0, isCurrent: index == parts.count - 1) {
-                        model.open(Array(model.currentFolder.prefix(index)))
+        return GeometryReader { geo in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: -ArrowSegment.tip + 2) {
+                    ForEach(parts.indices, id: \.self) { index in
+                        ArrowCrumb(name: parts[index], help: model.url(of: Array(model.currentFolder.prefix(index))).path,
+                                   isFirst: index == 0, isCurrent: index == parts.count - 1) {
+                            model.open(Array(model.currentFolder.prefix(index)))
+                        }
+                        .zIndex(Double(parts.count - index))
                     }
-                    .zIndex(Double(parts.count - index))
                 }
+                // The last arrow keeps clear of the capsule's round end.
+                .padding(.trailing, 12)
+                // A short path starts at the left; only a path wider than the bar scrolls to its end
+                // (the trailing anchor would push a short one against the right edge).
+                .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
             }
-            // The last arrow keeps clear of the capsule's round end.
-            .padding(.trailing, 12)
-            .frame(height: HeaderBar<EmptyView>.height)
+            .defaultScrollAnchor(.trailing)
         }
-        .defaultScrollAnchor(.trailing)
+        .frame(height: HeaderBar<EmptyView>.height)
     }
 
     private var controls: some View {

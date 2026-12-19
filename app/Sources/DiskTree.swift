@@ -212,19 +212,33 @@ struct DiskTree: Equatable, Sendable {
 
         func snapshot(_ top: Build, done: Bool) -> DiskTree {
             let limit = Int64(Double(total) * DiskTree.smallShare)
-            return DiskTree(root: copy(top, limit: limit), files: files, folders: folders, unreadable: unreadable, done: done)
+            // A folder still being walked has not added its subfolders to its own size yet, so sizes
+            // are summed here from the items: every snapshot adds up on each level, also after Stop.
+            var sizes: [ObjectIdentifier: Int64] = [:]
+            return DiskTree(root: copy(top, limit: limit, sizes: &sizes), files: files, folders: folders, unreadable: unreadable, done: done)
         }
 
-        func copy(_ b: Build, limit: Int64) -> DiskNode {
-            var node = DiskNode(name: b.name, allocated: b.allocated, isDirectory: b.isDirectory, isHardLink: b.isHardLink)
+        /// What a folder holds now: its merged small items and everything below it so far.
+        func size(_ b: Build, _ sizes: inout [ObjectIdentifier: Int64]) -> Int64 {
+            guard b.isDirectory else { return b.allocated }
+            if let known = sizes[ObjectIdentifier(b)] { return known }
+            var sum = b.smallBytes
+            for c in b.children { sum += size(c, &sizes) }
+            sizes[ObjectIdentifier(b)] = sum
+            return sum
+        }
+
+        func copy(_ b: Build, limit: Int64, sizes: inout [ObjectIdentifier: Int64]) -> DiskNode {
+            var node = DiskNode(name: b.name, allocated: size(b, &sizes), isDirectory: b.isDirectory, isHardLink: b.isHardLink)
             var bytes = b.smallBytes
             var items = b.smallItems
             for c in b.children {
-                if c.allocated < limit {
-                    bytes += c.allocated
+                let childSize = size(c, &sizes)
+                if childSize < limit {
+                    bytes += childSize
                     items += 1
                 } else {
-                    node.children.append(copy(c, limit: limit))
+                    node.children.append(copy(c, limit: limit, sizes: &sizes))
                 }
             }
             node.children.sort { $0.allocated > $1.allocated }
