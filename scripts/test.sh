@@ -119,7 +119,7 @@ if ! grep -q "releaseID = \"$RELEASE_ID\"" "$ROOT/app/Sources/AppIdentity.swift"
     echo "AppIdentity.releaseID differs from app/bundle-id.txt" >&2
     exit 1
 fi
-if grep -rn "cz\.red-panda\.bamboo" "$ROOT/app/Sources" | grep -v "^$ROOT/app/Sources/AppIdentity.swift:"; then
+if grep -rn "cz\.red-panda\.bamboo" "$ROOT/app/Sources" "$ROOT/app/PhoneAgent" "$ROOT/app/DecoderService" "$ROOT/app/ArchiverService" --exclude-dir=Spike | grep -v "^$ROOT/app/Sources/AppIdentity.swift:"; then
     echo "a bundle id spelled out in the app: use AppIdentity (BAM-97)" >&2
     exit 1
 fi
