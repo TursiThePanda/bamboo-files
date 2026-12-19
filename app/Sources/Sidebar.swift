@@ -420,10 +420,21 @@ struct Sidebar: View {
             return
         }
         guard let url = search.serverURL, let target = RemoteTarget(url) else { NSSound.beep(); return }
+        // The pane and tab the user clicked in: connecting takes a while and they may switch tabs.
+        let pane = window.activePane
+        let tab = pane.activeTab
         Task {
             guard await connectForSearch(url, target: target) else { return }
-            if newTab { window.activePane.newTab(url) } else { window.open(url) }
-            window.activeTab.startServerSearch(search.text, in: url)
+            // Closed meanwhile: nothing to open.
+            guard window.panes.contains(where: { $0.id == pane.id }) else { return }
+            if newTab {
+                pane.newTab(url)
+                pane.activeTab.startServerSearch(search.text, in: url)
+            } else {
+                guard pane.tabs.contains(where: { $0.id == tab.id }) else { return }
+                tab.go(to: url)
+                tab.startServerSearch(search.text, in: url)
+            }
         }
     }
 
