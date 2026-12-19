@@ -73,6 +73,22 @@ check(old.items.count == 1 && old.items[0].id == oldID && old.items[0].name == "
 old.add(name: nil, text: "x", folder: "/y", address: "ftp://h/y")
 check(SavedSearchStore(defaults: defaults).items.map(\.name).first == "Old" && SavedSearchStore(defaults: defaults).items.count == 2, "old and new entries live in one list")
 
+// A server search opens after the connection only when the place the user clicked in is still there.
+let fine = SavedSearchOpening.Situation(windowClosed: false, paneExists: true, paneVisible: true, tabExists: true, tabStayed: true)
+check(SavedSearchOpening.mayOpen(fine, newTab: false) && SavedSearchOpening.mayOpen(fine, newTab: true), "opening: nothing changed, it opens")
+var closed = fine; closed.windowClosed = true
+check(!SavedSearchOpening.mayOpen(closed, newTab: false) && !SavedSearchOpening.mayOpen(closed, newTab: true), "opening: the window closed, nothing opens")
+var hidden = fine; hidden.paneVisible = false
+check(!SavedSearchOpening.mayOpen(hidden, newTab: false) && !SavedSearchOpening.mayOpen(hidden, newTab: true), "opening: the pane was hidden (two panes turned off), nothing opens")
+var noPane = fine; noPane.paneExists = false
+check(!SavedSearchOpening.mayOpen(noPane, newTab: false) && !SavedSearchOpening.mayOpen(noPane, newTab: true), "opening: the pane is gone, nothing opens")
+var noTab = fine; noTab.tabExists = false
+check(!SavedSearchOpening.mayOpen(noTab, newTab: false), "opening: the tab is gone, nothing opens")
+check(SavedSearchOpening.mayOpen(noTab, newTab: true), "opening in a new tab does not need the old tab")
+var moved = fine; moved.tabStayed = false
+check(!SavedSearchOpening.mayOpen(moved, newTab: false), "opening: the tab went to another folder, the search does not overwrite it")
+check(SavedSearchOpening.mayOpen(moved, newTab: true), "opening in a new tab does not mind the old tab's folder")
+
 cleanUp()
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")

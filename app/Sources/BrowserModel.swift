@@ -503,6 +503,8 @@ final class WindowModel: ObservableObject {
             if !dualPane { activePaneIndex = 0 }
         }
     }
+    /// Set when the window closes: the model outlives it, with its panes and tabs.
+    var isClosed = false
     @Published var showConnectSheet = false
     @Published var batchRename: BatchRenameRequest?
     @Published var editingServer: Server?

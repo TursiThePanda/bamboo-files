@@ -71,3 +71,26 @@ final class SavedSearchStore: ObservableObject {
         items = list
     }
 }
+
+/// Whether a saved search on a server may still open once the connection is made. Connecting takes
+/// a while: the window may close, the second pane may be turned off, the tab may leave its folder.
+/// Kept apart from the views so each case can be tested without a window.
+enum SavedSearchOpening {
+    struct Situation {
+        /// The window the click was in has closed (its model lives on).
+        var windowClosed: Bool
+        /// The pane clicked in is still in the window.
+        var paneExists: Bool
+        /// That pane is on screen: the first one, or either when two panes are shown.
+        var paneVisible: Bool
+        /// The tab clicked in is still in that pane.
+        var tabExists: Bool
+        /// The tab still shows the folder it showed at the click.
+        var tabStayed: Bool
+    }
+
+    static func mayOpen(_ s: Situation, newTab: Bool) -> Bool {
+        guard !s.windowClosed, s.paneExists, s.paneVisible else { return false }
+        return newTab || (s.tabExists && s.tabStayed)
+    }
+}

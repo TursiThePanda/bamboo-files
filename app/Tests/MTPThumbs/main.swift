@@ -72,6 +72,17 @@ func waitFor(_ what: () -> Bool) -> Bool {
     return false
 }
 
+/// The value once it has not changed for ten samples in a row (half a second), at most about 20 seconds.
+func settled(_ sample: () -> Int) -> Int {
+    var value = sample(), same = 0
+    for _ in 0..<400 {
+        Thread.sleep(forTimeInterval: 0.05)
+        let now = sample()
+        if now == value { same += 1; if same >= 10 { break } } else { value = now; same = 0 }
+    }
+    return value
+}
+
 final class Box<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var value: T
@@ -389,10 +400,9 @@ do {
     check(waitFor { ranges("/v/pace-big.mp4").count >= 3 }, "the video is being read")
     ask.cancel()
     check(ask.answer() == nil, "a cancelled ask answers nil")
-    settle(0.4)
-    let n = ranges("/v/pace-big.mp4").count
-    settle(0.5)
-    check(n > 0 && n == ranges("/v/pace-big.mp4").count && n < 30, "the reading stopped with the row: \(n) requests")
+    // A read already under way may still land after the cancel: wait until the count stays put.
+    let n = settled { ranges("/v/pace-big.mp4").count }
+    check(n > 0 && n < 30, "the reading stopped with the row: \(n) requests")
     c.close()
 }
 

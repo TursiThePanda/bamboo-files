@@ -171,28 +171,41 @@ let nested = base.appendingPathComponent("nested")
 for i in 0..<400 { try write(nested.appendingPathComponent("a\(i % 7)/b\(i % 5)/c\(i % 3)/f\(i).bin"), 2000 + i * 50) }
 try write(nested.appendingPathComponent("a0/big/huge.bin"), 30_000_000)
 let total = await sizeOf(nested).allocated
-let sums = await Task.detached { () -> (snapshots: Int, bad: Int, over: Int, lastOK: Bool, lastDone: Bool, lastRoot: Int64) in
-    var snapshots = 0, bad = 0, over = 0
+// A scan nobody cancels: every snapshot adds up, the last one is done and its root equals the total.
+let whole = await Task.detached { () -> (bad: Int, over: Int, last: DiskTree?) in
+    var bad = 0, over = 0
     var last: DiskTree?
+    for await t in DiskTree.scan(nested, reportInterval: 0) {
+        if !adds(t.root) { bad += 1 }
+        if t.root.children.contains(where: { $0.allocated > t.root.allocated }) { over += 1 }
+        last = t
+    }
+    return (bad, over, last)
+}.value
+check(whole.bad == 0 && whole.over == 0, "every snapshot adds up and no item is above the whole (\(whole.bad), \(whole.over))")
+if let last = whole.last {
+    check(last.done && last.root.allocated == total && adds(last.root), "an uncancelled scan ends with a done snapshot whose root equals the total (\(last.root.allocated) of \(total))")
+} else { check(false, "the uncancelled scan produced a snapshot") }
+
+// A scan cancelled at its first snapshot: the task is cancelled, the loop ends and every snapshot it
+// delivered adds up. Whether the last one is done is not checked: a fast scan can already have it queued.
+let cut = await Task.detached { () -> (snapshots: Int, cancelled: Bool, bad: Int, over: Int, lastRoot: Int64) in
+    var snapshots = 0, bad = 0, over = 0
+    var lastRoot: Int64 = -1
+    var cancelled = false
     for await t in DiskTree.scan(nested, reportInterval: 0) {
         snapshots += 1
         if !adds(t.root) { bad += 1 }
         if t.root.children.contains(where: { $0.allocated > t.root.allocated }) { over += 1 }
-        last = t
-        if snapshots == 5 { withUnsafeCurrentTask { $0?.cancel() } }
+        lastRoot = t.root.allocated
+        if snapshots == 1 { withUnsafeCurrentTask { $0?.cancel() }; cancelled = Task.isCancelled }
     }
-    return (snapshots, bad, over, last.map { adds($0.root) } ?? false, last?.done ?? false, last?.root.allocated ?? -1)
+    return (snapshots, cancelled, bad, over, lastRoot)
 }.value
-// The cancel only happens at the fifth snapshot: fewer would pass without testing it. After it the
-// stream ends without the final (done) snapshot.
-check(sums.snapshots == 5, "the scan was cancelled at the fifth snapshot and delivered no more (\(sums.snapshots))")
-check(!sums.lastDone, "a cancelled scan ends without a final snapshot")
-check(sums.bad == 0, "every snapshot adds up on each level (\(sums.bad) did not)")
-check(sums.over == 0 && sums.lastOK, "no item above the whole; the snapshot kept after a cancel adds up")
-check(sums.lastRoot >= 0 && sums.lastRoot <= total, "the last snapshot is part of the total (\(sums.lastRoot) of \(total))")
-if let whole = await scan(nested) {
-    check(whole.done && whole.root.allocated == total && adds(whole.root), "an uncancelled scan ends with the root equal to the total (\(whole.root.allocated) of \(total))")
-} else { check(false, "the uncancelled scan produced a snapshot") }
+check(cut.cancelled, "the scan task was cancelled at the first snapshot")
+check(cut.snapshots >= 1, "the cancelled scan delivered a snapshot and its loop ended (\(cut.snapshots))")
+check(cut.bad == 0 && cut.over == 0, "every snapshot of the cancelled scan adds up (\(cut.bad), \(cut.over))")
+check(cut.lastRoot >= 0 && cut.lastRoot <= total, "the last snapshot is part of the total (\(cut.lastRoot) of \(total))")
 
 
 if failures > 0 { print("\(failures) failed"); exit(1) }

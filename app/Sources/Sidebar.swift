@@ -423,15 +423,21 @@ struct Sidebar: View {
         // The pane and tab the user clicked in: connecting takes a while and they may switch tabs.
         let pane = window.activePane
         let tab = pane.activeTab
+        let clickedURL = tab.url
         Task {
             guard await connectForSearch(url, target: target) else { return }
-            // Closed meanwhile: nothing to open.
-            guard window.panes.contains(where: { $0.id == pane.id }) else { return }
+            // Closed, hidden or moved on meanwhile: nothing to open.
+            let situation = SavedSearchOpening.Situation(
+                windowClosed: window.isClosed,
+                paneExists: window.panes.contains(where: { $0.id == pane.id }),
+                paneVisible: window.dualPane || window.panes.first?.id == pane.id,
+                tabExists: pane.tabs.contains(where: { $0.id == tab.id }),
+                tabStayed: tab.url == clickedURL)
+            guard SavedSearchOpening.mayOpen(situation, newTab: newTab) else { return }
             if newTab {
                 pane.newTab(url)
                 pane.activeTab.startServerSearch(search.text, in: url)
             } else {
-                guard pane.tabs.contains(where: { $0.id == tab.id }) else { return }
                 tab.go(to: url)
                 tab.startServerSearch(search.text, in: url)
             }
