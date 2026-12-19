@@ -133,6 +133,24 @@ if let t = await scan(base.appendingPathComponent("deep")) {
     check(t.unreadable.isEmpty, "300-level tree: nothing unreadable")
 } else { check(false, "deep scan produced a snapshot") }
 
+// As deep as the path length allows (macOS: 1024 characters), a snapshot after every step: walking,
+// summing and copying must not use the stack of the thread, also unoptimized (it is about 512 KB).
+var deepest = base.appendingPathComponent("deepest")
+let maxLevels = min(495, (1000 - deepest.path.utf8.count) / 2)
+for _ in 0..<maxLevels { deepest.appendPathComponent("d") }
+try write(deepest.appendingPathComponent("bottom.bin"), 5_000_000)
+try write(base.appendingPathComponent("deepest/top.bin"), 1_000_000)
+var deepestRun: (snapshots: Int, last: DiskTree?, sums: Bool) = (0, nil, true)
+for await t in DiskTree.scan(base.appendingPathComponent("deepest"), reportInterval: 0) {
+    deepestRun.snapshots += 1
+    deepestRun.last = t
+    deepestRun.sums = deepestRun.sums && t.root.allocated == t.root.children.reduce(0) { $0 + $1.allocated }
+}
+check(maxLevels >= 400, "the temporary folder allows a deep tree (\(maxLevels) levels)")
+check(deepestRun.snapshots >= 2 && deepestRun.last?.done == true && deepestRun.last?.folders == maxLevels, "\(maxLevels)-level tree: scanned to the end (\(deepestRun.snapshots) snapshots)")
+check(deepestRun.last.flatMap { find($0.root, "bottom.bin") } != nil, "\(maxLevels)-level tree: the deepest file is kept")
+check(deepestRun.sums, "\(maxLevels)-level tree: every snapshot adds up at the top")
+
 // A missing folder gives an empty, done tree rather than a crash.
 if let t = await scan(base.appendingPathComponent("nope")) {
     check(t.done && t.root.allocated == 0, "missing folder gives an empty tree")
