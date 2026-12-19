@@ -219,8 +219,10 @@ do {
     let c = try makeClient()
     let done = DispatchGroup()
     done.enter()
-    DispatchQueue.global().async { _ = try? c.list("/slow"); done.leave() }
-    settle(0.1)
+    let go = URL(fileURLWithPath: logURL.path + ".go")
+    try? FileManager.default.removeItem(at: go)
+    DispatchQueue.global().async { _ = try? c.list("/gate"); done.leave() }
+    check(waitFor { started() == ["list /gate"] }, "the helper has the listing, which it holds")
     let cancelled = Box(false)
     let outcome = Box("")
     done.enter()
@@ -229,11 +231,12 @@ do {
         catch is CancellationError { outcome.set("cancelled") } catch { outcome.set("error") }
         done.leave()
     }
-    settle(0.1)
+    check(waitFor { c.waitingRequests.background == 1 }, "the thumbnail waits behind the listing")
     cancelled.set(true)
+    try Data().write(to: go)
     done.wait()
     check(outcome.get() == "cancelled", "a cancelled thumbnail throws CancellationError")
-    check(started() == ["list /slow"], "a cancelled thumbnail never reaches the phone: \(started())")
+    check(started() == ["list /gate"], "a cancelled thumbnail never reaches the phone: \(started())")
     c.close()
 }
 
@@ -284,9 +287,12 @@ do {
     let done = DispatchGroup()
     done.enter()
     DispatchQueue.global().async { _ = try? c.thumbnail("/hang.jpg", to: root.appendingPathComponent("h2.jpg")); done.leave() }
-    settle(0.5)
-    let pid = pid_t((try? String(contentsOf: URL(fileURLWithPath: logURL.path + ".pid"), encoding: .utf8))?
-        .trimmingCharacters(in: .whitespacesAndNewlines) ?? "") ?? 0
+    func helperPid() -> pid_t {
+        pid_t((try? String(contentsOf: URL(fileURLWithPath: logURL.path + ".pid"), encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "") ?? 0
+    }
+    _ = waitFor { helperPid() > 0 }
+    let pid = helperPid()
     check(pid > 0, "the hanging helper reported its pid")
     let t0 = Date()
     c.close()

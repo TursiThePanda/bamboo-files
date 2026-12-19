@@ -31,7 +31,7 @@ print "ready\\tFake\\tSER"
 while IFS=$'\\t' read -r op a b c d; do
   if [[ $op == range ]]; then print "range $a $b $c" >> $log; else print "$op $a" >> $log; fi
   case $op in
-    list) sleep 0.8; print "e\\tx\\tf\\t1\\t1"; print ok ;;
+    list) while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; [[ $a == /gate* ]] || sleep 0.8; print "e\\tx\\tf\\t1\\t1"; print ok ;;
     thumb)
       case $a in
         *none*) print "err\\tnothumb\\tThe phone has no thumbnail for this file." ;;
@@ -67,6 +67,10 @@ func makeClient() throws -> MTPClient {
     try MTPClient(key: "SER", helper: script, arguments: [logURL.path])
 }
 func settle(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
+func waitFor(_ what: () -> Bool) -> Bool {
+    for _ in 0..<500 { if what() { return true }; Thread.sleep(forTimeInterval: 0.01) }
+    return false
+}
 
 final class Box<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
@@ -159,14 +163,17 @@ do {
     let c = try open()
     let listing = DispatchGroup()
     listing.enter()
-    DispatchQueue.global().async { _ = try? c.list("/slow"); listing.leave() }
-    settle(0.1)
+    let go = URL(fileURLWithPath: logURL.path + ".go")
+    try? FileManager.default.removeItem(at: go)
+    DispatchQueue.global().async { _ = try? c.list("/gate"); listing.leave() }
+    check(waitFor { started() == ["list /gate"] }, "the helper has the listing, which it holds")
     let a = Ask("/o/a.jpg"); settle(0.05)
     let b = Ask("/o/b.jpg"); settle(0.05)
     let cc = Ask("/o/c.jpg"); settle(0.05)
     let gone = Ask("/o/gone.jpg"); settle(0.05)
     gone.cancel()
     check(gone.answer() == nil, "a cancelled ask answers nil")
+    try Data().write(to: go)
     listing.wait()
     _ = a.answer(); _ = b.answer(); _ = cc.answer()
     let log = started()
@@ -196,7 +203,7 @@ do {
     check(Ask("/o/fail1.jpg").answer() == nil && started().count == 2, "a file that failed twice is left alone")
     // The third failure in a row (this one's first try) pauses the lane; what waits goes on after it.
     let bad = Ask("/o/fail2.jpg")
-    settle(0.2)
+    check(waitFor { started().count == 3 }, "the third failure in a row reached the phone")
     let waiting = Ask("/o/fine1.jpg")
     let late = Ask("/o/fine3.jpg")
     settle(0.2)
@@ -214,7 +221,7 @@ do {
     let c = try open()
     MTPThumbs.laterDelay = .seconds(1)
     let ask = Ask("/o/fail4.jpg")
-    settle(0.5)
+    check(waitFor { started().count == 1 }, "the first try reached the phone")
     check(started() == ["thumb /o/fail4.jpg"], "no second try right after a failure: \(started())")
     check(ask.answer() == nil && started().count == 2, "the second try comes after the delay: \(started())")
     MTPThumbs.laterDelay = .milliseconds(100)
@@ -379,7 +386,7 @@ do {
         return nil
     }
     let ask = video("/v/pace-big.mp4", size: 100 << 20)
-    settle(0.5)
+    check(waitFor { ranges("/v/pace-big.mp4").count >= 3 }, "the video is being read")
     ask.cancel()
     check(ask.answer() == nil, "a cancelled ask answers nil")
     settle(0.4)
@@ -398,7 +405,7 @@ do {
         return smallJPEG
     }
     let ask = video("/v/pace-big2.mp4", size: 100 << 20)
-    settle(0.4)
+    check(waitFor { ranges("/v/pace-big2.mp4").count >= 2 }, "the video is being read")
     DispatchQueue.global().async { _ = try? c.list("/slowlist") }
     check(ask.answer() != nil, "the video gets its picture")
     let log = started()
