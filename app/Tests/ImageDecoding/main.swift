@@ -15,7 +15,7 @@ func check(_ ok: Bool, _ what: String, line: Int = #line) {
 guard CommandLine.arguments.count > 1 else { print("usage: image-decoding-tests <scratch folder>"); exit(1) }
 let root = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("image-decoding-\(getpid())")
 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-defer { try? FileManager.default.removeItem(at: root) }
+atexit { try? FileManager.default.removeItem(at: root) }   // also runs at exit(); a defer does not
 
 func jpeg(width: Int, height: Int) -> Data {
     let space = CGColorSpaceCreateDeviceRGB()

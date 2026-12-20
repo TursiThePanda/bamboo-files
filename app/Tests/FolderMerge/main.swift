@@ -12,7 +12,7 @@ nonisolated(unsafe) let fm = FileManager.default   // the tests run on one threa
 // Under the folder the runner gives (a sandbox does not allow the system temporary folder).
 let root = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSTemporaryDirectory()).appendingPathComponent("bamboo-merge-\(UUID().uuidString)")
 try fm.createDirectory(at: root, withIntermediateDirectories: true)
-defer { try? fm.removeItem(at: root) }
+atexit { try? fm.removeItem(at: root) }   // also runs at exit(); a defer does not
 
 /// Every file and folder under `url` with its content, as a dictionary: the state of a tree.
 func snapshot(_ url: URL) -> [String: String] {

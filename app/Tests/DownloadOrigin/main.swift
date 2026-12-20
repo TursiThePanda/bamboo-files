@@ -24,7 +24,7 @@ check(junk.app == "Mail" && junk.date == nil, "an unreadable time is dropped, th
 let base = ProcessInfo.processInfo.environment["TMPDIR"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.temporaryDirectory
 let dir = base.appendingPathComponent("bamboo-origin-\(UUID().uuidString)")
 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-defer { try? FileManager.default.removeItem(at: dir) }
+atexit { try? FileManager.default.removeItem(at: dir) }   // also runs at exit(1); a defer does not
 let file = dir.appendingPathComponent("a.zip")
 try Data("x".utf8).write(to: file)
 

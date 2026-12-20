@@ -8,13 +8,37 @@ func check(_ ok: Bool, _ what: String, line: Int = #line) {
 }
 
 nonisolated(unsafe) let fm = FileManager.default   // the tests run on one thread
-let base = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSTemporaryDirectory()).appendingPathComponent("bamboo-disktree-\(UUID().uuidString)")
-try fm.createDirectory(at: base, withIntermediateDirectories: true)
-defer {
+let parent = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSTemporaryDirectory())
+let prefix = "bamboo-disktree-"
+
+/// Removes a test folder whose deepest path is longer than one system call takes (PATH_MAX, 1024):
+/// goes down the chain of "d" folders with chdir and removes them from the bottom up with short
+/// relative paths. What is left is removed the plain way.
+func removeDeep(_ root: URL) {
+    let home = fm.currentDirectoryPath
+    defer { _ = chdir(home) }
+    if chdir(root.appendingPathComponent("deepest").path) == 0 {
+        var depth = 0
+        while chdir("d") == 0 { depth += 1 }
+        for _ in 0..<depth { _ = chdir(".."); try? fm.removeItem(atPath: "d") }
+    }
+    _ = chdir(home)
     // The locked test folder has to be readable again before it can be removed.
-    try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: base.appendingPathComponent("locked/secret").path)
-    try? fm.removeItem(at: base)
+    try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.appendingPathComponent("locked/secret").path)
+    try? fm.removeItem(at: root)
 }
+
+// A run that crashed or was killed leaves its folder behind (nothing runs then): clear those first.
+// Two minutes is long past any run of this test, so a run going on at the same time is left alone.
+for url in (try? fm.contentsOfDirectory(at: parent, includingPropertiesForKeys: nil)) ?? [] where url.lastPathComponent.hasPrefix(prefix) {
+    let when = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    if when.map({ Date().timeIntervalSince($0) > 120 }) ?? true { removeDeep(url) }
+}
+
+let base = parent.appendingPathComponent("\(prefix)\(UUID().uuidString)")
+try fm.createDirectory(at: base, withIntermediateDirectories: true)
+// atexit runs at the normal end and at every exit(), the failing one too; a defer runs only at the former.
+atexit { removeDeep(base) }
 
 func write(_ url: URL, _ size: Int) throws {
     try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -281,8 +305,7 @@ check(cut.lastRoot >= 0 && cut.lastRoot <= total, "the last snapshot is part of 
 // place and a link above the item are not what the map shows.
 do {
     let fm = FileManager.default
-    let base = fm.temporaryDirectory.appendingPathComponent("difference-\(getpid())")
-    try? fm.removeItem(at: base)
+    let base = base.appendingPathComponent("difference")   // inside the test folder, removed with it
     try fm.createDirectory(at: base.appendingPathComponent("top/dir"), withIntermediateDirectories: true)
     try fm.createDirectory(at: base.appendingPathComponent("elsewhere/inner"), withIntermediateDirectories: true)
     try Data("x".utf8).write(to: base.appendingPathComponent("top/file"))

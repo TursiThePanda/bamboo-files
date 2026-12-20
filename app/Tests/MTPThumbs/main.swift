@@ -12,7 +12,7 @@ signal(SIGPIPE, SIG_IGN)
 guard CommandLine.arguments.count > 1 else { print("usage: mtp-thumbs-tests <scratch folder>"); exit(1) }
 let root = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("mtp-thumbs-\(getpid())")
 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-defer { try? FileManager.default.removeItem(at: root) }
+atexit { try? FileManager.default.removeItem(at: root) }   // also runs at exit(); a defer does not
 
 let cacheDir = root.appendingPathComponent("cache")
 PhoneThumbCache.use(directory: cacheDir)

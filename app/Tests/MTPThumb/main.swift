@@ -12,7 +12,7 @@ signal(SIGPIPE, SIG_IGN)
 guard CommandLine.arguments.count > 1 else { print("usage: mtp-thumb-tests <scratch folder>"); exit(1) }
 let root = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("mtp-thumb-\(getpid())")
 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-defer { try? FileManager.default.removeItem(at: root) }
+atexit { try? FileManager.default.removeItem(at: root) }   // also runs at exit(); a defer does not
 
 let logURL = root.appendingPathComponent("log")
 let script = root.appendingPathComponent("fake-mtp-session")
