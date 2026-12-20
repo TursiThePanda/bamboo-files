@@ -225,6 +225,27 @@ check(cut.snapshots >= 1, "the cancelled scan delivered a snapshot and its loop 
 check(cut.bad == 0 && cut.over == 0, "every snapshot of the cancelled scan adds up (\(cut.bad), \(cut.over))")
 check(cut.lastRoot >= 0 && cut.lastRoot <= total, "the last snapshot is part of the total (\(cut.lastRoot) of \(total))")
 
+// Move to Trash looks at the disk again (BAM-110): a folder in a file's place, a link in a folder's
+// place and a link above the item are not what the map shows.
+do {
+    let fm = FileManager.default
+    let base = fm.temporaryDirectory.appendingPathComponent("difference-\(getpid())")
+    try? fm.removeItem(at: base)
+    try fm.createDirectory(at: base.appendingPathComponent("top/dir"), withIntermediateDirectories: true)
+    try fm.createDirectory(at: base.appendingPathComponent("elsewhere/inner"), withIntermediateDirectories: true)
+    try Data("x".utf8).write(to: base.appendingPathComponent("top/file"))
+    try Data("y".utf8).write(to: base.appendingPathComponent("elsewhere/inner/file"))
+    let top = base.appendingPathComponent("top")
+    check(!DiskNode.differsOnDisk(root: top, path: ["file"], isDirectory: false), "unchanged file is fine")
+    check(!DiskNode.differsOnDisk(root: top, path: ["dir"], isDirectory: true), "unchanged folder is fine")
+    check(!DiskNode.differsOnDisk(root: top, path: ["gone"], isDirectory: false), "an item that is gone is left to the Trash")
+    check(DiskNode.differsOnDisk(root: top, path: ["dir"], isDirectory: false), "a folder where the map has a file")
+    try fm.createSymbolicLink(at: top.appendingPathComponent("link"), withDestinationURL: base.appendingPathComponent("elsewhere/inner"))
+    check(DiskNode.differsOnDisk(root: top, path: ["link"], isDirectory: true), "a link where the map has a folder")
+    check(!DiskNode.differsOnDisk(root: top, path: ["link"], isDirectory: false), "a link the map shows as a file is fine")
+    check(DiskNode.differsOnDisk(root: top, path: ["link", "file"], isDirectory: false), "a folder above became a link")
+    try? fm.removeItem(at: base)
+}
 
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")

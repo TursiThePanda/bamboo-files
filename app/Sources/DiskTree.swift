@@ -16,6 +16,27 @@ struct DiskNode: Equatable, Sendable {
 }
 
 extension DiskNode {
+    /// True when the disk no longer matches what the map shows at `path`, so that deleting it
+    /// would take something else: a folder above has become a link (the path now leads somewhere
+    /// else), or the item is a folder where the map has a file, or a link where it has a folder.
+    /// An item that is gone is not a mismatch: the Trash says so itself.
+    static func differsOnDisk(root: URL, path: [String], isDirectory: Bool) -> Bool {
+        func kind(_ url: URL) -> mode_t? {
+            var st = stat()
+            return lstat(url.path, &st) == 0 ? st.st_mode & S_IFMT : nil
+        }
+        var url = root
+        // The top of the scan itself may be a link the user chose; what is below it may not be.
+        for (i, name) in path.enumerated() {
+            url.appendPathComponent(name)
+            guard let k = kind(url) else { return false }
+            if i < path.count - 1 { if k != S_IFDIR { return true } } else {
+                return isDirectory ? k != S_IFDIR : k == S_IFDIR
+            }
+        }
+        return false
+    }
+
     /// Takes the item at a path of names out of the tree and returns it; every folder above gives
     /// up its size. Nil (and nothing changed) when the item is not there.
     mutating func remove(at path: [String]) -> DiskNode? {
