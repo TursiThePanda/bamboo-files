@@ -286,14 +286,10 @@ final class SFTPClient: @unchecked Sendable {
                 entries.append(RemoteEntry(name: name, longName: long, attributes: attrs))
             }
         }
-        // Links are shown as what they point to, so a link to a folder opens like a folder.
+        // Links are shown as what they point to, so a link to a folder opens like a folder; wasLink keeps them apart.
         let base = path.hasSuffix("/") ? path : path + "/"
         for i in entries.indices where entries[i].attributes.isSymlink {
-            if let real = try? stat(base + entries[i].name) {
-                var attrs = real
-                attrs.permissions = real.permissions
-                entries[i].attributes = attrs
-            }
+            if let real = try? stat(base + entries[i].name) { entries[i] = entries[i].showingTarget(real) }
         }
         return entries
     }

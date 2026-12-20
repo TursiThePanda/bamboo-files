@@ -333,8 +333,9 @@ final class ServerMergeStore: MergeStore {
     func exists(_ url: URL) -> Bool { (try? client(url))?.exists(url.path) ?? false }
 
     func isMergeableFolder(_ url: URL) -> Bool {
-        guard !RemoteMerge.isPackageName(url.lastPathComponent), let attrs = try? client(url).stat(url.path) else { return false }
-        return attrs.isDirectory && !attrs.isSymlink
+        guard !RemoteMerge.isPackageName(url.lastPathComponent), let attrs = try? client(url).lstat(url.path) else { return false }
+        // lstat: a link to a folder (the parent, or another tree) is not a folder to merge into.
+        return attrs.isRealFolder
     }
 
     func size(_ url: URL) -> Int64? {
