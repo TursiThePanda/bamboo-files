@@ -295,6 +295,9 @@ final class FileQueue: ObservableObject {
         alert.informativeText = String(localized: "This location has no Trash. The items cannot be restored.")
         alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
         alert.addButton(withTitle: String(localized: "Cancel"))
+        // Return must not delete what cannot be taken back: Cancel is the default.
+        alert.buttons[0].keyEquivalent = ""
+        alert.buttons[1].keyEquivalent = "\r"
         // The person asked for the Trash, not for this: the delete is marked as destructive.
         alert.buttons[0].hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { done?(removed); return }

@@ -92,6 +92,9 @@ enum RemoteFiles {
         } ?? String(localized: "The server has no Trash. Deleted items cannot be restored.")
         alert.addButton(withTitle: String(localized: "Delete"))
         alert.addButton(withTitle: String(localized: "Cancel"))
+        // Return must not delete what cannot be taken back: Cancel is the default.
+        alert.buttons[0].keyEquivalent = ""
+        alert.buttons[1].keyEquivalent = "\r"
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let folder = first.deletingLastPathComponent().normalized
         let title = urls.count == 1

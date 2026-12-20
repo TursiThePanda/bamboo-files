@@ -245,6 +245,19 @@ enum RenameRulePrompt {
         }
     }
 
+    /// A saved rule cannot be brought back: ask first, with Cancel as the default.
+    static func confirmDelete(_ rule: RenameRule, store: RenameRuleStore) {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Delete the rule “\(rule.name)”?", comment: "%@ is the name of a saved rename rule")
+        alert.informativeText = String(localized: "This cannot be undone.")
+        alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.buttons[0].keyEquivalent = ""
+        alert.buttons[1].keyEquivalent = "\r"
+        alert.buttons[0].hasDestructiveAction = true
+        if alert.runModal() == .alertFirstButtonReturn { store.remove(rule.id) }
+    }
+
     static func rename(_ rule: RenameRule, store: RenameRuleStore) {
         var name = rule.name
         while let given = askName(String(localized: "Rename the rule “\(rule.name)”", comment: "%@ is the name of a saved rename rule"),
@@ -405,7 +418,7 @@ struct BatchRenameSheet: View {
                 }
                 Menu("Delete Rule") {
                     ForEach(rules.items) { rule in
-                        Button(rule.name, role: .destructive) { rules.remove(rule.id) }
+                        Button(rule.name, role: .destructive) { RenameRulePrompt.confirmDelete(rule, store: rules) }
                     }
                 }
             }

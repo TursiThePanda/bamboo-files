@@ -351,6 +351,7 @@ final class JobWorker: @unchecked Sendable {
         var choice = ConflictChoice.cancel
         var all = false
         var picked: ConflictRule?
+        var pickedAny = false
         let several = sources.count > 1
         let incomingTitle = kind == .move ? String(localized: "Moved", comment: "Copy conflict: the item being moved")
             : String(localized: "Copied", comment: "Copy conflict: the item being copied")
@@ -374,6 +375,8 @@ final class JobWorker: @unchecked Sendable {
                 popup.addItems(withTitles: [String(localized: "Ask each time", comment: "Copy conflict, For all: no rule"),
                                             String(localized: "Replace only older", comment: "Copy conflict, For all: replace an item only with a newer one, skip the rest"),
                                             String(localized: "Skip same", comment: "Copy conflict, For all: skip items with the same size and date")])
+                // The rule in force is shown, and "Ask each time" lifts it.
+                popup.selectItem(at: [nil, ConflictRule.replaceOlder, .skipSame].firstIndex(where: { $0 == conflictRule }) ?? 0)
                 let label = NSTextField(labelWithString: String(localized: "For all:", comment: "Copy conflict: label of the rule applied to every conflict"))
                 let row = NSStackView(views: [label, popup])
                 row.spacing = 6
@@ -404,9 +407,12 @@ final class JobWorker: @unchecked Sendable {
             let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
             choice = buttons.indices.contains(index) ? buttons[index].1 : .cancel
             all = alert.suppressionButton?.state == .on
-            if let rulePopup { picked = [nil, .replaceOlder, .skipSame][max(0, rulePopup.indexOfSelectedItem)] }
+            if let rulePopup {
+                picked = [nil, .replaceOlder, .skipSame][max(0, rulePopup.indexOfSelectedItem)]
+                pickedAny = true
+            }
         }
-        if choice != .cancel, let picked { conflictRule = picked }
+        if choice != .cancel, pickedAny { conflictRule = picked }
         if all && choice != .cancel { applyToAll.remember(choice, merge: merge, mixed: mixed) }
         return choice
     }

@@ -107,6 +107,9 @@ final class TrashStore: ObservableObject {
         alert.informativeText = String(localized: "This cannot be undone.")
         alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
         alert.addButton(withTitle: String(localized: "Cancel"))
+        // Return must not delete what cannot be taken back: Cancel is the default.
+        alert.buttons[0].keyEquivalent = ""
+        alert.buttons[1].keyEquivalent = "\r"
         guard alert.runModal() == .alertFirstButtonReturn else { done?([]); return }
         removeForGood(urls, done: done)
     }
