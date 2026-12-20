@@ -6,7 +6,7 @@ Copy with ⌘C and paste with ⌘V. To move instead of copy, use ⌥⌘V (Move H
 
 Copies and moves go into a queue at the bottom of the window. It shows the progress and speed and has buttons to pause and stop. One job runs at a time, so two copies do not fight over a disk. Copying on the same APFS disk makes a clone, which is instant and takes no extra space.
 
-When a file with the same name is already there, Bamboo asks: Replace, Skip or Keep Both, with a box to do the same for the rest. The dialog shows both items side by side: a preview, size and date of each, with the newer and the larger one marked (on a server, what its listing gives).
+When an item with the same name is already there, Bamboo asks: **Replace**, **Skip** or **Keep Both**. When two folders have the same name, **Merge** is offered too: it keeps what is only in the existing folder, while Replace puts the whole existing folder in the Trash. Skip is offered only when more than one item is being copied. The dialog shows both items side by side: a preview, size and date of each, with the newer and the larger one marked (on a server, what its listing gives). **Apply to all** does the same for the rest of the job; folders that cannot be merged are always asked again. The **For all** menu sets a rule for every conflict instead: *Ask each time*, *Replace only older* or *Skip same* (same size and date). The rule in force is shown the next time, and *Ask each time* lifts it. On a server or a share without a Trash, Replace deletes the existing item for good and cannot be undone; the dialog says so, and Return then means Keep Both. Esc always cancels.
 
 When a file inside a folder cannot be copied, the copy of that folder stops and Bamboo removes what it wrote, so no half-copied folder is left behind. A move never deletes the original before the whole copy has arrived.
 
@@ -36,6 +36,8 @@ Add as many steps as you need. They run from the top and you can move them up an
 - **Upper and lower case**.
 - **Add text** at the start or at the end.
 
+Under the steps, **Rules** keeps steps under a name: *Save Steps as…* saves the current steps, a saved rule in the list puts its steps back, and *Rename Rule* and *Delete Rule* change the list. Saving under a name that is taken asks before it replaces the steps, and Delete Rule asks first. The rules are kept on this Mac only.
+
 The extension is left alone unless you turn on Change extensions too. A name that cannot be used is red, with the reason beside it: an empty name, a name two items would share, one that is already in the folder. Rename stays off until every name is fine.
 
 The whole rename is one step for Edit > Undo. It works in folders on this Mac and on mounted disks, not on SFTP, FTP and S3 servers or phones, and not in Recents, tags or search results.
@@ -50,7 +52,7 @@ Right-click one or more pictures > Convert Image… opens a window with the form
 
 ## The Trash
 
-⌘⌫ moves the selection to the Trash, where it can be put back. On a network share without a Trash, Bamboo asks first, because the files would be deleted for good.
+⌘⌫ moves the selection to the Trash, where it can be put back. On a network share without a Trash, Bamboo asks first, because the files would be deleted for good. Where a delete cannot be taken back, the question has Cancel as its default: Return does nothing there, and Esc cancels.
 
 The Trash in the sidebar opens it. macOS lets only apps with Full Disk Access look inside the Trash, so Bamboo shows a button that opens the right page of System Settings. Turn Bamboo Files on there and open the Trash again. Empty Trash asks before it deletes anything. It also empties the Trash of the other disks that are connected, and says so in the question.
 

@@ -6,7 +6,7 @@ Copia con ⌘C e incolla con ⌘V. Per spostare invece di copiare, usa ⌥⌘V (
 
 Copie e spostamenti entrano in una coda in fondo alla finestra. La coda mostra avanzamento e velocità e ha pulsanti per mettere in pausa e fermare. Viene eseguita un’operazione alla volta, così due copie non si contendono un disco. Copiare sullo stesso disco APFS crea un clone, che è istantaneo e non occupa spazio aggiuntivo.
 
-Quando esiste già un file con lo stesso nome, Bamboo chiede: Sostituisci, Salta o Mantieni entrambi, con una casella per fare lo stesso con i restanti.
+Quando esiste già un elemento con lo stesso nome, Bamboo chiede: **Sostituisci**, **Salta** o **Mantieni entrambi**. Se due cartelle hanno lo stesso nome, viene offerto anche **Unisci**: mantiene ciò che è solo nella cartella esistente, mentre Sostituisci mette nel Cestino l’intera cartella esistente. Salta compare solo quando si copiano più elementi. La finestra mostra i due elementi affiancati: anteprima, dimensione e data di ciascuno, con il più recente e il più grande segnati (su un server, ciò che dà il suo elenco). **Applica a tutti** fa lo stesso per il resto dell’operazione; le cartelle che non si possono unire vengono sempre richieste di nuovo. Il menu **Per tutti** imposta invece una regola per ogni conflitto: *Chiedi ogni volta*, *Sostituisci solo i più vecchi* o *Salta gli identici* (stessa dimensione e data). La regola in vigore viene mostrata la volta dopo, e *Chiedi ogni volta* la toglie. Su un server o una condivisione senza Cestino, Sostituisci elimina l’elemento esistente per sempre e non si può annullare; la finestra lo dice, e Invio significa allora Mantieni entrambi. Esc annulla sempre.
 
 Quando un file dentro una cartella non può essere copiato, la copia di quella cartella si ferma e Bamboo rimuove ciò che ha scritto, così non resta una cartella copiata a metà. Uno spostamento non elimina mai l’originale prima che sia arrivata l’intera copia.
 
@@ -36,6 +36,8 @@ Aggiungi tutti i passaggi che ti servono. Vengono eseguiti dall’alto e puoi sp
 - **Maiuscole e minuscole**.
 - **Aggiungi testo** all’inizio o alla fine.
 
+Sotto i passaggi, **Regole** conserva i passaggi con un nome: *Salva i passaggi come…* salva i passaggi attuali, una regola salvata nell’elenco rimette i suoi passaggi, e *Rinomina regola* ed *Elimina regola* modificano l’elenco. Salvare con un nome già usato chiede prima di sostituire i passaggi, ed Elimina regola chiede a sua volta. Le regole restano solo su questo Mac.
+
 L’estensione non viene toccata, a meno che tu non attivi Cambia anche le estensioni. Un nome che non si può usare è rosso, con il motivo accanto: un nome vuoto, un nome che due elementi avrebbero in comune, un nome che esiste già nella cartella. Rinomina resta disattivato finché tutti i nomi non sono a posto.
 
 L’intera rinomina è un solo passaggio per Composizione > Annulla. Funziona nelle cartelle su questo Mac e sui dischi montati, non sui server SFTP, FTP e S3 né sui telefoni, e nemmeno in Recenti, nei tag o nei risultati di ricerca.
@@ -50,7 +52,7 @@ Clic destro su una o più immagini > Converti immagine… apre una finestra con 
 
 ## Il Cestino
 
-⌘⌫ sposta la selezione nel Cestino, da cui può essere ripristinata. Su una condivisione di rete senza Cestino, Bamboo prima chiede, perché i file verrebbero eliminati definitivamente.
+⌘⌫ sposta la selezione nel Cestino, da cui può essere ripristinata. Su una condivisione di rete senza Cestino, Bamboo prima chiede, perché i file verrebbero eliminati definitivamente. Dove un’eliminazione non si può annullare, la domanda ha Annulla come scelta predefinita: Invio non fa nulla e Esc annulla.
 
 Il Cestino nella barra laterale lo apre. macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco, quindi Bamboo mostra un pulsante che apre la pagina giusta di Impostazioni di Sistema. Attiva lì Bamboo Files e riapri il Cestino. Svuota il Cestino chiede conferma prima di eliminare qualsiasi cosa. Svuota anche il Cestino degli altri dischi collegati, e lo dice nella domanda.
 

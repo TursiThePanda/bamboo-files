@@ -6,7 +6,7 @@ Copia con ⌘C y pega con ⌘V. Para mover en lugar de copiar, usa ⌥⌘V (Move
 
 Las copias y los traslados entran en una cola en la parte inferior de la ventana. Muestra el progreso y la velocidad, y tiene botones para pausar y detener. Se ejecuta una tarea cada vez, así que dos copias no compiten por un disco. Copiar en el mismo disco APFS crea un clon, que es instantáneo y no ocupa espacio adicional.
 
-Cuando ya hay un archivo con el mismo nombre, Bamboo pregunta: Reemplazar, Omitir o Conservar ambos, con una casilla para hacer lo mismo con el resto.
+Cuando ya hay un elemento con el mismo nombre, Bamboo pregunta: **Reemplazar**, **Omitir** o **Conservar ambos**. Si dos carpetas tienen el mismo nombre, también se ofrece **Combinar**: conserva lo que solo está en la carpeta existente, mientras que Reemplazar manda toda la carpeta existente a la Papelera. Omitir solo aparece cuando se copian varios elementos. El diálogo muestra ambos elementos lado a lado: vista previa, tamaño y fecha de cada uno, con el más nuevo y el más grande marcados (en un servidor, lo que da su listado). **Aplicar a todo** hace lo mismo con el resto del trabajo; las carpetas que no se pueden combinar se preguntan siempre de nuevo. El menú **Para todos** fija en su lugar una regla para cada conflicto: *Preguntar siempre*, *Reemplazar solo los más antiguos* u *Omitir los iguales* (mismo tamaño y fecha). La regla en vigor se muestra la próxima vez, y *Preguntar siempre* la anula. En un servidor o recurso compartido sin Papelera, Reemplazar elimina el elemento existente para siempre y no se puede deshacer; el diálogo lo dice, y entonces Retorno significa Conservar ambos. Esc siempre cancela.
 
 Cuando un archivo de una carpeta no se puede copiar, la copia de esa carpeta se detiene y Bamboo elimina lo que había escrito, así que no queda ninguna carpeta copiada a medias. Un traslado nunca elimina el original antes de que haya llegado la copia completa.
 
@@ -36,6 +36,8 @@ Añade tantos pasos como necesites. Se ejecutan desde arriba y puedes subirlos y
 - **Mayúsculas y minúsculas**.
 - **Añadir texto** al principio o al final.
 
+Bajo los pasos, **Reglas** guarda pasos con un nombre: *Guardar pasos como…* guarda los pasos actuales, una regla guardada de la lista vuelve a poner sus pasos, y *Renombrar regla* y *Eliminar regla* modifican la lista. Guardar con un nombre ya usado pregunta antes de reemplazar los pasos, y Eliminar regla también pregunta. Las reglas se guardan solo en este Mac.
+
 La extensión no se toca, salvo que actives Cambiar también las extensiones. Un nombre que no se puede usar aparece en rojo, con el motivo al lado: un nombre vacío, un nombre que compartirían dos ítems, uno que ya está en la carpeta. Renombrar sigue desactivado hasta que todos los nombres son válidos.
 
 Todo el cambio de nombres es un solo paso para Edición > Deshacer. Funciona en carpetas de este Mac y en discos montados, no en servidores SFTP, FTP y S3 ni en teléfonos, y tampoco en Recientes, etiquetas o resultados de búsqueda.
@@ -50,7 +52,7 @@ Clic derecho en una o varias imágenes > Convertir imagen… abre una ventana co
 
 ## La Papelera
 
-⌘⌫ traslada la selección a la Papelera, desde donde se puede devolver a su sitio. En un recurso compartido de red sin Papelera, Bamboo pregunta antes, porque los archivos se eliminarían definitivamente.
+⌘⌫ traslada la selección a la Papelera, desde donde se puede devolver a su sitio. En un recurso compartido de red sin Papelera, Bamboo pregunta antes, porque los archivos se eliminarían definitivamente. Donde una eliminación no se puede deshacer, la opción predeterminada de la pregunta es Cancelar: Retorno no hace nada y Esc cancela.
 
 La Papelera de la barra lateral la abre. macOS solo deja mirar dentro de la Papelera a las apps con Acceso total al disco, así que Bamboo muestra un botón que abre la página correcta de Ajustes del Sistema. Activa Bamboo Files allí y vuelve a abrir la Papelera. Vaciar Papelera pregunta antes de eliminar nada. También vacía la Papelera de los demás discos conectados, y lo dice en la pregunta.
 
