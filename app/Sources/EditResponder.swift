@@ -16,6 +16,9 @@ extension AppDelegate: NSMenuItemValidation {
 
     @objc func selectAll(_ sender: Any?) {
         MainActor.assumeIsolated {
+            // A text being typed (the path bar) is what ⌘A selects, never the files behind it.
+            if let editor = TextEditing.editor { editor.selectAll(nil); return }
+            if Self.frontTab?.isEditingPath == true { return }
             guard let tab = Self.frontTab else { return }
             tab.selection = Set(tab.items.map(\.url))
             QuickLook.shared.update(tab.selectedURLs)

@@ -11,6 +11,9 @@ struct PathBar: View {
     @State private var selection: TextSelection?
     @State private var invalid = false
     @FocusState private var fieldFocused: Bool
+    /// The field has had the keyboard focus. A focus change that arrives before it did (the menu
+    /// closing, another pane taking the keys) must not close a field that has not been typed in yet.
+    @State private var gotFocus = false
 
     var body: some View {
         Group {
@@ -19,11 +22,16 @@ struct PathBar: View {
             } else if editing {
                 TextField("Path or smb:// address", text: $text, selection: $selection)
                     .textFieldStyle(.plain)
+                    .frame(minWidth: 0, maxWidth: .infinity)
                     .focused($fieldFocused)
                     .onSubmit(submit)
                     .onExitCommand { editing = false }
-                    .onChange(of: fieldFocused) { _, now in if !now { editing = false } }
-                    .onAppear { fieldFocused = true }
+                    .onChange(of: fieldFocused) { _, now in
+                        if now { gotFocus = true } else if gotFocus { editing = false }
+                    }
+                    .onChange(of: text) { _, _ in invalid = false }
+                    // After the menu or the click has finished with the keys, not in the same turn.
+                    .onAppear { DispatchQueue.main.async { fieldFocused = true } }
             } else {
                 crumbs
             }
@@ -36,6 +44,11 @@ struct PathBar: View {
                     in: RoundedRectangle(cornerRadius: inToolbar ? 13 : 6))
         .overlay(RoundedRectangle(cornerRadius: inToolbar ? 13 : 6)
             .stroke(invalid ? Color.red : (inToolbar ? Color.clear : Color.secondary.opacity(0.25))))
+        .onChange(of: editing) { _, now in
+            tab.isEditingPath = now
+            if !now { invalid = false; gotFocus = false }
+        }
+        .onDisappear { tab.isEditingPath = false }
         .onReceive(NotificationCenter.default.publisher(for: .editPath)) { note in
             if (note.object as? TabModel) === tab { startEditing() }
         }
@@ -132,7 +145,9 @@ struct PathBar: View {
         // All of it selected, so ⌘C copies the path and typing replaces it.
         selection = TextSelection(range: text.startIndex..<text.endIndex)
         invalid = false
+        gotFocus = false
         editing = true
+        tab.isEditingPath = true
     }
 
     private func submit() {

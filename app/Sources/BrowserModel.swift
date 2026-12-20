@@ -22,6 +22,8 @@ final class TabModel: ObservableObject, Identifiable {
     @Published var viewMode: ViewMode
     /// Set by the app when an item should go straight into rename mode.
     @Published var renameRequest: URL?
+    /// True while the path bar is a text field. Not published: the panes only read it to leave the keys alone.
+    var isEditingPath = false
     /// The text in the search field while searching; nil when the path bar shows the path.
     @Published var searchText: String? {
         didSet {

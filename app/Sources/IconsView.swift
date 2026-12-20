@@ -119,7 +119,7 @@ struct IconsView: View {
             // pane that became active takes the keys, as the list does (DetailsView.takeKeys).
             .onReceive(window.$activePaneIndex.removeDuplicates().dropFirst()) { index in
                 guard renaming == nil, window.dualPane, window.panes.indices.contains(index),
-                      window.panes[index] === pane, !(NSApp.keyWindow?.firstResponder is NSText) else { return }
+                      window.panes[index] === pane, !(NSApp.keyWindow?.firstResponder is NSText), !tab.isEditingPath else { return }
                 focused = true
             }
             .onKeyPress(.return) {

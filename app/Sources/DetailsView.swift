@@ -151,7 +151,7 @@ struct DetailsView: NSViewRepresentable {
         private func takeKeys(ifActive index: Int) {
             guard let table, let host = table.window, window.dualPane,
                   window.panes.indices.contains(index), window.panes[index] === pane,
-                  host.firstResponder !== table, !(host.firstResponder is NSText) else { return }
+                  host.firstResponder !== table, !(host.firstResponder is NSText), !pane.activeTab.isEditingPath else { return }
             host.makeFirstResponder(table)
         }
 

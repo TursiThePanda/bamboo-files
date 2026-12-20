@@ -191,6 +191,8 @@ struct PaneAddress: View {
             if nav {
                 HeaderNavButtons(tab: tab, showForward: forward)
                     .headerCapsule()
+                    // The bar gives way, also while it is a text field: it never covers the arrows.
+                    .layoutPriority(1)
             }
             PathBar(tab: tab, inToolbar: true)
                 // A new bar for another tab: its typed path or search text is that tab's own.
