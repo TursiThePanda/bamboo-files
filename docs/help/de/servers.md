@@ -6,6 +6,8 @@
 
 Passwörter werden in Ihrem Schlüsselbund „Anmeldung“ aufbewahrt, nie in einer Datei.
 
+Wenn Sie bei einem gespeicherten Server den Host oder das Protokoll ändern, sendet Bamboo das alte Passwort nicht an die neue Adresse: Es vergisst es und fragt beim nächsten Verbinden nach einem neuen (oder Sie geben eines im Bearbeiten-Dialog ein).
+
 Sie können auch eine Adresse in die Pfadleiste (⌘L) eingeben: `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Bei einem Server, der noch nicht gesichert ist, öffnet sich der Verbindungsdialog bereits ausgefüllt.
 
 Server in Ihrem lokalen Netzwerk, die sich selbst ankündigen (SMB, NFS, WebDAV, SFTP), erscheinen von allein im Abschnitt „Remote“. Ein Klick darauf verbindet; macOS fragt nach Anmeldung und Freigabe, wo es nötig ist.

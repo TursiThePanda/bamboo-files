@@ -6,6 +6,8 @@ File > Connessione a una cartella di rete… (⌘K), o il pulsante + nella sezio
 
 Le password vengono conservate nel tuo portachiavi login, mai in un file.
 
+Se cambi l’host o il protocollo di un server salvato, Bamboo non invia la vecchia password al nuovo indirizzo: la dimentica e ne chiede una nuova alla connessione successiva (oppure la inserisci nella finestra di modifica).
+
 Puoi anche digitare un indirizzo nella barra del percorso (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Per un server non ancora salvato, si apre la finestra di connessione già compilata.
 
 I server della tua rete locale che si annunciano (SMB, NFS, WebDAV, SFTP) compaiono da soli nella sezione Remoti. Un clic su uno di essi lo connette; macOS chiede il login e la condivisione dove serve.
