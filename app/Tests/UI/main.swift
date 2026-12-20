@@ -1,6 +1,6 @@
 // BAM-56: drives a built Bamboo through the Accessibility API (AXUIElement) and checks what the
 // accessibility tree says. No LLM, no pixel matching. Started by scripts/ui-test.sh, which makes
-// the app and a folder of test files. Usage: ui-test <app> <test folder> <failure folder> [pid file]
+// the app and a folder of test files. Usage: ui-test <app> <test folder> <failure folder> <pid file>
 // (the pid file gets the process id of the copy this runner starts, so the script can stop just that one)
 // Scenario 1: open the folder, select a file, press ⌘I, and the inspector (preview pane, BAM-49) shows it.
 import AppKit
@@ -13,12 +13,15 @@ func die(_ message: String, code: Int32 = 1) -> Never {
     exit(code)
 }
 
+// Arguments first, so a wrong call fails with 2 before anything else is looked at.
+guard CommandLine.arguments.count == 5 else {
+    die("usage: ui-test <app> <test folder> <failure folder> <pid file>", code: 2)
+}
+
 // The permission belongs to the program that runs this one (Terminal, iTerm, ...), or to this
 // binary when it is started on its own. Without it every AX call fails without saying why.
+// No system prompt: the text below says what to allow.
 guard AXIsProcessTrusted() else {
-    // Ask the system to show its prompt and list the program in the Accessibility pane.
-    let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-    _ = AXIsProcessTrustedWithOptions(options)
     die("""
     ui-test: no Accessibility permission, nothing was clicked.
     Allow it in System Settings > Privacy & Security > Accessibility for the program that runs this
@@ -26,7 +29,6 @@ guard AXIsProcessTrusted() else {
     Then run scripts/ui-test.sh again.
     """, code: 77)
 }
-guard CommandLine.arguments.count == 4 else { die("usage: ui-test <app> <test folder> <failure folder>", code: 2) }
 let appURL = URL(fileURLWithPath: CommandLine.arguments[1])
 let folder = URL(fileURLWithPath: CommandLine.arguments[2])
 let failures = URL(fileURLWithPath: CommandLine.arguments[3])
@@ -112,7 +114,12 @@ NSWorkspace.shared.open([folder], withApplicationAt: appURL, configuration: conf
 while !opened { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
 guard let app = launched else { die("could not start \(appURL.path): \(launchError.map { "\($0)" } ?? "unknown")") }
 appPID = app.processIdentifier
-if CommandLine.arguments.count > 4 { try? "\(appPID)".write(toFile: CommandLine.arguments[4], atomically: true, encoding: .utf8) }
+do {
+    try "\(appPID)".write(toFile: CommandLine.arguments[4], atomically: true, encoding: .utf8)
+} catch {
+    app.forceTerminate()
+    die("could not write the pid file \(CommandLine.arguments[4]): \(error)")
+}
 let axApp = AXUIElementCreateApplication(appPID)
 
 /// The item for `fileName`: a list row (AXRow) with the name inside, else any element that carries
@@ -169,7 +176,7 @@ _ = waitFor("the inspector for \(fileName) (\"General\" and \"Where\") after ⌘
 }
 print("   the inspector shows \(fileName) with its General section")
 
-// Leave nothing behind: quit the app (the script puts the preferences back).
+// Leave nothing behind: quit the app (the script also stops it by pid).
 app.terminate()
 print("PASS")
 exit(0)
