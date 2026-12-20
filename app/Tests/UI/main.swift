@@ -1,6 +1,7 @@
 // BAM-56: drives a built Bamboo through the Accessibility API (AXUIElement) and checks what the
 // accessibility tree says. No LLM, no pixel matching. Started by scripts/ui-test.sh, which makes
-// the app and a folder of test files. Usage: ui-test <Bamboo Files.app> <test folder> <failure folder>
+// the app and a folder of test files. Usage: ui-test <app> <test folder> <failure folder> [pid file]
+// (the pid file gets the process id of the copy this runner starts, so the script can stop just that one)
 // Scenario 1: open the folder, select a file, press ⌘I, and the inspector (preview pane, BAM-49) shows it.
 import AppKit
 import ApplicationServices
@@ -111,6 +112,7 @@ NSWorkspace.shared.open([folder], withApplicationAt: appURL, configuration: conf
 while !opened { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
 guard let app = launched else { die("could not start \(appURL.path): \(launchError.map { "\($0)" } ?? "unknown")") }
 appPID = app.processIdentifier
+if CommandLine.arguments.count > 4 { try? "\(appPID)".write(toFile: CommandLine.arguments[4], atomically: true, encoding: .utf8) }
 let axApp = AXUIElementCreateApplication(appPID)
 
 /// The item for `fileName`: a list row (AXRow) with the name inside, else any element that carries

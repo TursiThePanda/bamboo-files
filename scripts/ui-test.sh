@@ -6,21 +6,18 @@
 # machine, and never from the Ailurus waker. The program that runs it (Terminal...) needs
 # Accessibility (System Settings > Privacy & Security > Accessibility); without it the runner stops
 # at once and says so. On a failure a screenshot and a dump of the windows go to build/ui-test/.
-# The debug app shares the bundle id and the preferences of the installed Bamboo: the script
-# refuses to run while a Bamboo is open, sets showPreview=NO, no folded inspector sections and the list view
-# for the run, and puts the three values back afterwards (also on INT/TERM/HUP, not on SIGKILL).
-# Usage: scripts/ui-test.sh [--no-build]    (--no-build reuses build/Bamboo Files.app)
+# It builds and runs "Bamboo Files Dev" (build.sh --dev, bundle id cz.red-panda.bamboo.dev), which
+# has its own preferences: the installed Bamboo and its settings are never touched, and it may be
+# running meanwhile. At the end only the copy this test started is quit, by its pid.
+# Usage: scripts/ui-test.sh [--no-build]    (--no-build reuses build/Bamboo Files Dev.app)
 #        scripts/ui-test.sh --compile-only  (builds app and runner, runs nothing)
 set -euo pipefail
 ROOT="${0:A:h:h}"
 OUT="$ROOT/build/ui-test"
-APP="$ROOT/build/Bamboo Files.app"
+APP="$ROOT/build/Bamboo Files Dev.app"
 
-if [[ "${1:-}" != --compile-only ]] && pgrep -x "Bamboo Files" >/dev/null; then
-    echo "Bamboo Files is running: quit it first (the test shares its preferences)" >&2; exit 1
-fi
-[[ "${1:-}" == --no-build ]] || "$ROOT/scripts/build.sh" --debug
-[[ -d "$APP" ]] || { echo "no $APP: run scripts/build.sh first" >&2; exit 1; }
+[[ "${1:-}" == --no-build ]] || "$ROOT/scripts/build.sh" --dev
+[[ -d "$APP" ]] || { echo "no $APP: run scripts/build.sh --dev first" >&2; exit 1; }
 
 # Inside a sandbox swiftc cannot nest sandbox-exec for macros (see build.sh).
 SWIFTC_EXTRA=(${=BAMBOO_SWIFTC_FLAGS:-})
@@ -36,26 +33,22 @@ print hello > "$FILES/alpha.txt"
 print hello > "$FILES/beta.txt"
 mkdir "$FILES/gamma"
 
-# Known preferences for the run; the user's own come back on exit.
+# Known state for the run, written to the Dev app's own preferences only.
 ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
-SAVED_PREVIEW="$(defaults read "$ID" showPreview 2>/dev/null || true)"
-SAVED_FOLDED="$(defaults read "$ID" inspectorFolded 2>/dev/null || true)"
-SAVED_VIEW="$(defaults read "$ID" defaultViewMode 2>/dev/null || true)"
-restore() {
-    # The app may still be quitting (or running, after an interrupt): wait for it, then force it,
-    # so it cannot overwrite the restored values.
-    pkill -x "Bamboo Files" 2>/dev/null || true
-    for i in {1..50}; do pgrep -x "Bamboo Files" >/dev/null || break; sleep 0.1; done
-    pkill -9 -x "Bamboo Files" 2>/dev/null || true
-    rm -rf "$FILES"
-    if [[ -n "$SAVED_PREVIEW" ]]; then defaults write "$ID" showPreview -bool "$([[ $SAVED_PREVIEW == 1 ]] && echo YES || echo NO)"
-    else defaults delete "$ID" showPreview 2>/dev/null || true; fi
-    if [[ -n "$SAVED_FOLDED" ]]; then defaults write "$ID" inspectorFolded -string "$SAVED_FOLDED"
-    else defaults delete "$ID" inspectorFolded 2>/dev/null || true; fi
-    if [[ -n "$SAVED_VIEW" ]]; then defaults write "$ID" defaultViewMode -string "$SAVED_VIEW"
-    else defaults delete "$ID" defaultViewMode 2>/dev/null || true; fi
+[[ "$ID" == *.dev ]] || { echo "$APP has bundle id $ID, not a .dev one: refusing to touch its preferences" >&2; exit 1; }
+PIDFILE="$FILES.pid"
+cleanup() {
+    # Quit the copy this test started (by pid, never by name: both apps are "Bamboo Files"),
+    # wait for it, then force it.
+    local pid; pid="$(cat "$PIDFILE" 2>/dev/null || true)"
+    if [[ -n "$pid" ]]; then
+        kill "$pid" 2>/dev/null || true
+        for i in {1..50}; do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+        kill -9 "$pid" 2>/dev/null || true
+    fi
+    rm -rf "$FILES" "$PIDFILE"
 }
-trap restore EXIT
+trap cleanup EXIT
 trap "exit 130" INT
 trap "exit 143" TERM
 trap "exit 129" HUP
@@ -64,4 +57,4 @@ defaults delete "$ID" inspectorFolded 2>/dev/null || true
 defaults write "$ID" defaultViewMode -string details   # the list view; a new folder has no view of its own
 
 rm -f "$OUT"/*.png(N)   # (N): an empty folder is no error in zsh
-"$OUT/ui-test" "$APP" "$FILES" "$OUT"
+"$OUT/ui-test" "$APP" "$FILES" "$OUT" "$PIDFILE"
