@@ -295,11 +295,9 @@ final class FileQueue: ObservableObject {
         alert.informativeText = String(localized: "This location has no Trash. The items cannot be restored.")
         alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        // Return must not delete what cannot be taken back; Escape cancels.
-        alert.assignKeys(returnButton: nil, cancel: 1)
+        // Return must not delete what cannot be taken back; Escape cancels; one question at a time.
         // The person asked for the Trash, not for this: the delete is marked as destructive.
-        alert.buttons[0].hasDestructiveAction = true
-        guard alert.runModal() == .alertFirstButtonReturn else { done?(removed); return }
+        guard DestructiveAsk.confirm(alert) else { done?(removed); return }
         // Usually on a network share: off the main thread, so the window does not wait for it.
         Task.detached(priority: .userInitiated) {
             var failed: [(url: URL, error: Error)] = []
