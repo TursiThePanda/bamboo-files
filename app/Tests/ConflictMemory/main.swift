@@ -35,5 +35,18 @@ do {
     check(m.answer(merge: false, mixed: true) == nil, "folders' answer does not decide a mixed pair")
 }
 
+// A package against a package is a file pair where there is a Trash; everything else with a folder is asked.
+do {
+    func mixed(_ a: Bool, _ b: Bool, packages: Bool, noTrash: Bool = false, merge: Bool = false) -> Bool {
+        ConflictMemory.isMixed(merge: merge, incomingIsFolder: a, existingIsFolder: b, bothPackages: packages, noTrash: noTrash)
+    }
+    check(!mixed(true, true, packages: true), "local package against package: like files, Apply to all stays")
+    check(mixed(true, true, packages: true, noTrash: true), "package against package on a server: asked every time")
+    check(mixed(true, true, packages: false), "plain folder against folder that cannot merge: mixed")
+    check(mixed(true, false, packages: false), "folder against file: mixed")
+    check(!mixed(false, false, packages: false), "file against file: not mixed")
+    check(!mixed(true, true, packages: false, merge: true), "mergeable folders: not mixed")
+}
+
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")

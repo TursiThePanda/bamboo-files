@@ -11,6 +11,15 @@ struct ConflictMemory {
     private var files: ConflictChoice?
     private var folders: ConflictChoice?
 
+    /// Whether a pair is "mixed": at least one side is a folder and they are not both mergeable
+    /// folders. A package against a package (.app, .rtfd) is a file against a file where the Trash
+    /// can take the old one back; without a Trash, Replace deletes the whole bundle for good, so it
+    /// is asked every time.
+    static func isMixed(merge: Bool, incomingIsFolder: Bool, existingIsFolder: Bool, bothPackages: Bool, noTrash: Bool) -> Bool {
+        if merge || !(incomingIsFolder || existingIsFolder) { return false }
+        return !(bothPackages && !noTrash)
+    }
+
     /// The remembered answer, if one applies. `merge`: both are folders that may be merged.
     /// `mixed`: at least one side is a folder and they are not both mergeable folders.
     func answer(merge: Bool, mixed: Bool) -> ConflictChoice? {

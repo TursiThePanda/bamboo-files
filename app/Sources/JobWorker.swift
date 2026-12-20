@@ -341,7 +341,11 @@ final class JobWorker: @unchecked Sendable {
         }
         // A folder on one side only (or on both, where they cannot merge) is never decided by an
         // earlier "Apply to all": Replace would delete the folder. It is asked, and not remembered.
-        let mixed = !merge && (incoming(false).isDirectory || existing(false).isDirectory)
+        let a = incoming(false), b = existing(false)
+        let packages = a.url.isFileURL && b.url.isFileURL
+            && (try? a.url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
+            && (try? b.url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
+        let mixed = ConflictMemory.isMixed(merge: merge, incomingIsFolder: a.isDirectory, existingIsFolder: b.isDirectory, bothPackages: packages, noTrash: noTrash)
         if let all = applyToAll.answer(merge: merge, mixed: mixed) { return all }
         // Gathered here, off the main thread: a folder is walked for its size (capped, and it
         // stops when the job is cancelled).
