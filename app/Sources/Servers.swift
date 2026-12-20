@@ -164,6 +164,12 @@ final class ServerStore: ObservableObject {
 
     func add(_ server: Server, password: String?) {
         if let i = servers.firstIndex(where: { $0.id == server.id }) {
+            // A saved password belongs to the host and protocol it was given for: with either
+            // changed and no new password typed, the old one must not go to the new place.
+            let old = servers[i]
+            if (old.host != server.host || old.proto != server.proto), password?.isEmpty != false {
+                Keychain.delete(server.id)
+            }
             servers[i] = server
         } else {
             servers.append(server)
