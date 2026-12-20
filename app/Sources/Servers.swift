@@ -118,7 +118,7 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
 }
 
 extension ServerGroupStore {
-    static let shared = ServerGroupStore { SavedListAlert.askStartOver(String(localized: "server groups")) }
+    static let shared = ServerGroupStore { SavedListAlert.askStartOver(.serverGroups) }
 }
 
 enum ServerState: Equatable {
@@ -145,7 +145,7 @@ final class ServerStore: ObservableObject {
 
     private init() {
         let saved = SavedList.load(Server.self, key: key) ?? []
-        writer = SavedList.Writer(key: key, base: saved) { SavedListAlert.askStartOver(String(localized: "servers")) }
+        writer = SavedList.Writer(key: key, base: saved) { SavedListAlert.askStartOver(.servers) }
         servers = saved
         for server in servers { registerRemote(server) }
     }

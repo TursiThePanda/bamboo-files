@@ -10,6 +10,7 @@ trap 'rm -rf "$OUT"' EXIT
 SWIFTC_EXTRA=(${=BAMBOO_SWIFTC_FLAGS:-})
 sandbox-exec -p '(version 1)(allow default)' /usr/bin/true >/dev/null 2>&1 || SWIFTC_EXTRA=(-disable-sandbox $SWIFTC_EXTRA)
 
+python3 -I "$ROOT/scripts/check-localizations.py"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Tests/SavedList/main.swift" \
     -o "$OUT/saved-list-tests"

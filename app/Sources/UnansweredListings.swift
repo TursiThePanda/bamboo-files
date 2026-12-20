@@ -17,7 +17,7 @@ final class UnansweredListings: @unchecked Sendable {
             return true
         }
         guard admitted else {
-            throw RemoteError.connection("The server has not answered several listings. Try the search again later.")
+            throw RemoteError.connection(String(localized: "The server has not answered several listings. Try the search again later."))
         }
         defer { lock.withLock { running[key, default: 1] -= 1 } }
         return try call()

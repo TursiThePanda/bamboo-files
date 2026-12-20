@@ -43,7 +43,7 @@ final class TagStore: ObservableObject {
 
     private init() {
         let stored = SavedList.load(Tag.self, key: key)
-        writer = SavedList.Writer(key: key, base: stored ?? []) { SavedListAlert.askStartOver(String(localized: "tags")) }
+        writer = SavedList.Writer(key: key, base: stored ?? []) { SavedListAlert.askStartOver(.tags) }
         if let saved = stored {
             tags = saved
         } else {

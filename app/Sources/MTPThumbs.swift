@@ -416,7 +416,7 @@ enum MTPThumbs {
         switch reader.stop {
         case .overBudget: outcome = "over-budget"; return nil
         case .noPartial: outcome = "no-partial"; return nil
-        case .phone: outcome = "phone"; throw RemoteError.connection("The phone did not send the parts of the video.")
+        case .phone: outcome = "phone"; throw RemoteError.connection(String(localized: "The phone did not send the parts of the video."))
         default: break
         }
         if reader.wasWaiting { outcome = "later"; throw MTPLater() }

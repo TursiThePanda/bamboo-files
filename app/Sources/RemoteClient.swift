@@ -111,7 +111,7 @@ enum SearchListing {
     static let maxBytes = 64 << 20
 
     static func tooMany() -> RemoteError {
-        .unexpected(String(localized: "the folder has more than \(maxEntries) items", comment: "Search on a server: a folder too big to list; the number is the limit"))
+        .unexpected(String(localized: "the folder is too big to read in full", comment: "Search on a server: a folder with too many items, or a listing too long, to read"))
     }
 }
 

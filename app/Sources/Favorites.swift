@@ -20,7 +20,7 @@ final class FavoritesStore: ObservableObject {
 
     private init() {
         let saved = SavedList.load(Favorite.self, key: key)
-        writer = SavedList.Writer(key: key, base: saved ?? []) { SavedListAlert.askStartOver(String(localized: "favourites")) }
+        writer = SavedList.Writer(key: key, base: saved ?? []) { SavedListAlert.askStartOver(.favourites) }
         items = saved ?? FavoritesStore.defaults()
     }
 
