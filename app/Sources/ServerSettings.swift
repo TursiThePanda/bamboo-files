@@ -62,6 +62,7 @@ struct ServerSettings: View {
             // Only the grip is draggable to a group: the rest of the row is the list's own reordering.
             Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
                 .draggable(server.id.uuidString)
+                .accessibilityHidden(true)
             ServerIcon(server: server).frame(width: 20)
             VStack(alignment: .leading, spacing: 1) {
                 Text(server.name).lineLimit(1)

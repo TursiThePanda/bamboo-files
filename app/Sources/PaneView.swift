@@ -96,6 +96,10 @@ private struct ServerSearchBar: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
+            // How the search ended (done, cancelled, incomplete) is said aloud, as the checksum is.
+            .onChange(of: search.isRunning) { was, running in
+                if was, !running { AccessibilityNotification.Announcement(search.statusText(shown: tab.shownFinds)).post() }
+            }
         }
     }
 }
