@@ -95,7 +95,7 @@ final class SpaceMapModel: ObservableObject {
                 guard let self, !Task.isCancelled else { return }
                 var snapshot = snapshot
                 // The walk may have counted an item that was moved to the Trash meanwhile.
-                for item in self.trashed where item.gone && !item.back { _ = snapshot.root.remove(at: item.path) }
+                for item in self.trashed where item.gone && !item.back { _ = snapshot.remove(at: item.path) }
                 self.tree = snapshot
                 self.version += 1
             }
@@ -154,7 +154,7 @@ final class SpaceMapModel: ObservableObject {
             trashed.remove(at: i)
             return
         }
-        if tree.root.remove(at: path) != nil {
+        if tree.remove(at: path) != nil {
             version += 1
             if case .item(let selected)? = selection, tree.root.node(at: selected) == nil { selection = nil }
         }
@@ -184,8 +184,7 @@ final class SpaceMapModel: ObservableObject {
     func resumeWatch() { startWatch() }
 
     /// Compares the trashed items with the disk: one that is gone leaves the map, one that came
-    /// back (Undo, a restore in Finder) returns to it. The counts under the toolbar are what the
-    /// scan found and stay as they were.
+    /// back (Undo, a restore in Finder) returns to it; the counts under the toolbar follow.
     /// `onDisk` says for each followed path whether it exists; it was asked off the main thread (a
     /// slow share must not freeze the window). A path it does not know is left for the next poll.
     private func reconcile(_ onDisk: [[String]: Bool]) {
@@ -198,13 +197,13 @@ final class SpaceMapModel: ObservableObject {
                 guard !exists else { continue }
                 trashed[i].back = false
                 trashed[i].polls = SpaceMapModel.followPolls
-                if tree.root.remove(at: trashed[i].path) != nil { changed = true }
+                if tree.remove(at: trashed[i].path) != nil { changed = true }
                 continue
             }
             guard exists else { continue }
             // Already in the map (the scan found it again) counts as back.
             if tree.root.node(at: trashed[i].path) == nil {
-                if tree.root.insert(trashed[i].node, under: Array(trashed[i].path.dropLast())) { changed = true }
+                if tree.insert(trashed[i].node, under: Array(trashed[i].path.dropLast())) { changed = true }
                 // While the scan runs, a folder that is not in the snapshot yet will be found by it.
                 else if state != .scanning { needsScan = true; trashed.remove(at: i); continue }
             }
@@ -408,6 +407,15 @@ struct SpaceMapWindow: View {
                 .textSelection(.enabled)
         }
         .padding(12)
+        .background(SpaceMapWindowTag())
+        // Esc goes up one folder, as the Up button does. Here and not on the toolbar button: a
+        // toolbar item's shortcut did not reach the key when the map had the focus.
+        .background {
+            Button(String(localized: "Up")) { model.up() }
+                .keyboardShortcut(.cancelAction)
+                .disabled(model.currentFolder.isEmpty)
+                .opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+        }
         .frame(minWidth: 760, minHeight: 360)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         // The path is in the header, so the title would only repeat it.
@@ -499,8 +507,6 @@ struct SpaceMapHeader: View {
     var body: some View {
         HStack(spacing: gap) {
             Button { model.up() } label: { Label("Up", systemImage: "arrow.up") }
-                // Esc goes up one folder, as the Up button does.
-                .keyboardShortcut(.cancelAction)
                 .disabled(model.currentFolder.isEmpty)
                 .help("Enclosing folder")
                 .accessibilityLabel(String(localized: "Up"))
@@ -978,6 +984,19 @@ enum SpaceMapReveal {
         window.makeKeyAndOrderFront(nil)
         model.activeTab.go(to: folder)
         model.activeTab.selection = fm.fileExists(atPath: item.path) ? [item] : []
+    }
+}
+
+/// Tells `FileUndo` which window is a space map.
+private struct SpaceMapWindowTag: NSViewRepresentable {
+    func makeNSView(context: Context) -> Tag { Tag() }
+    func updateNSView(_ view: Tag, context: Context) {}
+
+    final class Tag: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let window { MainActor.assumeIsolated { FileUndo.mapWindows.add(window) } }
+        }
     }
 }
 

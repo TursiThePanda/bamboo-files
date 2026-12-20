@@ -73,11 +73,43 @@ extension DiskNode {
     }
 }
 
+extension DiskNode {
+    /// What the item adds to the scan's counts: a file is one file, a folder is itself and what
+    /// is kept below it. A "smaller items" stand-in counts its items as files (it does not say
+    /// which of them were folders), a second name of a hard link not at all.
+    var counts: (files: Int, folders: Int) {
+        if isSmallerItems { return (items, 0) }
+        if !isDirectory { return (isHardLink ? 0 : 1, 0) }
+        return children.reduce((files: 0, folders: 1)) { sum, child in
+            let c = child.counts
+            return (sum.files + c.files, sum.folders + c.folders)
+        }
+    }
+}
+
 /// What a space-map scan found so far.
 struct DiskTree: Equatable, Sendable {
     var root: DiskNode
     var files = 0
     var folders = 0
+
+    /// Takes the item out (see `DiskNode.remove`) and its counts with it.
+    mutating func remove(at path: [String]) -> DiskNode? {
+        guard let node = root.remove(at: path) else { return nil }
+        let c = node.counts
+        files = max(0, files - c.files)
+        folders = max(0, folders - c.folders)
+        return node
+    }
+
+    /// Puts the item back (see `DiskNode.insert`) and adds its counts again.
+    mutating func insert(_ node: DiskNode, under parent: [String]) -> Bool {
+        guard root.insert(node, under: parent) else { return false }
+        let c = node.counts
+        files += c.files
+        folders += c.folders
+        return true
+    }
     /// Folders that could not be read (no permission): the window offers Full Disk Access for them.
     var unreadable: [URL] = []
     var done = false

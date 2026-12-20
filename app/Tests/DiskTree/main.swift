@@ -156,6 +156,22 @@ if let t = await scan(base.appendingPathComponent("nope")) {
     check(t.done && t.root.allocated == 0, "missing folder gives an empty tree")
 } else { check(false, "missing folder produced a snapshot") }
 
+// The counts under the toolbar follow Move to Trash and Undo.
+do {
+    let a = DiskNode(name: "a", allocated: 3, isDirectory: false)
+    let b = DiskNode(name: "b", allocated: 1, isDirectory: false)
+    let small = DiskNode(name: "", allocated: 1, isDirectory: false, isSmallerItems: true, items: 3)
+    let sub = DiskNode(name: "sub", allocated: 5, isDirectory: true, children: [a, b, small])
+    let root = DiskNode(name: "top", allocated: 6, isDirectory: true, children: [sub, DiskNode(name: "c", allocated: 1, isDirectory: false)])
+    var tree = DiskTree(root: root, files: 6, folders: 1)
+    check(sub.counts.files == 5 && sub.counts.folders == 1, "counts: a folder counts itself and what is kept below it")
+    check(tree.remove(at: ["c"]) != nil && tree.files == 5 && tree.folders == 1, "counts: a file leaves the count")
+    check(tree.remove(at: ["nope"]) == nil && tree.files == 5, "counts: a missing item changes nothing")
+    let gone = tree.remove(at: ["sub"])
+    check(gone != nil && tree.files == 0 && tree.folders == 0, "counts: a folder takes its files and itself out")
+    check(tree.insert(gone!, under: []) && tree.files == 5 && tree.folders == 1, "counts: Undo adds them again")
+}
+
 // Taking an item out of the map and putting it back (Move to Trash, then Undo).
 do {
     let file = DiskNode(name: "big.bin", allocated: 300, isDirectory: false)

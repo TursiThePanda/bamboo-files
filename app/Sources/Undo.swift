@@ -20,12 +20,18 @@ enum FileUndo {
 
     /// The front browser window's undo manager. Settings, Get Info and Help keep their own.
     static var current: UndoManager? {
+        // A space map in front takes its own steps: Edit > Undo there asks that window's manager,
+        // so a step on the browser's would leave the menu grey.
+        if let key = NSApp.keyWindow, mapWindows.contains(key) { return key.undoManager }
         if let browser = NSApp.orderedWindows.first(where: NavigationGestures.isBrowser) { return browser.undoManager }
         // The image viewer asks this for its own undo manager, so it must not be asked back:
         // with the viewer as the only window that went round in circles until the stack ran out.
         let other = [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0 }.first { !($0 is ViewerWindow) }
         return other?.undoManager ?? spare
     }
+
+    /// The space map windows (each one tells which it is, see `SpaceMapWindowTag`).
+    static let mapWindows = NSHashTable<NSWindow>.weakObjects()
 
     /// For file changes made while no browser window is open (the image viewer on its own).
     private static let spare = UndoManager()
