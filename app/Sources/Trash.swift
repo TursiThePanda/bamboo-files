@@ -92,6 +92,7 @@ final class TrashStore: ObservableObject {
             if !others.isEmpty { alert.informativeText += "\n" + String(localized: "This includes items in the Trash of other disks.") }
             alert.addButton(withTitle: String(localized: "Empty Trash"))
             alert.addButton(withTitle: String(localized: "Cancel"))
+            alert.assignKeys(returnButton: nil, cancel: 1)
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             Self.removeForGood(all, done: nil)
         }

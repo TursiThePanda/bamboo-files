@@ -102,6 +102,7 @@ final class RemoteEdits {
             }
             alert.addButton(withTitle: String(localized: "Upload Mine"))
             alert.addButton(withTitle: String(localized: "Don't Upload"))
+            alert.assignKeys(returnButton: nil, cancel: 1)
             guard alert.runModal() == .alertFirstButtonReturn else {
                 // Leave it: this save is not sent, the next one asks again. The copy keeps the
                 // edit, so opening the file again does not download over it.

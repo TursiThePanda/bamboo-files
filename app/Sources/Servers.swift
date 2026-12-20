@@ -182,6 +182,7 @@ final class ServerStore: ObservableObject {
         alert.informativeText = String(localized: "Its saved password is deleted from the Keychain too. Files on the server are not touched.")
         alert.addButton(withTitle: String(localized: "Remove"))
         alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.assignKeys(returnButton: nil, cancel: 1)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         remove(server)
     }
