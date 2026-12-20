@@ -103,9 +103,6 @@ final class FileJob: ObservableObject, Identifiable {
     }
 }
 
-/// What to do when the destination already has an item with the same name.
-enum ConflictChoice { case replace, keepBoth, skip, cancel, merge }
-
 /// Runs jobs one at a time on a background thread.
 @MainActor
 final class FileQueue: ObservableObject {

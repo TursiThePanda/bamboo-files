@@ -39,6 +39,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/rename-rules-tests"
 "$OUT/rename-rules-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/ConflictMemory.swift" "$ROOT/app/Tests/ConflictMemory/main.swift" \
+    -o "$OUT/conflict-memory-tests"
+"$OUT/conflict-memory-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/ConflictCompare.swift" "$ROOT/app/Tests/ConflictCompare/main.swift" \
     -o "$OUT/conflict-compare-tests"
 "$OUT/conflict-compare-tests"

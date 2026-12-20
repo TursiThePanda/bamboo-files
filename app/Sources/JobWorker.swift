@@ -19,8 +19,7 @@ final class JobWorker: @unchecked Sendable {
     var currentBytes: Int64 = 0
     private var lastUpdate = Date.distantPast
     var startTime = Date()
-    private var applyToAll: ConflictChoice?
-    private var applyToAllFolders: ConflictChoice?
+    private var applyToAll = ConflictMemory()
     /// The "For all" rule chosen in the conflict dialog; it decides what it can before the dialog.
     private var conflictRule: ConflictRule?
 
@@ -340,7 +339,10 @@ final class JobWorker: @unchecked Sendable {
                 return outcome == .replace ? .replace : .skip
             }
         }
-        if let all = merge ? applyToAllFolders : applyToAll { return all }
+        // A folder on one side only (or on both, where they cannot merge) is never decided by an
+        // earlier "Apply to all": Replace would delete the folder. It is asked, and not remembered.
+        let mixed = !merge && (incoming(false).isDirectory || existing(false).isDirectory)
+        if let all = applyToAll.answer(merge: merge, mixed: mixed) { return all }
         // Gathered here, off the main thread: a folder is walked for its size (capped, and it
         // stops when the job is cancelled).
         let incoming = incoming(true), existing = existing(true)
@@ -393,7 +395,11 @@ final class JobWorker: @unchecked Sendable {
             if several { buttons.append((String(localized: "Skip"), .skip)) }
             buttons.append((String(localized: "Cancel"), .cancel))
             for button in buttons { alert.addButton(withTitle: button.0) }
-            alert.showsSuppressionButton = true
+            // Return must not delete what cannot be taken back: where there is no Trash, Keep Both is the default.
+            if noTrash, !merge, let safe = buttons.firstIndex(where: { $0.1 == .keepBoth }) {
+                for (i, b) in alert.buttons.enumerated() { b.keyEquivalent = i == safe ? "\r" : "" }
+            }
+            alert.showsSuppressionButton = !mixed
             alert.suppressionButton?.title = String(localized: "Apply to all", comment: "Checkbox in the copy conflict dialog")
             let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
             choice = buttons.indices.contains(index) ? buttons[index].1 : .cancel
@@ -401,9 +407,7 @@ final class JobWorker: @unchecked Sendable {
             if let rulePopup { picked = [nil, .replaceOlder, .skipSame][max(0, rulePopup.indexOfSelectedItem)] }
         }
         if choice != .cancel, let picked { conflictRule = picked }
-        if all && choice != .cancel {
-            if merge { applyToAllFolders = choice } else { applyToAll = choice }
-        }
+        if all && choice != .cancel { applyToAll.remember(choice, merge: merge, mixed: mixed) }
         return choice
     }
 
