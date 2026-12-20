@@ -199,24 +199,23 @@ struct Sidebar: View {
                 ForEach(unsavedVolumes) { vol in
                     HStack(spacing: 6) {
                         let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
-                        SaveOnHover(save: { saveAsServer(vol) }) {
-                            // A symbol, not the volume's own icon: reading that touches the share.
-                            symbolRow(names.name(key, default: vol.name), symbol: "externaldrive.connected.to.line.below",
-                                      rename: key) { names.set(key, $0) }
-                        }
+                        // A symbol, not the volume's own icon: reading that touches the share.
+                        symbolRow(names.name(key, default: vol.name), symbol: "externaldrive.connected.to.line.below",
+                                  rename: key) { names.set(key, $0) }
                         if let kind = vol.protocolName { ProtocolBadge(text: kind) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
-                    // The full name, which may be cut short, and the protocol (BAM-40).
+                    // The full name, which may be cut short, the protocol (BAM-40), and that the row
+                    // goes away with the network unless it is added to the servers.
                     .help([names.name("volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)", default: vol.name),
-                           vol.protocolName].compactMap { $0 }.joined(separator: "\n"))
+                           vol.protocolName, Self.unsavedNote].compactMap { $0 }.joined(separator: "\n"))
                     .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Rename") {
                             let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
                             startRename(key, names.name(key, default: vol.name))
                         }
-                        Button("Save as Server…") { saveAsServer(vol) }
+                        Button("Add to Remote Servers…") { saveAsServer(vol) }
                         Button("Disconnect") { volumes.eject(vol.url) }
                     }
                 }
@@ -225,10 +224,8 @@ struct Sidebar: View {
                         let title = names.name("host:\(host.name)", default: host.name)
                         let offered = host.ordered.map(\.title)
                         HStack(spacing: 6) {
-                            SaveOnHover(save: { saveAsServer(host) }) {
-                                symbolRow(title, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack",
-                                          rename: "host:\(host.name)") { names.set("host:\(host.name)", $0) }
-                            }
+                            symbolRow(title, symbol: host.protocols.contains(.smb) ? "desktopcomputer" : "server.rack",
+                                      rename: "host:\(host.name)") { names.set("host:\(host.name)", $0) }
                             // One badge, the protocol a click connects with, and "+N" for the rest:
                             // four badges left no room for the name (BAM-40). The tooltip has them all.
                             if let first = offered.first { ProtocolBadge(text: first) }
@@ -239,11 +236,11 @@ struct Sidebar: View {
                         .contentShape(Rectangle())
                             // The full name (it may be cut short) and every protocol the computer offers.
                             // A String, not a literal: a literal would become a key in the string catalog.
-                            .help(title + "\n" + offered.joined(separator: ", "))
+                            .help(title + "\n" + offered.joined(separator: ", ") + "\n" + Self.unsavedNote)
                             .sidebarTag(Row.host(host.name), tab: window.activeTab) { selectedRow }
                             .contextMenu {
                                 Button("Connect…") { connectHost(host) }
-                                Button("Save as Server…") { saveAsServer(host) }
+                                Button("Add to Remote Servers…") { saveAsServer(host) }
                                 Button("Rename") { startRename("host:\(host.name)", names.name("host:\(host.name)", default: host.name)) }
                             }
                 }
@@ -639,6 +636,11 @@ struct Sidebar: View {
         }
     }
 
+    /// Added to the tooltip of a computer or volume that is not a saved server.
+    private static var unsavedNote: String {
+        String(localized: "Not saved: it disappears when the network changes. Right-click to add it to Remote Servers.")
+    }
+
     /// A computer found on the network. SFTP needs the host name Bonjour resolves; the others
     /// use the announced name with .local, as Server.isHost expects.
     private func saveAsServer(_ host: NetworkBrowser.Host) {
@@ -714,33 +716,6 @@ private struct ServerRow<Name: View>: View {
         // Like the other Remote rows: the full name, then the protocol and the address (BAM-40).
         .help(server.name + "\n" + server.proto.title + ": " + server.displayAddress)
         .onReceive(tab.$url) { if $0 != shownURL { shownURL = $0 } }
-    }
-}
-
-/// A row's name with a bookmark button that appears on hover, to save a found computer or volume
-/// as a server. It floats over the end of the name and takes no column, so the badges and the
-/// status stay aligned with the saved servers (BAM-68).
-private struct SaveOnHover<Name: View>: View {
-    let save: () -> Void
-    @ViewBuilder let name: () -> Name
-    @State private var hovering = false
-
-    var body: some View {
-        name()
-            .overlay(alignment: .trailing) {
-                if hovering {
-                    Button(action: save) {
-                        Image(systemName: "bookmark").font(.caption)
-                            .accessibilityLabel(String(localized: "Save as Server…"))
-                    }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, 4)
-                    .background(.background)
-                    .help("Not saved: it disappears when the network changes. Click to save it as a server.")
-                }
-            }
-            .onHover { hovering = $0 }
     }
 }
 

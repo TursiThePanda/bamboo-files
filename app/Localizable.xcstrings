@@ -23429,42 +23429,42 @@
         }
       }
     },
-    "Not saved: it disappears when the network changes. Click to save it as a server." : {
+    "Not saved: it disappears when the network changes. Right-click to add it to Remote Servers." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neuloženo: po změně sítě zmizí. Kliknutím ho uložíte jako server."
+            "value" : "Neuloženo: po změně sítě zmizí. Pravým tlačítkem ho přidáte mezi vzdálené servery."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nicht gesichert: verschwindet, wenn sich das Netzwerk ändert. Zum Sichern als Server klicken."
+            "value" : "Nicht gesichert: verschwindet, wenn sich das Netzwerk ändert. Mit Rechtsklick zu den Remote-Servern hinzufügen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No guardado: desaparece cuando cambia la red. Haz clic para guardarlo como servidor."
+            "value" : "No guardado: desaparece cuando cambia la red. Haz clic derecho para añadirlo a los servidores remotos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non enregistré : disparaît quand le réseau change. Cliquez pour l’enregistrer comme serveur."
+            "value" : "Non enregistré : disparaît quand le réseau change. Clic droit pour l’ajouter aux serveurs distants."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non salvato: scompare quando cambia la rete. Fai clic per salvarlo come server."
+            "value" : "Non salvato: scompare quando cambia la rete. Clic destro per aggiungerlo ai server remoti."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Niezachowany: znika po zmianie sieci. Kliknij, aby zachować go jako serwer."
+            "value" : "Niezachowany: znika po zmianie sieci. Kliknij prawym przyciskiem, aby dodać go do serwerów zdalnych."
           }
         }
       }
@@ -29611,42 +29611,42 @@
         }
       }
     },
-    "Save as Server…" : {
+    "Add to Remote Servers…" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uložit jako server…"
+            "value" : "Přidat mezi vzdálené servery…"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Als Server sichern …"
+            "value" : "Zu Remote-Servern hinzufügen …"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guardar como servidor…"
+            "value" : "Añadir a servidores remotos…"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistrer comme serveur…"
+            "value" : "Ajouter aux serveurs distants…"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salva come server…"
+            "value" : "Aggiungi ai server remoti…"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zachowaj jako serwer…"
+            "value" : "Dodaj do serwerów zdalnych…"
           }
         }
       }
