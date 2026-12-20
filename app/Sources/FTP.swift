@@ -541,7 +541,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         }
     }
 
-    private func readAll(_ command: String) throws -> Data {
+    private func readAll(_ command: String, limit: Int = .max) throws -> Data {
         var all = Data()
         try withData(command) { data in
             var buffer = [UInt8](repeating: 0, count: 65536)
@@ -549,6 +549,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
                 let n = try buffer.withUnsafeMutableBufferPointer { try data.read($0.baseAddress!, max: $0.count) }
                 if n == 0 { return true }
                 all.append(buffer, count: n)
+                if all.count > limit { throw SearchListing.tooMany() }
             }
         }
         return all
@@ -556,15 +557,18 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
     // MARK: RemoteClient
 
-    func list(_ path: String) throws -> [RemoteEntry] {
+    /// `limit`: for a search, see SearchListing.
+    func list(_ path: String) throws -> [RemoteEntry] { try list(path, limit: .max) }
+
+    func list(_ path: String, limit: Int) throws -> [RemoteEntry] {
         let dir = path.isEmpty ? "/" : path
         if hasMLSD {
-            let text = String(decoding: try readAll("MLSD \(dir)"), as: UTF8.self)
+            let text = String(decoding: try readAll("MLSD \(dir)", limit: limit), as: UTF8.self)
             return text.split(whereSeparator: \.isNewline).compactMap { FTPListing.machine(String($0)) }
         }
         // -a shows hidden files on Unix servers; some servers take it for a file name and refuse.
         let raw: Data
-        do { raw = try readAll("LIST -a \(dir)") } catch FTPError.reply { raw = try readAll("LIST \(dir)") }
+        do { raw = try readAll("LIST -a \(dir)", limit: limit) } catch FTPError.reply { raw = try readAll("LIST \(dir)", limit: limit) }
         let text = String(decoding: raw, as: UTF8.self)
         return text.split(whereSeparator: \.isNewline).compactMap { FTPListing.unix(String($0)) }
     }
@@ -704,7 +708,7 @@ final class FTPSearchConnection: @unchecked Sendable {
             }
             if !kept { client.close(); throw FTPError.connection(String(localized: "Not connected.")) }
         }
-        do { return try client.list(path) } catch {
+        do { return try client.list(path, limit: SearchListing.maxBytes) } catch {
             // The connection is gone, or the server says it is closing it (421, 425, 426): the next
             // call (Continue) opens a new one instead of reusing a dead one.
             if Self.endsConnection(error) {

@@ -22,6 +22,10 @@ enum ServerSearchRunner {
                 return RemoteSearch.run(query: query, in: path, resume: resume, cancel: cancel, abandon: { connection.abandon() },
                                         list: { try connection.list($0) }, update: update)
             }
+            if let sftp = client as? SFTPClient {
+                return RemoteSearch.run(query: query, in: path, resume: resume, cancel: cancel,
+                                        list: { try sftp.list($0, limit: SearchListing.maxEntries) }, update: update)
+            }
             return RemoteSearch.run(query: query, in: path, resume: resume, cancel: cancel, list: { try client.list($0) }, update: update)
         }
     }

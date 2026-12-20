@@ -103,6 +103,18 @@ enum RemoteError: LocalizedError {
     var isNoSuchFile: Bool { if case .status(2, _) = self { return true } else { return false } }
 }
 
+enum SearchListing {
+    /// The most a search reads of one folder. A server that lists more is a folder the search
+    /// leaves out (it is reported as skipped), not memory without a limit.
+    static let maxEntries = 200_000
+    /// The same for FTP, which hands the listing over as text.
+    static let maxBytes = 64 << 20
+
+    static func tooMany() -> RemoteError {
+        .unexpected(String(localized: "the folder has more than \(maxEntries) items", comment: "Search on a server: a folder too big to list; the number is the limit"))
+    }
+}
+
 /// What a file browser needs from a server, whatever the protocol.
 protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func list(_ path: String) throws -> [RemoteEntry]
