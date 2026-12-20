@@ -6,6 +6,8 @@ Soubor > Připojit síťovou složku… (⌘K) nebo tlačítko + v sekci Vzdále
 
 Hesla se ukládají do vaší přihlašovací klíčenky, nikdy do souboru.
 
+Když u uloženého serveru změníte hostitele nebo protokol, Bamboo staré heslo na nové místo neodešle: zapomene ho a při dalším připojení si řekne o nové (nebo ho zadáte v dialogu úprav).
+
 Adresu můžete zadat i do řádku cesty (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. U serveru, který ještě není uložený, se otevře předvyplněný dialog pro připojení.
 
 Servery v místní síti, které se samy ohlašují (SMB, NFS, WebDAV, SFTP), se v sekci Vzdálené objeví automaticky. Kliknutím se k serveru připojíte. Kde je to potřeba, zeptá se macOS na přihlašovací údaje a sdílenou složku.

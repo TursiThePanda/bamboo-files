@@ -8,6 +8,29 @@ extension ServerAppearance {
         "globe", "desktopcomputer", "laptopcomputer", "shippingbox", "tray.full", "film", "music.note", "briefcase",
     ]
 
+    /// What VoiceOver reads for a symbol of the picker, instead of its system name.
+    static func symbolTitle(_ name: String) -> String {
+        switch name {
+        case "server.rack": return String(localized: "Server rack", comment: "Server icon, VoiceOver name")
+        case "externaldrive": return String(localized: "External drive", comment: "Server icon, VoiceOver name")
+        case "internaldrive": return String(localized: "Internal drive", comment: "Server icon, VoiceOver name")
+        case "house": return String(localized: "House", comment: "Server icon, VoiceOver name")
+        case "building.2": return String(localized: "Buildings", comment: "Server icon, VoiceOver name")
+        case "cloud": return String(localized: "Cloud", comment: "Server icon, VoiceOver name")
+        case "terminal": return String(localized: "Terminal", comment: "Server icon, VoiceOver name")
+        case "photo": return String(localized: "Photo", comment: "Server icon, VoiceOver name")
+        case "globe": return String(localized: "Globe", comment: "Server icon, VoiceOver name")
+        case "desktopcomputer": return String(localized: "Desktop computer", comment: "Server icon, VoiceOver name")
+        case "laptopcomputer": return String(localized: "Laptop", comment: "Server icon, VoiceOver name")
+        case "shippingbox": return String(localized: "Box", comment: "Server icon, VoiceOver name")
+        case "tray.full": return String(localized: "Full tray", comment: "Server icon, VoiceOver name")
+        case "film": return String(localized: "Film", comment: "Server icon, VoiceOver name")
+        case "music.note": return String(localized: "Music note", comment: "Server icon, VoiceOver name")
+        case "briefcase": return String(localized: "Briefcase", comment: "Server icon, VoiceOver name")
+        default: return name
+        }
+    }
+
     /// The icon colours, in the order of `colorCount`: the label colours of the tags, plus pink.
     /// nil (or an index outside the palette) is the app's tint.
     @MainActor static func nsColor(_ index: Int?) -> NSColor? {
@@ -38,6 +61,7 @@ struct ServerIcon: View {
     var body: some View {
         Image(systemName: ServerAppearance.validSymbol(server.icon) ?? server.proto.symbol)
             .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(ServerAppearance.color(server.iconColor, tint: tint.color)))
+            .accessibilityHidden(true)
     }
 }
 
@@ -58,7 +82,7 @@ struct IconPicker: View {
                     Image(systemName: server.proto.symbol)
                 }
                 ForEach(ServerAppearance.symbols, id: \.self) { name in
-                    cell(selected: ServerAppearance.validSymbol(server.icon) == name, title: name) { server.icon = name } label: {
+                    cell(selected: ServerAppearance.validSymbol(server.icon) == name, title: ServerAppearance.symbolTitle(name)) { server.icon = name } label: {
                         Image(systemName: name)
                     }
                 }

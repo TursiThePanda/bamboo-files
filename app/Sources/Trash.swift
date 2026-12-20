@@ -92,6 +92,7 @@ final class TrashStore: ObservableObject {
             if !others.isEmpty { alert.informativeText += "\n" + String(localized: "This includes items in the Trash of other disks.") }
             alert.addButton(withTitle: String(localized: "Empty Trash"))
             alert.addButton(withTitle: String(localized: "Cancel"))
+            alert.assignKeys(returnButton: nil, cancel: 1)
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             Self.removeForGood(all, done: nil)
         }
@@ -107,6 +108,8 @@ final class TrashStore: ObservableObject {
         alert.informativeText = String(localized: "This cannot be undone.")
         alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
         alert.addButton(withTitle: String(localized: "Cancel"))
+        // Return must not delete what cannot be taken back; Escape cancels.
+        alert.assignKeys(returnButton: nil, cancel: 1)
         guard alert.runModal() == .alertFirstButtonReturn else { done?([]); return }
         removeForGood(urls, done: done)
     }

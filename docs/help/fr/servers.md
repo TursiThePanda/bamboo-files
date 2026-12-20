@@ -6,6 +6,8 @@ Fichier > Se connecter à un dossier réseau… (⌘K), ou le + de la section Di
 
 Les mots de passe sont conservés dans votre trousseau de session, jamais dans un fichier.
 
+Si vous changez l’hôte ou le protocole d’un serveur enregistré, Bamboo n’envoie pas l’ancien mot de passe vers le nouvel endroit : il l’oublie et en demande un nouveau à la prochaine connexion (ou vous en saisissez un dans la fenêtre de modification).
+
 Vous pouvez aussi saisir une adresse dans la barre du chemin (⌘L) : `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Pour un serveur qui n’est pas encore enregistré, la fenêtre de connexion s’ouvre déjà remplie.
 
 Les serveurs de votre réseau local qui s’annoncent (SMB, NFS, WebDAV, SFTP) apparaissent d’eux-mêmes dans la section Distant. Un clic sur l’un d’eux le connecte ; macOS demande l’identifiant et le partage quand il en a besoin.

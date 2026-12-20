@@ -24,7 +24,8 @@ print "ready\\tFake\\tSER"
 while IFS=$'\\t' read -r op a b c d; do
   print "$op $a" >> $log
   case $op in
-    list) while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; sleep 0.3; print "e\\tx\\tf\\t1\\t1"; print ok ;;
+    list) [[ $a == /unsafe* ]] && { print "e\\t../evil\\tf\\t1\\t1"; print "e\\ta/b\\tf\\t1\\t1"; print "e\\tfine\\tf\\t1\\t1"; print ok; continue }
+      while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; sleep 0.3; print "e\\tx\\tf\\t1\\t1"; print ok ;;
     rm) while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; print ok ;;
     stat) print "e\\tx\\tf\\t1\\t1"; print ok ;;
     thumb)
@@ -32,6 +33,7 @@ while IFS=$'\\t' read -r op a b c d; do
         *none*) print "err\\tnothumb\\tThe phone has no thumbnail for this file." ;;
         *gone*) print "err\\tgone\\tThe phone is no longer connected."; exit 3 ;;
         *die*) exit 1 ;;
+        *huge*) print -n abc > $b; print "t\\t5000000\\t7"; print ok ;;
         *fail*) print "err\tio\tThe phone did not send the thumbnail." ;;
         *hang*) print $$ > $log.pid; sleep 60 ;;
         *) print -n abc > $b; print "t\\t3\\t7"; print ok ;;
@@ -90,6 +92,25 @@ do {
     check(!FileManager.default.fileExists(atPath: out.path), "nothing is left in the file")
     check(c.isAlive, "a missing thumbnail does not end the session")
     check((try? c.list("/")) != nil, "the session still answers a listing")
+    c.close()
+}
+
+// A thumbnail over 4 MiB is refused, and its file removed, as if the phone had none (BAM-110).
+do {
+    let c = try makeClient()
+    let out = root.appendingPathComponent("huge.jpg")
+    let t = try c.thumbnail("/Internal/huge.jpg", to: out)
+    check(t == nil, "a thumbnail over the limit is nil")
+    check(!FileManager.default.fileExists(atPath: out.path), "nothing is left of it")
+    check(c.isAlive, "the session goes on")
+    c.close()
+}
+
+// A phone's names that would leave the folder are left out of a listing (BAM-110).
+do {
+    let c = try makeClient()
+    let names = try c.list("/unsafe").map(\.name)
+    check(names == ["fine"], "unsafe names are dropped: \(names)")
     c.close()
 }
 

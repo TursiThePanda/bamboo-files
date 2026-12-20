@@ -103,9 +103,6 @@ final class FileJob: ObservableObject, Identifiable {
     }
 }
 
-/// What to do when the destination already has an item with the same name.
-enum ConflictChoice { case replace, keepBoth, skip, cancel, merge }
-
 /// Runs jobs one at a time on a background thread.
 @MainActor
 final class FileQueue: ObservableObject {
@@ -298,6 +295,8 @@ final class FileQueue: ObservableObject {
         alert.informativeText = String(localized: "This location has no Trash. The items cannot be restored.")
         alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
         alert.addButton(withTitle: String(localized: "Cancel"))
+        // Return must not delete what cannot be taken back; Escape cancels.
+        alert.assignKeys(returnButton: nil, cancel: 1)
         // The person asked for the Trash, not for this: the delete is marked as destructive.
         alert.buttons[0].hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { done?(removed); return }

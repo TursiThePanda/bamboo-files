@@ -43,7 +43,7 @@ final class TagStore: ObservableObject {
 
     private init() {
         let stored = SavedList.load(Tag.self, key: key)
-        writer = SavedList.Writer(key: key, base: stored ?? []) { SavedListAlert.askStartOver(String(localized: "tags")) }
+        writer = SavedList.Writer(key: key, base: stored ?? []) { SavedListAlert.askStartOver(.tags) }
         if let saved = stored {
             tags = saved
         } else {
@@ -155,6 +155,7 @@ final class TagStore: ObservableObject {
             : String(localized: "It is removed from \(files.count) items too. The items themselves stay.", comment: "Deleting a tag; the number counts the files that have it")
         alert.addButton(withTitle: String(localized: "Delete Tag"))
         alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.assignKeys(returnButton: nil, cancel: 1)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         tags.removeAll { $0.name == name }
         save()

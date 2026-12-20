@@ -6,6 +6,8 @@ Archivo > Conectarse a una carpeta de red… (⌘K), o el botón + de la secció
 
 Las contraseñas se guardan en tu llavero de inicio de sesión, nunca en un archivo.
 
+Si cambias el host o el protocolo de un servidor guardado, Bamboo no envía la contraseña antigua al nuevo destino: la olvida y te pide una nueva la próxima vez que te conectes (o la escribes en el diálogo de edición).
+
 También puedes escribir una dirección en la barra de ruta (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Si el servidor todavía no está guardado, se abre el cuadro de diálogo de conexión ya rellenado.
 
 Los servidores de tu red local que se anuncian (SMB, NFS, WebDAV, SFTP) aparecen solos en la sección Remoto. Un clic en uno lo conecta; macOS pide el inicio de sesión y el recurso compartido cuando hace falta.

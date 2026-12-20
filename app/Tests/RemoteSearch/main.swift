@@ -32,6 +32,11 @@ final class FakeServer: @unchecked Sendable {
             var name = raw
             if raw.hasSuffix("/") { name.removeLast(); a.permissions = 0o040755 }
             else if raw.hasSuffix("@") { name.removeLast(); a.permissions = 0o120777 }
+            else if raw.hasSuffix("~") {   // a link as SFTPClient.list() hands it over: shown as its target folder
+                name.removeLast(); a.permissions = 0o120777
+                var target = RemoteAttributes(); target.permissions = 0o040755
+                return RemoteEntry(name: name, longName: "", attributes: a).showingTarget(target)
+            }
             else { a.permissions = 0o100644; a.size = 1 }
             return RemoteEntry(name: name, longName: "", attributes: a)
         }
@@ -249,6 +254,19 @@ do {
     check(r.outcome == .done, "symlink loop ends")
     check(Set(c.paths) == ["/loop", "/real/loop", "/real/loopy.txt"], "symlinks found as items: \(c.paths)")
     check(!s.listedPaths.contains("/loop"), "symlink not entered")
+}
+
+// A link that list() shows as its target folder is still a link: found, never entered (BAM-110).
+do {
+    let s = FakeServer(["/": ["up~", "real/"], "/real": ["up~", "deep.txt"], "/up": ["outside.txt"]])
+    let (r, c) = search(s, "up")
+    check(r.outcome == .done, "shown-as-folder link: search ends")
+    check(Set(c.paths) == ["/up", "/real/up"], "shown-as-folder link found as an item: \(c.paths)")
+    check(!s.listedPaths.contains("/up") && !s.listedPaths.contains("/real/up"), "shown-as-folder link not entered")
+    var target = RemoteAttributes(); target.permissions = 0o040755
+    let shown = RemoteEntry(name: "l", longName: "", attributes: RemoteAttributes()).showingTarget(target)
+    check(shown.attributes.isDirectory && shown.attributes.isSymlink && !shown.attributes.isRealFolder, "link shown as folder: still a link, not a real folder")
+    check(target.isRealFolder, "a plain folder is a real folder")
 }
 
 // Lost connection.

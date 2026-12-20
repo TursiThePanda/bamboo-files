@@ -57,7 +57,11 @@ struct RemoteAttributes: Sendable {
     var modifyTime: UInt32?
 
     var isDirectory: Bool { (permissions ?? 0) & 0o170000 == 0o040000 }
-    var isSymlink: Bool { (permissions ?? 0) & 0o170000 == 0o120000 }
+    /// Set when list() replaced a link's own attributes by its target's (so the link shows as a folder).
+    var wasLink = false
+    var isSymlink: Bool { wasLink || (permissions ?? 0) & 0o170000 == 0o120000 }
+    /// A real folder, not a link to one: the only kind to merge into or to search through.
+    var isRealFolder: Bool { isDirectory && !isSymlink }
     var modified: Date? { modifyTime.map { Date(timeIntervalSince1970: TimeInterval($0)) } }
 }
 
@@ -66,6 +70,14 @@ struct RemoteEntry: Sendable {
     /// The `ls -l` line the server sends along; owner and group names come from it.
     let longName: String
     var attributes: RemoteAttributes
+
+    /// The entry as what its link points to (a link to a folder opens like a folder); it stays a link.
+    func showingTarget(_ target: RemoteAttributes) -> RemoteEntry {
+        var shown = self
+        shown.attributes = target
+        shown.attributes.wasLink = true
+        return shown
+    }
 }
 
 enum RemoteError: LocalizedError {
@@ -91,10 +103,24 @@ enum RemoteError: LocalizedError {
     var isNoSuchFile: Bool { if case .status(2, _) = self { return true } else { return false } }
 }
 
+enum SearchListing {
+    /// The most a search reads of one folder. A server that lists more is a folder the search
+    /// leaves out (it is reported as skipped), not memory without a limit.
+    static let maxEntries = 200_000
+    /// The same for FTP, which hands the listing over as text.
+    static let maxBytes = 64 << 20
+
+    static func tooMany() -> RemoteError {
+        .unexpected(String(localized: "the folder is too big to read in full", comment: "Search on a server: a folder with too many items, or a listing too long, to read"))
+    }
+}
+
 /// What a file browser needs from a server, whatever the protocol.
 protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func list(_ path: String) throws -> [RemoteEntry]
     func stat(_ path: String) throws -> RemoteAttributes
+    /// Like stat, but a link answers as itself. Where there are no links it is stat.
+    func lstat(_ path: String) throws -> RemoteAttributes
     func exists(_ path: String) -> Bool
     func makeDirectory(_ path: String) throws
     func createEmptyFile(_ path: String) throws
@@ -108,6 +134,10 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws
     /// False where Unix permissions mean nothing (S3).
     var hasPermissions: Bool { get }
+}
+
+extension RemoteClient {
+    func lstat(_ path: String) throws -> RemoteAttributes { try stat(path) }
 }
 
 extension SFTPClient: RemoteClient {

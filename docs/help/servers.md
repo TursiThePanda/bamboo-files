@@ -6,6 +6,8 @@ File > Connect to Network Folder… (⌘K), or the + in the Remote section of th
 
 Passwords are kept in your login Keychain, never in a file.
 
+If you change a saved server's host or protocol, Bamboo does not send the old password to the new place: it forgets it and asks for a new one the next time you connect (or you type one in the edit dialog).
+
 You can also type an address in the path bar (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. For a server that is not saved yet, the connect dialog opens filled in.
 
 Servers on your local network that announce themselves (SMB, NFS, WebDAV, SFTP) appear in the Remote section on their own. A click on one connects; macOS asks for the login and the share where it needs to.

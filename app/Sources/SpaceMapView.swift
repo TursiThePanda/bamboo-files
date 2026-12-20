@@ -45,6 +45,8 @@ final class SpaceMapModel: ObservableObject {
     @Published private(set) var undoTitle: String?
     /// An item came back (Undo) where the map has no folder for it any more: only a new scan knows.
     @Published private(set) var needsScan = false
+    /// Set when Move to Trash found that the disk is not what the map shows: nothing was deleted.
+    @Published private(set) var trashRefused: String?
     private var task: Task<Void, Never>?
     private var started = false
     /// Counts snapshots, so a cached layout knows when it is out of date.
@@ -86,6 +88,7 @@ final class SpaceMapModel: ObservableObject {
         watch = nil
         undoTitle = nil
         needsScan = false
+        trashRefused = nil
         let url = root
         task = Task { [weak self] in
             for await snapshot in DiskTree.scan(url) {
@@ -122,6 +125,13 @@ final class SpaceMapModel: ObservableObject {
     func moveToTrash(_ path: [String]) {
         guard !path.isEmpty, let node = tree.root.node(at: path) else { return }
         let target = url(of: path)
+        // The map can be minutes old: look once more at the disk right before deleting. A folder
+        // that took the file's place, or a link that took a folder's, would send something else to the Trash.
+        if DiskNode.differsOnDisk(root: root, path: path, isDirectory: node.isDirectory) {
+            trashRefused = String(localized: "“\(target.lastPathComponent)” has changed since the scan, so it was not moved to the Trash. Scan again to see what is there now.", comment: "Space map; %@ is a file name")
+            needsScan = true
+            return
+        }
         trashed.removeAll { $0.path == path }
         trashed.append(Trashed(path: path, node: node, gone: false))
         let before = FileUndo.serial
@@ -176,11 +186,13 @@ final class SpaceMapModel: ObservableObject {
     /// Compares the trashed items with the disk: one that is gone leaves the map, one that came
     /// back (Undo, a restore in Finder) returns to it. The counts under the toolbar are what the
     /// scan found and stay as they were.
-    private func reconcile() {
+    /// `onDisk` says for each followed path whether it exists; it was asked off the main thread (a
+    /// slow share must not freeze the window). A path it does not know is left for the next poll.
+    private func reconcile(_ onDisk: [[String]: Bool]) {
         var changed = false
         for i in trashed.indices.reversed() where trashed[i].followed {
+            guard let exists = onDisk[trashed[i].path] else { continue }
             trashed[i].polls -= 1
-            let exists = FileManager.default.fileExists(atPath: url(of: trashed[i].path).path)
             if trashed[i].back {
                 // Put back by Undo and gone again (Redo, or deleted since): it leaves the map again.
                 guard !exists else { continue }
@@ -212,7 +224,14 @@ final class SpaceMapModel: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
-                self.reconcile()
+                let asked = self.trashed.filter(\.followed).map { (path: $0.path, url: self.url(of: $0.path)) }
+                let onDisk = await Task.detached {
+                    var found: [[String]: Bool] = [:]
+                    for item in asked { found[item.path] = FileManager.default.fileExists(atPath: item.url.path) }
+                    return found
+                }.value
+                guard !Task.isCancelled else { return }
+                self.reconcile(onDisk)
                 if !self.trashed.contains(where: \.followed) {
                     self.watch = nil
                     // Following is over: an Undo button left from before must not stay.
@@ -416,7 +435,7 @@ struct SpaceMapWindow: View {
     private var rescanNotice: some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.clockwise.circle.fill").foregroundStyle(.orange).font(.title3)
-            Text("Items were put back that the map cannot place. Scan again to include them.")
+            Text(model.trashRefused ?? String(localized: "Items were put back that the map cannot place. Scan again to include them."))
                 .font(.callout)
             Spacer(minLength: 0)
             if model.state != .scanning { Button("Scan Again") { model.start() } }

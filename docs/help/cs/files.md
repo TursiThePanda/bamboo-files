@@ -6,7 +6,7 @@ Kopírujte pomocí ⌘C a vkládejte pomocí ⌘V. Pokud chcete soubory místo k
 
 Kopírování a přesouvání se řadí do fronty v dolní části okna. Fronta ukazuje průběh a rychlost a má tlačítka pro pozastavení a zastavení. Najednou běží jen jedna úloha, takže se dvě kopírování nepřetahují o jeden disk. Kopírování v rámci jednoho disku APFS vytvoří klon, který je hotový okamžitě a nezabírá žádné další místo.
 
-Když už v cíli soubor se stejným názvem je, Bamboo se zeptá: Nahradit, Přeskočit, nebo Ponechat obě. Zaškrtávacím políčkem použijete stejnou volbu i pro všechny další soubory. Dialog ukazuje obě položky vedle sebe: náhled, velikost a datum každé, novější a větší je označená (u serveru to, co vrátí jeho výpis).
+Když už v cíli položka se stejným názvem je, Bamboo se zeptá: **Nahradit**, **Přeskočit**, nebo **Ponechat obě**. Mají-li stejný název dvě složky, nabídne se i **Sloučit**: zachová to, co je jen ve stávající složce, kdežto Nahradit dá celou stávající složku do koše. Přeskočit se nabízí jen při kopírování více položek. Dialog ukazuje obě položky vedle sebe: náhled, velikost a datum každé, novější a větší je označená (u serveru to, co vrátí jeho výpis). **Použít pro všechny** udělá totéž u všech dalších položek úlohy; složky, které nejde sloučit, se ptají vždy znovu. Nabídka **Pro všechny** místo toho nastaví pravidlo pro každou kolizi: *Ptát se vždy*, *Nahradit jen starší* nebo *Přeskočit stejné* (stejná velikost i datum). Platné pravidlo je příště vidět a *Ptát se vždy* ho zruší. Na serveru nebo sdílené složce bez koše Nahradit stávající položku smaže nadobro a nejde vrátit zpět; dialog to říká a Return pak znamená Ponechat obě. Esc vždy ruší.
 
 Když se některý soubor ve složce nepodaří zkopírovat, kopírování té složky se zastaví a Bamboo odstraní, co už zapsal, takže nikde nezůstane napůl zkopírovaná složka. Při přesunu se originál nikdy nesmaže dřív, než dorazí celá kopie.
 
@@ -36,6 +36,8 @@ Kroků přidejte, kolik potřebujete. Provádějí se odshora a můžete je poso
 - **Velikost písmen**.
 - **Přidat text** na začátek nebo na konec.
 
+Pod kroky **Pravidla** uloží kroky pod jménem: *Uložit kroky jako…* uloží současné kroky, uložené pravidlo v seznamu kroky vrátí a *Přejmenovat pravidlo* a *Smazat pravidlo* seznam upraví. Uložení pod už použitým jménem se před nahrazením kroků zeptá a Smazat pravidlo se zeptá také. Pravidla se uchovávají jen na tomto Macu.
+
 Přípona zůstává, jak je, dokud nezapnete Měnit i příponu. Název, který použít nejde, je červený a vedle něj je důvod: prázdný název, název, který by měly dvě položky, nebo název, který už ve složce je. Tlačítko Přejmenovat je vypnuté, dokud nejsou všechny názvy v pořádku.
 
 Celé přejmenování je jeden krok pro Úpravy > Zpět. Funguje ve složkách na tomto Macu a na připojených discích, ne na serverech SFTP, FTP a S3 ani v telefonech, a ne v Posledních, ve štítcích a ve výsledcích hledání.
@@ -50,7 +52,7 @@ Pravým kliknutím na jeden nebo více obrázků > Převést obrázek… otevře
 
 ## Koš
 
-⌘⌫ přesune výběr do koše, odkud ho můžete vrátit zpět. Na síťové sdílené složce, která koš nemá, se Bamboo nejdřív zeptá, protože soubory by se smazaly natrvalo.
+⌘⌫ přesune výběr do koše, odkud ho můžete vrátit zpět. Na síťové sdílené složce, která koš nemá, se Bamboo nejdřív zeptá, protože soubory by se smazaly natrvalo. Kde smazání nejde vzít zpět, je ve výchozí volbě dotazu Zrušit: Return tam nedělá nic a Esc ruší.
 
 Koš otevřete kliknutím na Koš v postranním panelu. macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku, a proto Bamboo zobrazí tlačítko, které otevře správnou stránku Nastavení systému. Tam Bamboo Files zapněte a koš otevřete znovu. Příkaz Vysypat koš se před smazáním čehokoli zeptá. Vysype i koše ostatních připojených disků a v dotazu to uvede.
 

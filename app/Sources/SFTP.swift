@@ -263,7 +263,10 @@ final class SFTPClient: @unchecked Sendable {
         do { _ = try lstat(path); return true } catch { return false }
     }
 
-    func list(_ path: String) throws -> [RemoteEntry] {
+    /// `limit`: for a search, which must not read a folder of millions of names into memory.
+    func list(_ path: String) throws -> [RemoteEntry] { try list(path, limit: .max) }
+
+    func list(_ path: String, limit: Int) throws -> [RemoteEntry] {
         let h = try handle(try request(11) { $0.appendString(path) })
         defer { _ = try? request(4) { $0.appendBytes(h) } }
         var entries: [RemoteEntry] = []
@@ -283,17 +286,14 @@ final class SFTPClient: @unchecked Sendable {
                 let attrs = try r.attributes()
                 // A server's names are not trusted: "../x" or "a/b" would leave the folder on download.
                 guard RemoteName.isSafe(name) else { continue }
+                if entries.count >= limit { throw SearchListing.tooMany() }
                 entries.append(RemoteEntry(name: name, longName: long, attributes: attrs))
             }
         }
-        // Links are shown as what they point to, so a link to a folder opens like a folder.
+        // Links are shown as what they point to, so a link to a folder opens like a folder; wasLink keeps them apart.
         let base = path.hasSuffix("/") ? path : path + "/"
         for i in entries.indices where entries[i].attributes.isSymlink {
-            if let real = try? stat(base + entries[i].name) {
-                var attrs = real
-                attrs.permissions = real.permissions
-                entries[i].attributes = attrs
-            }
+            if let real = try? stat(base + entries[i].name) { entries[i] = entries[i].showingTarget(real) }
         }
         return entries
     }

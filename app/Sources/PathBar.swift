@@ -154,11 +154,11 @@ struct PathBar: View {
             }
             return
         }
-        if let url = URL(string: raw), url.isSFTP, url.host != nil {
+        if let url = URL(string: raw), url.isSFTP, url.host != nil, let target = RemoteTarget(url) {
             // sftp:// opens right here; ssh asks for anything it needs.
             editing = false
             // No path means the account's home folder, written ~ like in a shell.
-            tab.go(to: url.path.isEmpty || url.path == "/" && !raw.hasSuffix("/") ? RemoteTarget(url)!.url(path: "/~") : url)
+            tab.go(to: url.path.isEmpty || url.path == "/" && !raw.hasSuffix("/") ? target.url(path: "/~") : url)
             return
         }
         if let url = URL(string: raw), let scheme = url.scheme?.lowercased(),

@@ -6,6 +6,8 @@ Plik > Połącz z folderem sieciowym… (⌘K) lub przycisk + w sekcji Zdalne na
 
 Hasła są przechowywane w pęku kluczy login, nigdy w pliku.
 
+Jeśli zmienisz host lub protokół zapisanego serwera, Bamboo nie wyśle starego hasła w nowe miejsce: zapomni je i przy następnym połączeniu poprosi o nowe (albo wpiszesz je w oknie edycji).
+
 Adres możesz też wpisać w pasku ścieżki (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Dla serwera, który nie jest jeszcze zachowany, otwiera się wypełnione okno łączenia.
 
 Serwery w sieci lokalnej, które same się ogłaszają (SMB, NFS, WebDAV, SFTP), pojawiają się w sekcji Zdalne automatycznie. Kliknięcie serwera nawiązuje połączenie. Tam, gdzie to potrzebne, macOS pyta o dane logowania i udział.

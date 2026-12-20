@@ -6,7 +6,7 @@ Kopiuj za pomocą ⌘C i wklejaj za pomocą ⌘V. Aby zamiast kopiować przenie�
 
 Kopiowanie i przenoszenie trafiają do kolejki na dole okna. Kolejka pokazuje postęp i szybkość oraz ma przyciski wstrzymania i zatrzymania. Naraz działa tylko jedno zadanie, więc dwa kopiowania nie walczą o ten sam dysk. Kopiowanie w obrębie jednego dysku APFS tworzy klon, który powstaje natychmiast i nie zajmuje dodatkowego miejsca.
 
-Gdy plik o tej samej nazwie już istnieje, Bamboo pyta: Zastąp, Pomiń czy Zachowaj oba. Pole wyboru pozwala zrobić to samo z pozostałymi plikami.
+Gdy element o tej samej nazwie już istnieje, Bamboo pyta: **Zastąp**, **Pomiń** czy **Zachowaj oba**. Gdy tę samą nazwę mają dwa foldery, dostępne jest też **Scal**: zachowuje to, co jest tylko w istniejącym folderze, a Zastąp przenosi cały istniejący folder do Kosza. Pomiń jest dostępne tylko przy kopiowaniu kilku elementów. Okno pokazuje oba elementy obok siebie: podgląd, rozmiar i datę każdego, z oznaczeniem nowszego i większego (na serwerze to, co podaje jego lista). **Zastosuj do wszystkich** robi to samo z resztą zadania; foldery, których nie można scalić, są zawsze pytane od nowa. Menu **Dla wszystkich** ustawia zamiast tego regułę dla każdej kolizji: *Pytaj za każdym razem*, *Zastąp tylko starsze* lub *Pomiń takie same* (ten sam rozmiar i data). Obowiązująca reguła jest widoczna następnym razem, a *Pytaj za każdym razem* ją znosi. Na serwerze lub udziale bez Kosza Zastąp usuwa istniejący element na stałe i nie można tego cofnąć; okno o tym mówi, a Return oznacza wtedy Zachowaj oba. Esc zawsze anuluje.
 
 Gdy pliku wewnątrz folderu nie można skopiować, kopiowanie tego folderu zostaje przerwane, a Bamboo usuwa to, co zapisał, więc nie zostaje folder skopiowany do połowy. Przenoszenie nigdy nie usuwa oryginału, zanim nie dotrze cała kopia.
 
@@ -36,6 +36,8 @@ Dodaj tyle kroków, ile potrzebujesz. Są wykonywane od góry i można je przesu
 - **Wielkość liter**.
 - **Dodaj tekst** na początku lub na końcu.
 
+Pod krokami **Reguły** zapisują kroki pod nazwą: *Zapisz kroki jako…* zapisuje bieżące kroki, zapisana reguła z listy przywraca swoje kroki, a *Zmień nazwę reguły* i *Usuń regułę* zmieniają listę. Zapis pod zajętą nazwą pyta przed zastąpieniem kroków, a Usuń regułę też pyta. Reguły są przechowywane tylko na tym Macu.
+
 Rozszerzenie pozostaje bez zmian, chyba że włączysz Zmieniaj też rozszerzenia. Nazwa, której nie można użyć, jest czerwona, a obok niej jest podany powód: pusta nazwa, nazwa, którą miałyby dwie rzeczy, albo nazwa, która już jest w folderze. Przycisk Zmień nazwę pozostaje nieaktywny, dopóki wszystkie nazwy nie będą poprawne.
 
 Cała zmiana nazw to jeden krok dla polecenia Edycja > Cofnij. Działa w folderach na tym Macu i na zamontowanych dyskach, ale nie na serwerach SFTP, FTP i S3 ani w telefonach, a także nie w Ostatnich, tagach i wynikach wyszukiwania.
@@ -50,7 +52,7 @@ Kliknięcie prawym przyciskiem jednego lub kilku obrazów > Konwertuj obraz… o
 
 ## Kosz
 
-⌘⌫ przenosi zaznaczenie do Kosza, skąd można je odłożyć z powrotem. Na udziale sieciowym bez Kosza Bamboo najpierw pyta, bo pliki zostałyby usunięte na dobre.
+⌘⌫ przenosi zaznaczenie do Kosza, skąd można je odłożyć z powrotem. Na udziale sieciowym bez Kosza Bamboo najpierw pyta, bo pliki zostałyby usunięte na dobre. Tam, gdzie usunięcia nie da się cofnąć, domyślnym wyborem pytania jest Anuluj: Return nic tam nie robi, a Esc anuluje.
 
 Kosz na pasku bocznym otwiera Kosz. macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku, dlatego Bamboo pokazuje przycisk, który otwiera właściwą stronę Ustawień systemowych. Włącz tam Bamboo Files i otwórz Kosz ponownie. Opróżnij Kosz pyta, zanim cokolwiek usunie. Opróżnia też Kosz na pozostałych podłączonych dyskach i informuje o tym w pytaniu.
 

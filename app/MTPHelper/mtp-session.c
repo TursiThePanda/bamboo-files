@@ -542,6 +542,8 @@ static void do_get(const char *path, const char *local)
     ok();
 }
 
+#define THUMB_MAX_BYTES (4u * 1024 * 1024)
+
 static void do_thumb(const char *path, const char *local)
 {
     place_t p;
@@ -556,6 +558,8 @@ static void do_thumb(const char *path, const char *local)
     uint16_t rc = ptp_getthumb((PTPParams *) g_dev->params, p.handle, &data, &size);
     uint64_t ms = (clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - t0) / 1000000;
     if (rc == PTP_RC_OK && (!data || size == 0)) rc = PTP_RC_NoThumbnailPresent;
+    /* A thumbnail is a few KB; a phone that sends more is treated as having none (MTPThumbnail.maxBytes). */
+    if (rc == PTP_RC_OK && size > THUMB_MAX_BYTES) rc = PTP_RC_NoThumbnailPresent;
     if (rc != PTP_RC_OK) {
         free(data);
         LIBMTP_Clear_Errorstack(g_dev);

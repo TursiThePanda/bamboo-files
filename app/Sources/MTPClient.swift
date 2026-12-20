@@ -80,6 +80,8 @@ struct MTPThumbnail: Sendable, Equatable {
     let bytes: Int
     /// How long the phone took to answer, as the helper measured it.
     let milliseconds: Int
+    /// The most a thumbnail may be (a real one is a few KB); the helper stops at the same limit.
+    static let maxBytes = 4 * 1024 * 1024
 }
 
 /// The phone has no thumbnail for this file. The connection is fine.
@@ -187,6 +189,11 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
                                     cancelled: cancelled, holdWhile: holdWhile)
             guard let t = lines.first(where: { $0.first == "t" }), t.count >= 3, let n = Int(t[1]) else {
                 throw RemoteError.unexpected("thumb")
+            }
+            // The helper stops at the same limit; this is the second wall, if it is an older helper.
+            if n > MTPThumbnail.maxBytes {
+                try? FileManager.default.removeItem(at: local)
+                return nil
             }
             return MTPThumbnail(bytes: n, milliseconds: Int(t[2]) ?? 0)
         } catch is MTPNoThumbnail {
@@ -331,7 +338,8 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     }
 
     private static func entry(_ f: [String]) -> RemoteEntry? {
-        guard f.count >= 4 else { return nil }
+        // A phone's names are not trusted either: "../x" or "a/b" would leave the folder on download.
+        guard f.count >= 4, RemoteName.isSafe(f[0]) else { return nil }
         var a = RemoteAttributes()
         a.permissions = f[1] == "d" ? 0o040755 : 0o100644
         a.size = UInt64(f[2])

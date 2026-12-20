@@ -6,7 +6,7 @@ Copiez avec ⌘C et collez avec ⌘V. Pour déplacer au lieu de copier, utilisez
 
 Les copies et les déplacements passent par une file d’attente en bas de la fenêtre. Elle affiche la progression et la vitesse, et propose des boutons pour suspendre et arrêter. Une seule tâche s’exécute à la fois, pour que deux copies ne se disputent pas un disque. Une copie sur le même disque APFS crée un clone, instantané et sans espace supplémentaire.
 
-Quand un fichier du même nom existe déjà, Bamboo demande : Remplacer, Ignorer ou Conserver les deux, avec une case pour faire de même pour les suivants.
+Quand un élément du même nom existe déjà, Bamboo demande : **Remplacer**, **Ignorer** ou **Conserver les deux**. Si deux dossiers portent le même nom, **Fusionner** est aussi proposé : il garde ce qui n’est que dans le dossier existant, alors que Remplacer met tout le dossier existant à la corbeille. Ignorer n’est proposé que si plusieurs éléments sont copiés. La fenêtre montre les deux éléments côte à côte : aperçu, taille et date de chacun, le plus récent et le plus grand étant marqués (sur un serveur, ce que donne sa liste). **Appliquer à tous** fait de même pour le reste de la tâche ; les dossiers qui ne peuvent pas être fusionnés sont toujours redemandés. Le menu **Pour tous** fixe à la place une règle pour chaque conflit : *Toujours demander*, *Remplacer seulement les plus anciens* ou *Ignorer les identiques* (même taille et même date). La règle en vigueur est affichée la fois suivante, et *Toujours demander* la lève. Sur un serveur ou un partage sans corbeille, Remplacer supprime définitivement l’élément existant, sans retour possible ; la fenêtre le dit, et Retour signifie alors Conserver les deux. Échap annule toujours.
 
 Quand un fichier d’un dossier ne peut pas être copié, la copie de ce dossier s’arrête et Bamboo supprime ce qu’il a écrit, pour ne laisser aucun dossier à moitié copié. Un déplacement ne supprime jamais l’original avant que toute la copie soit arrivée.
 
@@ -36,6 +36,8 @@ Ajoutez autant d’étapes que nécessaire. Elles s’appliquent de haut en bas 
 - **Casse** : majuscules ou minuscules.
 - **Ajouter du texte** au début ou à la fin.
 
+Sous les étapes, **Règles** garde des étapes sous un nom : *Enregistrer les étapes sous…* enregistre les étapes actuelles, une règle enregistrée dans la liste remet ses étapes, et *Renommer la règle* et *Supprimer la règle* modifient la liste. Enregistrer sous un nom déjà pris demande avant de remplacer les étapes, et Supprimer la règle demande aussi. Les règles ne sont conservées que sur ce Mac.
+
 L’extension n’est pas touchée, sauf si vous activez Modifier aussi les extensions. Un nom inutilisable est en rouge, avec la raison à côté : un nom vide, un nom que deux éléments partageraient, un nom déjà présent dans le dossier. Renommer reste désactivé tant que tous les noms ne sont pas corrects.
 
 L’ensemble du changement de nom compte pour une étape dans Édition > Annuler. Il fonctionne dans les dossiers de ce Mac et sur les disques montés, pas sur les serveurs SFTP, FTP et S3 ni sur les téléphones, et pas dans Récents, les tags ou les résultats de recherche.
@@ -50,7 +52,7 @@ Clic droit sur une ou plusieurs images > Convertir l’image… ouvre une fenêt
 
 ## La corbeille
 
-⌘⌫ place la sélection dans la corbeille, d’où elle peut être remise en place. Sur un partage réseau sans corbeille, Bamboo demande d’abord, car les fichiers seraient supprimés définitivement.
+⌘⌫ place la sélection dans la corbeille, d’où elle peut être remise en place. Sur un partage réseau sans corbeille, Bamboo demande d’abord, car les fichiers seraient supprimés définitivement. Là où une suppression est irréversible, la question a Annuler pour choix par défaut : Retour n’y fait rien et Échap annule.
 
 La corbeille de la barre latérale l’ouvre. macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Bamboo affiche donc un bouton qui ouvre la bonne page de Réglages Système. Activez-y Bamboo Files et rouvrez la corbeille. Vider la corbeille demande confirmation avant de supprimer quoi que ce soit. La commande vide aussi la corbeille des autres disques connectés, et la question le précise.
 

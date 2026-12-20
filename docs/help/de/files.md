@@ -6,7 +6,7 @@ Kopieren Sie mit ⌘C und setzen Sie mit ⌘V ein. Um zu bewegen statt zu kopier
 
 Kopier- und Bewegungsvorgänge kommen in eine Warteschlange unten im Fenster. Sie zeigt Fortschritt und Geschwindigkeit und hat Tasten zum Anhalten und Stoppen. Es läuft immer nur ein Auftrag, damit sich zwei Kopiervorgänge nicht um ein Volume streiten. Kopieren auf demselben APFS-Volume erzeugt einen Klon, der sofort fertig ist und keinen zusätzlichen Platz belegt.
 
-Wenn dort schon eine Datei mit demselben Namen liegt, fragt Bamboo: „Ersetzen“, „Überspringen“ oder „Beide behalten“, mit einem Feld, um für den Rest dasselbe zu tun.
+Wenn dort schon ein Objekt mit demselben Namen liegt, fragt Bamboo: **Ersetzen**, **Überspringen** oder **Beide behalten**. Haben zwei Ordner denselben Namen, gibt es auch **Zusammenführen**: Das behält, was nur im vorhandenen Ordner liegt, während Ersetzen den ganzen vorhandenen Ordner in den Papierkorb legt. Überspringen gibt es nur, wenn mehrere Objekte kopiert werden. Der Dialog zeigt beide Objekte nebeneinander: Vorschau, Größe und Datum jedes Objekts, das neuere und das größere sind markiert (bei einem Server das, was seine Liste liefert). **Auf alle anwenden** macht dasselbe für den Rest des Auftrags; Ordner, die sich nicht zusammenführen lassen, werden immer neu gefragt. Das Menü **Für alle** legt stattdessen eine Regel für jeden Konflikt fest: *Jedes Mal fragen*, *Nur ältere ersetzen* oder *Gleiche überspringen* (gleiche Größe und gleiches Datum). Die geltende Regel wird beim nächsten Mal angezeigt, und *Jedes Mal fragen* hebt sie auf. Auf einem Server oder Share ohne Papierkorb löscht Ersetzen das vorhandene Objekt endgültig und lässt sich nicht widerrufen; der Dialog sagt das, und der Zeilenschalter bedeutet dann „Beide behalten“. Esc bricht immer ab.
 
 Wenn sich eine Datei in einem Ordner nicht kopieren lässt, bricht das Kopieren dieses Ordners ab und Bamboo entfernt, was es geschrieben hat, damit kein halb kopierter Ordner zurückbleibt. Beim Bewegen wird das Original nie gelöscht, bevor die ganze Kopie angekommen ist.
 
@@ -36,6 +36,8 @@ Fügen Sie so viele Schritte hinzu, wie Sie brauchen. Sie laufen von oben nach u
 - **Groß-/Kleinschreibung**.
 - **Text hinzufügen** am Anfang oder am Ende.
 
+Unter den Schritten speichert **Regeln** Schritte unter einem Namen: *Schritte sichern als …* sichert die aktuellen Schritte, eine gesicherte Regel in der Liste holt ihre Schritte zurück, und *Regel umbenennen* und *Regel löschen* ändern die Liste. Wird ein bereits vergebener Name verwendet, fragt Bamboo vor dem Ersetzen der Schritte, und Regel löschen fragt zuerst nach. Die Regeln bleiben nur auf diesem Mac.
+
 Die Endung bleibt unverändert, solange Sie „Auch Erweiterungen ändern“ nicht einschalten. Ein Name, der nicht verwendet werden kann, ist rot, mit dem Grund daneben: ein leerer Name, ein Name, den zwei Objekte bekämen, einer, der schon im Ordner vorhanden ist. „Umbenennen“ bleibt deaktiviert, bis jeder Name in Ordnung ist.
 
 Das ganze Umbenennen ist ein Schritt für „Bearbeiten > Widerrufen“. Es funktioniert in Ordnern auf diesem Mac und auf aktivierten Volumes, nicht auf SFTP-, FTP- und S3-Servern oder Telefonen und nicht in „Zuletzt benutzt“, Tags oder Suchergebnissen.
@@ -50,7 +52,7 @@ Rechtsklick auf ein oder mehrere Bilder > Bild umwandeln … öffnet ein Fenster
 
 ## Der Papierkorb
 
-⌘⌫ legt die Auswahl in den Papierkorb, aus dem sie zurückgelegt werden kann. Auf einer Netzwerkfreigabe ohne Papierkorb fragt Bamboo vorher, weil die Dateien endgültig gelöscht würden.
+⌘⌫ legt die Auswahl in den Papierkorb, aus dem sie zurückgelegt werden kann. Auf einer Netzwerkfreigabe ohne Papierkorb fragt Bamboo vorher, weil die Dateien endgültig gelöscht würden. Wo sich ein Löschen nicht widerrufen lässt, ist in der Rückfrage „Abbrechen“ die Standardwahl: Der Zeilenschalter tut dort nichts, Esc bricht ab.
 
 Der Papierkorb in der Seitenleiste öffnet ihn. macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen, deshalb zeigt Bamboo eine Taste, die die richtige Seite der Systemeinstellungen öffnet. Aktivieren Sie dort Bamboo Files und öffnen Sie den Papierkorb erneut. „Papierkorb entleeren“ fragt nach, bevor etwas gelöscht wird. Dabei wird auch der Papierkorb der anderen verbundenen Volumes entleert, und die Frage sagt das.
 

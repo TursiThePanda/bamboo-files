@@ -19,8 +19,7 @@ final class JobWorker: @unchecked Sendable {
     var currentBytes: Int64 = 0
     private var lastUpdate = Date.distantPast
     var startTime = Date()
-    private var applyToAll: ConflictChoice?
-    private var applyToAllFolders: ConflictChoice?
+    private var applyToAll = ConflictMemory()
     /// The "For all" rule chosen in the conflict dialog; it decides what it can before the dialog.
     private var conflictRule: ConflictRule?
 
@@ -340,7 +339,14 @@ final class JobWorker: @unchecked Sendable {
                 return outcome == .replace ? .replace : .skip
             }
         }
-        if let all = merge ? applyToAllFolders : applyToAll { return all }
+        // A folder on one side only (or on both, where they cannot merge) is never decided by an
+        // earlier "Apply to all": Replace would delete the folder. It is asked, and not remembered.
+        let a = incoming(false), b = existing(false)
+        let packages = a.url.isFileURL && b.url.isFileURL
+            && (try? a.url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
+            && (try? b.url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
+        let mixed = ConflictMemory.isMixed(merge: merge, incomingIsFolder: a.isDirectory, existingIsFolder: b.isDirectory, bothPackages: packages, noTrash: noTrash)
+        if let all = applyToAll.answer(merge: merge, mixed: mixed) { return all }
         // Gathered here, off the main thread: a folder is walked for its size (capped, and it
         // stops when the job is cancelled).
         let incoming = incoming(true), existing = existing(true)
@@ -349,6 +355,7 @@ final class JobWorker: @unchecked Sendable {
         var choice = ConflictChoice.cancel
         var all = false
         var picked: ConflictRule?
+        var pickedAny = false
         let several = sources.count > 1
         let incomingTitle = kind == .move ? String(localized: "Moved", comment: "Copy conflict: the item being moved")
             : String(localized: "Copied", comment: "Copy conflict: the item being copied")
@@ -372,6 +379,8 @@ final class JobWorker: @unchecked Sendable {
                 popup.addItems(withTitles: [String(localized: "Ask each time", comment: "Copy conflict, For all: no rule"),
                                             String(localized: "Replace only older", comment: "Copy conflict, For all: replace an item only with a newer one, skip the rest"),
                                             String(localized: "Skip same", comment: "Copy conflict, For all: skip items with the same size and date")])
+                // The rule in force is shown, and "Ask each time" lifts it.
+                popup.selectItem(at: [nil, ConflictRule.replaceOlder, .skipSame].firstIndex(where: { $0 == conflictRule }) ?? 0)
                 let label = NSTextField(labelWithString: String(localized: "For all:", comment: "Copy conflict: label of the rule applied to every conflict"))
                 let row = NSStackView(views: [label, popup])
                 row.spacing = 6
@@ -393,17 +402,22 @@ final class JobWorker: @unchecked Sendable {
             if several { buttons.append((String(localized: "Skip"), .skip)) }
             buttons.append((String(localized: "Cancel"), .cancel))
             for button in buttons { alert.addButton(withTitle: button.0) }
-            alert.showsSuppressionButton = true
+            // Return must not delete what cannot be taken back: where there is no Trash, Keep Both is the default.
+            // Escape always cancels.
+            let safe = noTrash && !merge ? buttons.firstIndex(where: { $0.1 == .keepBoth }) : 0
+            alert.assignKeys(returnButton: safe, cancel: buttons.firstIndex(where: { $0.1 == .cancel }))
+            alert.showsSuppressionButton = !mixed
             alert.suppressionButton?.title = String(localized: "Apply to all", comment: "Checkbox in the copy conflict dialog")
             let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
             choice = buttons.indices.contains(index) ? buttons[index].1 : .cancel
             all = alert.suppressionButton?.state == .on
-            if let rulePopup { picked = [nil, .replaceOlder, .skipSame][max(0, rulePopup.indexOfSelectedItem)] }
+            if let rulePopup {
+                picked = [nil, .replaceOlder, .skipSame][max(0, rulePopup.indexOfSelectedItem)]
+                pickedAny = true
+            }
         }
-        if choice != .cancel, let picked { conflictRule = picked }
-        if all && choice != .cancel {
-            if merge { applyToAllFolders = choice } else { applyToAll = choice }
-        }
+        if choice != .cancel, pickedAny { conflictRule = picked }
+        if all && choice != .cancel { applyToAll.remember(choice, merge: merge, mixed: mixed) }
         return choice
     }
 
