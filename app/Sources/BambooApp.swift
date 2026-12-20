@@ -87,6 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MountKeeper.shared.start()
             PhoneService.shared.apply()
             _ = PhoneDetector.shared
+            DigitShortcuts.shared.start()
             // After the window is up, so the question does not come before the app.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 MainActor.assumeIsolated {
