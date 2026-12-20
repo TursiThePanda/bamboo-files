@@ -513,7 +513,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         alert.addButton(withTitle: String(localized: "Connect"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         // No default button: Return must not accept a certificate nobody compared.
-        alert.buttons[0].keyEquivalent = ""
+        alert.setKeys(returnButton: nil, cancel: 1)
         return alert.runModal() == .alertFirstButtonReturn
     }
 

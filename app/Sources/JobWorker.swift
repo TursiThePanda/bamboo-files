@@ -403,9 +403,9 @@ final class JobWorker: @unchecked Sendable {
             buttons.append((String(localized: "Cancel"), .cancel))
             for button in buttons { alert.addButton(withTitle: button.0) }
             // Return must not delete what cannot be taken back: where there is no Trash, Keep Both is the default.
-            if noTrash, !merge, let safe = buttons.firstIndex(where: { $0.1 == .keepBoth }) {
-                for (i, b) in alert.buttons.enumerated() { b.keyEquivalent = i == safe ? "\r" : "" }
-            }
+            // Escape always cancels.
+            let safe = noTrash && !merge ? buttons.firstIndex(where: { $0.1 == .keepBoth }) : 0
+            alert.setKeys(returnButton: safe, cancel: buttons.firstIndex(where: { $0.1 == .cancel }))
             alert.showsSuppressionButton = !mixed
             alert.suppressionButton?.title = String(localized: "Apply to all", comment: "Checkbox in the copy conflict dialog")
             let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
