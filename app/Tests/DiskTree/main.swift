@@ -156,20 +156,56 @@ if let t = await scan(base.appendingPathComponent("nope")) {
     check(t.done && t.root.allocated == 0, "missing folder gives an empty tree")
 } else { check(false, "missing folder produced a snapshot") }
 
-// The counts under the toolbar follow Move to Trash and Undo.
+// The counts under the toolbar follow Move to Trash and Undo, with the numbers the scan counted.
 do {
-    let a = DiskNode(name: "a", allocated: 3, isDirectory: false)
-    let b = DiskNode(name: "b", allocated: 1, isDirectory: false)
-    let small = DiskNode(name: "", allocated: 1, isDirectory: false, isSmallerItems: true, items: 3)
-    let sub = DiskNode(name: "sub", allocated: 5, isDirectory: true, children: [a, b, small])
-    let root = DiskNode(name: "top", allocated: 6, isDirectory: true, children: [sub, DiskNode(name: "c", allocated: 1, isDirectory: false)])
-    var tree = DiskTree(root: root, files: 6, folders: 1)
-    check(sub.counts.files == 5 && sub.counts.folders == 1, "counts: a folder counts itself and what is kept below it")
-    check(tree.remove(at: ["c"]) != nil && tree.files == 5 && tree.folders == 1, "counts: a file leaves the count")
-    check(tree.remove(at: ["nope"]) == nil && tree.files == 5, "counts: a missing item changes nothing")
+    let a = DiskNode(name: "a", allocated: 3, isDirectory: false, files: 1)
+    let b = DiskNode(name: "b", allocated: 1, isDirectory: false, files: 1)
+    // A merged tile of 3 items that were 2 files and a folder holding 10 files and 2 folders.
+    let small = DiskNode(name: "", allocated: 1, isDirectory: false, isSmallerItems: true, items: 3, files: 12, folders: 3)
+    let sub = DiskNode(name: "sub", allocated: 5, isDirectory: true, files: 14, folders: 4, children: [a, b, small])
+    let root = DiskNode(name: "top", allocated: 6, isDirectory: true, files: 15, folders: 5, children: [sub, DiskNode(name: "c", allocated: 1, isDirectory: false, files: 1)])
+    var tree = DiskTree(root: root, files: 15, folders: 4)
+    var linked = DiskNode(name: "dir", allocated: 5, isDirectory: true, files: 2, folders: 1,
+                          children: [DiskNode(name: "x", allocated: 5, isDirectory: false, files: 1),
+                                     DiskNode(name: "x2", allocated: 0, isDirectory: false, isHardLink: true, files: 1)])
+    check(linked.remove(at: ["x2"]).map { $0.counts.files == 1 } == true && linked.files == 1, "counts: a hard link name is one file")
+    check(tree.remove(at: ["c"]) != nil && tree.files == 14 && tree.folders == 4, "counts: a file leaves the count")
+    check(tree.remove(at: ["nope"]) == nil && tree.files == 14, "counts: a missing item changes nothing")
     let gone = tree.remove(at: ["sub"])
-    check(gone != nil && tree.files == 0 && tree.folders == 0, "counts: a folder takes its files and itself out")
-    check(tree.insert(gone!, under: []) && tree.files == 5 && tree.folders == 1, "counts: Undo adds them again")
+    check(gone != nil && tree.files == 0 && tree.folders == 0, "counts: a folder takes its files, folders and merged items out")
+    check(tree.root.files == 0 && tree.root.folders == 1, "counts: the folders above give them up")
+    check(tree.insert(gone!, under: []) && tree.files == 14 && tree.folders == 4 && tree.root.files == 14, "counts: Undo adds them again")
+}
+
+// A real scan: the counts kept in the nodes are the scan's own, also for merged tiles and hard links.
+do {
+    let dir = base.appendingPathComponent("counted")
+    try write(dir.appendingPathComponent("huge.bin"), 100_000_000)
+    for i in 0..<12 { try write(dir.appendingPathComponent("pruned/d\(i % 3)/f\(i).txt"), 100) }
+    try write(dir.appendingPathComponent("mid/big.bin"), 3_000_000)
+    for i in 0..<12 { try write(dir.appendingPathComponent("mid/sub/x\(i).txt"), 100) }
+    try write(dir.appendingPathComponent("keep/orig.bin"), 5_000_000)
+    try fm.linkItem(at: dir.appendingPathComponent("keep/orig.bin"), to: dir.appendingPathComponent("keep/second-name.bin"))
+    if let t = await scan(dir) {
+        let tiles = t.root.children.filter(\.isSmallerItems)
+        check(!tiles.isEmpty, "counted scan: small folders are merged into a tile")
+        check(t.root.files == t.files && t.root.folders == t.folders + 1, "counted scan: the top holds all the files (\(t.root.files) of \(t.files)) and folders (\(t.root.folders) of \(t.folders) + itself)")
+        check(t.files == 28 && t.folders == 7, "counted scan: files and folders as walked (\(t.files), \(t.folders))")
+        var tree = t
+        for path in [["mid"], ["keep", "second-name.bin"], ["keep"], ["huge.bin"]] {
+            let before = (tree.files, tree.folders)
+            if let node = tree.remove(at: path) {
+                check(tree.files == before.0 - node.files && tree.folders == before.1 - node.folders && tree.files == tree.root.files && tree.folders == tree.root.folders - 1,
+                      "counted scan: \(path.joined(separator: "/")) leaves the counts as scanned (\(tree.files), \(tree.folders))")
+                check(tree.insert(node, under: Array(path.dropLast())) && (tree.files, tree.folders) == before, "counted scan: Undo of \(path.joined(separator: "/")) restores them")
+                if path == ["mid"] { check(node.files == 13 && node.folders == 2, "counted scan: a folder holds what was merged below it (\(node.files), \(node.folders))") }
+            } else if path == ["keep", "second-name.bin"] {
+                // The second name has no size, so it is only in the tile of its folder.
+                check(find(t.root, "second-name.bin") == nil, "counted scan: a hard link name is only in a tile")
+            } else { check(false, "counted scan: \(path) is in the tree") }
+        }
+        check(t.root.files == 28, "counted scan: the hard link name is one of the files")
+    } else { check(false, "counted scan produced a tree") }
 }
 
 // Taking an item out of the map and putting it back (Move to Trash, then Undo).

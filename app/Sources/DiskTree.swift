@@ -12,6 +12,11 @@ struct DiskNode: Equatable, Sendable {
     /// Stands for several items too small to draw (below 0.1 % of the whole); `items` says how many.
     var isSmallerItems = false
     var items = 1
+    /// What the scan counted for the item and everything below it, also what was merged away:
+    /// a file is one file (a second name of a hard link too), a folder is itself and all it holds,
+    /// a "smaller items" stand-in is the sum of the items it stands for.
+    var files = 0
+    var folders = 0
     var children: [DiskNode] = []
 }
 
@@ -48,7 +53,11 @@ extension DiskNode {
         } else {
             removed = children[index].remove(at: Array(path.dropFirst()))
         }
-        if let removed { allocated -= removed.allocated }
+        if let removed {
+            allocated -= removed.allocated
+            files -= removed.files
+            folders -= removed.folders
+        }
         return removed
     }
 
@@ -64,27 +73,22 @@ extension DiskNode {
                 return a.allocated > b.allocated
             }
             allocated += node.allocated
+            files += node.files
+            folders += node.folders
             return true
         }
         guard let index = children.firstIndex(where: { !$0.isSmallerItems && $0.name == name }) else { return false }
         guard children[index].insert(node, under: Array(parent.dropFirst())) else { return false }
         allocated += node.allocated
+        files += node.files
+        folders += node.folders
         return true
     }
 }
 
 extension DiskNode {
-    /// What the item adds to the scan's counts: a file is one file, a folder is itself and what
-    /// is kept below it. A "smaller items" stand-in counts its items as files (it does not say
-    /// which of them were folders), a second name of a hard link not at all.
-    var counts: (files: Int, folders: Int) {
-        if isSmallerItems { return (items, 0) }
-        if !isDirectory { return (isHardLink ? 0 : 1, 0) }
-        return children.reduce((files: 0, folders: 1)) { sum, child in
-            let c = child.counts
-            return (sum.files + c.files, sum.folders + c.folders)
-        }
-    }
+    /// What the item adds to the scan's counts (see `files`).
+    var counts: (files: Int, folders: Int) { (files, folders) }
 }
 
 /// What a space-map scan found so far.
@@ -97,8 +101,8 @@ struct DiskTree: Equatable, Sendable {
     mutating func remove(at path: [String]) -> DiskNode? {
         guard let node = root.remove(at: path) else { return nil }
         let c = node.counts
-        files = max(0, files - c.files)
-        folders = max(0, folders - c.folders)
+        files -= c.files
+        folders -= c.folders
         return node
     }
 
@@ -156,6 +160,8 @@ struct DiskTree: Equatable, Sendable {
         /// Children already merged away while walking.
         var smallBytes: Int64 = 0
         var smallItems = 0
+        var smallFiles = 0
+        var smallFolders = 0
         var children: [Build] = []
         /// Children added since the last time this folder was collapsed.
         var added = 0
@@ -278,6 +284,10 @@ struct DiskTree: Equatable, Sendable {
                 guard c.allocated < limit else { return true }
                 dir.smallBytes += c.allocated
                 dir.smallItems += 1
+                var memo: [ObjectIdentifier: (files: Int, folders: Int)] = [:]
+                let n = counts(c, &memo)
+                dir.smallFiles += n.files
+                dir.smallFolders += n.folders
                 return false
             }
         }
@@ -287,7 +297,40 @@ struct DiskTree: Equatable, Sendable {
             // A folder still being walked has not added its subfolders to its own size yet, so sizes
             // are summed here from the items: every snapshot adds up on each level, also after Stop.
             var sizes: [ObjectIdentifier: Int64] = [:]
-            return DiskTree(root: copy(top, limit: limit, sizes: &sizes), files: files, folders: folders, unreadable: unreadable, done: done)
+            var memo: [ObjectIdentifier: (files: Int, folders: Int)] = [:]
+            return DiskTree(root: copy(top, limit: limit, sizes: &sizes, memo: &memo), files: files, folders: folders, unreadable: unreadable, done: done)
+        }
+
+        /// Files and folders of an item and everything below it, merged items included (a folder
+        /// counts itself). Every folder under `b` is left in `memo`. Walks with its own stack.
+        func counts(_ b: Build, _ memo: inout [ObjectIdentifier: (files: Int, folders: Int)]) -> (files: Int, folders: Int) {
+            guard b.isDirectory else { return (1, 0) }
+            if let known = memo[ObjectIdentifier(b)] { return known }
+            var stack: [(build: Build, next: Int, sum: (files: Int, folders: Int))] = [(b, 0, (b.smallFiles, 1 + b.smallFolders))]
+            var result = (files: 0, folders: 0)
+            while let last = stack.indices.last {
+                let build = stack[last].build
+                if stack[last].next < build.children.count {
+                    let c = build.children[stack[last].next]
+                    stack[last].next += 1
+                    if !c.isDirectory {
+                        stack[last].sum.files += 1
+                    } else if let known = memo[ObjectIdentifier(c)] {
+                        stack[last].sum.files += known.files
+                        stack[last].sum.folders += known.folders
+                    } else {
+                        stack.append((c, 0, (c.smallFiles, 1 + c.smallFolders)))
+                    }
+                } else {
+                    let sum = stack.removeLast().sum
+                    memo[ObjectIdentifier(build)] = sum
+                    if let up = stack.indices.last {
+                        stack[up].sum.files += sum.files
+                        stack[up].sum.folders += sum.folders
+                    } else { result = sum }
+                }
+            }
+            return result
         }
 
         /// What a folder holds now: its merged small items and everything below it so far. Every
@@ -318,17 +361,21 @@ struct DiskTree: Equatable, Sendable {
             return result
         }
 
-        func copy(_ b: Build, limit: Int64, sizes: inout [ObjectIdentifier: Int64]) -> DiskNode {
+        func copy(_ b: Build, limit: Int64, sizes: inout [ObjectIdentifier: Int64], memo: inout [ObjectIdentifier: (files: Int, folders: Int)]) -> DiskNode {
             struct Level {
                 let build: Build
                 var node: DiskNode
                 var bytes: Int64
                 var items: Int
+                var smallFiles: Int
+                var smallFolders: Int
                 var next = 0
             }
             func level(_ c: Build, _ size: Int64) -> Level {
-                Level(build: c, node: DiskNode(name: c.name, allocated: size, isDirectory: c.isDirectory, isHardLink: c.isHardLink),
-                      bytes: c.smallBytes, items: c.smallItems)
+                let n = counts(c, &memo)
+                return Level(build: c, node: DiskNode(name: c.name, allocated: size, isDirectory: c.isDirectory, isHardLink: c.isHardLink,
+                                                      files: n.files, folders: n.folders),
+                             bytes: c.smallBytes, items: c.smallItems, smallFiles: c.smallFiles, smallFolders: c.smallFolders)
             }
             var stack = [level(b, size(b, &sizes))]
             while true {
@@ -340,6 +387,9 @@ struct DiskTree: Equatable, Sendable {
                     if childSize < limit {
                         stack[last].bytes += childSize
                         stack[last].items += 1
+                        let n = counts(c, &memo)
+                        stack[last].smallFiles += n.files
+                        stack[last].smallFolders += n.folders
                     } else {
                         stack.append(level(c, childSize))
                     }
@@ -347,7 +397,8 @@ struct DiskTree: Equatable, Sendable {
                     var done = stack.removeLast()
                     done.node.children.sort { $0.allocated > $1.allocated }
                     if done.items > 0 {
-                        done.node.children.append(DiskNode(name: "", allocated: done.bytes, isDirectory: false, isSmallerItems: true, items: done.items))
+                        done.node.children.append(DiskNode(name: "", allocated: done.bytes, isDirectory: false, isSmallerItems: true, items: done.items,
+                                                          files: done.smallFiles, folders: done.smallFolders))
                     }
                     guard let up = stack.indices.last else { return done.node }
                     stack[up].node.children.append(done.node)
