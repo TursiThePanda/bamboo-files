@@ -125,7 +125,7 @@ func waitUntil(_ what: String, seconds: Double = 15, _ probe: () -> Bool) throws
 /// The Dev app must be in front before a key or a click, or they go to some other program.
 func ensureFront(_ before: String) throws {
     guard let app else { throw Failure("the app is not running before \(before)") }
-    app.activate()
+    if NSWorkspace.shared.frontmostApplication?.processIdentifier != appPID { app.activate() }   // activating again could close an open menu
     let end = Date().addingTimeInterval(3)
     while NSWorkspace.shared.frontmostApplication?.processIdentifier != appPID {
         if Date() > end {
@@ -176,8 +176,11 @@ func pressMenu(_ title: String) throws {
         _ = AXUIElementPerformAction(found.top, kAXPressAction as CFString)
         try waitUntil("the menu item \"\(title)\" to be enabled", seconds: 5, enabled)
     }
-    guard AXUIElementPerformAction(found.item, kAXPressAction as CFString) == .success else {
-        throw Failure("AXPress on the menu item \"\(title)\" was refused")
+    // An item that opens a dialog or a menu stops the app's run loop, so the call may report
+    // kAXErrorCannotComplete although it was done; the check that follows decides.
+    let result = AXUIElementPerformAction(found.item, kAXPressAction as CFString)
+    guard result == .success || result == .cannotComplete else {
+        throw Failure("AXPress on the menu item \"\(title)\" was refused (\(result.rawValue))")
     }
 }
 
@@ -247,6 +250,8 @@ func resetPreferences() throws {
     defaults(["write", id, "showPreview", "-bool", "NO"])
     defaults(["delete", id, "inspectorFolded"])
     defaults(["write", id, "defaultViewMode", "-string", "details"])   // the list view; a new folder has no view of its own
+    defaults(["write", id, "dualPane", "-bool", "NO"])   // kept between launches: a scenario with Two Panes would leave them on
+    defaults(["delete", id, "paneRatio"])
     defaults(["delete", id, "windowStates"])   // else the windows of the last scenario come back
 }
 
@@ -399,7 +404,8 @@ func copyConflict(_ dir: URL) throws {
         return nil
     }
     print("   the dialog asks, with Keep Both")
-    guard AXUIElementPerformAction(keepBoth, kAXPressAction as CFString) == .success else { throw Failure("AXPress on Keep Both was refused") }
+    let pressed = AXUIElementPerformAction(keepBoth, kAXPressAction as CFString)   // the alert closes at once: cannotComplete may mean done
+    guard pressed == .success || pressed == .cannotComplete else { throw Failure("AXPress on Keep Both was refused (\(pressed.rawValue))") }
 
     try waitUntil("two files in dst (a.txt and the kept copy)") { names(in: dst).count == 2 }
     let list = names(in: dst)
@@ -439,7 +445,10 @@ func contextMenu(_ dir: URL) throws {
     var menu: AXUIElement?
     for (index, target) in ([row] + children(row).prefix(1)).enumerated() {
         if index == 1 { how = "AXShowMenu on the first cell of the row" }
-        if AXUIElementPerformAction(target, "AXShowMenu" as CFString) == .success, let m = try? waitFor("", seconds: 3, { popupMenu() }) {
+        // The result of the action does not count: an open menu stops the app's run loop, so the call can
+        // fail although the menu showed. Look for the menu first, try the next way only when there is none.
+        _ = AXUIElementPerformAction(target, "AXShowMenu" as CFString)
+        if let m = try? waitFor("", seconds: 3, { popupMenu() }) {
             menu = m
             break
         }
