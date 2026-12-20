@@ -94,6 +94,10 @@ struct IconPicker: View {
                 }
             }
         }
+        // The grid has no text baseline, so a label beside the picker (Connect to Server) lined up with the
+        // colour row below it. The label belongs to the first row of icons, 24 pt high.
+        .alignmentGuide(.firstTextBaseline) { _ in 17 }
+        .alignmentGuide(.lastTextBaseline) { _ in 17 }
     }
 
     private var current: Color { ServerAppearance.color(server.iconColor, tint: tint.color) }

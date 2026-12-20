@@ -15,7 +15,9 @@ struct SettingsView: View {
             TagSettings().tabItem { Label("Tags", systemImage: "tag") }.tag("tags")
             HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }.tag("header")
         }
-        .frame(width: 460)
+        // One height for every pane: the window did not follow the pane, and Archives and Header were cut off
+        // at the bottom. What is longer scrolls, and the scroller stays visible so that it is seen.
+        .frame(width: 460, height: 560)
     }
 }
 
@@ -98,6 +100,7 @@ private struct GeneralSettings: View {
             UpdateSettings()
         }
         .formStyle(.grouped)
+        .scrollIndicators(.visible)
     }
 }
 
@@ -151,6 +154,7 @@ private struct ArchiveSettings: View {
                 .font(.callout).foregroundStyle(.secondary)
         }
         .formStyle(.grouped)
+        .scrollIndicators(.visible)
     }
 }
 
@@ -181,6 +185,7 @@ private struct NetworkSettings: View {
             }
         }
         .formStyle(.grouped)
+        .scrollIndicators(.visible)
     }
 }
 
@@ -200,6 +205,7 @@ private struct SidebarSettings: View {
             }
         }
         .formStyle(.grouped)
+        .scrollIndicators(.visible)
     }
 }
 

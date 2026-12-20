@@ -549,15 +549,18 @@ private struct StepRow: View {
                 }
             }
         case .number:
-            HStack {
-                Text("Start").fixedSize()
-                TextField("Start", value: $step.start, format: .number).labelsHidden().frame(width: 50).accessibilityLabel("Start")
-                Text("Step", comment: "Batch rename: how much the number grows from one item to the next").fixedSize()
-                TextField("Increment", value: $step.increment, format: .number).labelsHidden().frame(width: 40).accessibilityLabel("Increment")
-                Picker("Digits", selection: $step.digits) {
-                    ForEach(1...6, id: \.self) { Text(String(repeating: "0", count: $0 - 1) + "1").tag($0) }
+            // Two lines: with the placement and the separator beside them the row was wider than the sheet.
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Start").fixedSize()
+                    TextField("Start", value: $step.start, format: .number).labelsHidden().frame(width: 50).accessibilityLabel("Start")
+                    Text("Step", comment: "Batch rename: how much the number grows from one item to the next").fixedSize()
+                    TextField("Increment", value: $step.increment, format: .number).labelsHidden().frame(width: 40).accessibilityLabel("Increment")
+                    Picker("Digits", selection: $step.digits) {
+                        ForEach(1...6, id: \.self) { Text(String(repeating: "0", count: $0 - 1) + "1").tag($0) }
+                    }
+                    .fixedSize()
                 }
-                .fixedSize()
                 placement
             }
         case .date:

@@ -153,10 +153,10 @@ struct HelpView: View {
     var body: some View {
         NavigationSplitView {
             List(book.search(query), selection: $book.selection) { page in
-                Text(page.title).tag(page.id)
+                Text(page.title).lineLimit(2).help(page.title).tag(page.id)
             }
             .searchable(text: $query, placement: .sidebar, prompt: "Search Help")
-            .navigationSplitViewColumnWidth(min: 180, ideal: 210)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 230)
         } detail: {
             if let page = book.page(book.selection) {
                 HelpPageView(page: page, query: query)

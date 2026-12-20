@@ -387,7 +387,8 @@ final class JobWorker: @unchecked Sendable {
                 let stack = NSStackView(views: [compare, row])
                 stack.orientation = .vertical
                 stack.spacing = 10
-                stack.alignment = .centerX
+                // Left, like the "Apply to all" box NSAlert puts below the accessory; centred, the two lined up differently.
+                stack.alignment = .leading
                 stack.frame.size = stack.fittingSize
                 alert.accessoryView = stack
                 rulePopup = popup
