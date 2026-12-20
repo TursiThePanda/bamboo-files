@@ -108,7 +108,7 @@ final class TrashStore: ObservableObject {
         alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         // Return must not delete what cannot be taken back; Escape cancels.
-        alert.setKeys(returnButton: nil, cancel: 1)
+        alert.assignKeys(returnButton: nil, cancel: 1)
         guard alert.runModal() == .alertFirstButtonReturn else { done?([]); return }
         removeForGood(urls, done: done)
     }

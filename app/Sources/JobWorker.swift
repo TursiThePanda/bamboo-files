@@ -405,7 +405,7 @@ final class JobWorker: @unchecked Sendable {
             // Return must not delete what cannot be taken back: where there is no Trash, Keep Both is the default.
             // Escape always cancels.
             let safe = noTrash && !merge ? buttons.firstIndex(where: { $0.1 == .keepBoth }) : 0
-            alert.setKeys(returnButton: safe, cancel: buttons.firstIndex(where: { $0.1 == .cancel }))
+            alert.assignKeys(returnButton: safe, cancel: buttons.firstIndex(where: { $0.1 == .cancel }))
             alert.showsSuppressionButton = !mixed
             alert.suppressionButton?.title = String(localized: "Apply to all", comment: "Checkbox in the copy conflict dialog")
             let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue

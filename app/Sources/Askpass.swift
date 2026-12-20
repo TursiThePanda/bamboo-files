@@ -77,7 +77,7 @@ enum Askpass {
             alert.addButton(withTitle: String(localized: "Connect"))
             alert.addButton(withTitle: String(localized: "Cancel"))
             // No default button: Return must not accept a key nobody compared.
-            alert.setKeys(returnButton: nil, cancel: 1)
+            alert.assignKeys(returnButton: nil, cancel: 1)
             answer(alert.runModal() == .alertFirstButtonReturn ? "yes" : "no")
         }
 
