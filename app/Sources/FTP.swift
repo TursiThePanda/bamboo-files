@@ -119,9 +119,12 @@ final class FTPSessions: @unchecked Sendable {
             throw FTPError.connection(String(localized: "No password was entered for this server. Connect to it again to be asked."))
         }
         var (config, pass) = lock.withLock { (configs[key] ?? FTPConfig(), password(target)) }
+        // A typed password goes into the Keychain only once the server has accepted it.
+        var pendingRemember = false
         while true {
             do {
                 let c = try FTPClient(target: target, config: config, password: pass)
+                if pendingRemember, let id = config.serverID, let pass { _ = Keychain.set(pass, for: id) }
                 lock.withLock { clients[key] = c; if let pass { passwords[key] = pass } }
                 return c
             } catch let error as FTPError {
@@ -132,7 +135,7 @@ final class FTPSessions: @unchecked Sendable {
                     lock.withLock { _ = declined.insert(key) }
                     throw error
                 }
-                if answer.remember, let id = config.serverID { _ = Keychain.set(answer.password, for: id) }
+                pendingRemember = answer.remember
                 pass = answer.password
             }
         }

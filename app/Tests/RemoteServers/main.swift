@@ -153,13 +153,14 @@ func ftpLoginServer(_ commands: Log) -> Loopback {
 final class Answers: @unchecked Sendable {
     private let lock = NSLock()
     private var left: [String?]
+    private let remember: Bool
     private(set) var asked: [Bool] = []   // `wrong` of each question
-    init(_ answers: [String?]) { left = answers }
+    init(_ answers: [String?], remember: Bool = false) { left = answers; self.remember = remember }
     func next(wrong: Bool) -> (password: String, remember: Bool)? {
         lock.withLock {
             asked.append(wrong)
             guard !left.isEmpty, let a = left.removeFirst() else { return nil }
-            return (a, false)
+            return (a, remember)
         }
     }
 }
@@ -223,6 +224,26 @@ do {
     _ = try? sessions.client(for: URL(string: "ftp://127.0.0.1:\(server.port)/")!)
     check(a5.asked.isEmpty, "FTP login: anonymous login never asks")
     sessions.setPasswordAsker(nil)
+
+    // "Remember" saves to the Keychain only after the server accepted the password.
+    let id = UUID()
+    var saved = FTPConfig(); saved.serverID = id
+    _ = Keychain.set("old", for: id)
+    sessions.register(target, config: saved)
+    let a6 = Answers(["bad", nil], remember: true)
+    sessions.setPasswordAsker { _, wrong, _ in a6.next(wrong: wrong) }
+    sessions.disconnect(target)
+    _ = try? sessions.client(for: url)
+    check(a6.asked.count == 2 && Keychain.get(id) == "old", "FTP login: a wrong password with Remember, then Cancel, leaves the Keychain as it was")
+    sessions.allowPasswordQuestion(target)
+    Keychain.delete(id)
+    sessions.register(target, config: saved)
+    let a7 = Answers(["bad", "good"], remember: true)
+    sessions.setPasswordAsker { _, wrong, _ in a7.next(wrong: wrong) }
+    _ = try? sessions.client(for: url)
+    check(Keychain.get(id) == "good", "FTP login: an accepted password with Remember is saved")
+    sessions.setPasswordAsker(nil)
+    sessions.disconnect(target)
 }
 
 if failures > 0 { print("\(failures) FAILED"); exit(1) }

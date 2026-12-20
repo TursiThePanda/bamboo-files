@@ -289,7 +289,7 @@ final class ServerStore: ObservableObject {
         if let password, !password.isEmpty {
             let saved = Keychain.get(server.id)
             if saved != password, Keychain.set(password, for: server.id) {
-                oneTimePassword.insert(server.id)
+                oneTimePassword[server.id] = password
                 if let saved { replacedPassword[server.id] = saved }
             }
         }
@@ -308,8 +308,12 @@ final class ServerStore: ObservableObject {
                 return .failure(error)
             }
         }.value
-        if oneTimePassword.remove(server.id) != nil {
-            if let saved = replacedPassword.removeValue(forKey: server.id) { Keychain.set(saved, for: server.id) } else { Keychain.delete(server.id) }
+        // Only while the entry is still the typed one: a question during the connect may have saved another.
+        if let typed = oneTimePassword.removeValue(forKey: server.id) {
+            let saved = replacedPassword.removeValue(forKey: server.id)
+            if Keychain.get(server.id) == typed {
+                if let saved { Keychain.set(saved, for: server.id) } else { Keychain.delete(server.id) }
+            }
         }
         switch result {
         case .success(let open):
@@ -322,7 +326,7 @@ final class ServerStore: ObservableObject {
         }
     }
 
-    private var oneTimePassword: Set<UUID> = []
+    private var oneTimePassword: [UUID: String] = [:]
     /// Saved passwords set aside while a typed one is used once.
     private var replacedPassword: [UUID: String] = [:]
 
