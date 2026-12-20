@@ -31,13 +31,15 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Back and forward with a two-finger swipe or the side buttons of a mouse
 - Search by name: Spotlight on your disks, its own walk on network shares
 - Saved searches in the sidebar, run again with a click
+- Search on SFTP, FTP and S3 servers too, with progress, and saved in the sidebar
+- Space map: what takes the room in a folder or a disk, as cards you can open
 
 ![Two panes with their own tabs: pictures as icons on the left, a folder as a list on the right](docs/screenshots/two-panes.png)
 
 **Files**
-- Copy and move through a queue with progress, pause, stop and a choice when a name already exists
+- Copy and move through a queue with progress, pause, stop and a conflict dialog that compares both items, merges folders and can apply a rule to all
 - Instant copies on APFS (clones)
-- Rename many files at once (⇧F2): find and replace, numbering, dates, added text, upper and lower case, in steps you combine, with every new name shown before anything is renamed
+- Rename many files at once (⇧F2): find and replace, numbering, dates, added text, upper and lower case, in steps you combine, with every new name shown before anything is renamed, and steps you can keep as named rules
 - Undo and Redo for copies, moves, renames, the Trash and changed permissions
 - Finder tags, Get Info with permissions and owner, Copy Path, Open With
 - Convert pictures to JPEG, HEIC or PNG, and rotate several at once, from the context menu
