@@ -23,8 +23,12 @@ enum ServerSearchRunner {
                                         list: { try connection.list($0) }, update: update)
             }
             if let sftp = client as? SFTPClient {
+                // A listing given up on keeps its thread on the shared connection until the server
+                // answers: at most `UnansweredListings.limit` of them, then the search stops.
                 return RemoteSearch.run(query: query, in: path, resume: resume, cancel: cancel,
-                                        list: { try sftp.list($0, limit: SearchListing.maxEntries) }, update: update)
+                                        list: { path in
+                                            try UnansweredListings.shared.run(for: sftp) { try sftp.list(path, limit: SearchListing.maxEntries) }
+                                        }, update: update)
             }
             return RemoteSearch.run(query: query, in: path, resume: resume, cancel: cancel, list: { try client.list($0) }, update: update)
         }
