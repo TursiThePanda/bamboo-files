@@ -402,6 +402,8 @@ struct HeaderBar<Actions: View>: View {
         HStack(spacing: Self.gap) {
             HeaderNavButtons(tab: tab, showForward: forward)
                 .headerCapsule()
+                // The bar gives way, also while it is a text field: it never covers the arrows.
+                .layoutPriority(1)
             PathBar(tab: tab, inToolbar: true)
                 // A new bar for another tab: the search field kept the first tab's text when
                 // two tabs were both searching.

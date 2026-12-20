@@ -31,7 +31,7 @@ struct PathBar: View {
                     }
                     .onChange(of: text) { _, _ in invalid = false }
                     // After the menu or the click has finished with the keys, not in the same turn.
-                    .onAppear { DispatchQueue.main.async { fieldFocused = true } }
+                    .onAppear(perform: focusField)
             } else {
                 crumbs
             }
@@ -145,9 +145,26 @@ struct PathBar: View {
         // All of it selected, so ⌘C copies the path and typing replaces it.
         selection = TextSelection(range: text.startIndex..<text.endIndex)
         invalid = false
+        if editing {
+            // Already open (⌘L again): the field is not rebuilt, so ask for the focus again
+            // and keep what we know about whether it had it.
+            focusField()
+            return
+        }
         gotFocus = false
         editing = true
         tab.isEditingPath = true
+    }
+
+    /// Focus the field one turn later. If it still has none a moment after (the window is not
+    /// key), close it rather than leave a field that takes no keys and never closes.
+    private func focusField() {
+        DispatchQueue.main.async {
+            fieldFocused = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                if editing && !gotFocus && !fieldFocused { editing = false }
+            }
+        }
     }
 
     private func submit() {
