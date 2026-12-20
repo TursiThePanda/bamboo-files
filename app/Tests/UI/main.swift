@@ -108,11 +108,20 @@ var axApp = AXUIElementCreateApplication(getpid())   // replaced by launch()
 /// Windows, sheets and open pop-up menus of the app: everything but the menu bar.
 func appContent() -> [AXUIElement] { children(axApp).filter { text($0, kAXRoleAttribute) != kAXMenuBarRole } }
 
+/// Waits by running the main run loop, so AppKit state (front app, running apps) keeps updating.
+func pause(_ seconds: Double) {
+    let end = Date().addingTimeInterval(seconds)
+    while Date() < end {
+        RunLoop.current.run(until: end)   // may return at once when it has no source: sleep the rest
+        if Date() < end { Thread.sleep(forTimeInterval: min(0.01, end.timeIntervalSinceNow)) }
+    }
+}
+
 func waitFor<T>(_ what: String, seconds: Double = 15, _ probe: () -> T?) throws -> T {
     let end = Date().addingTimeInterval(seconds)
     repeat {
         if let hit = probe() { return hit }
-        Thread.sleep(forTimeInterval: 0.2)
+        pause(0.2)
     } while Date() < end
     throw Failure("timed out waiting for: \(what)")
 }
@@ -126,13 +135,14 @@ func waitUntil(_ what: String, seconds: Double = 15, _ probe: () -> Bool) throws
 func ensureFront(_ before: String) throws {
     guard let app else { throw Failure("the app is not running before \(before)") }
     if NSWorkspace.shared.frontmostApplication?.processIdentifier != appPID { app.activate() }   // activating again could close an open menu
+    pause(0.05)
     let end = Date().addingTimeInterval(3)
     while NSWorkspace.shared.frontmostApplication?.processIdentifier != appPID {
         if Date() > end {
             let front = NSWorkspace.shared.frontmostApplication?.localizedName ?? "nothing"
             throw Failure("the Dev app is not in front before \(before) (in front: \(front)); nothing was pressed")
         }
-        Thread.sleep(forTimeInterval: 0.1)
+        pause(0.1)
     }
 }
 
@@ -331,7 +341,7 @@ func inspector(_ dir: URL) throws {
     }
     // The scenario starts with the preview pane off; if the inspector is there already, ⌘I proves nothing.
     if inspectorShown() { throw Failure("the inspector is shown before ⌘I (preview pane not off at the start)") }
-    Thread.sleep(forTimeInterval: 0.5)
+    pause(0.5)
     try key(34, command: true, before: "⌘I")
     try waitUntil("the inspector for \(name) (\"General\" and \"Where\") after ⌘I") {
         inspectorShown() && windows(axApp).contains { find($0, { labels($0).contains("Where") }) != nil }
@@ -361,7 +371,7 @@ func rename(_ dir: URL) throws {
           text(field, kAXValueAttribute) == new else {
         throw Failure("the name field would not take the new text through AXValue (it shows \"\(text(field, kAXValueAttribute))\")")
     }
-    Thread.sleep(forTimeInterval: 0.3)
+    pause(0.3)
     try key(36, before: "Return to end the rename")
     try waitUntil("\(new) on the disk and \(old) gone") {
         fm.fileExists(atPath: dir.appendingPathComponent(new).path) && !fm.fileExists(atPath: dir.appendingPathComponent(old).path)
