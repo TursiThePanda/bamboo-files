@@ -218,9 +218,11 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: .externalOpen)) { _ in takeExternalOpens() }
         .onDisappear {
             ExternalOpen.shared.openWindows -= 1
+            window.isClosed = true
             WindowRestore.unregister(window)
         }
         .onAppear {
+            window.isClosed = false
             ExternalOpen.shared.openWindows += 1
             SpaceMapLauncher.open = { openWindow(id: "space-map", value: $0) }
             window.dualPane = storedDualPane

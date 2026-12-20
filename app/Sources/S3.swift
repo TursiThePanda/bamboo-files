@@ -150,6 +150,31 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         return entries
     }
 
+    /// One page of every key below a folder, no delimiter (for RemoteSearch.runFlat). Keys are given
+    /// relative to the folder; keys outside it (a hostile endpoint) are left out.
+    func listFlat(_ path: String, token: String?) throws -> RemoteSearch.FlatPage {
+        let (bucket, key) = split(path)
+        guard let bucket else { throw S3Error.unsupported(String(localized: "Search a bucket or a folder in it.")) }
+        let prefix = key.isEmpty ? "" : (key.hasSuffix("/") ? key : key + "/")
+        var query = [("list-type", "2"), ("prefix", prefix), ("max-keys", "1000")]
+        if let token { query.append(("continuation-token", token)) }
+        let xml = try XMLTree(try send("GET", bucket: bucket, key: "", query: query).data)
+        var objects: [RemoteSearch.FlatObject] = []
+        for c in xml.all("Contents") {
+            guard let full = c.child("Key")?.text, full.hasPrefix(prefix), full.count > prefix.count else { continue }
+            objects.append(RemoteSearch.FlatObject(
+                key: String(full.dropFirst(prefix.count)), size: UInt64(c.child("Size")?.text ?? "") ?? 0,
+                modified: c.child("LastModified")?.text.flatMap(Self.parseDate)))
+        }
+        let truncated = xml.first("IsTruncated")?.text == "true"
+        let nextText = truncated ? xml.first("NextContinuationToken")?.text : nil
+        let next = (nextText ?? "").isEmpty ? nil : nextText
+        if token == nil, next == nil, !truncated, objects.isEmpty, !prefix.isEmpty, !(try exists(prefix: prefix, bucket: bucket)) {
+            throw S3Error.service(404, "NoSuchKey", "The folder does not exist.")
+        }
+        return RemoteSearch.FlatPage(objects: objects, next: next, cut: truncated && next == nil)
+    }
+
     private func listBuckets() throws -> [RemoteEntry] {
         let xml = try XMLTree(try send("GET", bucket: nil, key: "").data)
         return xml.all("Bucket").compactMap { b in

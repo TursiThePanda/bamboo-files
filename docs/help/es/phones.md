@@ -45,6 +45,19 @@ La velocidad depende del teléfono y del cable. Un cable USB 2 da aproximadament
 
 Cuando el teléfono está abierto como disco y un archivo no se puede enviar (el teléfono se ha bloqueado, su almacenamiento está lleno, el cable se ha soltado), no se pierde nada: se guarda una copia y una notificación lo indica. Haz clic con el botón derecho en el teléfono en la barra lateral y elige Mostrar archivos no enviados.
 
+## Miniaturas
+
+Cuando Bamboo Files muestra el propio teléfono (no como disco), las fotos y los vídeos muestran una imagen pequeña en lugar del icono del archivo, desde un tamaño de icono de 32 puntos, en la lista y en la vista de Iconos.
+
+- **Fotos** (JPG, PNG, GIF, BMP, WebP, HEIC, HEIF, DNG): muestran la imagen pequeña que el teléfono guarda para ellas.
+- **Vídeos** (MP4, M4V, MOV, 3GP): muestran un fotograma. Bamboo Files lee solo las pocas partes del vídeo que necesita, nunca el archivo entero.
+
+Solo las filas que se ven reciben miniatura, un momento después de dejar de desplazarse, y una miniatura que no se carga se intenta una vez más. Esperan mientras copias al teléfono o desde él, y todo lo que pides (abrir una carpeta, copiar) va primero.
+
+Algunos archivos conservan su icono: otros tipos de vídeo (MKV, WebM, AVI), archivos para los que el teléfono no tiene imagen pequeña, archivos dañados y vídeos demasiado grandes o lentos para leerlos rápido. Un teléfono bloqueado o desconectado muestra solo iconos.
+
+Las imágenes pequeñas se guardan en el Mac, en ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, hasta 200 MB; las más antiguas se borran primero. Muestran lo que hay en tus fotos. Para borrarlas todas, elige Ajustes > General > Borrar miniaturas del teléfono.
+
 ## Cambios hechos en el teléfono
 
 El teléfono no avisa al Mac cuando cambian sus archivos. En Bamboo Files, vuelve a cargar la carpeta (⌘R) para ver una foto hecha con el teléfono mientras está conectado.

@@ -1,16 +1,21 @@
 #!/bin/sh
 # Builds "build/Bamboo Files.app" (arm64; ad hoc signed, or with BAMBOO_SIGN_IDENTITY, see sign.sh).
-# Usage: scripts/build.sh [--debug] [--dmg]
+# Usage: scripts/build.sh [--debug] [--dmg] [--dev]
 #   --dmg  also makes build/Bamboo-Files-<version>.dmg and its .sha256 (what a release ships)
+#   --dev  a development / test build: "build/Bamboo Files Dev.app" with the bundle id
+#          cz.red-panda.bamboo.dev, so its settings, Keychain items, caches, XPC services and
+#          phone agent are its own and the installed Bamboo's stay untouched. No updates, no
+#          change of Finder's defaults. Never use it for a release: --dmg refuses it.
+#          Anything that runs a test copy next to the installed Bamboo (agents, UI tests) uses it.
 # BAMBOO_FEED_URL and BAMBOO_ED_KEY point the updater at another feed and key (local tests).
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUILD="$ROOT/build"
-APP="$BUILD/Bamboo Files.app"
 VERSION=$(cat "$ROOT/VERSION")
 BUILDNUM=$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 0)
 OPT="-O"
 DMG=0
+DEV=0
 # Inside a sandbox (the Ailurus waker's) swiftc must not start its own sandbox-exec for macro
 # plugins: macOS cannot nest them, and the outer sandbox still applies. A sandbox is recognised by
 # sandbox-exec failing to start; BAMBOO_SWIFTC_FLAGS adds any other flags. Outside nothing changes.
@@ -23,9 +28,28 @@ for arg in "$@"; do
     case $arg in
         --debug) OPT="-Onone -g" ;;
         --dmg) DMG=1 ;;
+        --dev) DEV=1 ;;
         *) echo "unknown option $arg" >&2; exit 2 ;;
     esac
 done
+
+# The bundle id: app/bundle-id.txt is the one place it is written for a release (Sparkle updates
+# and every user's saved settings and Keychain items hang on it). --dev is the only way to another.
+RELEASE_ID=$(cat "$ROOT/app/bundle-id.txt")
+if [ $DEV = 1 ]; then
+    if [ $DMG = 1 ]; then
+        echo "--dev builds cannot be released: its bundle id is not $RELEASE_ID (drop --dev)" >&2
+        exit 2
+    fi
+    BUNDLE_ID="$RELEASE_ID.dev"
+    APP_NAME="Bamboo Files Dev"
+    echo "Development build: bundle id $BUNDLE_ID, no updates"
+else
+    BUNDLE_ID="$RELEASE_ID"
+    APP_NAME="Bamboo Files"
+fi
+APP="$BUILD/$APP_NAME.app"
+export BAMBOO_BUNDLE_ID="$BUNDLE_ID"
 
 # Sparkle, the update framework (https://sparkle-project.org). The feed is the appcast.xml of
 # the latest GitHub release; every update must be signed with the EdDSA key whose public half
@@ -34,6 +58,8 @@ SPARKLE_VER=2.10.1
 SPARKLE_SHA256=1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
 FEED_URL=${BAMBOO_FEED_URL:-https://github.com/TursiThePanda/bamboo-files/releases/latest/download/appcast.xml}
 ED_KEY=${BAMBOO_ED_KEY:-$(cat "$ROOT/app/sparkle-public-key.txt" 2>/dev/null || true)}
+# A development build never updates itself (nor would Sparkle's feed match its id).
+[ $DEV = 1 ] && { FEED_URL=; ED_KEY=; }
 if [ -z "$ED_KEY" ] && [ $DMG = 1 ]; then
     echo "app/sparkle-public-key.txt is missing: a release without it could never be updated" >&2
     exit 1
@@ -105,7 +131,7 @@ if [ -x "$DROIDMOUNT/scripts/build-helpers.sh" ] && [ $FUSE = 1 ]; then
     swiftc $OPT $SWIFTC_EXTRA -parse-as-library -swift-version 6 -target arm64-apple-macos26.0 \
         -emit-localized-strings -emit-localized-strings-path "$STRINGS/agent" \
         "$ROOT"/app/PhoneAgent/*.swift -o "$AGENT/Contents/MacOS/Bamboo Phones"
-    sed -e "s/@VERSION@/$VERSION/g" "$ROOT/app/PhoneAgent/Info.plist" > "$AGENT/Contents/Info.plist"
+    sed -e "s/@VERSION@/$VERSION/g" -e "s/@BUNDLE_ID@/$BUNDLE_ID/g" "$ROOT/app/PhoneAgent/Info.plist" > "$AGENT/Contents/Info.plist"
     PHONES=1
 elif [ $DMG = 1 ]; then
     echo "no Droidmount checkout at $DROIDMOUNT or no macFUSE: a release must open phones as a disk" >&2
@@ -157,7 +183,8 @@ for dir in "$ROOT"/docs/help/*/; do
 done
 cp "$SPK/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 
-sed -e "s/@VERSION@/$VERSION/g" -e "s|@FEED_URL@|$FEED_URL|g" -e "s|@ED_KEY@|$ED_KEY|g" "$ROOT/app/Info.plist" > "$APP/Contents/Info.plist"
+sed -e "s/@VERSION@/$VERSION/g" -e "s|@FEED_URL@|$FEED_URL|g" -e "s|@ED_KEY@|$ED_KEY|g" \
+    -e "s/@BUNDLE_ID@/$BUNDLE_ID/g" -e "s/@APP_NAME@/$APP_NAME/g" "$ROOT/app/Info.plist" > "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION.$BUILDNUM" "$APP/Contents/Info.plist"
 
 # Icon: the layered Icon Composer icon app/AppIcon.icon (follows light, dark, clear and tinted)
@@ -200,4 +227,7 @@ sh "$ROOT/scripts/sign.sh" "$APP"
 echo "Built $APP"
 
 [ $DMG = 1 ] || exit 0
+# A release is the release id and nothing else (make-dmg.sh checks it again).
+[ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist")" = "$RELEASE_ID" ] \
+    || { echo "the app's bundle id is not $RELEASE_ID: not a release" >&2; exit 1; }
 exec sh "$ROOT/scripts/make-dmg.sh"

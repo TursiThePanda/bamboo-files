@@ -11,7 +11,7 @@ import SwiftUI
 final class PhoneService: ObservableObject {
     static let shared = PhoneService()
 
-    static let agentID = "cz.red-panda.bamboo.phones"
+    static let agentID = AppIdentity.sub("phones")
     private static let macFUSEBundle = "/Library/Filesystems/macfuse.fs"
     private static let macFUSEApp = macFUSEBundle + "/Contents/Resources/macfuse.app"
     /// The installer is checked against this signature before it is opened.
@@ -122,7 +122,7 @@ final class PhoneService: ObservableObject {
 
     // MARK: Starting at login
 
-    private static let launchAgentLabel = "cz.red-panda.bamboo.phones.agent"
+    private static let launchAgentLabel = AppIdentity.sub("phones.agent")
     private var launchAgentURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents/\(Self.launchAgentLabel).plist")
@@ -139,7 +139,7 @@ final class PhoneService: ObservableObject {
     /// and loads it, which also starts the agent (RunAtLoad).
     /// launchctl runs on its own serial queue: it usually answers at once, but the main thread
     /// must not wait for it when it does not. Serial, so a quick off-on keeps its order.
-    private static let launchQueue = DispatchQueue(label: "cz.red-panda.bamboo.launchagent")
+    private static let launchQueue = DispatchQueue(label: AppIdentity.sub("launchagent"))
 
     private func installLaunchAgent() {
         let url = launchAgentURL, job = domain + "/" + Self.launchAgentLabel, gui = domain

@@ -7,6 +7,15 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUILD="$ROOT/build"
 APP="$BUILD/Bamboo Files.app"
 VERSION=$(cat "$ROOT/VERSION")
+# Only the release build goes in a DMG: a development build (build.sh --dev, another bundle id)
+# would never update, nor share the saved data of the Bamboo users have.
+RELEASE_ID=$(cat "$ROOT/app/bundle-id.txt")
+[ -d "$APP" ] || { echo "no $APP (a development build is \"Bamboo Files Dev.app\" and is never released)" >&2; exit 1; }
+HAVE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist")
+if [ "$HAVE" != "$RELEASE_ID" ]; then
+    echo "$APP has the bundle id $HAVE, a release must have $RELEASE_ID (built with --dev?)" >&2
+    exit 1
+fi
 stage=$(mktemp -d "${TMPDIR:-/tmp}/bamboo-dmg.XXXXXX")
 cp -R "$APP" "$stage/"
 ln -s /Applications "$stage/Applications"

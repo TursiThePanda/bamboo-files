@@ -69,6 +69,46 @@ import IOSurface
     /// A frame of the first video track, upright, at most `maxPixels` on the long side, as a
     /// BGRA sRGB surface with its pixel size. nil: no video track or not decodable.
     func mediaPoster(of file: FileHandle, typeHint: String, maxPixels: Int, reply: @escaping (IOSurface?, Int, Int) -> Void)
+
+    /// BAM-101: the same for a video that is not on this Mac: the service asks `source` for the
+    /// parts it needs, `size` bytes in all (a file on a phone, read over MTP). The service takes
+    /// the parts from a stranger's file, so it keeps to `RangedMedia` itself: never outside
+    /// 0..<size, never more than `RangedMedia.chunk` per ask, at most `RangedMedia.maxBytes` and
+    /// `RangedMedia.seconds` for the whole video; a source that does not answer, or goes away,
+    /// ends the request. nil: no frame (not decodable, over a limit, source failed).
+    func mediaPoster(ranged source: RangeSource, size: Int64, typeHint: String, maxPixels: Int,
+                     reply: @escaping (IOSurface?, Int, Int) -> Void)
+}
+
+/// What the app offers the service for `mediaPoster(ranged:)`. Each ask is one request to the
+/// phone, in the background behind everything the user does.
+@objc protocol RangeSource {
+    /// Up to `length` bytes from `offset` (fewer is fine: the caller goes by `Data.count`); empty
+    /// at or after the end of the file; nil when the part cannot be read (the phone is gone, a
+    /// limit is reached, the video is dropped).
+    func read(offset: Int64, length: Int, reply: @escaping (Data?) -> Void)
+}
+
+/// The limits of reading a video in parts, one place for the service and the app. Estimates
+/// until measured on a phone (scripts/mtp-thumb-probe.sh --video).
+enum RangedMedia {
+    /// The most one ask for a part may be (the service cuts longer asks into pieces this long).
+    static let chunk = 1 << 20
+    /// The service asks for whole aligned blocks of this size, so the many small reads of
+    /// AVFoundation become few asks of the phone (a bigger read is asked for up to `chunk`).
+    static let block = 64 << 10
+    /// The most of one video's blocks the service keeps in memory (the oldest go first).
+    static let cacheBytes = 16 << 20
+    /// The most bytes taken from one video; past it the video keeps its icon.
+    static let maxBytes = 16 << 20
+    /// The most seconds the service spends on one video, asking included (it also waits there
+    /// while a copy goes first); the Watchdog ends the service at 90.
+    static let seconds = 20.0
+    /// The most seconds the phone may spend sending the parts of one video; the time spent
+    /// waiting behind other requests does not count.
+    static let phoneSeconds = 10.0
+    /// How long the service waits for one answer of the source.
+    static let askSeconds = 30.0
 }
 
 extension NSXPCInterface {
@@ -79,8 +119,12 @@ extension NSXPCInterface {
         let selector = #selector(DecoderProtocol.decodeAnimation(of:maxPixels:reply:))
         i.setClasses(NSSet(array: [NSArray.self, IOSurface.self]) as! Set<AnyHashable>, for: selector, argumentIndex: 0, ofReply: true)
         i.setClasses(NSSet(array: [NSArray.self, NSNumber.self]) as! Set<AnyHashable>, for: selector, argumentIndex: 1, ofReply: true)
+        i.setInterface(NSXPCInterface(with: RangeSource.self),
+                       for: #selector(DecoderProtocol.mediaPoster(ranged:size:typeHint:maxPixels:reply:)),
+                       argumentIndex: 0, ofReply: false)
         for sel in [#selector(DecoderProtocol.pdfPage(of:maxPixels:reply:)),
-                    #selector(DecoderProtocol.mediaPoster(of:typeHint:maxPixels:reply:))] {
+                    #selector(DecoderProtocol.mediaPoster(of:typeHint:maxPixels:reply:)),
+                    #selector(DecoderProtocol.mediaPoster(ranged:size:typeHint:maxPixels:reply:))] {
             i.setClasses(NSSet(array: [IOSurface.self]) as! Set<AnyHashable>, for: sel, argumentIndex: 0, ofReply: true)
         }
         return i

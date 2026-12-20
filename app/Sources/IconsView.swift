@@ -442,12 +442,14 @@ private struct IconCell: View {
         .frame(width: max(104, size + 40), height: size + 56, alignment: .top)
         .contentShape(Rectangle())
         .onHover { hovering = $0; onHover($0) }
+        // A find of a search below the folder: where it lies.
+        .help(item.foundIn ?? "")
         // One element for VoiceOver: the name, its tags, and whether it is selected.
         .accessibilityElement(children: renaming ? .contain : .ignore)
         .accessibilityLabel(item.tags.isEmpty ? item.displayName
             : String(localized: "\(item.displayName), tags: \(item.tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") { thumbnail = await Thumbnails.image(for: item.url, size: size, modified: item.modified) }
+        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") { thumbnail = await Thumbnails.image(for: item.url, size: size, modified: item.modified, byteSize: item.size) }
     }
 }
 
@@ -568,8 +570,10 @@ enum Thumbnails {
 
     /// `modified`: the file's date from the listing, when the caller has it. Without it the
     /// file is asked, off the main thread (a sleeping share must not stall the window).
-    static func image(for url: URL, size: CGFloat = 64, modified: Date? = nil) async -> NSImage? {
-        // No thumbnails over the network yet: server files show their type's icon.
+    /// `byteSize`: the file's size from the listing, which a phone's thumbnail is looked up by.
+    static func image(for url: URL, size: CGFloat = 64, modified: Date? = nil, byteSize: Int64? = nil) async -> NSImage? {
+        if url.isMTP { return await phoneImage(for: url, size: size, modified: modified, byteSize: byteSize) }
+        // No thumbnails from servers yet: their files show their type's icon.
         guard url.isFileURL else { return nil }
         let side = bucket(size)
         let type = UTType(filenameExtension: url.pathExtension)
@@ -590,6 +594,39 @@ enum Thumbnails {
         let image = isPage(type) ? framed(rep.nsImage) : rep.nsImage
         cache.setObject(image, forKey: key)
         return image
+    }
+
+    /// Pictures on a phone browsed over MTP: the thumbnail the phone keeps (MTPThumbs fetches and
+    /// caches its bytes), decoded by the decoder service. Nil (the icon stays) for a file the
+    /// phone has no thumbnail for, one that is not a picture, or a row that scrolled away.
+    private static var undecodable: [String: Int] = [:]
+
+    private static func phoneImage(for url: URL, size: CGFloat, modified: Date?, byteSize: Int64?) async -> NSImage? {
+        guard let serial = url.host, let byteSize, byteSize > 0, MTPThumbKind.of(url.path) != nil else { return nil }
+        let side = bucket(size)
+        let key = "\(url.absoluteString)#\(side)#\(byteSize)#\(modified?.timeIntervalSinceReferenceDate ?? 0)"
+        if let hit = cache.object(forKey: key as NSString) { return hit }
+        if undecodable[key, default: 0] >= 2 { return nil }
+        guard let file = await MTPThumbs.file(serial: serial, path: url.path, size: byteSize, modified: modified),
+              !Task.isCancelled else { return nil }
+        let scale = NSScreen.main?.backingScaleFactor ?? 2
+        let pixels = Int(side * scale)
+        struct Decoded: @unchecked Sendable { let image: CGImage }
+        let decoded = try? await offMain { DecoderClient.decodeImage(file, maxPixels: pixels, fromImageAlways: false).map { Decoded(image: $0.image) } }
+        guard let image = decoded else {
+            if Task.isCancelled { return nil }
+            // The file went (Settings deleted the cache, the trim, a second fetch of the same
+            // picture): not the picture's fault, and nothing to count.
+            guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+            // Not a picture the decoder takes (or the decoder timed out): forget the file; one
+            // more try, then the phone is not asked for it again.
+            try? FileManager.default.removeItem(at: file)
+            undecodable[key, default: 0] += 1
+            return nil
+        }
+        let result = NSImage(cgImage: image.image, size: NSSize(width: CGFloat(image.image.width) / scale, height: CGFloat(image.image.height) / scale))
+        cache.setObject(result, forKey: key as NSString)
+        return result
     }
 
     /// Documents, whose thumbnail is a sheet of paper: text, PDF, office files. Not pictures or

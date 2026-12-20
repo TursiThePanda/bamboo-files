@@ -21,6 +21,8 @@ struct FileItem: Identifiable, Hashable {
     let tags: [String]
     /// When the file was last opened (Spotlight), filled only for Recents.
     var lastOpened: Date?
+    /// A find of a search on a server: the folder it lies in, below the one searched.
+    var foundIn: String?
     /// Unix permissions as `ls -l` prints them: "drwxr-xr-x".
     let permissions: String
     let owner: String

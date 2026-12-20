@@ -121,21 +121,40 @@ struct DiskTree: Equatable, Sendable {
         /// How many new children a folder gets before the small ones are merged.
         static let collapseEvery = 2000
 
-        func walk(_ dir: URL, into parent: Build) {
+        /// One folder being walked: its subfolders and how many of them are already started.
+        private struct Level {
+            let build: Build
+            let subfolders: [URL]
+            var next = 0
+        }
+
+        /// The levels are kept in an array, not in recursion: how deep the folders go must not depend
+        /// on the stack of the thread (a task thread has about half a megabyte).
+        func walk(_ dir: URL, into top: Build) {
             // The folder's own entries are read and closed first, then its subfolders are walked:
             // a deep tree must not keep one open enumerator (a file descriptor) per level.
-            let subfolders = read(dir, into: parent)
-            for url in subfolders {
+            var levels = [Level(build: top, subfolders: read(dir, into: top))]
+            while let last = levels.indices.last {
                 if Task.isCancelled { return }
-                autoreleasepool {
-                    if parent.added >= Scanner.collapseEvery { collapse(parent) }
-                    let child = Build(name: url.lastPathComponent, isDirectory: true)
-                    parent.children.append(child)
-                    parent.added += 1
-                    walk(url, into: child)
-                    parent.allocated += child.allocated
-                    collapse(child)
-                    onTick()
+                if levels[last].next < levels[last].subfolders.count {
+                    let url = levels[last].subfolders[levels[last].next]
+                    levels[last].next += 1
+                    let parent = levels[last].build
+                    autoreleasepool {
+                        if parent.added >= Scanner.collapseEvery { collapse(parent) }
+                        let child = Build(name: url.lastPathComponent, isDirectory: true)
+                        parent.children.append(child)
+                        parent.added += 1
+                        levels.append(Level(build: child, subfolders: read(url, into: child)))
+                    }
+                } else {
+                    let finished = levels.removeLast().build
+                    guard let parent = levels.last?.build else { return }
+                    autoreleasepool {
+                        parent.allocated += finished.allocated
+                        collapse(finished)
+                        onTick()
+                    }
                 }
             }
         }
@@ -212,26 +231,75 @@ struct DiskTree: Equatable, Sendable {
 
         func snapshot(_ top: Build, done: Bool) -> DiskTree {
             let limit = Int64(Double(total) * DiskTree.smallShare)
-            return DiskTree(root: copy(top, limit: limit), files: files, folders: folders, unreadable: unreadable, done: done)
+            // A folder still being walked has not added its subfolders to its own size yet, so sizes
+            // are summed here from the items: every snapshot adds up on each level, also after Stop.
+            var sizes: [ObjectIdentifier: Int64] = [:]
+            return DiskTree(root: copy(top, limit: limit, sizes: &sizes), files: files, folders: folders, unreadable: unreadable, done: done)
         }
 
-        func copy(_ b: Build, limit: Int64) -> DiskNode {
-            var node = DiskNode(name: b.name, allocated: b.allocated, isDirectory: b.isDirectory, isHardLink: b.isHardLink)
-            var bytes = b.smallBytes
-            var items = b.smallItems
-            for c in b.children {
-                if c.allocated < limit {
-                    bytes += c.allocated
-                    items += 1
+        /// What a folder holds now: its merged small items and everything below it so far. Every
+        /// folder under `b` is left in `sizes`. Walks with its own stack, like `walk`.
+        func size(_ b: Build, _ sizes: inout [ObjectIdentifier: Int64]) -> Int64 {
+            guard b.isDirectory else { return b.allocated }
+            if let known = sizes[ObjectIdentifier(b)] { return known }
+            var stack: [(build: Build, next: Int, sum: Int64)] = [(b, 0, b.smallBytes)]
+            var result: Int64 = 0
+            while let last = stack.indices.last {
+                let build = stack[last].build
+                if stack[last].next < build.children.count {
+                    let c = build.children[stack[last].next]
+                    stack[last].next += 1
+                    if !c.isDirectory {
+                        stack[last].sum += c.allocated
+                    } else if let known = sizes[ObjectIdentifier(c)] {
+                        stack[last].sum += known
+                    } else {
+                        stack.append((c, 0, c.smallBytes))
+                    }
                 } else {
-                    node.children.append(copy(c, limit: limit))
+                    let sum = stack.removeLast().sum
+                    sizes[ObjectIdentifier(build)] = sum
+                    if let up = stack.indices.last { stack[up].sum += sum } else { result = sum }
                 }
             }
-            node.children.sort { $0.allocated > $1.allocated }
-            if items > 0 {
-                node.children.append(DiskNode(name: "", allocated: bytes, isDirectory: false, isSmallerItems: true, items: items))
+            return result
+        }
+
+        func copy(_ b: Build, limit: Int64, sizes: inout [ObjectIdentifier: Int64]) -> DiskNode {
+            struct Level {
+                let build: Build
+                var node: DiskNode
+                var bytes: Int64
+                var items: Int
+                var next = 0
             }
-            return node
+            func level(_ c: Build, _ size: Int64) -> Level {
+                Level(build: c, node: DiskNode(name: c.name, allocated: size, isDirectory: c.isDirectory, isHardLink: c.isHardLink),
+                      bytes: c.smallBytes, items: c.smallItems)
+            }
+            var stack = [level(b, size(b, &sizes))]
+            while true {
+                let last = stack.count - 1
+                if stack[last].next < stack[last].build.children.count {
+                    let c = stack[last].build.children[stack[last].next]
+                    stack[last].next += 1
+                    let childSize = size(c, &sizes)
+                    if childSize < limit {
+                        stack[last].bytes += childSize
+                        stack[last].items += 1
+                    } else {
+                        stack.append(level(c, childSize))
+                    }
+                } else {
+                    var done = stack.removeLast()
+                    done.node.children.sort { $0.allocated > $1.allocated }
+                    if done.items > 0 {
+                        done.node.children.append(DiskNode(name: "", allocated: done.bytes, isDirectory: false, isSmallerItems: true, items: done.items))
+                    }
+                    guard let up = stack.indices.last else { return done.node }
+                    stack[up].node.children.append(done.node)
+                }
+            }
         }
     }
 }

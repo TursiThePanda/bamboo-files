@@ -45,6 +45,19 @@ Die Geschwindigkeit hängt vom Telefon und vom Kabel ab. Ein USB 2-Kabel schafft
 
 Wenn das Telefon als Volume geöffnet ist und eine Datei nicht gesendet werden kann (das Telefon war gesperrt, sein Speicher ist voll, das Kabel wurde abgezogen), geht nichts verloren: Eine Kopie wird aufbewahrt, und eine Mitteilung weist darauf hin. Klicken Sie das Telefon in der Seitenleiste mit der rechten Maustaste an und wählen Sie „Nicht gesendete Dateien zeigen“.
 
+## Vorschaubilder
+
+Zeigt Bamboo Files das Telefon selbst (nicht als Volume), haben Fotos und Videos ein kleines Bild statt des Dateisymbols, ab einer Symbolgröße von 32 Punkten in der Liste und in der Symbolansicht.
+
+- **Fotos** (JPG, PNG, GIF, BMP, WebP, HEIC, HEIF, DNG) zeigen das kleine Bild, das das Telefon für sie bereithält.
+- **Videos** (MP4, M4V, MOV, 3GP) zeigen ein Einzelbild. Bamboo Files liest nur die wenigen Teile des Videos, die es braucht, nie die ganze Datei.
+
+Nur die Zeilen, die Sie sehen, bekommen ein Bild, einen Moment nachdem Sie aufgehört haben zu scrollen; ein Bild, das nicht lädt, wird noch einmal versucht. Beim Kopieren auf das Telefon oder davon warten sie, und alles, was Sie anfordern (einen Ordner öffnen, kopieren), geht vor.
+
+Manche Dateien behalten ihr Symbol: andere Videoformate (MKV, WebM, AVI), Dateien, für die das Telefon kein kleines Bild hat, beschädigte Dateien und Videos, die zu groß oder zu langsam zum schnellen Lesen sind. Ein gesperrtes oder getrenntes Telefon zeigt nur Symbole.
+
+Die kleinen Bilder liegen auf dem Mac in ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, höchstens 200 MB; die ältesten werden zuerst gelöscht. Sie zeigen, was auf Ihren Fotos zu sehen ist. Alle löschen Sie in Einstellungen > Allgemein > Telefon-Vorschaubilder löschen.
+
 ## Änderungen auf dem Telefon
 
 Das Telefon meldet dem Mac nicht, wenn sich seine Dateien ändern. Laden Sie in Bamboo Files den Ordner neu (⌘R), um ein Foto zu sehen, das Sie mit dem Telefon aufgenommen haben, während es angeschlossen ist.

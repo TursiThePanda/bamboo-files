@@ -21,7 +21,7 @@ final class ArchiverSession: @unchecked Sendable {
 
     /// Opens the connection. nil if the service cannot be reached.
     init() {
-        connection = NSXPCConnection(serviceName: "cz.red-panda.bamboo.archiver")
+        connection = NSXPCConnection(serviceName: AppIdentity.sub("archiver"))
         connection.remoteObjectInterface = NSXPCInterface.archiver()
         connection.resume()
     }

@@ -45,6 +45,19 @@ Szybkość zależy od telefonu i kabla. Kabel USB 2 daje mniej więcej od 5 do 2
 
 Gdy telefon jest otwarty jako dysk i pliku nie da się wysłać (telefon się zablokował, jego pamięć jest pełna, kabel wypadł), nic nie ginie: kopia zostaje zachowana i informuje o tym powiadomienie. Kliknij telefon na pasku bocznym prawym przyciskiem i wybierz Pokaż niewysłane pliki.
 
+## Miniatury
+
+Gdy Bamboo Files pokazuje sam telefon (nie jako dysk), zdjęcia i filmy mają zamiast ikony pliku małą miniaturę, od rozmiaru ikon 32 punktów, na liście i w widoku Ikony.
+
+- **Zdjęcia** (JPG, PNG, GIF, BMP, WebP, HEIC, HEIF, DNG) pokazują małą miniaturę, którą telefon przechowuje dla nich.
+- **Filmy** (MP4, M4V, MOV, 3GP) pokazują jedną klatkę. Bamboo Files czyta tylko te kilka fragmentów filmu, których potrzebuje, nigdy całego pliku.
+
+Miniaturę dostają tylko wiersze, które widać, chwilę po tym, jak przestaniesz przewijać, a miniatura, która się nie wczyta, jest próbowana jeszcze raz. Czekają, gdy kopiujesz na telefon lub z telefonu, a wszystko, o co poprosisz (otwarcie folderu, kopiowanie), idzie pierwsze.
+
+Niektóre pliki zachowują ikonę: inne rodzaje filmów (MKV, WebM, AVI), pliki, dla których telefon nie ma małego obrazka, pliki uszkodzone oraz filmy za duże lub za wolne, by je szybko odczytać. Zablokowany lub odłączony telefon pokazuje tylko ikony.
+
+Małe obrazki są przechowywane na Macu w ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, do 200 MB; najstarsze są usuwane najpierw. Pokazują, co jest na Twoich zdjęciach. Aby usunąć wszystkie, wybierz Ustawienia > Ogólne > Usuń miniatury z telefonu.
+
 ## Zmiany wprowadzone na telefonie
 
 Telefon nie informuje Maca o zmianach w swoich plikach. W Bamboo Files wczytaj folder ponownie (⌘R), aby zobaczyć zdjęcie zrobione telefonem, gdy jest podłączony.

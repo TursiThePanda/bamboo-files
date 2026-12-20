@@ -78,7 +78,7 @@ enum Tips {
     static var newFolder: String { String(localized: "New folder in this folder") }
     static var newTextFile: String { String(localized: "New empty text file in this folder") }
     static var search: String { String(localized: "Search this folder and its subfolders by name") }
-    static var searchNotHere: String { String(localized: "Search works in folders on this Mac and on mounted shares") }
+    static var searchNotHere: String { String(localized: "Search works in folders on this Mac, on mounted shares and on SFTP, FTP and S3 servers") }
     static var reload: String { String(localized: "Reload this folder") }
     static var share: String { String(localized: "Share the selected files: AirDrop, Messages, Mail…") }
     static var shareNothing: String { String(localized: "Share: select files first") }
@@ -445,6 +445,21 @@ extension View {
     }
 }
 
+/// Its own view: it must follow the search (running or not), which the field does not observe.
+private struct SearchSubfoldersButton: View {
+    @ObservedObject var search: ServerSearch
+    let text: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Text("Search Subfolders") }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || search.isRunning)
+            .help("Search the folders below this one on the server (Return)")
+    }
+}
+
 /// The path bar while searching: a field, results as you type, Esc or ✕ goes back to the folder.
 struct SearchField: View {
     @ObservedObject var tab: TabModel
@@ -452,6 +467,8 @@ struct SearchField: View {
     /// The text Return last searched for, so the search that follows the typing does not run
     /// the same one again.
     @State private var submitted: String?
+    /// The text this field last gave to the tab, to tell the tab's own echo from a change made elsewhere.
+    @State private var pushed: String?
     @FocusState private var focused: Bool
 
     init(tab: TabModel) {
@@ -465,9 +482,13 @@ struct SearchField: View {
             TextField(prompt, text: $text)
                 .textFieldStyle(.plain)
                 .focused($focused)
-                .onSubmit { submitted = text; tab.runSearch(text) }
-                .onExitCommand { tab.endSearch() }
+                .onSubmit { submitted = text; tab.submitSearch(text) }
+                .onExitCommand { tab.escapeSearch() }
             if tab.isLoading && tab.isSearch { ProgressView().controlSize(.mini) }
+            if tab.isServerSearch {
+                // Typing filters the open folder; the folders below are only searched on request.
+                SearchSubfoldersButton(search: tab.serverSearch, text: text) { submitted = text; tab.submitSearch(text) }
+            }
             Button { saveSearch() } label: {
                 Image(systemName: "plus.magnifyingglass").foregroundStyle(.secondary)
                     .accessibilityLabel(String(localized: "Save Search"))
@@ -486,10 +507,18 @@ struct SearchField: View {
         .onReceive(NotificationCenter.default.publisher(for: .focusSearch)) { note in
             if (note.object as? TabModel) === tab { focused = true }
         }
+        // A saved search or anything else that sets the text: the field shows it (typing is not overwritten).
+        .onChange(of: tab.searchText) { _, new in
+            guard let new, new != text, new != pushed else { return }
+            submitted = new
+            pushed = new
+            text = new
+        }
         // Results follow the typing after a short pause.
         .task(id: text) {
             if submitted != text { submitted = nil }
             guard tab.searchText != text else { return }
+            pushed = text
             tab.searchText = text
             try? await Task.sleep(for: .milliseconds(350))
             if !Task.isCancelled, tab.searchText != nil, submitted != text { tab.runSearch(text) }
@@ -497,18 +526,22 @@ struct SearchField: View {
     }
 
     private var canSave: Bool {
-        tab.searchScope != nil && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard let scope = tab.searchScope, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        return scope.isFileURL || ServerSearch.address(of: scope) != nil
     }
 
     /// Asks for a name (text and folder to start with) and keeps the search in the sidebar list.
+    /// On a server the address of the folder is kept (never a password), not a path of this Mac.
     private func saveSearch() {
-        guard canSave, let folder = tab.searchScope?.path else { return }
+        guard canSave, let scope = tab.searchScope else { return }
+        let folder = scope.path
+        let address = scope.isFileURL ? nil : ServerSearch.address(of: scope)
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = Alerts.ask(String(localized: "Save this search as", comment: "Asks for the name of a saved search"),
-                              value: SavedSearch.defaultName(text: clean, folder: folder),
+                              value: SavedSearch.defaultName(text: clean, folder: folder, host: address == nil ? nil : scope.host),
                               button: String(localized: "Save"))
         guard let name else { return }
-        SavedSearchStore.shared.add(name: name, text: clean, folder: folder)
+        SavedSearchStore.shared.add(name: name, text: clean, folder: folder, address: address)
     }
 
     private var prompt: String {

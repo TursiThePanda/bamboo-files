@@ -133,6 +133,24 @@ if let t = await scan(base.appendingPathComponent("deep")) {
     check(t.unreadable.isEmpty, "300-level tree: nothing unreadable")
 } else { check(false, "deep scan produced a snapshot") }
 
+// As deep as the path length allows (macOS: 1024 characters), a snapshot after every step: walking,
+// summing and copying must not use the stack of the thread, also unoptimized (it is about 512 KB).
+var deepest = base.appendingPathComponent("deepest")
+let maxLevels = min(495, (1000 - deepest.path.utf8.count) / 2)
+for _ in 0..<maxLevels { deepest.appendPathComponent("d") }
+try write(deepest.appendingPathComponent("bottom.bin"), 5_000_000)
+try write(base.appendingPathComponent("deepest/top.bin"), 1_000_000)
+var deepestRun: (snapshots: Int, last: DiskTree?, sums: Bool) = (0, nil, true)
+for await t in DiskTree.scan(base.appendingPathComponent("deepest"), reportInterval: 0) {
+    deepestRun.snapshots += 1
+    deepestRun.last = t
+    deepestRun.sums = deepestRun.sums && t.root.allocated == t.root.children.reduce(0) { $0 + $1.allocated }
+}
+check(maxLevels >= 400, "the temporary folder allows a deep tree (\(maxLevels) levels)")
+check(deepestRun.snapshots >= 2 && deepestRun.last?.done == true && deepestRun.last?.folders == maxLevels, "\(maxLevels)-level tree: scanned to the end (\(deepestRun.snapshots) snapshots)")
+check(deepestRun.last.flatMap { find($0.root, "bottom.bin") } != nil, "\(maxLevels)-level tree: the deepest file is kept")
+check(deepestRun.sums, "\(maxLevels)-level tree: every snapshot adds up at the top")
+
 // A missing folder gives an empty, done tree rather than a crash.
 if let t = await scan(base.appendingPathComponent("nope")) {
     check(t.done && t.root.allocated == 0, "missing folder gives an empty tree")
@@ -160,6 +178,53 @@ do {
     check(folder?.children.count == 2 && root.allocated == 5, "remove: a folder takes its content along")
     check(root.insert(folder!, under: []) && root.children.map(\.name) == ["sub", ""], "insert: a folder goes back before the smaller-items tile")
 }
+
+// Every snapshot, also one in the middle of a walk and the last one kept after a cancel, adds up on each
+// level (folder = its items, root = total) and no item is larger than the whole.
+func adds(_ n: DiskNode) -> Bool {
+    if n.isDirectory && n.allocated != n.children.reduce(0, { $0 + $1.allocated }) { return false }
+    return n.children.allSatisfy(adds)
+}
+let nested = base.appendingPathComponent("nested")
+for i in 0..<400 { try write(nested.appendingPathComponent("a\(i % 7)/b\(i % 5)/c\(i % 3)/f\(i).bin"), 2000 + i * 50) }
+try write(nested.appendingPathComponent("a0/big/huge.bin"), 30_000_000)
+let total = await sizeOf(nested).allocated
+// A scan nobody cancels: every snapshot adds up, the last one is done and its root equals the total.
+let whole = await Task.detached { () -> (bad: Int, over: Int, last: DiskTree?) in
+    var bad = 0, over = 0
+    var last: DiskTree?
+    for await t in DiskTree.scan(nested, reportInterval: 0) {
+        if !adds(t.root) { bad += 1 }
+        if t.root.children.contains(where: { $0.allocated > t.root.allocated }) { over += 1 }
+        last = t
+    }
+    return (bad, over, last)
+}.value
+check(whole.bad == 0 && whole.over == 0, "every snapshot adds up and no item is above the whole (\(whole.bad), \(whole.over))")
+if let last = whole.last {
+    check(last.done && last.root.allocated == total && adds(last.root), "an uncancelled scan ends with a done snapshot whose root equals the total (\(last.root.allocated) of \(total))")
+} else { check(false, "the uncancelled scan produced a snapshot") }
+
+// A scan cancelled at its first snapshot: the task is cancelled, the loop ends and every snapshot it
+// delivered adds up. Whether the last one is done is not checked: a fast scan can already have it queued.
+let cut = await Task.detached { () -> (snapshots: Int, cancelled: Bool, bad: Int, over: Int, lastRoot: Int64) in
+    var snapshots = 0, bad = 0, over = 0
+    var lastRoot: Int64 = -1
+    var cancelled = false
+    for await t in DiskTree.scan(nested, reportInterval: 0) {
+        snapshots += 1
+        if !adds(t.root) { bad += 1 }
+        if t.root.children.contains(where: { $0.allocated > t.root.allocated }) { over += 1 }
+        lastRoot = t.root.allocated
+        if snapshots == 1 { withUnsafeCurrentTask { $0?.cancel() }; cancelled = Task.isCancelled }
+    }
+    return (snapshots, cancelled, bad, over, lastRoot)
+}.value
+check(cut.cancelled, "the scan task was cancelled at the first snapshot")
+check(cut.snapshots >= 1, "the cancelled scan delivered a snapshot and its loop ended (\(cut.snapshots))")
+check(cut.bad == 0 && cut.over == 0, "every snapshot of the cancelled scan adds up (\(cut.bad), \(cut.over))")
+check(cut.lastRoot >= 0 && cut.lastRoot <= total, "the last snapshot is part of the total (\(cut.lastRoot) of \(total))")
+
 
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")

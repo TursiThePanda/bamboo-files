@@ -81,7 +81,7 @@ enum SevenZip {
 /// Passwords of archives, kept in the Keychain when Settings > Archives asks for it. When an
 /// encrypted archive is extracted, the saved ones are tried before the person is asked.
 enum ArchivePasswords {
-    private static let service = "cz.red-panda.bamboo.archive"
+    private static let service = AppIdentity.sub("archive")
     private static let account = "passwords"
 
     static func all() -> [String] {

@@ -2154,6 +2154,94 @@
         }
       }
     },
+    "%lld folders could not be read and were skipped; folders deeper than %lld levels were not searched." : {
+      "comment" : "Search on a server ended; the number of folders that could not be read, then the depth limit",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složek, které nešlo přečíst a byly přeskočeny: %1$lld. Hlubší složky než %2$lld úrovní se neprohledaly."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner, die nicht gelesen werden konnten und übersprungen wurden: %1$lld. Ordner tiefer als %2$lld Ebenen wurden nicht durchsucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld folders could not be read and were skipped; folders deeper than %2$lld levels were not searched."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas que no se pudieron leer y se omitieron: %1$lld. Las carpetas a más de %2$lld niveles de profundidad no se buscaron."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers illisibles et ignorés : %1$lld. Les dossiers à plus de %2$lld niveaux de profondeur n’ont pas été explorés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartelle non leggibili e saltate: %1$lld. Le cartelle oltre %2$lld livelli di profondità non sono state cercate."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery, których nie udało się odczytać i które pominięto: %1$lld. Foldery głębsze niż %2$lld poziomów nie zostały przeszukane."
+          }
+        }
+      }
+    },
+    "%lld folders could not be read and were skipped." : {
+      "comment" : "Search on a server ended; the number of folders that could not be read",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složek, které nešlo přečíst a byly přeskočeny: %lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner, die nicht gelesen werden konnten und übersprungen wurden: %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas que no se pudieron leer y se omitieron: %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers illisibles et ignorés : %lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartelle non leggibili e saltate: %lld."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery, których nie udało się odczytać i które pominięto: %lld."
+          }
+        }
+      }
+    },
     "%lld items" : {
       "comment" : "Status line: the number of items in the folder.",
       "localizations" : {
@@ -2693,6 +2781,47 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld system folders are closed even to apps with Full Disk Access. That is normal: macOS protects them, and they are not counted in the map." : {
+      "comment" : "Space map window notice when Full Disk Access is on; the count of folders",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systémových složek, které jsou zavřené i pro aplikace s Plným přístupem k disku: %lld. To je normální: macOS je chrání a v mapě se nepočítají."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Systemordner sind selbst für Apps mit Vollständigem Festplattenzugriff gesperrt. Das ist normal: macOS schützt sie, und sie werden in der Karte nicht mitgezählt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld carpetas del sistema están cerradas incluso para las apps con Acceso total al disco. Es normal: macOS las protege y no se cuentan en el mapa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dossiers système sont fermés même aux apps disposant de l’Accès complet au disque. C’est normal : macOS les protège et ils ne sont pas comptés dans la carte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld cartelle di sistema sono chiuse anche alle app con Accesso completo al disco. È normale: macOS le protegge e non vengono conteggiate nella mappa."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folderów systemowych zamkniętych nawet dla aplikacji z Pełnym dostępem do dysku: %lld. To normalne: macOS je chroni i nie są liczone na mapie."
           }
         }
       }
@@ -6680,6 +6809,47 @@
         }
       }
     },
+    "Cancelled · %@" : {
+      "comment" : "Search on a server was cancelled; %@ is the progress",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrušeno · %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgebrochen · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelada · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulée · %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annullata · %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anulowano · %@"
+          }
+        }
+      }
+    },
     "Cancelled." : {
       "localizations" : {
         "cs" : {
@@ -6716,6 +6886,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anulowano."
+          }
+        }
+      }
+    },
+    "Cancelling… %@" : {
+      "comment" : "Search on a server is being cancelled; %@ is the progress",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruším… %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird abgebrochen … %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelando… %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulation… %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annullamento… %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anulowanie… %@"
           }
         }
       }
@@ -8942,6 +9153,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spis treści"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokračovat"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortsetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontynuuj"
           }
         }
       }
@@ -13892,6 +14143,47 @@
         }
       }
     },
+    "Every file in the bucket will be listed, which takes long in a big bucket. With paid storage the listing costs a little for every 1000 files. To search less, open a folder in the bucket first." : {
+      "comment" : "Warning before a search in a whole S3 bucket",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vypíšou se všechny soubory v bucketu, což ve velkém bucketu trvá dlouho. U placeného úložiště stojí výpis malou částku za každých 1000 souborů. Chcete-li hledat méně, otevřete nejdřív složku v bucketu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dateien im Bucket werden aufgelistet, was bei einem großen Bucket lange dauert. Bei kostenpflichtigem Speicher kostet das Auflisten für je 1000 Dateien einen kleinen Betrag. Um weniger zu durchsuchen, öffnen Sie zuerst einen Ordner im Bucket."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se listarán todos los archivos del bucket, lo que tarda mucho en un bucket grande. En un almacenamiento de pago, listar cuesta una pequeña cantidad por cada 1000 archivos. Para buscar menos, abre primero una carpeta del bucket."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les fichiers du bucket seront listés, ce qui prend du temps dans un gros bucket. Avec un stockage payant, le listage coûte un peu pour chaque tranche de 1000 fichiers. Pour chercher moins, ouvrez d’abord un dossier du bucket."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verranno elencati tutti i file del bucket, cosa che richiede molto tempo in un bucket grande. Con uno spazio a pagamento, l’elenco costa una piccola somma ogni 1000 file. Per cercare meno, apri prima una cartella del bucket."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zostaną wylistowane wszystkie pliki w buckecie, co w dużym buckecie trwa długo. W płatnym magazynie listowanie kosztuje niewielką kwotę za każde 1000 plików. Aby szukać mniej, najpierw otwórz folder w buckecie."
+          }
+        }
+      }
+    },
     "Every Word Capitalised" : {
       "localizations" : {
         "cs" : {
@@ -15116,6 +15408,47 @@
         }
       }
     },
+    "Folders deeper than %lld levels were not searched." : {
+      "comment" : "Search on a server stopped: the depth limit",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlubší složky než %lld úrovní se neprohledaly."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner tiefer als %lld Ebenen wurden nicht durchsucht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las carpetas a más de %lld niveles de profundidad no se buscaron."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les dossiers à plus de %lld niveaux de profondeur n’ont pas été explorés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cartelle oltre %lld livelli di profondità non sono state cercate."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery głębsze niż %lld poziomów nie zostały przeszukane."
+          }
+        }
+      }
+    },
     "Folders in between" : {
       "localizations" : {
         "cs" : {
@@ -15611,6 +15944,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dalej"
+          }
+        }
+      }
+    },
+    "Found %lld · read %lld pages of the file list" : {
+      "comment" : "Search on an S3 server: finds, then pages read",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nalezeno: %1$lld · přečteno stránek seznamu souborů: %2$lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefunden: %1$lld · gelesene Seiten der Dateiliste: %2$lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Found %1$lld · read %2$lld pages of the file list"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrados: %1$lld · páginas de la lista de archivos leídas: %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouvés : %1$lld · pages de la liste de fichiers lues : %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trovati: %1$lld · pagine dell’elenco file lette: %2$lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znaleziono: %1$lld · odczytane strony listy plików: %2$lld"
+          }
+        }
+      }
+    },
+    "Found %lld · searched %lld folders" : {
+      "comment" : "Search on a server: finds, then folders searched",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nalezeno: %1$lld · prohledáno složek: %2$lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefunden: %1$lld · durchsuchte Ordner: %2$lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Found %1$lld · searched %2$lld folders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrados: %1$lld · carpetas buscadas: %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouvés : %1$lld · dossiers explorés : %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trovati: %1$lld · cartelle cercate: %2$lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znaleziono: %1$lld · przeszukane foldery: %2$lld"
           }
         }
       }
@@ -17265,6 +17692,53 @@
         }
       }
     },
+    "Incomplete: %@ %@" : {
+      "comment" : "Search on a server did not finish; first the reason, then the progress",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neúplné: %1$@ %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unvollständig: %1$@ %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Incomplete: %1$@ %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incompleta: %1$@ %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incomplète : %1$@ %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incompleta: %1$@ %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niekompletne: %1$@ %2$@"
+          }
+        }
+      }
+    },
     "Increment" : {
       "localizations" : {
         "cs" : {
@@ -18236,6 +18710,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Większy"
+          }
+        }
+      }
+    },
+    "Largest items in %@" : {
+      "comment" : "VoiceOver label of the table of the largest items of a folder in the space map; the folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Největší položky ve složce %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größte Objekte in %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementos más grandes de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus gros éléments dans %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementi più grandi in %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Największe elementy w %@"
           }
         }
       }
@@ -21482,6 +21997,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bez grupy"
+          }
+        }
+      }
+    },
+    "No match in this folder" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V této složce nic nevyhovuje"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Treffer in diesem Ordner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna coincidencia en esta carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun résultat dans ce dossier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna corrispondenza in questa cartella"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak wyników w tym folderze"
           }
         }
       }
@@ -28955,6 +29510,7 @@
       }
     },
     "Search" : {
+      "comment" : "Button that starts the search",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -28990,6 +29546,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Szukaj"
+          }
+        }
+      }
+    },
+    "Search a bucket or a folder in it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledejte v bucketu nebo v některé jeho složce."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsuchen Sie einen Bucket oder einen Ordner darin."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca en un bucket o en una carpeta de él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cherchez dans un bucket ou dans l’un de ses dossiers."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca in un bucket o in una cartella al suo interno."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj w buckecie lub w jego folderze."
           }
         }
       }
@@ -29075,6 +29671,127 @@
         }
       }
     },
+    "Search Subfolders" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledat i v podsložkách"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch in Unterordnern suchen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar también en subcarpetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher aussi dans les sous-dossiers"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca anche nelle sottocartelle"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj także w podfolderach"
+          }
+        }
+      }
+    },
+    "Search the folders below this one on the server (Return)" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledat na serveru i ve složkách pod touto (Return)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ordner unterhalb dieses Ordners auf dem Server durchsuchen (Return)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar en el servidor también en las carpetas que hay dentro de esta (Return)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher sur le serveur dans les dossiers situés sous celui-ci (Retour)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca sul server anche nelle cartelle sotto questa (Invio)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj na serwerze także w folderach poniżej tego (Return)"
+          }
+        }
+      }
+    },
+    "Search the whole bucket?" : {
+      "comment" : "Question before a search in a whole S3 bucket",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledat v celém bucketu?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den ganzen Bucket durchsuchen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Buscar en todo el bucket?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher dans tout le bucket ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cercare in tutto il bucket?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeszukać cały bucket?"
+          }
+        }
+      }
+    },
     "Search this folder and its subfolders by name" : {
       "localizations" : {
         "cs" : {
@@ -29151,6 +29868,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wyszukiwanie działa w folderach na tym Macu i na zamontowanych udziałach"
+          }
+        }
+      }
+    },
+    "Search works in folders on this Mac, on mounted shares and on SFTP, FTP and S3 servers" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledání funguje ve složkách na tomto Macu, na připojených sdílených discích a na serverech SFTP, FTP a S3"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Suche funktioniert in Ordnern auf diesem Mac, auf verbundenen Freigaben und auf SFTP-, FTP- und S3-Servern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La búsqueda funciona en carpetas de este Mac, en recursos compartidos montados y en servidores SFTP, FTP y S3"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recherche fonctionne dans les dossiers de ce Mac, des partages montés et des serveurs SFTP, FTP et S3"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca funziona nelle cartelle di questo Mac, nelle condivisioni montate e sui server SFTP, FTP e S3"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie działa w folderach na tym Macu, na zamontowanych udziałach oraz na serwerach SFTP, FTP i S3"
           }
         }
       }
@@ -31943,6 +32700,47 @@
         }
       }
     },
+    "System folders cannot be read" : {
+      "comment" : "Space map window notice title when Full Disk Access is already on and only protected system folders are closed",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systémové složky nelze přečíst"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemordner können nicht gelesen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pueden leer las carpetas del sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les dossiers système ne peuvent pas être lus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cartelle di sistema non possono essere lette"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folderów systemowych nie można odczytać"
+          }
+        }
+      }
+    },
     "tags" : {
 
     },
@@ -32749,6 +33547,47 @@
         }
       }
     },
+    "The connection failed: %@" : {
+      "comment" : "Search on a server stopped; %@ is the error",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spojení selhalo: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Verbindung ist fehlgeschlagen: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falló la conexión: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion a échoué : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connessione non riuscita: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połączenie nie powiodło się: %@"
+          }
+        }
+      }
+    },
     "The connection to the phone was closed." : {
       "localizations" : {
         "cs" : {
@@ -33148,6 +33987,87 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folder „%@” jest niedostępny."
+          }
+        }
+      }
+    },
+    "The folder %@ did not answer in time." : {
+      "comment" : "Search on a server stopped; %@ is the path of a folder",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka %@ neodpověděla včas."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner %@ hat nicht rechtzeitig geantwortet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta %@ no respondió a tiempo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier %@ n’a pas répondu à temps."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cartella %@ non ha risposto in tempo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder %@ nie odpowiedział na czas."
+          }
+        }
+      }
+    },
+    "The folder did not answer in time." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka neodpověděla včas."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner hat nicht rechtzeitig geantwortet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta no respondió a tiempo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier n’a pas répondu à temps."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cartella non ha risposto in tempo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder nie odpowiedział na czas."
           }
         }
       }
@@ -33884,6 +34804,170 @@
         }
       }
     },
+    "The search stopped after %lld finds." : {
+      "comment" : "Search on a server stopped: the limit of finds",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledání se zastavilo na limitu nálezů: %lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Suche wurde beim Limit von %lld Treffern beendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La búsqueda se detuvo al llegar al límite de %lld resultados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recherche s’est arrêtée à la limite de %lld résultats."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca si è fermata al limite di %lld risultati."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie zatrzymało się na limicie wyników: %lld."
+          }
+        }
+      }
+    },
+    "The search stopped after %lld folders." : {
+      "comment" : "Search on a server stopped: the folder limit",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledání se zastavilo na limitu složek: %lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Suche wurde beim Limit von %lld Ordnern beendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La búsqueda se detuvo al llegar al límite de %lld carpetas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recherche s’est arrêtée à la limite de %lld dossiers."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca si è fermata al limite di %lld cartelle."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie zatrzymało się na limicie folderów: %lld."
+          }
+        }
+      }
+    },
+    "The search stopped after %lld minutes." : {
+      "comment" : "Search on a server stopped: the time limit",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledání se zastavilo na časovém limitu: %lld min."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Suche wurde nach %lld Minuten beendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La búsqueda se detuvo tras %lld minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recherche s’est arrêtée après %lld minutes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca si è fermata dopo %lld minuti."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie zatrzymało się na limicie czasu: %lld min."
+          }
+        }
+      }
+    },
+    "The search stopped after %lld pages of the file list (1000 files each)." : {
+      "comment" : "Search in an S3 bucket stopped: the page limit",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledání se zastavilo na limitu stránek seznamu souborů: %lld (po 1000 souborech)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Suche wurde beim Limit von %lld Seiten der Dateiliste (je 1000 Dateien) beendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La búsqueda se detuvo al llegar al límite de %lld páginas de la lista de archivos (1000 archivos cada una)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recherche s’est arrêtée à la limite de %lld pages de la liste de fichiers (1000 fichiers chacune)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca si è fermata al limite di %lld pagine dell’elenco file (1000 file ciascuna)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie zatrzymało się na limicie stron listy plików: %lld (po 1000 plików)."
+          }
+        }
+      }
+    },
     "The secret key is wrong (the signature does not match)." : {
       "localizations" : {
         "cs" : {
@@ -34216,6 +35300,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer nie rozpoczął odbierania danych."
+          }
+        }
+      }
+    },
+    "The server does not allow a second connection (%@). The search can use the connection of the panels, but then this panel and its transfers wait while the search runs." : {
+      "comment" : "%@ is the server's answer",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server nepovoluje druhé spojení (%@). Hledání může použít spojení panelů, ale pak tento panel a jeho přenosy při hledání čekají."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server erlaubt keine zweite Verbindung (%@). Die Suche kann die Verbindung der Bereiche nutzen, aber dann warten dieser Bereich und seine Übertragungen, solange die Suche läuft."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no permite una segunda conexión (%@). La búsqueda puede usar la conexión de los paneles, pero entonces este panel y sus transferencias esperan mientras dura la búsqueda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur n’autorise pas de seconde connexion (%@). La recherche peut utiliser la connexion des panneaux, mais ce panneau et ses transferts attendront pendant la recherche."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non consente una seconda connessione (%@). La ricerca può usare la connessione dei pannelli, ma allora questo pannello e i suoi trasferimenti restano in attesa durante la ricerca."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie zezwala na drugie połączenie (%@). Wyszukiwanie może użyć połączenia paneli, ale wtedy ten panel i jego transfery czekają, dopóki trwa wyszukiwanie."
+          }
+        }
+      }
+    },
+    "The server does not allow a second connection: %@" : {
+      "comment" : "Search on an FTP server stopped; %@ is the server's answer",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server nepovoluje druhé spojení: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server erlaubt keine zweite Verbindung: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no permite una segunda conexión: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur n’autorise pas de seconde connexion : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non consente una seconda connessione: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer nie zezwala na drugie połączenie: %@"
           }
         }
       }
@@ -35324,6 +36490,46 @@
         }
       }
     },
+    "The server's list ends without a way to ask for the rest." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seznam od serveru končí bez možnosti zeptat se na zbytek."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Liste des Servers endet ohne Möglichkeit, den Rest abzufragen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista del servidor termina sin forma de pedir el resto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liste du serveur s’arrête sans moyen de demander la suite."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’elenco del server termina senza modo di chiedere il resto."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista z serwera kończy się bez możliwości pobrania reszty."
+          }
+        }
+      }
+    },
     "The servers in it are not deleted; they move out of the group." : {
       "localizations" : {
         "cs" : {
@@ -35951,6 +37157,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta kopia Bamboo Files została zbudowana bez obsługi telefonów z Androidem."
+          }
+        }
+      }
+    },
+    "This folder cannot be searched: %@" : {
+      "comment" : "Search on a server stopped at once; %@ is the error",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V této složce nelze hledat: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Ordner kann nicht durchsucht werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede buscar en esta carpeta: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de chercher dans ce dossier : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile cercare in questa cartella: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można przeszukać tego folderu: %@"
           }
         }
       }
@@ -37328,6 +38575,88 @@
         }
       }
     },
+    "Use Shared Connection" : {
+      "comment" : "Button",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít sdílené spojení"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilte Verbindung verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar la conexión compartida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la connexion partagée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa la connessione condivisa"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj współdzielonego połączenia"
+          }
+        }
+      }
+    },
+    "Use the shared connection for the search?" : {
+      "comment" : "Question when an FTP server refuses a second connection",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít pro hledání sdílené spojení?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilte Verbindung für die Suche verwenden?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Usar la conexión compartida para la búsqueda?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la connexion partagée pour la recherche ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usare la connessione condivisa per la ricerca?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyć współdzielonego połączenia do wyszukiwania?"
+          }
+        }
+      }
+    },
     "User name" : {
       "localizations" : {
         "cs" : {
@@ -38296,125 +39625,162 @@
         }
       }
     },
-    "System folders cannot be read" : {
-      "comment" : "Space map window notice title when Full Disk Access is already on and only protected system folders are closed",
+    "Phone thumbnails" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Systémové složky nelze přečíst"
+            "value" : "Náhledy z telefonu"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Systemordner können nicht gelesen werden"
+            "value" : "Telefon-Vorschaubilder"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pueden leer las carpetas del sistema"
+            "value" : "Miniaturas del teléfono"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les dossiers système ne peuvent pas être lus"
+            "value" : "Miniatures du téléphone"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le cartelle di sistema non possono essere lette"
+            "value" : "Anteprime del telefono"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folderów systemowych nie można odczytać"
+            "value" : "Miniatury z telefonu"
           }
         }
       }
     },
-    "%lld system folders are closed even to apps with Full Disk Access. That is normal: macOS protects them, and they are not counted in the map." : {
-      "comment" : "Space map window notice when Full Disk Access is on; the count of folders",
+    "Kept on this Mac" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Systémových složek, které jsou zavřené i pro aplikace s Plným přístupem k disku: %lld. To je normální: macOS je chrání a v mapě se nepočítají."
+            "value" : "Uloženo v tomto Macu"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld Systemordner sind selbst für Apps mit Vollständigem Festplattenzugriff gesperrt. Das ist normal: macOS schützt sie, und sie werden in der Karte nicht mitgezählt."
+            "value" : "Auf diesem Mac gespeichert"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld carpetas del sistema están cerradas incluso para las apps con Acceso total al disco. Es normal: macOS las protege y no se cuentan en el mapa."
+            "value" : "Guardadas en este Mac"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld dossiers système sont fermés même aux apps disposant de l’Accès complet au disque. C’est normal : macOS les protège et ils ne sont pas comptés dans la carte."
+            "value" : "Conservées sur ce Mac"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld cartelle di sistema sono chiuse anche alle app con Accesso completo al disco. È normale: macOS le protegge e non vengono conteggiate nella mappa."
+            "value" : "Salvate su questo Mac"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folderów systemowych zamkniętych nawet dla aplikacji z Pełnym dostępem do dysku: %lld. To normalne: macOS je chroni i nie są liczone na mapie."
+            "value" : "Zapisane na tym Macu"
           }
         }
       }
     },
-    "Largest items in %@" : {
-      "comment" : "VoiceOver label of the table of the largest items of a folder in the space map; the folder name",
+    "Delete Phone Thumbnails" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Největší položky ve složce %@"
+            "value" : "Smazat náhledy z telefonu"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Größte Objekte in %@"
+            "value" : "Telefon-Vorschaubilder löschen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elementos más grandes de %@"
+            "value" : "Borrar miniaturas del teléfono"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plus gros éléments dans %@"
+            "value" : "Supprimer les miniatures du téléphone"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elementi più grandi in %@"
+            "value" : "Elimina le anteprime del telefono"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Największe elementy w %@"
+            "value" : "Usuń miniatury z telefonu"
+          }
+        }
+      }
+    },
+    "The small pictures a phone sends for its photos are kept here, up to 200 MB, so a folder opens faster the next time. They show what is in your photos: delete them here whenever you like." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Malé obrázky, které telefon posílá k fotkám, se ukládají sem, nejvýš 200 MB, aby se složka příště otevřela rychleji. Ukazují, co na fotkách je: smazat je tu můžeš kdykoli."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die kleinen Bilder, die ein Telefon zu seinen Fotos sendet, werden hier gespeichert (bis zu 200 MB), damit sich ein Ordner beim nächsten Mal schneller öffnet. Sie zeigen, was auf Ihren Fotos zu sehen ist: Löschen Sie sie hier jederzeit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las imágenes pequeñas que el teléfono envía para sus fotos se guardan aquí, hasta 200 MB, para que la carpeta se abra más rápido la próxima vez. Muestran lo que hay en tus fotos: bórralas aquí cuando quieras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les petites images que le téléphone envoie pour ses photos sont conservées ici, jusqu’à 200 Mo, pour que le dossier s’ouvre plus vite la prochaine fois. Elles montrent ce que contiennent vos photos : supprimez-les ici quand vous voulez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le piccole immagini che il telefono invia per le sue foto vengono salvate qui, fino a 200 MB, così la cartella si apre più in fretta la volta successiva. Mostrano il contenuto delle tue foto: eliminale qui quando vuoi."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Małe obrazki, które telefon wysyła do zdjęć, są zapisywane tutaj (do 200 MB), aby folder otwierał się szybciej następnym razem. Pokazują, co jest na zdjęciach: możesz je tu usunąć w każdej chwili."
           }
         }
       }

@@ -449,7 +449,7 @@ final class MountKeeper {
 
 /// Server passwords in the login Keychain.
 enum Keychain {
-    private static let service = "cz.red-panda.bamboo.server"
+    private static let service = AppIdentity.sub("server")
 
     /// False when the Keychain refused (locked, access denied); the old password then stays.
     @discardableResult

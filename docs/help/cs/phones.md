@@ -45,6 +45,19 @@ Rychlost závisí na telefonu a kabelu. S kabelem USB 2 počítejte zhruba s 5 a
 
 Když je telefon otevřený jako disk a soubor se nepodaří odeslat (telefon se zamkl, má plné úložiště, vypadl kabel), nic se neztratí: kopie se uchová a dá vám vědět oznámení. Klikněte pravým tlačítkem na telefon v postranním panelu a zvolte Zobrazit neodeslané soubory.
 
+## Náhledy
+
+Když Bamboo Files ukazuje samotný telefon (ne jako disk), mají fotky a videa místo ikony souboru malý náhled, a to od velikosti ikon 32 bodů v seznamu i v zobrazení Ikony.
+
+- **Fotky** (JPG, PNG, GIF, BMP, WebP, HEIC, HEIF, DNG) ukazují malý obrázek, který pro ně telefon uchovává.
+- **Videa** (MP4, M4V, MOV, 3GP) ukazují jeden snímek. Bamboo Files přečte jen těch pár částí videa, které potřebuje, nikdy celý soubor.
+
+Náhled dostanou jen řádky, které vidíte, a to chvilku po tom, co přestanete posouvat. Náhled, který se nenačte, se zkusí ještě jednou. Při kopírování do telefonu nebo z něj se čeká a vše, o co požádáte (otevření složky, kopírování), jde dopředu.
+
+Některé soubory si ikonu ponechají: jiné druhy videí (MKV, WebM, AVI), soubory, ke kterým telefon malý obrázek nemá, poškozené soubory a videa příliš velká nebo příliš pomalá na rychlé přečtení. Zamčený nebo odpojený telefon ukazuje jen ikony.
+
+Malé obrázky se ukládají v Macu do ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, nejvýše 200 MB; nejstarší se mažou první. Ukazují, co na vašich fotkách je. Všechny smažete v Nastavení > Obecné > Smazat náhledy z telefonu.
+
 ## Změny provedené v telefonu
 
 Telefon Macu nedává vědět, že se jeho soubory změnily. Fotku, kterou telefonem pořídíte, zatímco je připojený, v Bamboo Files uvidíte, když složku znovu načtete (⌘R).

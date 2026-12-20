@@ -223,6 +223,9 @@ enum FileActions {
             list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(urls[0]) })
         }
         list.append(FileAction(title: String(localized: "Quick Look")) { RemoteFiles.quickLook(items) })
+        if items.count == 1, items[0].foundIn != nil {
+            list.append(FileAction(title: String(localized: "Show in Enclosing Folder")) { tab.showInEnclosingFolder(items[0]) })
+        }
         list.append(FileAction(title: String(localized: "Download to Downloads")) { RemoteFiles.downloadToDownloads(items) })
         list.append(.separator)
         if items.count == 1 {

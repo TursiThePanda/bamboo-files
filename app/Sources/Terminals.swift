@@ -80,7 +80,7 @@ enum Terminals {
     /// a password is asked in the terminal itself.
     static func sshScript(target: RemoteTarget, path: String) throws -> URL {
         let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("cz.red-panda.bamboo/terminal")
+            .appendingPathComponent("\(AppIdentity.id)/terminal")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Old scripts: the terminal has read them long ago.
         for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {

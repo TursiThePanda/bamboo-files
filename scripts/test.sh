@@ -53,9 +53,21 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" \
     "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
-    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/RemoteServers/main.swift" \
+    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/RemoteServers/Loopback.swift" "$ROOT/app/Tests/RemoteServers/main.swift" \
     -o "$OUT/remote-servers-tests"
 "$OUT/remote-servers-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" \
+    "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
+    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/RemoteServers/Loopback.swift" "$ROOT/app/Tests/RemoteSearch/main.swift" \
+    -o "$OUT/remote-search-tests"
+"$OUT/remote-search-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/ServerSearch.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" \
+    "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
+    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/ServerSearch/main.swift" \
+    -o "$OUT/server-search-tests"
+"$OUT/server-search-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Sources/TreemapLayout.swift" "$ROOT/app/Tests/DiskTree/main.swift" \
     -o "$OUT/disk-tree-tests"
@@ -64,6 +76,26 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/TreemapLayout.swift" "$ROOT/app/Tests/Treemap/main.swift" \
     -o "$OUT/treemap-tests"
 "$OUT/treemap-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/MTPClient.swift" "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" \
+    "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
+    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/MTPThumb/main.swift" \
+    -o "$OUT/mtp-thumb-tests"
+"$OUT/mtp-thumb-tests" "$OUT"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/AppIdentity.swift" "$ROOT/app/Sources/MTPClient.swift" "$ROOT/app/Sources/MTPThumbs.swift" "$ROOT/app/Sources/MTPVideo.swift" "$ROOT/app/DecoderService/DecoderProtocol.swift" "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" \
+    "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
+    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/MTPThumbs/main.swift" \
+    -o "$OUT/mtp-thumbs-tests"
+"$OUT/mtp-thumbs-tests" "$OUT"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/DecoderService/DocumentDecoding.swift" "$ROOT/app/DecoderService/ImageDecoding.swift" "$ROOT/app/DecoderService/DecoderProtocol.swift" "$ROOT/app/Tests/RangedReader/main.swift" \
+    -o "$OUT/ranged-reader-tests"
+"$OUT/ranged-reader-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/DecoderService/ImageDecoding.swift" "$ROOT/app/Tests/ImageDecoding/main.swift" \
+    -o "$OUT/image-decoding-tests"
+"$OUT/image-decoding-tests" "$OUT"
 
 # The app must not parse media itself (DESIGN.md, sandboxed decoder service): the service does, and
 # only AVPlayer (AVKit, to play a video) opens a file in the app.
@@ -78,3 +110,39 @@ if grep -n "assumeIsolated" "$ROOT/app/Sources/JobWorker.swift" | grep -v "self\
     echo "JobWorker: assumeIsolated off the main thread: copy the value in init instead" >&2
     exit 1
 fi
+
+# BAM-97: the bundle id is written in one place. A development build (build.sh --dev) has an id of
+# its own, so its settings, Keychain items and caches never touch the installed Bamboo's; that only
+# holds while nothing in the app spells the release id out.
+RELEASE_ID=$(cat "$ROOT/app/bundle-id.txt")
+if ! grep -q "releaseID = \"$RELEASE_ID\"" "$ROOT/app/Sources/AppIdentity.swift"; then
+    echo "AppIdentity.releaseID differs from app/bundle-id.txt" >&2
+    exit 1
+fi
+if grep -rn "cz\.red-panda\.bamboo" "$ROOT/app/Sources" "$ROOT/app/PhoneAgent" "$ROOT/app/DecoderService" "$ROOT/app/ArchiverService" --exclude-dir=Spike | grep -v "^$ROOT/app/Sources/AppIdentity.swift:"; then
+    echo "a bundle id spelled out in the app: use AppIdentity (BAM-97)" >&2
+    exit 1
+fi
+# the Info.plists take the id from the build
+for plist in app/Info.plist app/PhoneAgent/Info.plist app/DecoderService/Info.plist app/ArchiverService/Info.plist; do
+    if grep -q "cz\.red-panda" "$ROOT/$plist" || ! grep -q "@BUNDLE_ID@" "$ROOT/$plist"; then
+        echo "$plist must use @BUNDLE_ID@, not an id of its own" >&2
+        exit 1
+    fi
+done
+# build.sh --dev never makes a release
+rc=0; sh "$ROOT/scripts/build.sh" --dev --dmg >/dev/null 2>&1 || rc=$?
+if [ $rc != 2 ]; then echo "build.sh --dev --dmg must refuse (exit 2), exit was $rc" >&2; exit 1; fi
+# make-dmg.sh refuses an app that has another id than the release (checked before it builds anything)
+FAKE="$OUT/fake-release"
+mkdir -p "$FAKE/scripts" "$FAKE/app" "$FAKE/build/Bamboo Files.app/Contents"
+cp "$ROOT/scripts/make-dmg.sh" "$FAKE/scripts/"
+cp "$ROOT/app/bundle-id.txt" "$FAKE/app/"
+echo 0.0.0 > "$FAKE/VERSION"
+for id in "$RELEASE_ID.dev" "$RELEASE_ID.other"; do
+    printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>%s</string></dict></plist>\n' "$id" \
+        > "$FAKE/build/Bamboo Files.app/Contents/Info.plist"
+    rc=0; sh "$FAKE/scripts/make-dmg.sh" >/dev/null 2>&1 || rc=$?
+    if [ $rc != 1 ]; then echo "make-dmg.sh must refuse an app with the id $id (exit 1), exit was $rc" >&2; exit 1; fi
+done
+echo "bundle id checks passed"

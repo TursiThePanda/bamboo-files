@@ -313,13 +313,13 @@ struct Sidebar: View {
                     .opacity(searchFolderMissing(search) ? 0.5 : 1)
                     .help(searchFolderMissing(search)
                           ? String(localized: "The folder “\(search.folderURL.displayName)” is not available.")
-                          : VirtualLocation.search(search.text, in: search.folderURL).title)
+                          : searchTooltip(search))
                     .accessibilityHint(searchFolderMissing(search)
                           ? String(localized: "The folder “\(search.folderURL.displayName)” is not available.")
                           : "")
                     .sidebarTag(Row.search(search.id), tab: window.activeTab) { selectedRow }
                     .contextMenu {
-                        Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.search(search.text, in: search.folderURL).url) }
+                        Button("Open in New Tab") { openSearch(search, newTab: true) }
                             .disabled(searchFolderMissing(search))
                         Button("Rename") { startRename("search:\(search.id)", search.name) }
                         Divider()
@@ -343,7 +343,7 @@ struct Sidebar: View {
         case .recents?: return .recents
         case .tag(let name)?: return .tag(name)
         case .search(let text, let folder)?:
-            return searches.items.first { $0.text == text && $0.folderURL.standardizedFileURL.path == folder.standardizedFileURL.path }
+            return searches.items.first { !$0.isServer && $0.text == text && $0.folderURL.standardizedFileURL.path == folder.standardizedFileURL.path }
                 .map { .search($0.id) }
         default: break
         }
@@ -382,7 +382,8 @@ struct Sidebar: View {
         case .server(let id): return servers.servers.first { $0.id == id }.map { servers.state($0).mountURL == nil } ?? false
         case .host, .phone: return true
         case .favorite(let id): return favorites.items.first { $0.id == id }.map { !MountTable.isAvailable($0.path) } ?? false
-        case .recents, .folder, .tag, .search: return false
+        case .search(let id): return searches.items.first { $0.id == id }?.isServer ?? false
+        case .recents, .folder, .tag: return false
         }
     }
 
@@ -404,9 +405,62 @@ struct Sidebar: View {
         case .tag(let name): window.open(VirtualLocation.tag(name).url)
         case .search(let id):
             guard let search = searches.items.first(where: { $0.id == id }) else { return }
-            // The results are counted again; a folder that is gone (an unplugged disk) has none to show.
-            if searchFolderMissing(search) { NSSound.beep() } else { window.open(VirtualLocation.search(search.text, in: search.folderURL).url) }
+            openSearch(search, newTab: false)
         }
+    }
+
+    /// Opens a saved search. The results are counted again; a folder that is gone (an unplugged disk)
+    /// has none to show. On a server the folder is connected first: when that fails the error shows
+    /// as for any folder and no search starts.
+    private func openSearch(_ search: SavedSearch, newTab: Bool) {
+        guard search.isServer else {
+            if searchFolderMissing(search) { NSSound.beep(); return }
+            let url = VirtualLocation.search(search.text, in: search.folderURL).url
+            if newTab { window.activePane.newTab(url) } else { window.open(url) }
+            return
+        }
+        guard let url = search.serverURL, let target = RemoteTarget(url) else { NSSound.beep(); return }
+        // The pane and tab the user clicked in: connecting takes a while and they may switch tabs.
+        let pane = window.activePane
+        let tab = pane.activeTab
+        let clickedURL = tab.url
+        Task {
+            guard await connectForSearch(url, target: target) else { return }
+            // Closed, hidden or moved on meanwhile: nothing to open.
+            let situation = SavedSearchOpening.Situation(
+                windowClosed: window.isClosed,
+                paneExists: window.panes.contains(where: { $0.id == pane.id }),
+                paneVisible: window.dualPane || window.panes.first?.id == pane.id,
+                tabExists: pane.tabs.contains(where: { $0.id == tab.id }),
+                tabStayed: tab.url == clickedURL)
+            guard SavedSearchOpening.mayOpen(situation, newTab: newTab) else { return }
+            if newTab {
+                pane.newTab(url)
+                pane.activeTab.startServerSearch(search.text, in: url)
+            } else {
+                tab.go(to: url)
+                tab.startServerSearch(search.text, in: url)
+            }
+        }
+    }
+
+    /// Connects the server of a saved search: through the saved server when there is one (its
+    /// password, key and dialogs), otherwise with the session the address names. False after the error was shown.
+    private func connectForSearch(_ url: URL, target: RemoteTarget) async -> Bool {
+        if let server = servers.servers.first(where: { $0.remoteTarget == target }) {
+            return await servers.connect(server) != nil
+        }
+        let failure: Error? = await Task.detached {
+            do { _ = try RemoteSessions.client(for: url).stat(url.path.isEmpty ? "/" : url.path); return nil } catch { return error }
+        }.value
+        guard let failure else { return true }
+        Alerts.error(String(localized: "Could not connect to \(target.display)", comment: "%@ is a server name"), failure)
+        return false
+    }
+
+    private func searchTooltip(_ search: SavedSearch) -> String {
+        guard let url = search.serverURL else { return VirtualLocation.search(search.text, in: search.folderURL).title }
+        return VirtualLocation.search(search.text, in: url).title + "\n" + (search.address ?? "")
     }
 
     /// One saved server's row. Rows of a folded group are not in the list, so the arrow keys skip them.
@@ -550,7 +604,7 @@ struct Sidebar: View {
 
     /// True when the folder a saved search looks in is not there (checked without touching a network volume).
     private func searchFolderMissing(_ search: SavedSearch) -> Bool {
-        !MountTable.isAvailable(search.folder)
+        !search.isServer && !MountTable.isAvailable(search.folder)
     }
 
     private func openFavorite(_ fav: Favorite) {

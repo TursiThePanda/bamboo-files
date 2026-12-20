@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleIdentifier</key><string>cz.red-panda.bamboo.decoder</string>
+	<key>CFBundleIdentifier</key><string>@BUNDLE_ID@.decoder</string>
 	<key>CFBundleName</key><string>Bamboo Decoder</string>
 	<key>CFBundleExecutable</key><string>Bamboo Decoder</string>
 	<key>CFBundlePackageType</key><string>XPC!</string>

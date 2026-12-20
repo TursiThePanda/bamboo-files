@@ -19,6 +19,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 APP=${1:?usage: sign.sh <Bamboo Files.app>}
 AGENT="$APP/Contents/Library/LoginItems/Bamboo Phones.app"
 ID=${BAMBOO_SIGN_IDENTITY:-}
+# The ids of the app and its parts come from the built app (release or development), not from here.
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist")
 
 if [ -n "$ID" ]; then
     set -- --force --sign "$ID"
@@ -41,7 +43,7 @@ codesign "$@" --options runtime "$APP/Contents/Helpers/"* >/dev/null
 if [ -d "$AGENT" ]; then
     # A login item, like the app, needs an identity that stays the same across updates.
     if [ $ADHOC = 1 ]; then
-        codesign "$@" -r='designated => identifier "cz.red-panda.bamboo.phones"' "$AGENT" >/dev/null
+        codesign "$@" -r='designated => identifier "'"$BUNDLE_ID.phones"'"' "$AGENT" >/dev/null
     else
         codesign "$@" "$AGENT" >/dev/null
     fi
@@ -51,7 +53,7 @@ XPC="$APP/Contents/XPCServices/Bamboo Decoder.xpc"
 if [ -d "$XPC" ]; then
     if [ $ADHOC = 1 ]; then
         codesign "$@" --options runtime --entitlements "$ROOT/app/DecoderService/Decoder.entitlements" \
-            -r='designated => identifier "cz.red-panda.bamboo.decoder"' "$XPC" >/dev/null
+            -r='designated => identifier "'"$BUNDLE_ID.decoder"'"' "$XPC" >/dev/null
     else
         codesign "$@" --options runtime --entitlements "$ROOT/app/DecoderService/Decoder.entitlements" "$XPC" >/dev/null
     fi
@@ -64,7 +66,7 @@ if [ -d "$XPC" ]; then
         "$XPC/Contents/MacOS/7zz" >/dev/null
     if [ $ADHOC = 1 ]; then
         codesign "$@" --options runtime --entitlements "$ROOT/app/ArchiverService/Archiver.entitlements" \
-            -r='designated => identifier "cz.red-panda.bamboo.archiver"' "$XPC" >/dev/null
+            -r='designated => identifier "'"$BUNDLE_ID.archiver"'"' "$XPC" >/dev/null
     else
         codesign "$@" --options runtime --entitlements "$ROOT/app/ArchiverService/Archiver.entitlements" "$XPC" >/dev/null
     fi
@@ -74,7 +76,7 @@ fi
 # app/Bamboo.entitlements for the one exception.
 if [ $ADHOC = 1 ]; then
     codesign "$@" --options runtime --entitlements "$ROOT/app/Bamboo.entitlements" \
-        -r='designated => identifier "cz.red-panda.bamboo"' "$APP" >/dev/null
+        -r='designated => identifier "'"$BUNDLE_ID"'"' "$APP" >/dev/null
 else
     codesign "$@" --options runtime --entitlements "$ROOT/app/Bamboo.entitlements" "$APP" >/dev/null
 fi

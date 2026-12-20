@@ -134,7 +134,7 @@ enum RemoteFiles {
     // MARK: Opening through the cache
 
     /// Where a server file is kept while it is open:
-    /// ~/Library/Caches/cz.red-panda.bamboo/<scheme>/<server>/<hash of the address>/<name>.
+    /// ~/Library/Caches/<bundle id>/<scheme>/<server>/<hash of the address>/<name>.
     ///
     /// One folder per server file, named after a hash of its full address. The server's path is
     /// not rebuilt locally: a name like "../../.zshrc" must not land outside the cache, and
@@ -142,7 +142,7 @@ enum RemoteFiles {
     /// or saving one would upload it over the other.
     static func cacheURL(for url: URL) -> URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let root = caches.appendingPathComponent("cz.red-panda.bamboo")
+        let root = caches.appendingPathComponent(AppIdentity.id)
         let server = (RemoteTarget(url)?.display ?? "server").replacingOccurrences(of: "/", with: "_")
         let scheme = (url.scheme ?? "sftp").filter(\.isLetter)
         let digest = SHA256.hash(data: Data(url.normalized.absoluteString.utf8))
@@ -213,7 +213,7 @@ enum RemoteFiles {
 /// Dragging a server file out of Bamboo: Finder gets a file promise (it is downloaded where it is
 /// dropped), Bamboo itself reads the server address from its own pasteboard type.
 final class RemoteDragItem: NSFilePromiseProvider {
-    static let addressType = NSPasteboard.PasteboardType("cz.red-panda.bamboo.sftp-url")
+    static let addressType = NSPasteboard.PasteboardType(AppIdentity.sub("sftp-url"))
 
     convenience init(_ item: FileItem) {
         let type = item.isDirectory ? UTType.folder : (UTType(filenameExtension: item.url.pathExtension) ?? .data)

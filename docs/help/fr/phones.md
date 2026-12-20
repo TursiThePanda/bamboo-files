@@ -45,6 +45,19 @@ La vitesse dépend du téléphone et du câble. Un câble USB 2 donne environ 5 
 
 Quand le téléphone est ouvert comme disque et qu’un fichier ne peut pas être envoyé (le téléphone était verrouillé, son stockage est plein, le câble s’est débranché), rien n’est perdu : une copie est conservée, et une notification le signale. Cliquez avec le bouton droit sur le téléphone dans la barre latérale et choisissez Afficher les fichiers non envoyés.
 
+## Miniatures
+
+Quand Bamboo Files affiche le téléphone lui-même (et non comme un disque), les photos et les vidéos montrent une petite image à la place de l'icône du fichier, à partir d'une taille d'icône de 32 points, dans la liste comme dans la vue Icônes.
+
+- **Photos** (JPG, PNG, GIF, BMP, WebP, HEIC, HEIF, DNG) : elles montrent la petite image que le téléphone garde pour elles.
+- **Vidéos** (MP4, M4V, MOV, 3GP) : elles montrent une image extraite. Bamboo Files ne lit que les quelques parties de la vidéo dont il a besoin, jamais le fichier entier.
+
+Seules les lignes visibles reçoivent une miniature, un instant après la fin du défilement, et une miniature qui ne se charge pas est essayée une fois de plus. Elles attendent pendant une copie vers le téléphone ou depuis lui, et tout ce que vous demandez (ouvrir un dossier, copier) passe en premier.
+
+Certains fichiers gardent leur icône : les autres types de vidéo (MKV, WebM, AVI), les fichiers pour lesquels le téléphone n'a pas de petite image, les fichiers abîmés et les vidéos trop grosses ou trop lentes à lire. Un téléphone verrouillé ou débranché n'affiche que des icônes.
+
+Les petites images sont conservées sur le Mac, dans ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, jusqu'à 200 Mo ; les plus anciennes sont supprimées en premier. Elles montrent le contenu de vos photos. Pour toutes les supprimer, choisissez Réglages > Général > Supprimer les miniatures du téléphone.
+
 ## Modifications faites sur le téléphone
 
 Le téléphone ne prévient pas le Mac quand ses fichiers changent. Dans Bamboo Files, actualisez le dossier (⌘R) pour voir une photo prise avec le téléphone pendant qu’il est branché.
