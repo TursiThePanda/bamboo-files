@@ -12,6 +12,7 @@ struct ConnectSheet: View {
     @State private var server = Server(name: "", host: "", share: "")
     @State private var password = ""
     @State private var save = true
+    /// New server: on. Editing: whether a password is really in the Keychain (set in prefill).
     @State private var rememberPassword = true
     @State private var busy = false
     @State private var isEdit = false
@@ -31,22 +32,26 @@ struct ConnectSheet: View {
                 .labelsHidden()
             }
 
+            // The fields scroll when the window under the sheet is too short for all of them (the
+            // sheet used to run over its lower edge, with the buttons out of reach).
+            ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
             if server.proto == .sftp {
                 Label("Uses the Mac's ssh: your keys, ~/.ssh/config aliases and known hosts work as in Terminal. Leave the folder empty for the home folder.",
                       systemImage: "terminal")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
 
             if server.proto == .ftp {
                 Label("FTP sends the password and files unencrypted unless the server offers TLS. Leave the user name empty for anonymous FTP.",
                       systemImage: "network")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
 
             if server.proto == .s3 {
                 Label("Amazon S3 or a compatible server (MinIO, RustFS, Garage, Ceph, Backblaze, Wasabi). Leave the bucket empty to see all buckets.",
                       systemImage: "cloud")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
 
             Form {
@@ -105,6 +110,9 @@ struct ConnectSheet: View {
             }
 
             Text(server.displayAddress).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+            }
+            .frame(maxHeight: bodyMaxHeight)
 
             HStack {
                 Spacer()
@@ -121,6 +129,12 @@ struct ConnectSheet: View {
         .padding(20)
         .frame(width: 600)
         .onAppear(perform: prefill)
+    }
+
+    /// What is left of the front window for the fields, below the title and protocol and above the buttons.
+    private var bodyMaxHeight: CGFloat {
+        let window = NSApp.keyWindow?.sheetParent ?? NSApp.keyWindow ?? NSApp.mainWindow
+        return max(220, (window?.contentLayoutRect.height ?? 800) - 230)
     }
 
     private var hostPrompt: String {
@@ -153,6 +167,7 @@ struct ConnectSheet: View {
         if let existing = window.editingServer {
             server = existing
             isEdit = ServerStore.shared.servers.contains { $0.id == existing.id }
+            if isEdit { rememberPassword = Keychain.get(existing.id) != nil }
             return
         }
         guard let address, let url = URL(string: address), let scheme = url.scheme?.lowercased() else { return }

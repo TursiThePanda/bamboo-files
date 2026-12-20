@@ -110,6 +110,16 @@ enum Askpass {
         exit(0)
     }
 
+    /// The question of an FTP login that has no password or was refused. Cancel gives nil.
+    @MainActor
+    static func askFTPPassword(target: RemoteTarget, wrong: Bool, canRemember: Bool) -> (password: String, remember: Bool)? {
+        let who = target.display
+        let title = wrong ? String(localized: "Wrong password for \(who). Try again.", comment: "%@ is user@host")
+            : String(localized: "Password for \(who)", comment: "%@ is user@host")
+        guard let (password, remember) = askSecret(title: title, detail: "", offerKeychain: canRemember) else { return nil }
+        return (password, remember)
+    }
+
     @MainActor
     private static func askSecret(title: String, detail: String, offerKeychain: Bool) -> (String, Bool)? {
         let alert = NSAlert()

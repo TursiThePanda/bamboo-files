@@ -24,10 +24,11 @@ final class S3Sessions: @unchecked Sendable {
     private var configs: [String: S3Config] = [:]
     private var clients: [String: S3Client] = [:]
 
-    func register(_ target: RemoteTarget, config: S3Config) {
+    /// `reset: false` keeps the live client: only the settings the connection does not depend on changed.
+    func register(_ target: RemoteTarget, config: S3Config, reset: Bool = true) {
         lock.withLock {
             configs[target.key] = config
-            clients[target.key] = nil
+            if reset { clients[target.key] = nil }
         }
     }
 

@@ -31,6 +31,10 @@ struct FTPConfig: Sendable {
     var serverID: UUID?
 }
 
+/// Asks for the password of an FTP login: `wrong` when one was sent and refused; `canRemember`
+/// when there is a saved server to keep it for. Nil when the person cancels.
+typealias FTPPasswordAsker = @Sendable (_ target: RemoteTarget, _ wrong: Bool, _ canRemember: Bool) -> (password: String, remember: Bool)?
+
 enum FTPError: LocalizedError {
     case reply(Int, String)
     case connection(String)
@@ -62,17 +66,39 @@ final class FTPSessions: @unchecked Sendable {
     /// Passwords already read from the Keychain (or typed once), so a dropped connection can come back.
     private var passwords: [String: String] = [:]
 
+    /// Servers whose password question was cancelled: not asked again (every listing, search step
+    /// and sidebar click would raise the dialog anew) until the person connects or edits the server.
+    private var declined: Set<String> = []
+    private var asker: FTPPasswordAsker?
+
+    /// How the app asks for a password: it shows a dialog, on the main thread. Without one a
+    /// refused login is just an error.
+    func setPasswordAsker(_ ask: FTPPasswordAsker?) { lock.withLock { asker = ask } }
+
     /// The certificate accepted at a first connection, for the next connections of this session.
     func pin(_ target: RemoteTarget, certificate: String) {
         lock.withLock { configs[target.key]?.pinnedCertificate = certificate }
     }
 
-    func register(_ target: RemoteTarget, config: FTPConfig) {
+    /// `reset`: the connection, the remembered password and a cancelled question are dropped (the
+    /// address, user, security or password changed). Without it only the settings are replaced: a
+    /// new icon, color or name must not cost the person the connection or a typed password.
+    func register(_ target: RemoteTarget, config: FTPConfig, reset: Bool = true) {
         lock.withLock {
+            var config = config
+            if !reset, config.pinnedCertificate == nil { config.pinnedCertificate = configs[target.key]?.pinnedCertificate }
             configs[target.key] = config
-            clients[target.key] = nil
-            passwords[target.key] = nil
+            if reset {
+                clients[target.key] = nil
+                passwords[target.key] = nil
+                declined.remove(target.key)
+            }
         }
+    }
+
+    /// The person asked to connect: ask again even if an earlier question was cancelled.
+    func allowPasswordQuestion(_ target: RemoteTarget) {
+        _ = lock.withLock { declined.remove(target.key) }
     }
 
     func client(for url: URL) throws -> FTPClient {
@@ -84,14 +110,32 @@ final class FTPSessions: @unchecked Sendable {
             connecting[key] = g
             return g
         }
+        // One question at a time: a second tab waits here and then finds the answer.
         gate.lock()
         defer { gate.unlock() }
         // isAlive may send NOOP: asked outside the pool's lock.
         if let c = lock.withLock({ clients[key] }), c.isAlive { return c }
-        let (config, pass) = lock.withLock { (configs[key] ?? FTPConfig(), password(target)) }
-        let c = try FTPClient(target: target, config: config, password: pass)
-        lock.withLock { clients[key] = c }
-        return c
+        if lock.withLock({ declined.contains(key) }) {
+            throw FTPError.connection(String(localized: "No password was entered for this server. Connect to it again to be asked."))
+        }
+        var (config, pass) = lock.withLock { (configs[key] ?? FTPConfig(), password(target)) }
+        while true {
+            do {
+                let c = try FTPClient(target: target, config: config, password: pass)
+                lock.withLock { clients[key] = c; if let pass { passwords[key] = pass } }
+                return c
+            } catch let error as FTPError {
+                // Anonymous FTP has nobody to ask.
+                guard case .reply(530, _) = error, !(target.user ?? "").isEmpty,
+                      let ask = lock.withLock({ asker }) else { throw error }
+                guard let answer = ask(target, pass != nil, config.serverID != nil) else {
+                    lock.withLock { _ = declined.insert(key) }
+                    throw error
+                }
+                if answer.remember, let id = config.serverID { _ = Keychain.set(answer.password, for: id) }
+                pass = answer.password
+            }
+        }
     }
 
     /// The saved password, read once. Call with the lock held.
@@ -109,6 +153,7 @@ final class FTPSessions: @unchecked Sendable {
     func disconnect(_ target: RemoteTarget) {
         let c = lock.withLock { () -> FTPClient? in
             passwords[target.key] = nil
+            declined.remove(target.key)
             return clients.removeValue(forKey: target.key)
         }
         c?.close()

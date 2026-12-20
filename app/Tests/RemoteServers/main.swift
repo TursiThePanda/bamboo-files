@@ -126,5 +126,104 @@ do {
     client.close()
 }
 
+// MARK: FTP login: the password question (BAM-117)
+
+/// A fake FTP server that wants the password "good" for any user but "anonymous".
+func ftpLoginServer(_ commands: Log) -> Loopback {
+    Loopback { fd in
+        writeAll(fd, "220 canned\r\n")
+        var anonymous = false
+        while let line = readLine(fd) {
+            commands.add(line)
+            let verb = line.split(separator: " ").first.map { $0.uppercased() } ?? ""
+            let arg = line.count > verb.count ? String(line.dropFirst(verb.count + 1)) : ""
+            switch verb {
+            case "USER": anonymous = arg == "anonymous"; writeAll(fd, "331 password please\r\n")
+            case "PASS": writeAll(fd, anonymous || arg == "good" ? "230 in\r\n" : "530 Login incorrect\r\n")
+            case "FEAT": writeAll(fd, "211-Features:\r\n UTF8\r\n211 End\r\n")
+            case "OPTS", "TYPE", "NOOP": writeAll(fd, "200 ok\r\n")
+            case "QUIT": writeAll(fd, "221 bye\r\n"); return
+            default: writeAll(fd, "502 not here\r\n")
+            }
+        }
+    }
+}
+
+/// Answers the password question from a list (nil: cancel) and records what was asked.
+final class Answers: @unchecked Sendable {
+    private let lock = NSLock()
+    private var left: [String?]
+    private(set) var asked: [Bool] = []   // `wrong` of each question
+    init(_ answers: [String?]) { left = answers }
+    func next(wrong: Bool) -> (password: String, remember: Bool)? {
+        lock.withLock {
+            asked.append(wrong)
+            guard !left.isEmpty, let a = left.removeFirst() else { return nil }
+            return (a, false)
+        }
+    }
+}
+
+func ftpURL(_ server: Loopback, user: String = "u") -> URL { URL(string: "ftp://\(user)@127.0.0.1:\(server.port)/")! }
+
+do {
+    let sessions = FTPSessions.shared
+    let server = ftpLoginServer(Log())
+    let url = ftpURL(server)
+    let target = RemoteTarget(url)!
+
+    // No saved password: the question is asked, the answer is used and kept for the next connection.
+    sessions.register(target, config: FTPConfig())
+    let a1 = Answers(["good"])
+    sessions.setPasswordAsker { _, wrong, _ in a1.next(wrong: wrong) }
+    let c1 = try sessions.client(for: url)
+    check(a1.asked == [false], "FTP login: a server without a password is asked for it once")
+    check((try? sessions.client(for: url)) === c1 && a1.asked.count == 1, "FTP login: the live connection is reused, no second question")
+    c1.close()
+    _ = try sessions.client(for: url)
+    check(a1.asked.count == 1, "FTP login: …and a later connection without a new question")
+
+    // A wrong answer: asked again, saying so; the right one then works.
+    sessions.register(target, config: FTPConfig())
+    let a2 = Answers(["bad", "good"])
+    sessions.setPasswordAsker { _, wrong, _ in a2.next(wrong: wrong) }
+    var ok = false
+    do { _ = try sessions.client(for: url); ok = true } catch {}
+    check(ok && a2.asked == [false, true], "FTP login: a refused password (530) is asked for again as wrong, then accepted")
+
+    // Cancel: an error, and no question again until the person connects.
+    sessions.register(target, config: FTPConfig())
+    let a3 = Answers([nil, "good"])
+    sessions.setPasswordAsker { _, wrong, _ in a3.next(wrong: wrong) }
+    var reply: Int?
+    do { _ = try sessions.client(for: url) } catch FTPError.reply(let code, _) { reply = code } catch {}
+    check(reply == 530 && a3.asked == [false], "FTP login: cancelling the question ends in the 530 error")
+    for _ in 0..<3 { _ = try? sessions.client(for: url) }
+    check(a3.asked.count == 1, "FTP login: after Cancel later requests (listing, search, sidebar) do not ask again")
+    sessions.allowPasswordQuestion(target)
+    var again = false
+    do { _ = try sessions.client(for: url); again = true } catch {}
+    check(again && a3.asked.count == 2, "FTP login: connecting on purpose asks again")
+
+    // Look-only edit keeps the connection; an edit of the login drops it.
+    let before = try sessions.client(for: url)
+    sessions.register(target, config: FTPConfig(), reset: false)
+    check((try? sessions.client(for: url)) === before, "FTP login: a changed icon, color or name keeps the connection")
+    sessions.register(target, config: FTPConfig(), reset: true)
+    let a4 = Answers(["good"])
+    sessions.setPasswordAsker { _, wrong, _ in a4.next(wrong: wrong) }
+    let after = try sessions.client(for: url)
+    check(after !== before && a4.asked == [false], "FTP login: a changed login drops the connection and the typed password")
+
+    // Anonymous FTP has nobody to ask.
+    let anon = RemoteTarget(URL(string: "ftp://127.0.0.1:\(server.port)/")!)!
+    sessions.register(anon, config: FTPConfig())
+    let a5 = Answers(["good"])
+    sessions.setPasswordAsker { _, wrong, _ in a5.next(wrong: wrong) }
+    _ = try? sessions.client(for: URL(string: "ftp://127.0.0.1:\(server.port)/")!)
+    check(a5.asked.isEmpty, "FTP login: anonymous login never asks")
+    sessions.setPasswordAsker(nil)
+}
+
 if failures > 0 { print("\(failures) FAILED"); exit(1) }
 print("all ok")

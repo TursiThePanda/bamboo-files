@@ -84,9 +84,11 @@ private struct ServerSearchBar: View {
                 Text(search.statusText(shown: tab.shownFinds))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    // The whole line, wrapped: a narrow pane used to cut it ("Found 0 -…").
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                     .textSelection(.enabled)
-                Spacer()
+                Spacer(minLength: 0)
                 if case .running = search.phase {
                     Button("Cancel") { search.cancel() }.controlSize(.small)
                 }

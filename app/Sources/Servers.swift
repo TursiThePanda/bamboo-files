@@ -105,6 +105,13 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
 
     var displayAddress: String { url?.absoluteString ?? "\(proto.rawValue)://\(host)/\(share)" }
 
+    /// True when `other` reaches the same server with the same login: only the look or the name changed.
+    /// Then the live connection and a typed password are kept; otherwise they are dropped.
+    func sameConnection(as other: Server) -> Bool {
+        proto == other.proto && host == other.host && user == other.user && ftpSecurity == other.ftpSecurity
+            && trustAnyCertificate == other.trustAnyCertificate && plainHTTP == other.plainHTTP && region == other.region
+    }
+
     /// True when a mounted volume came from this server and share.
     func matches(_ remote: URL?) -> Bool {
         guard let remote, let mineURL = url, remote.scheme?.lowercased() == proto.scheme,
@@ -148,14 +155,20 @@ final class ServerStore: ObservableObject {
         writer = SavedList.Writer(key: key, base: saved) { SavedListAlert.askStartOver(.servers) }
         servers = saved
         for server in servers { registerRemote(server) }
+        // A saved FTP server whose password is missing or refused asks for it, once, on the main thread.
+        FTPSessions.shared.setPasswordAsker { target, wrong, canRemember in
+            let ask = { MainActor.assumeIsolated { Askpass.askFTPPassword(target: target, wrong: wrong, canRemember: canRemember) } }
+            return Thread.isMainThread ? ask() : DispatchQueue.main.sync(execute: ask)
+        }
     }
 
     /// The password dialog finds a saved server's Keychain entry through this.
-    private func registerRemote(_ server: Server) {
+    /// `reset: false`: the live connection and a typed password stay (see `Server.sameConnection`).
+    private func registerRemote(_ server: Server, reset: Bool = true) {
         guard let target = server.remoteTarget else { return }
         switch server.proto {
-        case .s3: S3Sessions.shared.register(target, config: server.s3Config)
-        case .ftp: FTPSessions.shared.register(target, config: server.ftpConfig)
+        case .s3: S3Sessions.shared.register(target, config: server.s3Config, reset: reset)
+        case .ftp: FTPSessions.shared.register(target, config: server.ftpConfig, reset: reset)
         default: SFTPSessions.shared.register(target, serverID: server.id)
         }
     }
@@ -163,13 +176,15 @@ final class ServerStore: ObservableObject {
     func state(_ server: Server) -> ServerState { states[server.id] ?? .disconnected }
 
     func add(_ server: Server, password: String?) {
+        var keepConnection = false
         if let i = servers.firstIndex(where: { $0.id == server.id }) {
             // A saved password belongs to the host and protocol it was given for: with either
             // changed and no new password typed, the old one must not go to the new place.
             let old = servers[i]
-            if (old.host != server.host || old.proto != server.proto), password?.isEmpty != false {
+            if (old.host != server.host || old.proto != server.proto || old.user != server.user), password?.isEmpty != false {
                 Keychain.delete(server.id)
             }
+            keepConnection = old.sameConnection(as: server) && password?.isEmpty != false
             servers[i] = server
         } else {
             servers.append(server)
@@ -178,7 +193,7 @@ final class ServerStore: ObservableObject {
             Alerts.error(String(localized: "The password of \(server.name) could not be saved", comment: "%@ is a server name"),
                          detail: String(localized: "The Keychain refused it. It may be locked, or access was denied."))
         }
-        registerRemote(server)
+        registerRemote(server, reset: !keepConnection)
     }
 
     /// Removing a server also deletes its saved password, which cannot be undone: ask first.
@@ -278,7 +293,9 @@ final class ServerStore: ObservableObject {
                 if let saved { replacedPassword[server.id] = saved }
             }
         }
-        registerRemote(server)
+        // A typed password is new: the connection and what was remembered of the old one go.
+        registerRemote(server, reset: password?.isEmpty == false)
+        FTPSessions.shared.allowPasswordQuestion(target)
         states[server.id] = .connecting
         let result: Result<URL, Error> = await Task.detached {
             do {
