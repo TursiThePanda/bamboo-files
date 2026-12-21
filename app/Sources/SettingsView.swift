@@ -5,26 +5,46 @@ struct SettingsView: View {
     /// Settings opens on the pane last looked at (Apple's guidelines).
     @AppStorage("settingsPane") private var pane = "general"
     @State private var metrics: PaneMetrics?
+    /// Content height per pane: measured off screen after Settings opens, then kept up to date from
+    /// what the shown pane settles at. The window moves to it as soon as a pane is selected.
+    @State private var heights: [String: CGFloat] = [:]
 
     static let width = SettingsWindowSizer.width
+    private static let tags = ["general", "view", "sidebar", "tags", "servers", "archives", "phones"]
 
     var body: some View {
         TabView(selection: $pane) {
-            tab("general", "General", "gearshape") { GeneralSettings() }
-            tab("view", "View", "eye") { ViewSettings() }
-            tab("sidebar", "Sidebar", "sidebar.left") { SidebarSettings() }
-            tab("tags", "Tags", "tag") { TagSettings() }
-            tab("servers", "Servers", "server.rack") { ServersPane() }
-            tab("archives", "Archives", "archivebox") { ArchiveSettings() }
-            tab("phones", "Phones", "smartphone") { PhonesPane() }
+            tab("general", "General", "gearshape")
+            tab("view", "View", "eye")
+            tab("sidebar", "Sidebar", "sidebar.left")
+            tab("tags", "Tags", "tag")
+            tab("servers", "Servers", "server.rack")
+            tab("archives", "Archives", "archivebox")
+            tab("phones", "Phones", "smartphone")
         }
         // Panes that were renamed or merged: the last pane looked at may be an old name.
-        .onAppear { pane = Self.current(pane) }
+        .onAppear {
+            pane = Self.current(pane)
+            PaneHeights.measureAll(Self.tags, known: { Set(heights.keys) }, view: { content($0) },
+                                   store: { heights[$0] = $1 })
+        }
         // The window follows the selected pane like Finder's. SwiftUI did not resize it by itself,
         // so SettingsWindowSizer sets the size on the NSWindow.
         .frame(width: Self.width)
         .frame(minHeight: SettingsWindowSizer.minHeight, maxHeight: .infinity)
-        .background(SettingsWindowSizer(metrics: metrics?.pane == pane ? metrics : nil))
+        .background(SettingsWindowSizer(pane: pane, metrics: metrics, heights: heights))
+    }
+
+    private func content(_ tag: String) -> AnyView {
+        switch tag {
+        case "view": return AnyView(ViewSettings())
+        case "sidebar": return AnyView(SidebarSettings())
+        case "tags": return AnyView(TagSettings())
+        case "servers": return AnyView(ServersPane())
+        case "archives": return AnyView(ArchiveSettings())
+        case "phones": return AnyView(PhonesPane())
+        default: return AnyView(GeneralSettings())
+        }
     }
 
     /// The pane a stored name opens: Network went into Servers, Header and Appearance into View.
@@ -37,11 +57,13 @@ struct SettingsView: View {
         }
     }
 
-    private func tab<Content: View>(_ tag: String, _ title: LocalizedStringKey, _ symbol: String,
-                                    @ViewBuilder content: () -> Content) -> some View {
-        SettingsPane(tag: tag, content: content) { metrics = $0 }
-            .tabItem { Label(title, systemImage: symbol) }
-            .tag(tag)
+    private func tab(_ tag: String, _ title: LocalizedStringKey, _ symbol: String) -> some View {
+        SettingsPane(tag: tag, content: { content(tag) }) { settled in
+            metrics = settled
+            heights[settled.pane] = settled.content
+        }
+        .tabItem { Label(title, systemImage: symbol) }
+        .tag(tag)
     }
 }
 

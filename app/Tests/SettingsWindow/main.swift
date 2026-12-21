@@ -12,7 +12,7 @@ import AppKit
 import SwiftUI
 
 final class Shared: @unchecked Sendable {
-    let lock = NSLock(); var number = 0; var step = -1; var samples: [(t: Double, step: Int, top: Double, height: Double)] = []
+    let lock = NSLock(); var number = 0; var step = -1; var switchedFlags: [Int: Bool] = [:]; var samples: [(t: Double, step: Int, top: Double, height: Double)] = []
 }
 let shared = Shared()
 let steps: [(String, Int)] = [("medium", 1), ("short", 1), ("tall", 1), ("medium", 1), ("list", 1), ("list", 5), ("list", 20), ("medium", 1), ("tall", 1), ("list", 1), ("medium", 1)]
@@ -23,23 +23,35 @@ let started = Date()
 struct TrialView: View {
     @ObservedObject var model = Model.one
     @State private var metrics: PaneMetrics?
+    @State private var heights: [String: CGFloat] = [:]
     var body: some View {
         TabView(selection: $model.pane) {
-            pane("short") { Form { Toggle("One", isOn: .constant(true)) ; Text("Short") ; Text("Third") }.formStyle(.grouped).scrollDisabled(true) }
-            pane("medium") { Form { Section("Options") { ForEach(0..<8, id: \.self) { Toggle("Option \($0)", isOn: .constant($0 % 2 == 0)) } }
-                Section("More") { Text("A longer note that wraps over more than one line in a window that is four hundred and sixty points wide.").font(.callout) } }.formStyle(.grouped).scrollDisabled(true) }
-            pane("list") { VStack(alignment: .leading, spacing: 10) {
-                List { ForEach(0..<model.rows, id: \.self) { Text("Row \($0)").frame(height: 30) } }.listStyle(.bordered)
-                    .frame(height: min(max(CGFloat(model.rows) * 46 + 8, 120), 320))
-                Text("Drag to reorder.").font(.callout) }.padding(20) }
-            pane("tall") { VStack(alignment: .leading) { ForEach(0..<60, id: \.self) { Text("Line \($0)") } }.padding(20) }
+            ForEach(Self.tags, id: \.self) { tag in pane(tag) }
         }
         .frame(width: SettingsWindowSizer.width)
         .frame(minHeight: SettingsWindowSizer.minHeight, maxHeight: .infinity)
-        .background(SettingsWindowSizer(metrics: metrics?.pane == model.pane ? metrics : nil))
+        .background(SettingsWindowSizer(pane: model.pane, metrics: metrics, heights: heights))
+        // The same off-screen measurement as the app's, once after the window opens.
+        .onAppear { PaneHeights.measureAll(Self.tags, known: { Set(heights.keys) }, view: { content($0) }, store: { heights[$0] = $1 }) }
+        // A pane that is not shown has no settled measurement; the list's rows were changed behind it.
+        .onChange(of: model.rows) { if model.pane != "list" { heights["list"] = PaneHeights.measure(content("list")) } }
     }
-    private func pane<C: View>(_ tag: String, @ViewBuilder content: () -> C) -> some View {
-        SettingsPane(tag: tag, content: content) { metrics = $0 }.tabItem { Label(tag.capitalized, systemImage: "circle") }.tag(tag)
+    static let tags = ["short", "medium", "list", "tall"]
+    func content(_ tag: String) -> AnyView {
+        switch tag {
+        case "short": return AnyView(Form { Toggle("One", isOn: .constant(true)) ; Text("Short") ; Text("Third") }.formStyle(.grouped).scrollDisabled(true))
+        case "medium": return AnyView(Form { Section("Options") { ForEach(0..<8, id: \.self) { Toggle("Option \($0)", isOn: .constant($0 % 2 == 0)) } }
+            Section("More") { Text("A longer note that wraps over more than one line in a window that is four hundred and sixty points wide.").font(.callout) } }.formStyle(.grouped).scrollDisabled(true))
+        case "list": return AnyView(VStack(alignment: .leading, spacing: 10) {
+            List { ForEach(0..<model.rows, id: \.self) { Text("Row \($0)").frame(height: 30) } }.listStyle(.bordered)
+                .frame(height: min(max(CGFloat(model.rows) * 46 + 8, 120), 320))
+            Text("Drag to reorder.").font(.callout) }.padding(20))
+        default: return AnyView(VStack(alignment: .leading) { ForEach(0..<60, id: \.self) { Text("Line \($0)") } }.padding(20))
+        }
+    }
+    private func pane(_ tag: String) -> some View {
+        SettingsPane(tag: tag, content: { content(tag) }) { settled in metrics = settled; heights[settled.pane] = settled.content }
+            .tabItem { Label(tag.capitalized, systemImage: "circle") }.tag(tag)
     }
 }
 struct Opener: View {
@@ -67,7 +79,10 @@ struct Opener: View {
     try? await Task.sleep(for: .milliseconds(200))
     print("reduce motion \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion), start \(Model.one.pane) height \(w.frame.height), visible \(w.screen?.visibleFrame.height ?? 0)")
     for (i, s) in steps.enumerated() {
-        shared.lock.withLock { shared.step = i }
+        // Rows are changed behind the pane that is shown (and given a moment), then the pane is switched.
+        if Model.one.rows != s.1 && Model.one.pane != s.0 { Model.one.rows = s.1; try? await Task.sleep(for: .milliseconds(200)) }
+        let sameRowsPane = Model.one.pane == s.0
+        shared.lock.withLock { shared.step = i; shared.switchedFlags[i] = !sameRowsPane }
         Model.one.rows = s.1; Model.one.pane = s.0
         try? await Task.sleep(for: .milliseconds(1100))
     }
@@ -88,6 +103,8 @@ struct Opener: View {
         if abs(last.height - first.height) > 40, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             check(path.count > 5, "animated")
         }
+        // The window must start moving at once when a pane is selected, also on the first visit. A change of the shown pane's content (rows) is not a switch.
+        if shared.switchedFlags[i] == true && abs(last.height - first.height) > 1 { check(changes * 1000 <= 40, String(format: "begins within 40 ms (%.0f)", changes * 1000)) }
         check(last.height <= (w.screen?.visibleFrame.height ?? .infinity), "fits the screen")
         let key = "\(s.0)/\(s.1)"
         check(abs(rest[key, default: last.height] - last.height) < 1, "same height as at the last visit")
