@@ -24,7 +24,7 @@ struct Sidebar: View {
     @State private var draft = ""
     /// What saves the name being typed; set when its field appears.
     @State private var pendingCommit: ((String) -> Void)?
-    @FocusState private var renameFocused: Bool
+    @FocusState private var renameFocused: String?
     /// A row the arrow keys stopped on that would start a connection (a server that is not
     /// connected, a computer on the network, a phone). It is only selected; Return opens it.
     @State private var keyboardRow: Row?
@@ -559,14 +559,14 @@ struct Sidebar: View {
         if let key, renaming == key {
             TextField("", text: $draft)
                 .textFieldStyle(.plain)
-                .focused($renameFocused)
+                .focused($renameFocused, equals: key)
                 .onAppear {
                     pendingCommit = commit
-                    DispatchQueue.main.async { renameFocused = true }
+                    DispatchQueue.main.async { renameFocused = key }
                 }
                 .onSubmit { finishRename(key, commit) }
                 .onExitCommand { renaming = nil }
-                .onChange(of: renameFocused) { _, now in if !now { finishRename(key, commit) } }
+                .onChange(of: renameFocused) { old, now in if old == key && now != key { finishRename(key, commit) } }
         } else {
             Text(title).lineLimit(1)
         }
