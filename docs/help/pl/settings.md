@@ -5,7 +5,6 @@ Okno Bamboo Files > Ustawienia… (⌘,) ma siedem kart. Otwiera się na karcie,
 ## Ogólne
 
 - **Język**: Język systemu stosuje kolejność z Ustawień systemowych > Ogólne > Język i region. Możesz też wybrać English, Čeština, Deutsch, Français, Polski, Español lub Italiano tylko dla Bamboo Files. Nowy język pojawi się po ponownym uruchomieniu Bamboo Files (Uruchom ponownie).
-- **Pokazuj ukryte pliki**: to samo co ⇧⌘.
 
 Otwieranie:
 
@@ -16,11 +15,12 @@ Otwieranie:
 - **Dostęp do plików**: czy Bamboo Files ma Pełny dostęp do dysku, z przyciskiem, który otwiera właściwą stronę Ustawień systemowych. Zobacz [Problemy i rozwiązania](troubleshooting.md).
 - **Uaktualnienia**: zobacz [Uaktualnienia](updates.md).
 
-## Wygląd
+## Widok
 
 - **Kolor wyróżnienia**: kolor zaznaczonych wierszy i innych wyróżnień w oknie. Domyślnie jest to kolor folderów z Ustawień systemowych. Używa go cała aplikacja: zaznaczenia, kontrolki we wszystkich oknach, ikony na pasku bocznym i ikony folderów, przekolorowywane, gdy różni się od koloru folderów w macOS. Menu, domyślny przycisk w oknach dialogowych i zaznaczony tekst zachowują kolor akcentu z Ustawień systemowych, bo rysuje je macOS.
 - **Nowe foldery otwieraj w**: widok dla folderów, które nie były jeszcze otwierane.
 - **Wielkość ikon w widoku szczegółów** i **Wielkość ikon w widoku ikon**: to samo co zsunięcie palców lub ⌘+ i ⌘−.
+- **Pokazuj ukryte pliki**: to samo co ⇧⌘.
 - **Pokazuj ostatnie daty jako Dzisiaj i Wczoraj**: gdy opcja jest wyłączona, każda data jest zapisana tak samo, więc daty układają się równo.
 - **Przyciski w nagłówku**: które przyciski są w nagłówku okna i w jakiej kolejności. Przeciągaj zaznaczone przyciski, aby zmienić ich kolejność. Wszystko, co nie jest zaznaczone, nadal jest w menu ≡ na końcu nagłówka.
 

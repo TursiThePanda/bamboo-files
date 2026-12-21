@@ -5,7 +5,6 @@ Bamboo Files > Settings… (⌘,) has seven tabs. It opens on the tab you looked
 ## General
 
 - **Language**: System follows the order in System Settings > General > Language & Region. Or pick English, Čeština, Deutsch, Français, Polski, Español or Italiano for Bamboo Files only. The new language shows after Bamboo Files restarts (Restart Now).
-- **Show hidden files**: the same as ⇧⌘.
 
 Opening:
 
@@ -18,11 +17,12 @@ Then:
 - **Access to files**: whether Bamboo Files has Full Disk Access, with a button that opens the right page of System Settings. See [Problems and answers](troubleshooting.md).
 - **Updates**: see [Updates](updates.md).
 
-## Appearance
+## View
 
 - **Highlight colour**: the colour of selected rows and other highlights in the window. By default it follows the folder colour from System Settings. The whole app uses it: selections, controls in every window, sidebar icons and folder icons, which are recoloured when it differs from the folder colour of macOS. Menus, the default button in dialogs and text selection keep the accent colour from System Settings, because macOS draws them.
 - **New folders open in**: the view for folders you have not opened before.
 - **Icon size in Details** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.
+- **Show hidden files**: the same as ⇧⌘.
 - **Show recent dates as Today and Yesterday**: off writes every date the same way, so dates line up.
 - **Buttons in the header**: which buttons sit in the header of the window and in what order. Drag the ticked ones to reorder them. Whatever is not ticked is still in the ≡ menu at the end of the header.
 

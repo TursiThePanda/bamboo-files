@@ -13,7 +13,7 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $pane) {
             tab("general", "General", "gearshape") { GeneralSettings() }
-            tab("appearance", "Appearance", "paintpalette") { AppearanceSettings() }
+            tab("view", "View", "eye") { ViewSettings() }
             tab("sidebar", "Sidebar", "sidebar.left") { SidebarSettings() }
             tab("tags", "Tags", "tag") { TagSettings() }
             tab("servers", "Servers", "server.rack") { ServersPane() }
@@ -29,12 +29,12 @@ struct SettingsView: View {
         .background(SettingsWindowSizer(metrics: metrics?.pane == pane ? metrics : nil))
     }
 
-    /// The pane a stored name opens: Network went into Servers, Header into Appearance.
+    /// The pane a stored name opens: Network went into Servers, Header and Appearance into View.
     static func current(_ stored: String) -> String {
         switch stored {
         case "network": return "servers"
-        case "header": return "appearance"
-        case "general", "appearance", "sidebar", "tags", "servers", "archives", "phones": return stored
+        case "header", "appearance": return "view"
+        case "general", "view", "sidebar", "tags", "servers", "archives", "phones": return stored
         default: return "general"
         }
     }
@@ -177,7 +177,6 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             LanguageSettings()
-            Toggle("Show hidden files", isOn: $settings.showHidden)
             Section("Opening") {
                 if DefaultFileViewer.isAvailable {
                     Toggle("Open “Show in Finder” in Bamboo Files", isOn: $replacesFinder)
@@ -213,8 +212,8 @@ private struct GeneralSettings: View {
     }
 }
 
-/// Settings > Appearance: how Bamboo looks, and the header's buttons.
-private struct AppearanceSettings: View {
+/// Settings > View: what the windows show and how, and the header's buttons.
+private struct ViewSettings: View {
     @ObservedObject private var settings = Settings.shared
 
     var body: some View {
@@ -241,6 +240,7 @@ private struct AppearanceSettings: View {
                 }
                 Text("Pinch on the trackpad or choose View > Bigger Icons or Smaller Icons to change the icon size of the view you are in.")
                     .font(.callout).foregroundStyle(.secondary)
+                Toggle("Show hidden files", isOn: $settings.showHidden)
                 Toggle("Show recent dates as Today and Yesterday", isOn: $settings.relativeDates)
                 Text("Off: every date in the list is written the same way, so the dates line up.")
                     .font(.callout).foregroundStyle(.secondary)

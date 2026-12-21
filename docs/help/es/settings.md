@@ -5,7 +5,6 @@ Bamboo Files > Ajustes… (⌘,) tiene siete pestañas. Se abre en la última pe
 ## General
 
 - **Idioma**: Idioma del sistema sigue el orden de Ajustes del Sistema > General > Idioma y región. O elige English, Čeština, Deutsch, Français, Polski, Español o Italiano solo para Bamboo Files. El nuevo idioma aparece cuando Bamboo Files se reinicia (Reiniciar ahora).
-- **Mostrar archivos ocultos**: lo mismo que ⇧⌘.
 
 Apertura:
 
@@ -16,11 +15,12 @@ Apertura:
 - **Acceso a los archivos**: si Bamboo Files tiene Acceso total al disco, con un botón que abre la página correcta de Ajustes del Sistema. Consulta [Problemas y respuestas](troubleshooting.md).
 - **Actualizaciones**: consulta [Actualizaciones](updates.md).
 
-## Apariencia
+## Visualización
 
 - **Color de resalte**: el color de las filas seleccionadas y de otros resaltes de la ventana. Por omisión sigue el color de carpeta de Ajustes del Sistema. La usa toda la app: selecciones, controles en todas las ventanas, iconos de la barra lateral e iconos de carpeta, que se recolorean cuando difiere del color de carpetas de macOS. Los menús, el botón predeterminado de los diálogos y el texto seleccionado conservan el color de acento de Ajustes del Sistema, porque los dibuja macOS.
 - **Las carpetas nuevas se abren en**: la vista de las carpetas que no has abierto antes.
 - **Tamaño de icono en Detalles** y **Tamaño de icono en Iconos**: lo mismo que pellizcar o ⌘+ y ⌘−.
+- **Mostrar archivos ocultos**: lo mismo que ⇧⌘.
 - **Mostrar las fechas recientes como Hoy y Ayer**: desactivado escribe todas las fechas igual, así que quedan alineadas.
 - **Botones de la cabecera**: qué botones hay en la cabecera de la ventana y en qué orden. Arrastra los marcados para reordenarlos. Lo que no está marcado sigue en el menú ≡ al final de la cabecera.
 

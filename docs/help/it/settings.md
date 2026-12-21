@@ -5,7 +5,6 @@ Bamboo Files > Impostazioni… (⌘,) ha sette schede. Si apre sull’ultima sch
 ## Generali
 
 - **Lingua**: Lingua di sistema segue l’ordine in Impostazioni di Sistema > Generali > Lingua e Regione. Oppure scegli English, Čeština, Deutsch, Français, Polski, Español o Italiano solo per Bamboo Files. La nuova lingua compare dopo il riavvio di Bamboo Files (Riavvia ora).
-- **Mostra i file nascosti**: come ⇧⌘.
 
 Apertura:
 
@@ -16,11 +15,12 @@ Apertura:
 - **Accesso ai file**: se Bamboo Files ha l’Accesso completo al disco, con un pulsante che apre la pagina giusta di Impostazioni di Sistema. Vedi [Problemi e risposte](troubleshooting.md).
 - **Aggiornamenti**: vedi [Aggiornamenti](updates.md).
 
-## Aspetto
+## Vista
 
 - **Colore evidenziazione**: il colore delle righe selezionate e delle altre evidenziazioni nella finestra. Per impostazione predefinita segue il colore delle cartelle di Impostazioni di Sistema. La usa tutta l’app: selezioni, controlli in tutte le finestre, icone della barra laterale e icone delle cartelle, ricolorate quando differisce dal colore delle cartelle di macOS. I menu, il pulsante predefinito nelle finestre di dialogo e il testo selezionato mantengono il colore di accento delle Impostazioni di Sistema, perché li disegna macOS.
 - **Le nuove cartelle si aprono in**: la vista per le cartelle che non hai mai aperto.
 - **Dimensione icone in Dettagli** e **Dimensione icone in Icone**: come un pizzico o ⌘+ e ⌘−.
+- **Mostra i file nascosti**: come ⇧⌘.
 - **Mostra le date recenti come Oggi e Ieri**: se disattivato, tutte le date sono scritte allo stesso modo, così restano allineate.
 - **Pulsanti nell’intestazione**: quali pulsanti si trovano nell’intestazione della finestra e in quale ordine. Trascina quelli selezionati per riordinarli. Ciò che non è selezionato resta comunque nel menu ≡ alla fine dell’intestazione.
 
