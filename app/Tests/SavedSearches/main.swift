@@ -59,6 +59,12 @@ check(store.add(name: "again", text: "report", folder: "/home/x", address: "sftp
 check(store.add(name: nil, text: "report", folder: "/home/x")?.address == nil, "a local search with the same path is another one")
 check(s1.isServer && s1.serverURL?.host == "one.example" && !a.isServer && a.serverURL == nil, "server searches say so")
 check(SavedSearch.defaultName(text: "report", folder: "/home/x", host: "one.example") == "report – x · one.example" && SavedSearch.defaultName(text: "t", folder: "/", host: "h") == "t – h", "default name of a server search")
+check(SavedSearch.defaultName(text: "report", folder: "/", host: "Trial FTP") == "report – Trial FTP", "default name carries the server's own name")
+// The sidebar marks the saved search a search on a server shows, not the server.
+let mark = SavedSearchStore.match(in: store.items, text: " report ", address: "sftp://u@one.example/home/x")
+check(mark == store.items.first { $0.address == "sftp://u@one.example/home/x" && $0.text == "report" }?.id && mark != nil, "a server search matches its saved search")
+check(SavedSearchStore.match(in: store.items, text: "other", address: "sftp://u@one.example/home/x") == nil, "another text matches none")
+check(SavedSearchStore.match(in: store.items, text: "report", address: nil) == nil, "no address matches none")
 let reloaded2 = SavedSearchStore(defaults: defaults)
 check(reloaded2.items == store.items && reloaded2.items.contains { $0.address == "sftp://u@two.example/home/x" }, "the address is saved and loads again")
 let stored = String(decoding: defaults.data(forKey: SavedSearchStore.key)!, as: UTF8.self)

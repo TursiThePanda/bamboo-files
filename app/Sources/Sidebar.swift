@@ -26,6 +26,8 @@ struct Sidebar: View {
     /// A row the arrow keys stopped on that would start a connection (a server that is not
     /// connected, a computer on the network, a phone). It is only selected; Return opens it.
     @State private var keyboardRow: Row?
+    /// Counts changes of the search text of the active tab, so the selected row follows a search on a server.
+    @State private var searchTick = 0
 
     var body: some View {
         // A selectable list, as macOS sidebars are: the row of the folder the window shows is
@@ -296,6 +298,7 @@ struct Sidebar: View {
         // Going anywhere drops a row that was only selected.
         .onChange(of: window.activeTab.id) { _, _ in keyboardRow = nil }
         .onReceive(window.activeTab.$url.dropFirst()) { _ in keyboardRow = nil }
+        .onReceive(window.activeTab.$searchText.removeDuplicates()) { _ in searchTick &+= 1 }
         .listStyle(.sidebar)
         .background(SourceListSelectionOff())
     }
@@ -335,6 +338,13 @@ struct Sidebar: View {
     /// folder (as in Finder; a subfolder selects nothing).
     private var currentRow: Row? {
         let url = window.activeTab.url
+        // A saved search on a server shows the server's folder with the text typed in: it is the
+        // search that is selected, not the server.
+        if window.activeTab.isServerSearch, let text = window.activeTab.searchText,
+           let scope = window.activeTab.searchScope,
+           let id = SavedSearchStore.match(in: searches.items, text: text, address: ServerSearch.address(of: scope)) {
+            return .search(id)
+        }
         switch VirtualLocation(url) {
         case .recents?: return .recents
         case .tag(let name)?: return .tag(name)

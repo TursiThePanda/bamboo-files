@@ -62,6 +62,14 @@ final class SavedSearchStore: ObservableObject {
         items[i].name = name
     }
 
+    /// The saved search a search on a server shows: the same text in the same folder, by the
+    /// address `ServerSearch.address(of:)` gives. nil when the text is not a saved one.
+    static func match(in items: [SavedSearch], text: String, address: String?) -> SavedSearch.ID? {
+        guard let address else { return nil }
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return items.first { $0.address == address && $0.text == text }?.id
+    }
+
     func move(from source: IndexSet, to destination: Int) {
         var list = items
         let moving = source.sorted().map { list[$0] }
