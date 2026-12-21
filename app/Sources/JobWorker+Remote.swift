@@ -45,8 +45,15 @@ extension JobWorker {
         func store(_ url: URL) -> MergeStore { url.isFileURL ? localStore : serverStore }
 
         // Count the bytes first, for the progress bar.
+        // A folder on a server is looked through before anything is fetched: one that cannot be copied
+        // (a link back into itself, no access) is left out with its reason, instead of being fetched
+        // half. Nothing of it is counted.
         var total: Int64 = 0
-        for src in sources where counted(src) { total += sizeOf(src) }
+        var refused: [String: String] = [:]
+        for src in sources where counted(src) {
+            if src.isFileURL { total += sizeOf(src); continue }
+            do { total += try remoteSize(try client(src), src.path) } catch { refused[src.absoluteString] = error.localizedDescription }
+        }
         publish { [total] in $0.totalBytes = total }
         startTime = Date()
         var errors: [String] = []
@@ -151,6 +158,10 @@ extension JobWorker {
                 leftBehind(src)
                 continue
             }
+            if let reason = refused[src.absoluteString] {
+                errors.append("\(src.lastPathComponent): \(reason)")
+                continue
+            }
             var target = destination.appendingPathComponent(src.lastPathComponent).normalized
             var replacing = false
             var merging = false
@@ -193,7 +204,14 @@ extension JobWorker {
             } catch is Cancelled {
                 return .cancelled
             } catch {
-                errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
+                var text = "\(src.lastPathComponent): \(error.localizedDescription)"
+                // A copy that stops halfway leaves what arrived under its final name (a replace takes it
+                // away again): the message must say so, and where it lies.
+                if !replacing, !(error is SafeReplace.Stranded), exists(target) {
+                    let place = target.isFileURL ? target.path : target.absoluteString
+                    text += "\n" + String(localized: "The copy is incomplete. What arrived is left in \(place)", comment: "%@ is the path of the unfinished copy")
+                }
+                errors.append(text)
             }
         }
         return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))

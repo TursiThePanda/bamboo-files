@@ -11,14 +11,35 @@ enum RemoteTree {
         }
     }
 
-    /// The bytes a copy of `path` will transfer.
+    /// A folder that holds a link back into itself: a copy would never end.
+    struct LinkLoop: LocalizedError {
+        let link: String
+        var errorDescription: String? {
+            String(localized: "A link inside leads back into the folder itself, so it cannot be copied: \(link)", comment: "%@ is the path of the link on the server")
+        }
+    }
+
+    /// The bytes a copy of `path` will transfer. This is also the look before a copy starts: it lists
+    /// every folder but fetches nothing, and it throws when a link leads to a folder the walk is
+    /// already inside (a link to the parent, or two links to each other), or when folders nest too
+    /// deep. A link to a sibling folder is not a loop and is counted like any folder.
     static func size(_ client: RemoteClient, _ path: String) throws -> Int64 {
+        try size(client, path, inside: [try client.realPath(path)])
+    }
+
+    /// `inside` holds the real paths of the folders the walk is in, the last one being `path`.
+    private static func size(_ client: RemoteClient, _ path: String, inside: [String]) throws -> Int64 {
         try checkDepth(path)
         let attrs = try client.stat(path)
         guard attrs.isDirectory else { return Int64(attrs.size ?? 0) }
         var total: Int64 = 0
         for entry in try client.list(path) {
-            total += entry.attributes.isDirectory ? try size(client, path + "/" + entry.name) : Int64(entry.attributes.size ?? 0)
+            let child = path + "/" + entry.name
+            guard entry.attributes.isDirectory else { total += Int64(entry.attributes.size ?? 0); continue }
+            // A real folder lies where its parent does; only a link has to be asked where it leads.
+            let real = entry.attributes.isSymlink ? try client.realPath(child) : ((inside.last ?? "") == "/" ? "" : (inside.last ?? "")) + "/" + entry.name
+            if inside.contains(real) { throw LinkLoop(link: child) }
+            total += try size(client, child, inside: inside + [real])
         }
         return total
     }

@@ -58,6 +58,7 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
         return a
     }
     func exists(_ path: String) -> Bool { true }
+    func realPath(_ path: String) throws -> String { resolve(path) }
     func makeDirectory(_ path: String) throws {}
     func createEmptyFile(_ path: String) throws {}
     func removeRecursively(_ path: String) throws {}
@@ -82,32 +83,111 @@ func hooks() -> RemoteTree.DownloadHooks {
     RemoteTree.DownloadHooks(isCancelled: { false }, progress: nil, fileDone: nil, finish: { _, _ in })
 }
 
-// MARK: the findings of BAM-124
+// MARK: a link back into the folder is found before anything is fetched
 
-// Finding 1: a folder that holds a link to itself. The size walk fails, and the download that follows
-// it (the app asks for the size with try?, so the failure does not stop the copy) writes copies first.
+func isLoop(_ error: Error) -> Bool { error is RemoteTree.LinkLoop }
+
+// A folder that holds a link to itself: refused by the look, which fetches nothing and is short.
 do {
     let c = FakeClient(["/d": ["a.txt", "b.txt", "loop~"]])
     c.links = ["/d/loop": "/d"]
-    check((try? RemoteTree.size(c, "/d")) == nil, "size: a link to the parent ends in an error")
-    let out = scratch()
-    defer { try? FileManager.default.removeItem(at: out) }
-    var failed = false
-    do { try RemoteTree.download(c, "/d", out.appendingPathComponent("d"), hooks()) } catch { failed = true }
-    check(failed, "download: the same error comes, but late")
-    check(c.downloads.count >= 90, "download: copies of the files were already fetched (\(c.downloads.count))")
+    var loop = false
+    do { _ = try RemoteTree.size(c, "/d") } catch { loop = isLoop(error) }
+    check(loop, "a link to the parent is a loop")
+    check(c.downloads.isEmpty && c.lists == 1, "and the look fetched nothing and listed one folder (\(c.lists))")
 }
 
-// Finding 2: a download that fails in the middle leaves what it got, under the final name.
+// A link deeper down that points at an upper folder.
+do {
+    let c = FakeClient(["/d": ["sub/", "a.txt"], "/d/sub": ["up~"]])
+    c.links = ["/d/sub/up": "/d"]
+    var loop = false
+    do { _ = try RemoteTree.size(c, "/d") } catch { loop = isLoop(error) }
+    check(loop, "a link two levels down to the top folder is a loop")
+}
+
+// A link to the folder it lies in.
+do {
+    let c = FakeClient(["/d": ["sub/", "a.txt"], "/d/sub": ["me~"]])
+    c.links = ["/d/sub/me": "/d/sub"]
+    var loop = false
+    do { _ = try RemoteTree.size(c, "/d") } catch { loop = isLoop(error) }
+    check(loop, "a link to its own folder is a loop")
+}
+
+// Two folders with links to each other: no folder is the parent of the other, still a loop.
+do {
+    let c = FakeClient(["/r": ["a/", "b/"], "/r/a": ["x.txt", "tob~"], "/r/b": ["y.txt", "toa~"]])
+    c.links = ["/r/a/tob": "/r/b", "/r/b/toa": "/r/a"]
+    var loop = false
+    do { _ = try RemoteTree.size(c, "/r") } catch { loop = isLoop(error) }
+    check(loop, "two folders linking to each other are a loop")
+    check(c.lists < 20, "and the look ends soon (\(c.lists) listings)")
+}
+
+// Two links to the parent beside each other used to make the walk grow with every level.
+do {
+    let c = FakeClient(["/d": ["real/", "up1~", "up2~", "f.txt"], "/d/real": ["x.txt"]])
+    c.links = ["/d/up1": "/d", "/d/up2": "/d"]
+    c.limit = 1000
+    var loop = false
+    do { _ = try RemoteTree.size(c, "/d") } catch { loop = isLoop(error) }
+    check(loop && c.lists < 10, "two links to the parent: refused at once (\(c.lists) listings)")
+}
+
+// A link to a sibling folder is not a loop: it is counted, and it downloads.
+do {
+    let c = FakeClient(["/d": ["real/", "alias~", "f.txt"], "/d/real": ["x.txt", "y.txt"]])
+    c.links = ["/d/alias": "/d/real"]
+    check((try? RemoteTree.size(c, "/d")) == 50, "a link to a sibling folder: its files are counted (\((try? RemoteTree.size(c, "/d")) ?? -1))")
+    let out = scratch()
+    defer { try? FileManager.default.removeItem(at: out) }
+    let target = out.appendingPathComponent("d")
+    try RemoteTree.download(c, "/d", target, hooks())
+    let names = ((try? FileManager.default.contentsOfDirectory(atPath: target.appendingPathComponent("alias").path)) ?? []).sorted()
+    check(names == ["x.txt", "y.txt"], "and the copy holds it (\(names))")
+}
+
+// A link to a sibling folder, and one to a folder further up the siblings' side.
+do {
+    let c = FakeClient(["/d": ["a/", "b/"], "/d/a": ["tob~", "x.txt"], "/d/b": ["y.txt"]])
+    c.links = ["/d/a/tob": "/d/b"]
+    check((try? RemoteTree.size(c, "/d")) == 30, "a link from one folder to another folder beside it is fine")
+}
+
+// A link chosen on its own that leads into a folder tree: the start is its target.
+do {
+    let c = FakeClient(["/d": ["a.txt", "sub/"], "/d/sub": ["b.txt"], "/l": ["x"]])
+    c.links = ["/start": "/d"]
+    check((try? RemoteTree.size(c, "/start")) == 20, "a link picked on its own is followed")
+}
+
+// Links to files are not folders.
+do {
+    let c = FakeClient(["/d": ["a.txt", "b.txt"]])
+    check((try? RemoteTree.size(c, "/d")) == 20, "files are counted")
+}
+
+// The depth guard stays for servers that give no real paths.
+do {
+    var path = ""
+    for _ in 0..<(RemoteTree.maxDepth + 1) { path += "/a" }
+    check((try? RemoteTree.checkDepth(path)) == nil, "a path deeper than the limit is refused")
+}
+
+// MARK: a copy that fails halfway
+
+// The walk leaves what arrived (the app says so and where it lies; whether to remove it is for the user).
 do {
     let c = FakeClient(["/d": ["a.txt", "b.txt", "c.txt"]])
     c.failDownload = "/d/c.txt"
     let out = scratch()
     defer { try? FileManager.default.removeItem(at: out) }
     let target = out.appendingPathComponent("d")
-    do { try RemoteTree.download(c, "/d", target, hooks()) } catch {}
+    var failed = false
+    do { try RemoteTree.download(c, "/d", target, hooks()) } catch { failed = true }
     let names = ((try? FileManager.default.contentsOfDirectory(atPath: target.path)) ?? []).sorted()
-    check(names == ["a.txt", "b.txt"], "download: the walk itself leaves the part that arrived (\(names))")
+    check(failed && names == ["a.txt", "b.txt"], "a download that fails keeps the files that arrived (\(names))")
 }
 
 exit(failures == 0 ? 0 : 1)

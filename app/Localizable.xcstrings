@@ -40928,6 +40928,88 @@
           }
         }
       }
+    },
+    "A link inside leads back into the folder itself, so it cannot be copied: %@" : {
+      "comment" : "%@ is the path of the link on the server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odkaz uvnitř vede zpět do téže složky, proto ji nelze zkopírovat: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Link darin führt zurück in den Ordner selbst, deshalb lässt er sich nicht kopieren: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un enlace dentro vuelve a la propia carpeta, por eso no se puede copiar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un lien à l’intérieur ramène au dossier lui-même, il ne peut donc pas être copié : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un collegamento all’interno riporta alla cartella stessa, quindi non può essere copiata: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dowiązanie wewnątrz prowadzi z powrotem do tego samego folderu, więc nie można go skopiować: %@"
+          }
+        }
+      }
+    },
+    "The copy is incomplete. What arrived is left in %@" : {
+      "comment" : "%@ is the path of the unfinished copy",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie je neúplná. To, co se stihlo zkopírovat, zůstalo v: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kopie ist unvollständig. Was angekommen ist, bleibt hier liegen: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia está incompleta. Lo que llegó se ha dejado en: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie est incomplète. Ce qui est arrivé est resté dans : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia è incompleta. Ciò che è arrivato è rimasto in: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia jest niekompletna. To, co zdążyło dotrzeć, zostało w: %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
