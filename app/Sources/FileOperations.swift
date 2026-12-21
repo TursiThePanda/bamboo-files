@@ -38,6 +38,8 @@ final class FileJob: ObservableObject, Identifiable {
     /// Local items the job copied or moved, for Edit > Undo. Written by the worker thread
     /// before the job finishes, read on the main thread after.
     nonisolated(unsafe) var transfers: [FileUndo.Step] = []
+    /// Source folders a folder merge removed in a move; Undo makes them again.
+    nonisolated(unsafe) var emptied: [FolderMerge.EmptiedFolder] = []
     /// Items that Replace moved to the Trash. Written by the worker only.
     nonisolated(unsafe) var replaced: [FileUndo.Step] = []
     /// What each copied item looked like when it arrived, for Undo (see FileUndo.created).
@@ -231,7 +233,7 @@ final class FileQueue: ObservableObject {
                     if job.kind == .copy && !job.overwrite {
                         FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager, marks: job.marks)
                     } else if job.kind == .move {
-                        FileUndo.moved(job.transfers, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"), in: job.undoManager)
+                        FileUndo.moved(job.transfers, emptied: job.emptied, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"), in: job.undoManager)
                     }
                     job.onFinish?(job.state == .done)
                     job.onFinish = nil

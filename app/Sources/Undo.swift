@@ -60,34 +60,44 @@ enum FileUndo {
     }
 
     /// Items moved (or renamed, or trashed) from `from` to `to`. Undo puts them back.
-    static func moved(_ steps: [Step], action: String, in given: UndoManager? = nil) {
+    /// `emptied`: source folders a merging move removed; Undo makes them again, empty ones too.
+    static func moved(_ steps: [Step], emptied: [FolderMerge.EmptiedFolder] = [], action: String, in given: UndoManager? = nil) {
         let steps = steps.filter { $0.from.isFileURL && $0.to.isFileURL }
-        guard !steps.isEmpty, let manager = given ?? current else { return }
+        guard !steps.isEmpty || !emptied.isEmpty, let manager = given ?? current else { return }
         record(manager)
-        moved(later: Task { steps }, action: action, in: manager)
+        moved(later: Task { Batch(steps: steps, folders: emptied) }, restoring: true, action: action, in: manager)
+    }
+
+    /// What one undo or redo works on: the items to move, and the folders that come back with them.
+    private struct Batch: Sendable {
+        var steps: [Step]
+        var folders: [FolderMerge.EmptiedFolder]
     }
 
     /// `moved` for steps that are known only when an earlier undo or redo has finished: moving
     /// back runs off the main thread (across volumes or on a share it is a copy that takes a
     /// while), so the step that undoes it is registered at once and waits for that result.
-    private static func moved(later steps: Task<[Step], Never>, action: String, in manager: UndoManager) {
+    /// `restoring`: this one is an undo, which makes the emptied folders again; a redo removes them.
+    private static func moved(later batch: Task<Batch, Never>, restoring: Bool, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let back = Task { @MainActor () -> [Step] in
-                    let steps = await steps.value
+                let back = Task { @MainActor () -> Batch in
+                    let batch = await batch.value
                     let done = (try? await offMain {
-                        steps.compactMap { step -> Step? in
+                        let done = batch.steps.compactMap { step -> Step? in
                             move(step.to, to: step.from) ? Step(from: step.to, to: step.from) : nil
                         }
+                        if restoring { FolderMerge.EmptiedFolder.restore(batch.folders) } else { FolderMerge.EmptiedFolder.remove(batch.folders) }
+                        return done
                     }) ?? []
-                    if done.count < steps.count {
+                    if done.count < batch.steps.count {
                         Alerts.error(String(localized: "Some items could not be put back"),
                                      detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
                     }
-                    return done
+                    return Batch(steps: done, folders: batch.folders)
                 }
                 // Registered while undoing, this becomes the redo (and the other way round).
-                moved(later: back, action: action, in: manager)
+                moved(later: back, restoring: !restoring, action: action, in: manager)
             }
         }
         manager.setActionName(action)

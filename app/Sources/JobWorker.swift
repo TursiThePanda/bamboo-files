@@ -185,7 +185,8 @@ final class JobWorker: @unchecked Sendable {
                 // What stays behind will not be transferred: the bar must still be able to reach its end.
                 let size = Self.size(of: s, isCancelled: { [job] in job.cancelRequested })
                 publish { $0.totalBytes = max(0, $0.totalBytes - size) }
-            })
+            },
+            emptied: { [job] in job.emptied.append($0) })
         let result = FolderMerge.merge(src, into: target, move: kind == .move, hooks: hooks)
         errors += result.errors
         return result.cancelled
