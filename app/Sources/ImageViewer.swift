@@ -653,6 +653,13 @@ enum ImageFile {
         return ViewerAnimation(images: r.frames.map { NSImage(cgImage: $0, size: size) }, delays: r.delays)
     }
 
+    /// A strip of thumbnails asks for many at once: they wait in the decoder client's async line
+    /// (BAM-134), holding no thread, and a cell that scrolled away leaves it.
+    static func queuedThumbnail(_ url: URL, size: Int) async -> NSImage? {
+        guard case .image(let image, _, _)? = try? await DecoderClient.thumbnail(url, maxPixels: size) else { return nil }
+        return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+    }
+
     nonisolated static func thumbnail(_ url: URL, size: Int) -> NSImage? {
         guard let r = DecoderClient.decodeImage(url, maxPixels: size, fromImageAlways: false) else { return nil }
         return NSImage(cgImage: r.image, size: NSSize(width: r.image.width, height: r.image.height))
@@ -1258,7 +1265,7 @@ private struct ThumbnailStrip: View {
                         length = seconds
                     }
                 } else {
-                    made = (try? await offMainBlocking(qos: .utility) { ImageFile.thumbnail(url, size: 128) }) ?? nil
+                    made = await ImageFile.queuedThumbnail(url, size: 128)
                 }
                 // A thumbnail made before a rotation must not replace the new one.
                 guard !Task.isCancelled, let made else { return }

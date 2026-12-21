@@ -37,10 +37,17 @@ enum DecoderClient {
     /// service again; the stuck process goes with the old connection.
     private static func drop(_ c: NSXPCConnection) {
         state.lock(); if shared === c { shared = nil }; state.unlock()
+        warmState.lock(); warmUps[ObjectIdentifier(c)] = nil; warmState.unlock()   // an address may be reused by a new connection
         c.invalidate()
     }
 
-    private enum Outcome { case done, failed, timedOut }
+    /// `unavailable`: the service did not come up (see `warm`); not retried.
+    private enum Outcome { case done, failed, timedOut, unavailable }
+
+    // BAM-134: after a failed warm-up the calls of the next few seconds fail at once instead of
+    // each waiting for the same dead service (up to 60 s each, twice).
+    private static let backoff = NSLock()
+    nonisolated(unsafe) private static var unavailableUntil = Date.distantPast
 
     // BAM-31: a cold service (first start after an install or an update, signature checks) can take
     // longer than a call's timeout to answer its first request. The calls then timed out together,
@@ -51,7 +58,7 @@ enum DecoderClient {
     // These waits block their thread, so the calls must come from Dispatch threads, never from the
     // cooperative pool of Swift concurrency (see `offMainBlocking`). No lock is held while waiting.
     private final class WarmUp: @unchecked Sendable {
-        enum State { case idle, running, ready, failed }
+        enum State { case idle, running, ready, failed, dead }   // failed: the connection broke at once; dead: the 60 s fuse ran out
         let cond = NSCondition()
         var state = State.idle
         func finish(_ s: State) { cond.lock(); if state == .running { state = s }; cond.broadcast(); cond.unlock() }
@@ -59,7 +66,7 @@ enum DecoderClient {
     private static let warmState = NSLock()
     nonisolated(unsafe) private static var warmUps: [ObjectIdentifier: WarmUp] = [:]
 
-    private static func warm(_ c: NSXPCConnection) -> Bool {
+    private static func warm(_ c: NSXPCConnection) -> WarmUp.State {
         warmState.lock()
         let w: WarmUp
         if let known = warmUps[ObjectIdentifier(c)] { w = known } else {
@@ -78,7 +85,7 @@ enum DecoderClient {
                 nonisolated(unsafe) weak let weakConnection = c
                 DispatchQueue.global().asyncAfter(deadline: .now() + 60) {
                     w.cond.lock(); let stuck = w.state == .running; w.cond.unlock()
-                    if stuck { w.finish(.failed); if let c = weakConnection { drop(c) } }
+                    if stuck { w.finish(.dead); if let c = weakConnection { drop(c) } }
                 }
             } else {
                 w.finish(.failed)
@@ -86,25 +93,35 @@ enum DecoderClient {
             w.cond.lock()
         }
         while w.state == .running { w.cond.wait() }
-        let ok = w.state == .ready
+        let result = w.state
         w.cond.unlock()
-        if !ok {   // the next call tries again (the connection may still be good after an interruption)
+        if result != .ready {   // the next call tries again (the connection may still be good after an interruption)
             warmState.lock(); if warmUps[ObjectIdentifier(c)] === w { warmUps[ObjectIdentifier(c)] = nil }; warmState.unlock()
         }
-        return ok
+        return result
     }
 
     /// Thumbnails come dozens at a time; only a few of them may be in the service at once, so a
-    /// slow batch cannot starve the picture the user opened (which does not wait here).
-    private static let thumbnailSlots = DispatchSemaphore(value: 3)
+    /// slow batch cannot starve the picture the user opened (which does not wait here). The line
+    /// is async (BAM-134): a waiting row holds no thread, and a cancelled row leaves the line.
+    private static let thumbnailSlots = AsyncGate(slots: 3)
 
     /// One try: the value (nil when the service answered nil or failed) and how it ended.
     private static func attempt<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> (T?, Outcome) {
         let sem = DispatchSemaphore(value: 0)
         let box = Box<T>()
         let failed = Box<Bool>()
+        backoff.lock(); let held = unavailableUntil > Date(); backoff.unlock()
+        if held { return (nil, .unavailable) }
         let c = connection()
-        guard warm(c) else { return (nil, .failed) }
+        switch warm(c) {
+        case .ready: break
+        case .dead:   // the fuse ran out: the service does not come up; the next calls need not wait for it
+            backoff.lock(); unavailableUntil = Date().addingTimeInterval(5); backoff.unlock()
+            return (nil, .unavailable)
+        default:      // the connection just broke (another call dropped it, the service crashed): one retry on a new one
+            return (nil, .failed)
+        }
         let proxy = c.remoteObjectProxyWithErrorHandler { _ in failed.set(true); sem.signal() } as? DecoderProtocol
         guard let proxy else { return (nil, .failed) }
         body(proxy) { value in
@@ -125,9 +142,15 @@ enum DecoderClient {
     /// connection then fail through no fault of their own, so a failure (not a timeout) is
     /// tried once more on a fresh connection.
     private static func call<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> T? {
-        let (value, outcome) = attempt(timeout: timeout, body)
-        if outcome != .failed { return value }
-        return attempt(timeout: timeout, body).0
+        callOutcome(timeout: timeout, body).0
+    }
+
+    /// `call` with how it ended, for the caller that must tell "the service said no" from "the
+    /// service did not answer".
+    private static func callOutcome<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> (T?, Outcome) {
+        let first = attempt(timeout: timeout, body)
+        if first.1 != .failed { return first }
+        return attempt(timeout: timeout, body)
     }
 
 #if DECODER_TESTING
@@ -182,19 +205,49 @@ enum DecoderClient {
 
     /// The picture upright at most `maxPixels` on its long side, and its stored size.
     nonisolated static func decodeImage(_ url: URL, maxPixels: Int, fromImageAlways: Bool = true) -> (image: CGImage, width: Int, height: Int)? {
-        guard let file = open(url) else { return nil }
+        if case .image(let image, let w, let h) = decodeImageChecked(url, maxPixels: maxPixels, fromImageAlways: fromImageAlways) { return (image, w, h) }
+        return nil
+    }
+
+    enum Decoded: @unchecked Sendable {
+        case image(CGImage, width: Int, height: Int)
+        /// The service looked at the file and gave nothing: not a picture it takes.
+        case notAPicture
+        /// No verdict: the service did not answer (timeout, crash), or the file could not be opened.
+        case noAnswer
+        /// The service is not up (the warm-up fuse ran out; calls are held back for a few seconds):
+        /// says nothing about the file and must not be counted against it.
+        case unavailable
+    }
+
+    /// `decodeImage` that says why it gave nothing: only `notAPicture` is the file's fault.
+    nonisolated static func decodeImageChecked(_ url: URL, maxPixels: Int, fromImageAlways: Bool = true) -> Decoded {
+        guard let file = open(url) else { return .noAnswer }
         struct Result: @unchecked Sendable { let surface: IOSurface; let w: Int; let h: Int }
-        let small = maxPixels <= 512
-        if small { thumbnailSlots.wait() }
-        defer { if small { thumbnailSlots.signal() } }
-        let r: Result? = call(timeout: 10) { p, done in
+        let (r, outcome): (Result?, Outcome) = callOutcome(timeout: 10) { p, done in
             p.decodeImage(of: file, maxPixels: maxPixels, fromImageAlways: fromImageAlways) { s, w, h in
                 done(s.map { Result(surface: $0, w: w, h: h) })
             }
         }
         withExtendedLifetime(file) {}
-        guard let r, let image = cgImage(r.surface) else { return nil }
-        return (image, r.w, r.h)
+        guard let r else {
+            switch outcome {
+            case .done: return .notAPicture
+            case .unavailable: return .unavailable
+            case .failed, .timedOut: return .noAnswer
+            }
+        }
+        guard let image = cgImage(r.surface) else { return .notAPicture }
+        return .image(image, width: r.w, height: r.h)
+    }
+
+    /// BAM-134: a thumbnail for a row. At most three are in the service at once; the rest wait
+    /// without a thread (the wait is async), and the blocking part runs on a Dispatch thread,
+    /// never on the cooperative pool. Throws CancellationError when the row went away.
+    static func thumbnail(_ url: URL, maxPixels: Int, fromImageAlways: Bool = false) async throws -> Decoded {
+        try await thumbnailSlots.run {
+            try await offMainBlocking(qos: .utility) { decodeImageChecked(url, maxPixels: maxPixels, fromImageAlways: fromImageAlways) }
+        }
     }
 
     /// The pictures of an animated file with their delays, or nil (not animated, over the limits,

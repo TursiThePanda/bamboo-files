@@ -12,6 +12,7 @@ nonisolated(unsafe) var failures = 0   // the spike runs on one thread
 final class ManagedAtomicCounter: @unchecked Sendable {
     private let l = NSLock(); private var n = 0
     func add() { l.lock(); n += 1; l.unlock() }
+    func set(_ v: Int) { l.lock(); n = v; l.unlock() }
     var value: Int { l.lock(); defer { l.unlock() }; return n }
 }
 func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(what)"); if !ok { failures += 1 } }
@@ -157,6 +158,98 @@ if let first = pictures.first {
     // BAM-35: relative to the burst's length (a fast burst may end within 71 ms): one tick per 80 ms, 5 at most.
     let needTicks = min(5, max(1, Int(ms(now() - t)) / 80))
     check(ticks.value >= needTicks, "burst: the cooperative pool kept running (\(ticks.value) ticks, needed \(needTicks))")
+}
+// BAM-134: a folder of 200 cached phone thumbnails shown at once, on a cold service, next to other
+// async work. The rows go through DecoderClient.thumbnail (what Thumbnails.phoneImage calls). The
+// bug: they called the blocking decoder client on the cooperative pool, so every thread of it
+// (one per core) waited for the service and no other async work in the app could run.
+if let first = pictures.first {
+    let killer = Process()
+    killer.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+    // Only this probe's service (its path), never the decoder of a running Bamboo.
+    killer.arguments = ["-f", NSRegularExpression.escapedPattern(for: Bundle.main.bundlePath + "/Contents/XPCServices/")]
+    try? killer.run(); killer.waitUntilExit()   // a cold service
+    let rows = 200
+    let t = now()
+    let came = ManagedAtomicCounter()
+    let otherDone = ManagedAtomicCounter()
+    let otherMs = ManagedAtomicCounter()
+    await withTaskGroup(of: Void.self) { g in
+        for _ in 0..<rows {
+            g.addTask {
+                if case .image? = try? await DecoderClient.thumbnail(first, maxPixels: 128) { came.add() }
+            }
+        }
+        // Other async work, started after the rows queued: it must not wait for them.
+        g.addTask {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            let start = now()
+            let value = await Task.detached { 6 * 7 }.value
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            if value == 42 { otherDone.add() }
+            otherMs.set(Int(ms(now() - start)))
+        }
+        await g.waitForAll()
+    }
+    check(otherDone.value == 1, "200 cold thumbnails: other async work ran meanwhile")
+    check(otherMs.value < 1000, "200 cold thumbnails: other async work finished within 1 s (took \(otherMs.value) ms)")
+    check(came.value == rows, "200 cold thumbnails: all \(rows) came (\(came.value))")
+    check(ms(now() - t) < 60000, "200 cold thumbnails: done within 60 s (took \(Int(ms(now() - t))) ms)")
+
+    // Rows that scroll away leave the line: cancelled rows end at once, the others still come.
+    let kept = ManagedAtomicCounter()
+    let left = ManagedAtomicCounter()
+    let t2 = now()
+    await withTaskGroup(of: Void.self) { g in
+        var rowTasks: [Task<Void, Never>] = []
+        for i in 0..<100 {
+            rowTasks.append(Task {
+                do {
+                    if case .image = try await DecoderClient.thumbnail(first, maxPixels: 128) { if i >= 50 { kept.add() } }
+                } catch { left.add() }
+            })
+        }
+        for task in rowTasks.prefix(50) { task.cancel() }
+        for task in rowTasks { g.addTask { await task.value } }
+        await g.waitForAll()
+    }
+    check(kept.value == 50, "cancelled rows: the other 50 thumbnails came (\(kept.value))")
+    check(left.value >= 40, "cancelled rows: most left the line without a decode (\(left.value))")
+    check(ms(now() - t2) < 30000, "cancelled rows: done within 30 s")
+
+    // Other calls keep dropping the connection (a stall with a short timeout ends it): the valid
+    // pictures still come. A row whose call lost its connection gets no verdict (.noAnswer) and is
+    // asked again, as the app does when the row appears again; none may be taken for a non-picture.
+    let stormCame = ManagedAtomicCounter()
+    let stormBad = ManagedAtomicCounter()
+    let stormDone = ManagedAtomicCounter()
+    await withTaskGroup(of: Void.self) { g in
+        for _ in 0..<60 {
+            g.addTask {
+                for _ in 0..<10 {
+                    switch try? await DecoderClient.thumbnail(first, maxPixels: 128) {
+                    case .image?: stormCame.add(); return
+                    case .notAPicture?: stormBad.add(); return
+                    default: try? await Task.sleep(nanoseconds: 100_000_000)
+                    }
+                }
+            }
+        }
+        g.addTask {
+            for _ in 0..<8 {
+                _ = try? await offMainBlocking { DecoderClient.stall(seconds: 30, timeout: 0.3) }
+            }
+            stormDone.add()
+        }
+        await g.waitForAll()
+    }
+    check(stormDone.value == 1, "calls dropping the connection: the stalls ended")
+    check(stormBad.value == 0, "calls dropping the connection: no valid picture taken for a non-picture")
+    check(stormCame.value == 60, "calls dropping the connection: all 60 valid pictures came (\(stormCame.value))")
+
+    // A file that cannot be opened gives no verdict (the cached file must not be deleted for it).
+    let missing = URL(fileURLWithPath: tmp + "/missing.jpg")
+    if case .noAnswer = DecoderClient.decodeImageChecked(missing, maxPixels: 128) { check(true, "a file that cannot be opened is no verdict") } else { check(false, "a file that cannot be opened is no verdict") }
 }
 try? FileManager.default.removeItem(atPath: tmp)
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
