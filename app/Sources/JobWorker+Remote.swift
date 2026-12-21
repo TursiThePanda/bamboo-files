@@ -222,24 +222,8 @@ extension JobWorker {
         try server.removeRecursively(aside)
     }
 
-    /// Folders nested deeper than this are a link pointing at its own parent, not real data.
-    private static let maxDepth = 100
-
-    private static func checkDepth(_ path: String) throws {
-        if path.split(separator: "/").count > maxDepth {
-            throw RemoteError.unexpected(String(localized: "folders nested more than \(maxDepth) deep (a link to itself?): \(path)", comment: "The number is a folder depth; %@ is a path"))
-        }
-    }
-
     private func remoteSize(_ client: RemoteClient, _ path: String) throws -> Int64 {
-        try Self.checkDepth(path)
-        let attrs = try client.stat(path)
-        guard attrs.isDirectory else { return Int64(attrs.size ?? 0) }
-        var total: Int64 = 0
-        for entry in try client.list(path) {
-            total += entry.attributes.isDirectory ? try remoteSize(client, path + "/" + entry.name) : Int64(entry.attributes.size ?? 0)
-        }
-        return total
+        try RemoteTree.size(client, path)
     }
 
     private func uniqueTarget(_ url: URL, client: RemoteClient?) -> URL {
@@ -289,33 +273,21 @@ extension JobWorker {
     }
 
     private func download(_ client: RemoteClient, _ remote: String, _ local: URL, counting: Bool = true) throws {
-        try Self.checkDepth(remote)
-        let fm = FileManager.default
-        let attrs = try client.stat(remote)
-        if attrs.isDirectory {
-            try fm.createDirectory(at: local, withIntermediateDirectories: true)
-            for entry in try client.list(remote) {
-                if job.cancelRequested { return }
-                // The clients already drop unsafe names; checked again here, where it matters.
-                guard RemoteName.isSafe(entry.name) else { continue }
-                let child = local.appendingPathComponent(entry.name)
-                guard child.isInside(local) else { continue }
-                try download(client, remote + "/" + entry.name, child, counting: counting)
-            }
-        } else {
-            try client.download(remote, to: local) { counting ? fileProgress($0) : !job.cancelRequested }
-            if job.cancelRequested { return }
-            if counting { fileDone(Int64(attrs.size ?? 0)) }
-        }
-        // Downloaded from a server: Gatekeeper asks before it runs, as for Safari's downloads.
-        // Folders too, since an app is a folder. (Their contents were marked one by one above.)
-        Quarantine.mark(local, recursive: false)
-        // Keep the server's date and permissions on the copy, but never set-id bits or write
-        // access for others: those are the server's to want, not ours to give.
-        var keep: [FileAttributeKey: Any] = [:]
-        if let date = attrs.modified { keep[.modificationDate] = date }
-        if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o0755) }
-        try? fm.setAttributes(keep, ofItemAtPath: local.path)
+        try RemoteTree.download(client, remote, local, RemoteTree.DownloadHooks(
+            isCancelled: { [job] in job.cancelRequested },
+            progress: counting ? { [self] in fileProgress($0) } : nil,
+            fileDone: counting ? { [self] in fileDone($0) } : nil,
+            finish: { local, attrs in
+                // Downloaded from a server: Gatekeeper asks before it runs, as for Safari's downloads.
+                // Folders too, since an app is a folder. (Their contents were marked one by one above.)
+                Quarantine.mark(local, recursive: false)
+                // Keep the server's date and permissions on the copy, but never set-id bits or write
+                // access for others: those are the server's to want, not ours to give.
+                var keep: [FileAttributeKey: Any] = [:]
+                if let date = attrs.modified { keep[.modificationDate] = date }
+                if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o0755) }
+                try? FileManager.default.setAttributes(keep, ofItemAtPath: local.path)
+            }))
     }
 }
 

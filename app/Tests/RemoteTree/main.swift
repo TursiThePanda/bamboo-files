@@ -1,0 +1,113 @@
+import Foundation
+
+// Run with scripts/test.sh. How a copy from a server walks a folder tree (RemoteTree), against a fake
+// server that is a dictionary of folders. No real server is involved.
+
+nonisolated(unsafe) var failures = 0   // the tests run on one thread
+func check(_ ok: Bool, _ what: String, line: Int = #line) {
+    if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
+}
+
+/// A server that is a dictionary: folder path -> names inside ("/" ends a folder, "~" is a link to the
+/// folder `links` names, as SFTPClient.list() hands links over: shown as their target, wasLink set).
+final class FakeClient: RemoteClient, @unchecked Sendable {
+    var tree: [String: [String]]
+    var links: [String: String] = [:]
+    var hasPermissions: Bool { true }
+    private(set) var lists = 0
+    /// Files handed over by download(), in order.
+    private(set) var downloads: [String] = []
+    /// download() of this path fails.
+    var failDownload: String?
+    /// Past this many listings the walk is called runaway.
+    var limit = Int.max
+
+    init(_ tree: [String: [String]]) { self.tree = tree }
+
+    /// Follows links anywhere in the path, as a server does.
+    private func resolve(_ path: String) -> String {
+        var path = path
+        var hops = 0
+        while hops < 1000, let (link, target) = links.first(where: { path == $0.key || path.hasPrefix($0.key + "/") }) {
+            path = target + path.dropFirst(link.count)
+            hops += 1
+        }
+        return path
+    }
+
+    func list(_ path: String) throws -> [RemoteEntry] {
+        lists += 1
+        if lists > limit { throw RemoteError.unexpected("runaway") }
+        guard let names = tree[resolve(path)] else { throw RemoteError.status(2, "No such file") }
+        return names.map { raw in
+            var a = RemoteAttributes()
+            var name = raw
+            if raw.hasSuffix("/") { name.removeLast(); a.permissions = 0o040755 }
+            else if raw.hasSuffix("~") {
+                name.removeLast(); a.permissions = 0o120777
+                var target = RemoteAttributes(); target.permissions = 0o040755
+                return RemoteEntry(name: name, longName: "", attributes: a).showingTarget(target)
+            }
+            else { a.permissions = 0o100644; a.size = 10 }
+            return RemoteEntry(name: name, longName: "", attributes: a)
+        }
+    }
+    func stat(_ path: String) throws -> RemoteAttributes {
+        var a = RemoteAttributes()
+        if tree[resolve(path)] != nil { a.permissions = 0o040755 } else { a.permissions = 0o100644; a.size = 10 }
+        return a
+    }
+    func exists(_ path: String) -> Bool { true }
+    func makeDirectory(_ path: String) throws {}
+    func createEmptyFile(_ path: String) throws {}
+    func removeRecursively(_ path: String) throws {}
+    func removeEmptyDirectory(_ path: String) throws {}
+    func rename(_ from: String, to: String) throws {}
+    func setPermissions(_ path: String, _ mode: UInt32) throws {}
+    func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws {
+        if remote == failDownload { throw RemoteError.connection("connection lost") }
+        downloads.append(remote)
+        try Data("x".utf8).write(to: local)
+    }
+    func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws {}
+}
+
+func scratch() -> URL {
+    let dir = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSTemporaryDirectory()).appendingPathComponent("bamboo-remotetree-\(UUID().uuidString)")
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    return dir
+}
+
+func hooks() -> RemoteTree.DownloadHooks {
+    RemoteTree.DownloadHooks(isCancelled: { false }, progress: nil, fileDone: nil, finish: { _, _ in })
+}
+
+// MARK: the findings of BAM-124
+
+// Finding 1: a folder that holds a link to itself. The size walk fails, and the download that follows
+// it (the app asks for the size with try?, so the failure does not stop the copy) writes copies first.
+do {
+    let c = FakeClient(["/d": ["a.txt", "b.txt", "loop~"]])
+    c.links = ["/d/loop": "/d"]
+    check((try? RemoteTree.size(c, "/d")) == nil, "size: a link to the parent ends in an error")
+    let out = scratch()
+    defer { try? FileManager.default.removeItem(at: out) }
+    var failed = false
+    do { try RemoteTree.download(c, "/d", out.appendingPathComponent("d"), hooks()) } catch { failed = true }
+    check(failed, "download: the same error comes, but late")
+    check(c.downloads.count >= 90, "download: copies of the files were already fetched (\(c.downloads.count))")
+}
+
+// Finding 2: a download that fails in the middle leaves what it got, under the final name.
+do {
+    let c = FakeClient(["/d": ["a.txt", "b.txt", "c.txt"]])
+    c.failDownload = "/d/c.txt"
+    let out = scratch()
+    defer { try? FileManager.default.removeItem(at: out) }
+    let target = out.appendingPathComponent("d")
+    do { try RemoteTree.download(c, "/d", target, hooks()) } catch {}
+    let names = ((try? FileManager.default.contentsOfDirectory(atPath: target.path)) ?? []).sorted()
+    check(names == ["a.txt", "b.txt"], "download: the walk itself leaves the part that arrived (\(names))")
+}
+
+exit(failures == 0 ? 0 : 1)
