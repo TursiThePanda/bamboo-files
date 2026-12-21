@@ -37,10 +37,17 @@ enum DecoderClient {
     /// service again; the stuck process goes with the old connection.
     private static func drop(_ c: NSXPCConnection) {
         state.lock(); if shared === c { shared = nil }; state.unlock()
+        warmState.lock(); warmUps[ObjectIdentifier(c)] = nil; warmState.unlock()   // an address may be reused by a new connection
         c.invalidate()
     }
 
-    private enum Outcome { case done, failed, timedOut }
+    /// `unavailable`: the service did not come up (see `warm`); not retried.
+    private enum Outcome { case done, failed, timedOut, unavailable }
+
+    // BAM-134: after a failed warm-up the calls of the next few seconds fail at once instead of
+    // each waiting for the same dead service (up to 60 s each, twice).
+    private static let backoff = NSLock()
+    nonisolated(unsafe) private static var unavailableUntil = Date.distantPast
 
     // BAM-31: a cold service (first start after an install or an update, signature checks) can take
     // longer than a call's timeout to answer its first request. The calls then timed out together,
@@ -104,8 +111,13 @@ enum DecoderClient {
         let sem = DispatchSemaphore(value: 0)
         let box = Box<T>()
         let failed = Box<Bool>()
+        backoff.lock(); let held = unavailableUntil > Date(); backoff.unlock()
+        if held { return (nil, .unavailable) }
         let c = connection()
-        guard warm(c) else { return (nil, .failed) }
+        guard warm(c) else {
+            backoff.lock(); unavailableUntil = Date().addingTimeInterval(5); backoff.unlock()
+            return (nil, .unavailable)
+        }
         let proxy = c.remoteObjectProxyWithErrorHandler { _ in failed.set(true); sem.signal() } as? DecoderProtocol
         guard let proxy else { return (nil, .failed) }
         body(proxy) { value in

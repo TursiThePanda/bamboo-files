@@ -600,13 +600,14 @@ enum Thumbnails {
     /// caches its bytes), decoded by the decoder service. Nil (the icon stays) for a file the
     /// phone has no thumbnail for, one that is not a picture, or a row that scrolled away.
     private static var undecodable: [String: Int] = [:]
+    private static var noAnswer: [String: Int] = [:]
 
     private static func phoneImage(for url: URL, size: CGFloat, modified: Date?, byteSize: Int64?) async -> NSImage? {
         guard let serial = url.host, let byteSize, byteSize > 0, MTPThumbKind.of(url.path) != nil else { return nil }
         let side = bucket(size)
         let key = "\(url.absoluteString)#\(side)#\(byteSize)#\(modified?.timeIntervalSinceReferenceDate ?? 0)"
         if let hit = cache.object(forKey: key as NSString) { return hit }
-        if undecodable[key, default: 0] >= 2 { return nil }
+        if undecodable[key, default: 0] >= 2 || noAnswer[key, default: 0] >= 3 { return nil }
         guard let file = await MTPThumbs.file(serial: serial, path: url.path, size: byteSize, modified: modified),
               !Task.isCancelled else { return nil }
         let scale = NSScreen.main?.backingScaleFactor ?? 2
@@ -617,7 +618,10 @@ enum Thumbnails {
         guard let verdict = try? await DecoderClient.thumbnail(file, maxPixels: pixels), !Task.isCancelled else { return nil }
         // The decoder did not answer (cold start, timeout, crash): nothing is known about the
         // picture, so its cached file stays and nothing is counted.
-        if case .noAnswer = verdict { return nil }
+        // A file that crashes or hangs the decoder also gives no answer, so these are counted
+        // apart, with a higher limit, and the file is kept: a cold start still gets a few tries,
+        // a poison file does not loop on every scroll.
+        if case .noAnswer = verdict { noAnswer[key, default: 0] += 1; return nil }
         guard case .image(let cg, _, _) = verdict else {
             // The file went (Settings deleted the cache, the trim, a second fetch of the same
             // picture): not the picture's fault, and nothing to count.
