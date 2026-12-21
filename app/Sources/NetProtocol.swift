@@ -79,6 +79,14 @@ extension NetProtocol {
                              : first == theirs
     }
 
+    /// True for the folder that is the "main folder" of a server, which is called by the server's name:
+    /// the root, and the account's home "/~" of a saved SFTP server (an SFTP server saved without a
+    /// folder opens there). Subfolders, and "/~" of an address that is not saved, are not.
+    static func isServerRoot(scheme: String?, path: String, saved: Bool) -> Bool {
+        if path.isEmpty || path == "/" { return true }
+        return saved && path == "/~" && scheme?.lowercased() == NetProtocol.sftp.rawValue
+    }
+
     /// The name to call a folder by when several saved servers share its protocol, host, port and user
     /// (two buckets on one endpoint, two folders on one SFTP host). `candidates` are those servers with
     /// the path of their address. One candidate: its name. Several: the one whose path is the longest

@@ -161,7 +161,9 @@ final class ServerStore: ObservableObject {
     /// The name a tab, the window title or the search field shows for a folder: the root of a saved
     /// server is the name the person gave it (as in the path bar); any other folder its own name.
     func title(for url: URL) -> String {
-        if url.isRemote, !url.isMTP, url.path == "/" || url.path.isEmpty, let name = displayName(for: url) { return name }
+        let saved = RemoteTarget(url).map { target in servers.contains { $0.remoteTarget == target } } ?? false
+        if url.isRemote, !url.isMTP, NetProtocol.isServerRoot(scheme: url.scheme, path: url.path, saved: saved),
+           let name = displayName(for: url) { return name }
         return url.displayName
     }
 

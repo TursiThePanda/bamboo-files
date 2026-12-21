@@ -22,6 +22,8 @@ struct Sidebar: View {
     /// The row being renamed in place ("favorite:<id>", "search:<id>", "server:<id>", "host:<name>", "volume:<address>").
     @State private var renaming: String?
     @State private var draft = ""
+    /// What saves the name being typed; set when its field appears.
+    @State private var pendingCommit: ((String) -> Void)?
     @FocusState private var renameFocused: Bool
     /// A row the arrow keys stopped on that would start a connection (a server that is not
     /// connected, a computer on the network, a phone). It is only selected; Return opens it.
@@ -50,7 +52,10 @@ struct Sidebar: View {
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([fav.url]) }
                             if fav.url.isFileURL { Button("Show Space Map") { SpaceMapLauncher.show(fav.url) } }
                             Divider()
-                            Button("Remove from Favourites") { favorites.remove(fav.id) }
+                            Button("Remove from Favourites") {
+                                if renaming == "favorite:\(fav.id)" { renaming = nil }
+                                favorites.remove(fav.id)
+                            }
                         }
                         .dropDestination(for: URL.self) { urls, _ in
                             FileQueue.shared.copyOrMove(urls, to: fav.url)
@@ -319,7 +324,10 @@ struct Sidebar: View {
                             .disabled(searchFolderMissing(search))
                         Button("Rename") { startRename("search:\(search.id)", search.name) }
                         Divider()
-                        Button("Remove from Searches") { searches.remove(search.id) }
+                        Button("Remove from Searches") {
+                            if renaming == "search:\(search.id)" { renaming = nil }
+                            searches.remove(search.id)
+                        }
                     }
             }
             .onMove { searches.move(from: $0, to: $1) }
@@ -485,13 +493,17 @@ struct Sidebar: View {
             .contentShape(Rectangle())
             // While the name is typed, a click in the field or a space must not fold the group.
             .onTapGesture { if renaming != key { serverGroups.setCollapsed(group.id, !group.collapsed) } }
-            .accessibilityElement(children: .combine)
+            // .combine would hide the text field while the name is typed.
+            .accessibilityElement(children: renaming == key ? .contain : .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(group.collapsed ? String(localized: "Expand") : String(localized: "Collapse"))
             .accessibilityAction { if renaming != key { serverGroups.setCollapsed(group.id, !group.collapsed) } }
             .contextMenu {
                 Button("Rename") { startRename(key, group.name) }
-                Button("Delete Group…") { servers.confirmRemove(group) }
+                Button("Delete Group…") {
+                    if renaming == key { renaming = nil }
+                    servers.confirmRemove(group)
+                }
             }
     }
 
@@ -525,7 +537,10 @@ struct Sidebar: View {
                 Divider()
                 Button("Rename") { startRename("server:\(server.id)", server.name) }
                 Button("Edit…") { window.editingServer = server; window.showConnectSheet = true }
-                Button("Remove Server…") { servers.confirmRemove(server) }
+                Button("Remove Server…") {
+                    if renaming == "server:\(server.id)" { renaming = nil }
+                    servers.confirmRemove(server)
+                }
             }
     }
 
@@ -544,7 +559,10 @@ struct Sidebar: View {
             TextField("", text: $draft)
                 .textFieldStyle(.plain)
                 .focused($renameFocused)
-                .onAppear { DispatchQueue.main.async { renameFocused = true } }
+                .onAppear {
+                    pendingCommit = commit
+                    DispatchQueue.main.async { renameFocused = true }
+                }
                 .onSubmit { finishRename(key, commit) }
                 .onExitCommand { renaming = nil }
                 .onChange(of: renameFocused) { _, now in if !now { finishRename(key, commit) } }
@@ -554,6 +572,11 @@ struct Sidebar: View {
     }
 
     private func startRename(_ key: String, _ current: String) {
+        // A name still being typed on another row is saved first, as when the click lands elsewhere.
+        if let old = renaming, old != key, let commit = pendingCommit {
+            renaming = nil
+            commit(draft.trimmingCharacters(in: .whitespaces))
+        }
         draft = current
         renaming = key
     }

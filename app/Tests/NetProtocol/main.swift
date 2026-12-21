@@ -81,5 +81,15 @@ check(sn([("A", "/~"), ("B", "/srv")], "/home/me") == "host", "name: not clear (
 check(sn([("A", "/a"), ("A2", "/a")], "/a/x") == "host", "name: equal paths are not clear")
 check(sn([], "/a") == "host", "name: none is the host")
 
+// The main folder of a server, which is called by the server's name.
+check(NetProtocol.isServerRoot(scheme: "ftp", path: "/", saved: false), "root: / is the root")
+check(NetProtocol.isServerRoot(scheme: "ftp", path: "", saved: true), "root: an empty path is the root")
+check(NetProtocol.isServerRoot(scheme: "sftp", path: "/~", saved: true), "root: /~ of a saved SFTP server")
+check(NetProtocol.isServerRoot(scheme: "SFTP", path: "/~", saved: true), "root: the scheme is case-insensitive")
+check(!NetProtocol.isServerRoot(scheme: "sftp", path: "/~", saved: false), "root: /~ of an unsaved address is not")
+check(!NetProtocol.isServerRoot(scheme: "sftp", path: "/~/docs", saved: true), "root: a subfolder of the home is not")
+check(!NetProtocol.isServerRoot(scheme: "ftp", path: "/~", saved: true), "root: /~ is the home only for SFTP")
+check(!NetProtocol.isServerRoot(scheme: "sftp", path: "/srv", saved: true), "root: another folder is not")
+
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

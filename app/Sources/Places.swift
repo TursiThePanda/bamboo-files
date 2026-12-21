@@ -44,11 +44,11 @@ enum VirtualLocation {
         }
     }
 
-    var title: String {
+    @MainActor var title: String {
         switch self {
         case .recents: return String(localized: "Recents")
         case .tag(let name): return name
-        case .search(let text, let folder): return String(localized: "“\(text)” in \(folder.displayName)", comment: "Search results title: the search text, then a folder name")
+        case .search(let text, let folder): return String(localized: "“\(text)” in \(ServerStore.shared.title(for: folder))", comment: "Search results title: the search text, then a folder name")
         }
     }
 
