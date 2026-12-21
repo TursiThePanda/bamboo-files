@@ -58,5 +58,7 @@ check(!asks(".zshrc", "zshrc"), "hidden file without an extension")
 check(!asks("Verze 2.0 finál", "Verze 3"), "name with a dot inside")
 check(!asks("Verze 2.0", "Verze 2.1"), "version numbers")
 
+check(keeping("stary.zip", "stary") == "stary.zip", "keeping can give the old name back, which the caller treats as no change")
+
 if failures > 0 { print("\(failures) failed"); exit(1) }
 print("all passed")

@@ -392,6 +392,8 @@ final class FileQueue: ObservableObject {
         guard !typed.isEmpty, typed != url.lastPathComponent else { return nil }
         guard !typed.contains("/") else { Alerts.error(String(localized: "A name cannot contain “/”")); return nil }
         guard let clean = RenameExtensionAsk.resolve(old: url.lastPathComponent, new: typed, isFolder: isFolder) else { return nil }
+        // Keeping the old extension can bring back the old name: that is no rename.
+        guard clean != url.lastPathComponent else { return nil }
         if !url.isFileURL { return RemoteFiles.rename(url, to: clean) }
         let target = url.deletingLastPathComponent().appendingPathComponent(clean)
         do {
