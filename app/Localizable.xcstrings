@@ -22957,7 +22957,45 @@
       }
     },
     "No password was entered for this server. Connect to it again to be asked." : {
-
+      "comment" : "",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro tento server nebylo zadáno heslo. Připojte se k němu znovu a budete o ně požádáni."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diesen Server wurde kein Passwort eingegeben. Verbinden Sie sich erneut, um danach gefragt zu werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se introdujo ninguna contraseña para este servidor. Vuelve a conectarte para que se te pida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun mot de passe n’a été saisi pour ce serveur. Reconnectez-vous pour qu’il vous soit demandé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stata inserita alcuna password per questo server. Riconnettiti per ricevere la richiesta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie wpisano hasła do tego serwera. Połącz się z nim ponownie, aby zostać o nie zapytanym."
+          }
+        }
+      }
     },
     "No phone in File transfer mode was found. Unlock the phone and choose File transfer in its USB notification." : {
       "localizations" : {
