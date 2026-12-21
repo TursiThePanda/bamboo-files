@@ -30,14 +30,21 @@ MainActor.assumeIsolated {
         seen = true
         let delete = alert.buttons[0], cancel = alert.buttons[1]
         check(delete.keyEquivalent == "", "Delete has no key: Return cannot press it")
-        check(cancel.keyEquivalent == "\u{1b}", "Cancel has Escape")
+        check(cancel.keyEquivalent == "\r", "Cancel has Return")
+        // Escape goes to a button of its own that presses Cancel.
+        let escapes = (alert.window.contentView?.subviews ?? []).compactMap { $0 as? NSButton }.filter { $0.keyEquivalent == "\u{1b}" }
+        check(escapes.count == 1 && escapes[0].target === cancel && escapes[0].action == #selector(NSButton.performClick(_:)),
+              "Escape presses Cancel")
+        check(alert.buttons.filter { $0.keyEquivalent == "\u{1b}" }.isEmpty, "no visible button claims Escape")
         check(delete.hasDestructiveAction, "Delete is marked destructive")
         check(alert.window.initialFirstResponder === cancel, "focus starts on Cancel")
         check(alert.window.firstResponder === cancel, "first responder is Cancel (the space bar presses it)")
         check(alert.window.defaultButtonCell == nil || alert.window.defaultButtonCell !== delete.cell, "Delete is not the default button")
-        // Return does nothing: no button claims it. Escape is claimed by Cancel.
-        if let ret = key("\r", code: 36) { check(!delete.performKeyEquivalent(with: ret), "Return does not press Delete") }
-        if let esc = key("\u{1b}", code: 53) { check(cancel.performKeyEquivalent(with: esc) || cancel.keyEquivalent == "\u{1b}", "Escape reaches Cancel") }
+        // Return never presses Delete; it presses Cancel.
+        if let ret = key("\r", code: 36) {
+            check(!delete.performKeyEquivalent(with: ret), "Return does not press Delete")
+            check(cancel.keyEquivalent == "\r" && cancel.isEnabled, "Return reaches Cancel")
+        }
         return .alertSecondButtonReturn
     }
     check(seen && !answer, "Cancel answers false")

@@ -252,9 +252,7 @@ enum RenameRulePrompt {
         alert.informativeText = String(localized: "This cannot be undone.")
         alert.addButton(withTitle: String(localized: "Delete", comment: "Button that deletes files"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        alert.assignKeys(returnButton: nil, cancel: 1)
-        alert.buttons[0].hasDestructiveAction = true
-        if alert.runModal() == .alertFirstButtonReturn { store.remove(rule.id) }
+        if DestructiveAsk.confirm(alert) { store.remove(rule.id) }
     }
 
     static func rename(_ rule: RenameRule, store: RenameRuleStore) {
