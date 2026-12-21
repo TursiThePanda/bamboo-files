@@ -40690,6 +40690,47 @@
         }
       }
     },
+    "This server asks for a user name and password. Enter them and connect again. (%d)" : {
+      "comment" : "The number is an error code",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server chce uživatelské jméno a heslo. Zadejte je a připojte se znovu. (%d)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server verlangt einen Benutzernamen und ein Passwort. Geben Sie sie ein und verbinden Sie sich erneut. (%d)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor pide un nombre de usuario y una contraseña. Introdúzcalos y vuelva a conectar. (%d)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur demande un nom d’utilisateur et un mot de passe. Saisissez-les et reconnectez-vous. (%d)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server richiede nome utente e password. Inseriscili e connettiti di nuovo. (%d)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer wymaga nazwy użytkownika i hasła. Wpisz je i połącz się ponownie. (%d)"
+          }
+        }
+      }
+    },
     "Yellow" : {
       "comment" : "Colour name\nTag colour",
       "localizations" : {

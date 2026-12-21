@@ -19,6 +19,17 @@ check(NetProtocol.isPlainWebDAV(scheme: "HTTP"), "prefill: scheme is case-insens
 check(!NetProtocol.isPlainWebDAV(scheme: "https"), "prefill: https is not plain")
 check(!NetProtocol.isPlainWebDAV(scheme: "davs"), "prefill: davs is not plain")
 
+check(NetProtocol.usesGuest(.webdav, user: nil), "guest: WebDAV without a user name")
+check(NetProtocol.usesGuest(.webdav, user: ""), "guest: WebDAV with an empty user name")
+check(!NetProtocol.usesGuest(.webdav, user: "anna"), "guest: not with a user name")
+for p in NetProtocol.allCases where p != .webdav {
+    check(!NetProtocol.usesGuest(p, user: nil), "guest: \(p.rawValue) unchanged")
+    check(!NetProtocol.guestNeedsLogin(p, guest: true, code: 19), "code 19: \(p.rawValue) unchanged")
+}
+check(NetProtocol.guestNeedsLogin(.webdav, guest: true, code: 19), "code 19: WebDAV guest wants a login")
+check(!NetProtocol.guestNeedsLogin(.webdav, guest: false, code: 19), "code 19: WebDAV with a user is not the guest case")
+check(!NetProtocol.guestNeedsLogin(.webdav, guest: true, code: 80), "code 80 is not the guest case")
+
 // A server saved by an older build has no plainHTTP: it stays https.
 check((try? JSONDecoder().decode(NetProtocol.self, from: Data("\"webdav\"".utf8))) == .webdav, "saved protocol decodes")
 

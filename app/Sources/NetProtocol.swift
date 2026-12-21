@@ -45,3 +45,15 @@ extension NetProtocol {
         ["http", "webdav"].contains(scheme.lowercased())
     }
 }
+
+extension NetProtocol {
+    /// A WebDAV server with no user name is opened as a guest: without the guest key NetFS fails
+    /// with -6600 on a server that needs no login. SMB and NFS are left as they were.
+    static func usesGuest(_ proto: NetProtocol, user: String?) -> Bool {
+        proto == .webdav && (user ?? "").isEmpty
+    }
+    /// ENODEV is what a guest mount gets from a WebDAV server that wants a login.
+    static func guestNeedsLogin(_ proto: NetProtocol, guest: Bool, code: Int32) -> Bool {
+        proto == .webdav && guest && code == 19
+    }
+}

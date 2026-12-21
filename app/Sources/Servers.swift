@@ -231,7 +231,7 @@ final class ServerStore: ObservableObject {
         states[server.id] = .connecting
         let pass = password ?? Keychain.get(server.id)
         let result = await NetMount.mount(url, user: server.user.isEmpty ? nil : server.user,
-                                          password: pass, soft: server.proto == .smb)
+                                          password: pass, soft: server.proto == .smb, proto: server.proto)
         switch result {
         case .success(let mountURL):
             states[server.id] = .mounted(mountURL)
@@ -341,12 +341,15 @@ enum MountResult {
 
 /// SMB and NFS mounting through Apple's NetFS (the same path as Finder's Connect to Server).
 enum NetMount {
-    static func mount(_ url: URL, user: String?, password: String?, soft: Bool, allowUI: Bool = false) async -> MountResult {
+    static func mount(_ url: URL, user: String?, password: String?, soft: Bool, allowUI: Bool = false, proto: NetProtocol? = nil) async -> MountResult {
         await withCheckedContinuation { (raw: CheckedContinuation<MountResult, Never>) in
             let cont = ResumeOnce(raw)
             // No NetFS dialogs: Bamboo asks for credentials in its own sheet.
             // allowUI: macOS shows its own login and share picker (used for servers found on the network).
             let openOptions = NSMutableDictionary(dictionary: ["UIOption": allowUI ? "AllowUI" : "NoUI"])
+            // A WebDAV server without a user name is a guest mount (not with the macOS login dialog).
+            let guest = !allowUI && proto.map { NetProtocol.usesGuest($0, user: user) } ?? false
+            if guest { openOptions[kNetFSUseGuestKey] = true }
             let mountOptions = NSMutableDictionary()
             // A soft mount returns an error when the server is gone instead of hanging every app that touches it.
             if soft { mountOptions["SoftMount"] = true }
@@ -360,17 +363,21 @@ enum NetMount {
                 } else if code == 0 {
                     cont.resume(returning: .failure(String(localized: "The server reported success but gave no mount point.")))
                 } else {
-                    cont.resume(returning: result(code))
+                    cont.resume(returning: result(code, guestWebDAV: guest))
                 }
             }
             if status != 0 {
-                cont.resume(returning: result(status))
+                cont.resume(returning: result(status, guestWebDAV: guest))
             }
         }
     }
 
-    private static func result(_ code: Int32) -> MountResult {
-        isCancel(code) ? .cancelled : .failure(describe(code))
+    private static func result(_ code: Int32, guestWebDAV: Bool = false) -> MountResult {
+        if isCancel(code) { return .cancelled }
+        if NetProtocol.guestNeedsLogin(.webdav, guest: guestWebDAV, code: code) {
+            return .failure(String(localized: "This server asks for a user name and password. Enter them and connect again. (\(code))", comment: "The number is an error code"))
+        }
+        return .failure(describe(code))
     }
 
     /// userCanceledErr and the NetFS "cancelled by user" code.
