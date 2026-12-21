@@ -512,9 +512,10 @@ struct Sidebar: View {
         ServerRow(server: server, state: servers.state(server), tab: window.activeTab,
                   selected: { selectedRow == Row.server(server.id) }) {
             editableName(server.name, key: "server:\(server.id)") { name in
-                var renamed = server
+                // The current record, not the one captured when the field appeared (it may have changed or gone).
+                guard !name.isEmpty, var renamed = servers.servers.first(where: { $0.id == server.id }) else { return }
                 renamed.name = name
-                if !name.isEmpty { servers.add(renamed, password: nil) }
+                servers.add(renamed, password: nil)
             }
         }
             .sidebarTag(Row.server(server.id), tab: window.activeTab) { selectedRow }
