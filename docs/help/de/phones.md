@@ -21,7 +21,7 @@ Wenn sich das Telefon nicht öffnet, prüfen Sie, ob es entsperrt und auf „Dat
 
 ## Volume einrichten (optional)
 
-Um Telefone als Volume zu öffnen, öffnen Sie „Einstellungen > Allgemein > Android-Telefone > Einrichten …“.
+Um Telefone als Volume zu öffnen, öffnen Sie „Einstellungen > Telefone > Android-Telefone > Einrichten …“.
 
 1. Klicken Sie auf „macFUSE installieren“. Bamboo Files lädt das offizielle Installationsprogramm, prüft, dass sein Entwickler es signiert und Apple es geprüft hat, und öffnet es. Das Installationsprogramm fragt einmal nach Ihrem Passwort.
 2. Klicken Sie auf „Systemeinstellungen öffnen“. Stellen Sie die Liste auf „Nach Kategorie“ um, klicken Sie neben „Dateisystemerweiterungen“ auf ⓘ und aktivieren Sie „macFUSE“ und „macFUSE (local)“.
@@ -32,7 +32,7 @@ macFUSE lässt sich jederzeit mit seinem eigenen Deinstallationsprogramm entfern
 
 ## Einstellungen
 
-Unter „Einstellungen > Allgemein > Android-Telefone“:
+Unter „Einstellungen > Telefone > Android-Telefone“:
 
 - **Android-Telefone als Volume öffnen** schaltet das Volume ein oder aus. Ist es aus, öffnen sich Telefone in Bamboo Files.
 - **Auch wenn Bamboo Files geschlossen ist** lässt ein kleines Hilfsprogramm, Bamboo Phones, im Hintergrund laufen, sodass sich ein Telefon auch bei geschlossenem Bamboo Files als Volume im Finder und in anderen Apps öffnet. Es startet, wenn Sie sich anmelden. macOS führt es in „Systemeinstellungen > Allgemein > Anmeldeobjekte & Erweiterungen“ unter „Im Hintergrund erlauben“ auf. Ist der Schalter aus, öffnen sich Telefone nur als Volume, solange Bamboo Files geöffnet ist. Das funktioniert nur für die Kopie von Bamboo Files im Ordner „Programme“, damit nicht eine aus dem Disk-Image oder aus „Downloads“ geöffnete Kopie bei jeder Anmeldung startet.
@@ -56,7 +56,7 @@ Nur die Zeilen, die Sie sehen, bekommen ein Bild, einen Moment nachdem Sie aufge
 
 Manche Dateien behalten ihr Symbol: andere Videoformate (MKV, WebM, AVI), Dateien, für die das Telefon kein kleines Bild hat, beschädigte Dateien und Videos, die zu groß oder zu langsam zum schnellen Lesen sind. Ein gesperrtes oder getrenntes Telefon zeigt nur Symbole.
 
-Die kleinen Bilder liegen auf dem Mac in ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, höchstens 200 MB; die ältesten werden zuerst gelöscht. Sie zeigen, was auf Ihren Fotos zu sehen ist. Alle löschen Sie in Einstellungen > Allgemein > Telefon-Vorschaubilder löschen.
+Die kleinen Bilder liegen auf dem Mac in ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, höchstens 200 MB; die ältesten werden zuerst gelöscht. Sie zeigen, was auf Ihren Fotos zu sehen ist. Alle löschen Sie in Einstellungen > Telefone > Telefon-Vorschaubilder löschen.
 
 ## Änderungen auf dem Telefon
 

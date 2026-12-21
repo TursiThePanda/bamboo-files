@@ -21,7 +21,7 @@ Pokud se telefon neotevře, zkontrolujte, že je odemčený a nastavený na Pře
 
 ## Příprava disku (nepovinné)
 
-Chcete-li otevírat telefony jako disk, otevřete Nastavení > Obecné > Telefony s Androidem > Nastavit…
+Chcete-li otevírat telefony jako disk, otevřete Nastavení > Telefony > Telefony s Androidem > Nastavit…
 
 1. Klikněte na Nainstalovat macFUSE. Bamboo Files stáhne oficiální instalátor, ověří, že ho vývojář podepsal a Apple zkontroloval, a otevře ho. Instalátor se jednou zeptá na heslo.
 2. Klikněte na Otevřít Nastavení systému. Přepněte seznam na Podle kategorie, klikněte na ⓘ vedle položky Rozšíření systému souborů a zapněte macFUSE a macFUSE (local).
@@ -32,7 +32,7 @@ macFUSE můžete kdykoli odstranit jeho vlastním odinstalátorem, který najdet
 
 ## Nastavení
 
-V Nastavení > Obecné > Telefony s Androidem:
+V Nastavení > Telefony > Telefony s Androidem:
 
 - **Otevírat telefony s Androidem jako disk** zapíná a vypíná disk. Když je vypnutý, otevírají se telefony v Bamboo Files.
 - **I když Bamboo Files neběží** nechá na pozadí běžet malého pomocníka Bamboo Phones, takže se telefon otevře jako disk ve Finderu a dalších aplikacích, i když je Bamboo Files zavřený. Spouští se po přihlášení. macOS ho uvádí v Nastavení systému > Obecné > Položky po přihlášení a rozšíření v části Povolit na pozadí. Když je přepínač vypnutý, otevírají se telefony jako disk jen tehdy, když je Bamboo Files otevřený. Funguje to jen pro kopii Bamboo Files ve složce Aplikace, aby se při každém přihlášení nespouštěla kopie otevřená z obrazu disku nebo ze Stažených souborů.
@@ -56,7 +56,7 @@ Náhled dostanou jen řádky, které vidíte, a to chvilku po tom, co přestanet
 
 Některé soubory si ikonu ponechají: jiné druhy videí (MKV, WebM, AVI), soubory, ke kterým telefon malý obrázek nemá, poškozené soubory a videa příliš velká nebo příliš pomalá na rychlé přečtení. Zamčený nebo odpojený telefon ukazuje jen ikony.
 
-Malé obrázky se ukládají v Macu do ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, nejvýše 200 MB; nejstarší se mažou první. Ukazují, co na vašich fotkách je. Všechny smažete v Nastavení > Obecné > Smazat náhledy z telefonu.
+Malé obrázky se ukládají v Macu do ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, nejvýše 200 MB; nejstarší se mažou první. Ukazují, co na vašich fotkách je. Všechny smažete v Nastavení > Telefony > Smazat náhledy z telefonu.
 
 ## Změny provedené v telefonu
 

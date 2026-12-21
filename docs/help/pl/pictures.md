@@ -14,7 +14,7 @@ Przeglądarka działa w folderach na tym Macu i na zamontowanych dyskach. Obrazy
 - ⌘I pokazuje kolumnę z informacjami o obrazie: wielkość, daty, aparat, czas naświetlania i miejsce.
 - Zielony przycisk okna albo Widok > Włącz pełny ekran wypełnia cały ekran. Esc wyłącza pełny ekran, a gdy przeglądarka nie jest na pełnym ekranie, zamyka ją.
 
-Tło przyjmuje kolory obrazu. W Ustawieniach > Ogólne jest przełącznik, którym można włączyć zwykłe czarne tło.
+Tło przyjmuje kolory obrazu. Obraz > Tło > Czarne włącza zwykłe czarne tło.
 
 ## Filmy
 

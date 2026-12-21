@@ -1,35 +1,36 @@
 # Nastavení
 
-Okno Bamboo Files > Nastavení… (⌘,) má sedm karet. Otevře se na té, kterou jste měli otevřenou naposledy.
+Okno Bamboo Files > Nastavení… (⌘,) má sedm karet. Otevře se na té, kterou jste měli otevřenou naposledy. Okno je tak vysoké, jak karta potřebuje.
 
 ## Obecné
 
 - **Jazyk**: Podle systému se řídí pořadím jazyků v Nastavení systému > Obecné > Jazyk a oblast. Můžete také zvolit English, Čeština, Deutsch, Français, Polski, Español nebo Italiano jen pro Bamboo Files. Nový jazyk se projeví po restartu Bamboo Files (Restartovat).
-- **Nové složky otevírat v**: zobrazení pro složky, které jste ještě neotevřeli.
 - **Zobrazovat skryté soubory**: totéž co ⇧⌘.
+
+Otevírání:
+
 - **Otevírat „Zobrazit ve Finderu“ v Bamboo Files**: viz [Bamboo Files místo Finderu](instead-of-finder.md).
 - **Prohlížeč obrázků**: čím se otevírají obrázky: Bamboo Files, výchozí aplikace macOS nebo jiná aplikace. Viz [Obrázky](pictures.md).
-- **Pozadí prohlížeče obrázků v barvách obrázku**: když je vypnuté, je pozadí prohlížeče černé.
 - **Příkaz Otevřít v Terminálu používá**: aplikace terminálu pro ⇧⌘T. Viz [Otevřít v Terminálu](terminal.md).
-- **Barva zvýraznění**: barva vybraných řádků a dalšího zvýraznění v okně. Ve výchozím stavu se řídí barvou složek z Nastavení systému. Používá ji celá aplikace: výběr, ovládací prvky ve všech oknech, ikony v postranním panelu i ikony složek, které se přebarví, když se liší od barvy složek v macOS. Nabídky, výchozí tlačítko v dialozích a výběr textu si nechávají barvu zvýraznění z Nastavení systému, protože je kreslí macOS.
-- **Velikost ikon v zobrazení podrobností** a **Velikost ikon v zobrazení ikon**: totéž co sevření prstů nebo ⌘+ a ⌘−.
-- **Zobrazovat nedávná data jako Dnes a Včera**: když je volba vypnutá, mají všechna data stejný tvar a jsou pod sebou zarovnaná.
-- **Telefony s Androidem**: otevírání telefonů připojených přes USB jako disk, i když Bamboo Files neběží, a volitelná příprava macFUSE. Bez něj se telefony otevírají v Bamboo Files. Viz [Telefony s Androidem](phones.md).
+
 - **Přístup k souborům**: jestli má Bamboo Files plný přístup k disku, s tlačítkem, které otevře správnou stránku Nastavení systému. Viz [Problémy a řešení](troubleshooting.md).
 - **Aktualizace**: viz [Aktualizace](updates.md).
 
-## Archivy
+## Vzhled
 
-Formát, který vytváří příkaz Komprimovat, jestli dvojité kliknutí archiv rozbalí, jestli se archiv po rozbalení přesune do koše, skrývání názvů souborů v šifrovaných archivech 7z a uložená hesla k archivům. Viz [Archivy](archives.md).
-
-## Síť
-
-- **Při každém uložení nahrát soubor zpět na server**: viz [Servery a síťové složky](servers.md).
-- **S3**: velikost částí, po kterých se nahrávají velké soubory, a třída úložiště pro nové soubory.
+- **Barva zvýraznění**: barva vybraných řádků a dalšího zvýraznění v okně. Ve výchozím stavu se řídí barvou složek z Nastavení systému. Používá ji celá aplikace: výběr, ovládací prvky ve všech oknech, ikony v postranním panelu i ikony složek, které se přebarví, když se liší od barvy složek v macOS. Nabídky, výchozí tlačítko v dialozích a výběr textu si nechávají barvu zvýraznění z Nastavení systému, protože je kreslí macOS.
+- **Nové složky otevírat v**: zobrazení pro složky, které jste ještě neotevřeli.
+- **Velikost ikon v zobrazení podrobností** a **Velikost ikon v zobrazení ikon**: totéž co sevření prstů nebo ⌘+ a ⌘−.
+- **Zobrazovat nedávná data jako Dnes a Včera**: když je volba vypnutá, mají všechna data stejný tvar a jsou pod sebou zarovnaná.
+- **Tlačítka v záhlaví**: která tlačítka jsou v záhlaví okna a v jakém pořadí. Zaškrtnutá tlačítka můžete přetažením přeskládat. Co zaškrtnuté není, najdete dál v nabídce ≡ na konci záhlaví.
 
 ## Postranní panel
 
 Které sekce postranní panel zobrazuje: Oblíbené, Nedávné, Tento Mac, Cloud, Vzdálené, Štítky a Hledání.
+
+## Štítky
+
+Vaše štítky v pořadí, v jakém je ukazují nabídky. Přetažením změníte pořadí, kliknutím na tečku barvu, a můžete přidávat nové štítky. Přejmenování, změna barvy nebo smazání štítku se projeví u všech souborů, které ho mají, takže Finder ukazuje totéž.
 
 ## Servery
 
@@ -37,10 +38,20 @@ Uložené servery v pořadí, v jakém je ukazuje postranní panel. **Přidat se
 
 **Přidat skupinu** vytvoří skupinu; postranní panel ukáže její servery jako rozbalovací podskupinu sekce Vzdálené. Server do skupiny přesunete tak, že úchyt vlevo na jeho řádku přetáhnete na název skupiny, nebo přes nabídku se složkou na řádku. Kliknutím na název skupiny ji přejmenujete, šipkou ji sbalíte. Smazáním skupiny servery zůstanou.
 
-## Štítky
+Pod seznamem:
 
-Vaše štítky v pořadí, v jakém je ukazují nabídky. Přetažením změníte pořadí, kliknutím na tečku barvu, a můžete přidávat nové štítky. Přejmenování, změna barvy nebo smazání štítku se projeví u všech souborů, které ho mají, takže Finder ukazuje totéž.
+- **Při každém uložení nahrát soubor zpět na server**: viz [Servery a síťové složky](servers.md).
+- **S3**: velikost částí, po kterých se nahrávají velké soubory, a třída úložiště pro nové soubory.
 
-## Záhlaví
+## Archivy
 
-Která tlačítka jsou v záhlaví okna a v jakém pořadí. Zaškrtnutá tlačítka můžete přetažením přeskládat. Co zaškrtnuté není, najdete dál v nabídce ≡ na konci záhlaví.
+Formát, který vytváří příkaz Komprimovat, jestli dvojité kliknutí archiv rozbalí, jestli se archiv po rozbalení přesune do koše, skrývání názvů souborů v šifrovaných archivech 7z a uložená hesla k archivům. Viz [Archivy](archives.md).
+
+## Telefony
+
+- **Telefony s Androidem**: otevírání telefonů připojených přes USB jako disk, i když Bamboo Files neběží, a volitelná příprava macFUSE. Bez něj se telefony otevírají v Bamboo Files. Viz [Telefony s Androidem](phones.md).
+- **Náhledy z telefonu**: malé obrázky uložené v tomto Macu a tlačítko, které je smaže.
+
+## Pozadí prohlížeče obrázků
+
+Pozadí prohlížeče obrázků není v Nastavení. Zvolte Obrázek > Pozadí > Barvy obrázku nebo Černé. Změna se projeví hned, výchozí jsou barvy obrázku.

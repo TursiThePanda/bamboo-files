@@ -53,7 +53,7 @@ struct PhoneSetupView: View {
                         service.setupDeclined = true
                         close()
                     }
-                    .help("Bamboo Files will not ask again. Settings > General > Android phones has Set Up… whenever you want it.")
+                    .help("Bamboo Files will not ask again. Settings > Phones has Set Up… whenever you want it.")
                 }
                 Spacer()
                 Button(service.isReady ? "Done" : "Close") { close() }
@@ -81,7 +81,7 @@ struct PhoneSetupView: View {
     }
 }
 
-/// Settings > General > Android phones.
+/// Settings > Phones > Android phones.
 struct PhoneSettings: View {
     @ObservedObject private var service = PhoneService.shared
 

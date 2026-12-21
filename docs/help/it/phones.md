@@ -21,7 +21,7 @@ Se il telefono non si apre, controlla che sia sbloccato e impostato su "Trasferi
 
 ## Configurare il disco (facoltativo)
 
-Per aprire i telefoni come disco, apri Impostazioni > Generali > Telefoni Android > Configura…
+Per aprire i telefoni come disco, apri Impostazioni > Telefoni > Telefoni Android > Configura…
 
 1. Fai clic su Installa macFUSE. Bamboo Files scarica il programma di installazione ufficiale, controlla che lo sviluppatore lo abbia firmato e che Apple lo abbia verificato, e lo apre. Il programma di installazione chiede la tua password una volta.
 2. Fai clic su Apri Impostazioni di Sistema. Passa l’elenco a "Per categoria", fai clic su ⓘ accanto a "Estensioni del file system" e attiva macFUSE e macFUSE (local).
@@ -32,7 +32,7 @@ macFUSE può essere rimosso in qualsiasi momento con il suo programma di disinst
 
 ## Impostazioni
 
-In Impostazioni > Generali > Telefoni Android:
+In Impostazioni > Telefoni > Telefoni Android:
 
 - **Apri i telefoni Android come disco** attiva o disattiva il disco. Se è disattivato, i telefoni si aprono in Bamboo Files.
 - **Anche quando Bamboo Files è chiuso** mantiene in esecuzione in background un piccolo programma di supporto, Bamboo Phones, così un telefono si apre come disco nel Finder e nelle altre app anche con Bamboo Files chiuso. Si avvia quando esegui il login. macOS lo elenca in Impostazioni di Sistema > Generali > Elementi login ed estensioni, sotto Consenti in background. Con l’interruttore disattivato, i telefoni si aprono come disco solo mentre Bamboo Files è aperto. Funziona solo per la copia di Bamboo Files nella cartella Applicazioni, così una copia aperta dall’immagine disco o da Download non si avvia a ogni login.
@@ -56,7 +56,7 @@ Solo le righe visibili ricevono un'anteprima, un attimo dopo che smetti di scorr
 
 Alcuni file mantengono l'icona: altri tipi di video (MKV, WebM, AVI), file per cui il telefono non ha una piccola immagine, file danneggiati e video troppo grandi o troppo lenti da leggere in fretta. Un telefono bloccato o scollegato mostra solo icone.
 
-Le piccole immagini sono conservate sul Mac, in ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, fino a 200 MB; le più vecchie vengono eliminate per prime. Mostrano il contenuto delle tue foto. Per eliminarle tutte, scegli Impostazioni > Generali > Elimina le anteprime del telefono.
+Le piccole immagini sono conservate sul Mac, in ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, fino a 200 MB; le più vecchie vengono eliminate per prime. Mostrano il contenuto delle tue foto. Per eliminarle tutte, scegli Impostazioni > Telefoni > Elimina le anteprime del telefono.
 
 ## Modifiche fatte sul telefono
 

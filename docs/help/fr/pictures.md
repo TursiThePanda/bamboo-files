@@ -14,7 +14,7 @@ La visionneuse fonctionne dans les dossiers de ce Mac et sur les disques montés
 - ⌘I affiche une colonne avec les informations de l’image : taille, dates, appareil, exposition et lieu.
 - Le bouton vert de la fenêtre, ou Présentation > Activer le mode plein écran, remplit l’écran. Échap quitte le plein écran, et ferme la visionneuse quand elle n’est pas en plein écran.
 
-Le fond prend les couleurs de l’image. Réglages > Général propose une option pour un fond noir uni.
+Le fond prend les couleurs de l’image. Image > Arrière-plan > Noir donne un fond noir uni.
 
 ## Vidéos
 

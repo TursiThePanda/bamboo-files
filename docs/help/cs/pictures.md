@@ -14,7 +14,7 @@ Prohlížeč funguje ve složkách na tomto Macu a na připojených discích. Ob
 - ⌘I zobrazí sloupec s údaji o obrázku: velikost, data, fotoaparát, expozice a místo.
 - Zelené tlačítko okna nebo Zobrazení > Přejít do režimu celé obrazovky roztáhne prohlížeč přes celou obrazovku. Esc režim celé obrazovky opustí, a pokud prohlížeč na celé obrazovce není, zavře ho.
 
-Pozadí přebírá barvy obrázku. V Nastavení > Obecné je přepínač, kterým ho změníte na černé.
+Pozadí přebírá barvy obrázku. Černé pozadí zvolíte v nabídce Obrázek > Pozadí.
 
 ## Videa
 

@@ -13,18 +13,30 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $pane) {
             tab("general", "General", "gearshape") { GeneralSettings() }
-            tab("archives", "Archives", "archivebox") { ArchiveSettings() }
-            tab("network", "Network", "network") { NetworkSettings() }
+            tab("appearance", "Appearance", "paintpalette") { AppearanceSettings() }
             tab("sidebar", "Sidebar", "sidebar.left") { SidebarSettings() }
-            tab("servers", "Servers", "server.rack") { ServerSettings() }
             tab("tags", "Tags", "tag") { TagSettings() }
-            tab("header", "Header", "menubar.rectangle") { HeaderSettings() }
+            tab("servers", "Servers", "server.rack") { ServersPane() }
+            tab("archives", "Archives", "archivebox") { ArchiveSettings() }
+            tab("phones", "Phones", "smartphone") { PhonesPane() }
         }
+        // Panes that were renamed or merged: the last pane looked at may be an old name.
+        .onAppear { pane = Self.current(pane) }
         // The window follows the selected pane like Finder's. SwiftUI did not resize it by itself,
         // so SettingsWindowSizer sets the size on the NSWindow.
         .frame(width: Self.width)
         .frame(minHeight: Self.minHeight, maxHeight: .infinity)
         .background(SettingsWindowSizer(metrics: metrics?.pane == pane ? metrics : nil))
+    }
+
+    /// The pane a stored name opens: Network went into Servers, Header into Appearance.
+    static func current(_ stored: String) -> String {
+        switch stored {
+        case "network": return "servers"
+        case "header": return "appearance"
+        case "general", "appearance", "sidebar", "tags", "servers", "archives", "phones": return stored
+        default: return "general"
+        }
     }
 
     private func tab<Content: View>(_ tag: String, _ title: LocalizedStringKey, _ symbol: String,
@@ -148,61 +160,97 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             LanguageSettings()
-            Picker("New folders open in", selection: $settings.defaultViewMode) {
-                ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
-            }
             Toggle("Show hidden files", isOn: $settings.showHidden)
-            if DefaultFileViewer.isAvailable {
-                Toggle("Open “Show in Finder” in Bamboo Files", isOn: $replacesFinder)
-                    .onChange(of: replacesFinder) { _, on in
-                        guard on != DefaultFileViewer.isOn else { return }
-                        DefaultFileViewer.set(on)
+            Section("Opening") {
+                if DefaultFileViewer.isAvailable {
+                    Toggle("Open “Show in Finder” in Bamboo Files", isOn: $replacesFinder)
+                        .onChange(of: replacesFinder) { _, on in
+                            guard on != DefaultFileViewer.isOn else { return }
+                            DefaultFileViewer.set(on)
+                        }
+                    Text("“Show in Finder” in other apps opens Bamboo Files. Apps that are already open switch after they restart. Folders opened from the Dock, Spotlight or other apps stay in Finder, because macOS does not let any app take them over.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                // A noun label with nominative values: "Open pictures in" + an option made a sentence
+                // that only worked in English.
+                Picker("Picture viewer", selection: $settings.imageApp) {
+                    Text(verbatim: "Bamboo Files").tag("bamboo")
+                    Text("Default app (\(systemPictureApp))").tag("system")
+                    Divider()
+                    ForEach(pictureApps, id: \.path) { app in
+                        Label { Text(app.displayName) } icon: { Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)) }.tag(app.path)
                     }
-                Text("“Show in Finder” in other apps opens Bamboo Files. Apps that are already open switch after they restart. Folders opened from the Dock, Spotlight or other apps stay in Finder, because macOS does not let any app take them over.")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            // A noun label with nominative values: "Open pictures in" + an option made a sentence
-            // that only worked in English.
-            Picker("Picture viewer", selection: $settings.imageApp) {
-                Text(verbatim: "Bamboo Files").tag("bamboo")
-                Text("Default app (\(systemPictureApp))").tag("system")
-                Divider()
-                ForEach(pictureApps, id: \.path) { app in
-                    Label { Text(app.displayName) } icon: { Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)) }.tag(app.path)
                 }
-            }
-            Toggle("Image viewer background in the colours of the picture", isOn: $settings.viewerGlass)
-            Picker("Open in Terminal uses", selection: $settings.terminalApp) {
-                ForEach(terminals) { app in
-                    Label { Text(app.name) } icon: { Image(nsImage: app.icon) }.tag(app.id)
-                }
-            }
-            .help("⇧⌘T opens the folder in a new terminal window. On an SFTP server it opens ssh to the server, already in that folder.")
-            Picker("Highlight colour", selection: $settings.appColor) {
-                ForEach(AppColor.allCases) { choice in
-                    Label {
-                        Text(choice.title)
-                    } icon: {
-                        Image(nsImage: Self.swatch(choice.color))
+                Picker("Open in Terminal uses", selection: $settings.terminalApp) {
+                    ForEach(terminals) { app in
+                        Label { Text(app.name) } icon: { Image(nsImage: app.icon) }.tag(app.id)
                     }
-                    .tag(choice.rawValue)
                 }
+                .help("⇧⌘T opens the folder in a new terminal window. On an SFTP server it opens ssh to the server, already in that folder.")
             }
-            LabeledContent("Icon size in Details") {
-                Slider(value: $settings.listIconSize, in: Settings.listIconRange, step: 4)
-            }
-            LabeledContent("Icon size in Icons") {
-                Slider(value: $settings.gridIconSize, in: Settings.gridIconRange, step: 16)
-            }
-            Text("Pinch on the trackpad or choose View > Bigger Icons or Smaller Icons to change the icon size of the view you are in.")
-                .font(.callout).foregroundStyle(.secondary)
-            Toggle("Show recent dates as Today and Yesterday", isOn: $settings.relativeDates)
-            Text("Off: every date in the list is written the same way, so the dates line up.")
-                .font(.callout).foregroundStyle(.secondary)
-            PhoneSettings()
-            PhoneThumbnailSettings()
             FileAccessSettings()
             UpdateSettings()
+        }
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+    }
+}
+
+/// Settings > Appearance: how Bamboo looks, and the header's buttons.
+private struct AppearanceSettings: View {
+    @ObservedObject private var settings = Settings.shared
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form {
+                Picker("Highlight colour", selection: $settings.appColor) {
+                    ForEach(AppColor.allCases) { choice in
+                        Label {
+                            Text(choice.title)
+                        } icon: {
+                            Image(nsImage: GeneralSettings.swatch(choice.color))
+                        }
+                        .tag(choice.rawValue)
+                    }
+                }
+                Picker("New folders open in", selection: $settings.defaultViewMode) {
+                    ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
+                }
+                LabeledContent("Icon size in Details") {
+                    Slider(value: $settings.listIconSize, in: Settings.listIconRange, step: 4)
+                }
+                LabeledContent("Icon size in Icons") {
+                    Slider(value: $settings.gridIconSize, in: Settings.gridIconRange, step: 16)
+                }
+                Text("Pinch on the trackpad or choose View > Bigger Icons or Smaller Icons to change the icon size of the view you are in.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Toggle("Show recent dates as Today and Yesterday", isOn: $settings.relativeDates)
+                Text("Off: every date in the list is written the same way, so the dates line up.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            .formStyle(.grouped)
+            .scrollDisabled(true)
+            HeaderSettings()
+        }
+    }
+}
+
+/// Settings > Servers: the saved servers and groups, and what happens to server files.
+private struct ServersPane: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            ServerSettings()
+            ServerTransferSettings()
+        }
+    }
+}
+
+/// Settings > Phones. Never empty: the phone thumbnails are there with or without macFUSE.
+private struct PhonesPane: View {
+    var body: some View {
+        Form {
+            PhoneSettings()
+            PhoneThumbnailSettings()
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
@@ -263,7 +311,8 @@ private struct ArchiveSettings: View {
     }
 }
 
-private struct NetworkSettings: View {
+/// Settings > Servers > Server files and S3.
+private struct ServerTransferSettings: View {
     @ObservedObject private var settings = Settings.shared
 
     var body: some View {

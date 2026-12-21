@@ -40,7 +40,7 @@ Przy pierwszym połączeniu Bamboo Files pokazuje odcisk SHA-256 certyfikatu. Po
 
 Amazon S3 i zgodne serwery: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi i inne. Jako serwer podaj punkt końcowy (`s3.amazonaws.com` dla Amazona), klucz dostępu i tajny klucz, a także region, jeśli Twój dostawca go wymaga. Zostaw zasobnik pusty, aby zobaczyć wszystkie zasobniki.
 
-Na najwyższym poziomie Nowy folder tworzy zasobnik. Duże pliki są wysyłane w częściach. Wielkość części i klasę pamięci ustawisz w Ustawieniach > Sieć.
+Na najwyższym poziomie Nowy folder tworzy zasobnik. Duże pliki są wysyłane w częściach. Wielkość części i klasę pamięci ustawisz w Ustawieniach > Serwery.
 
 ## Praca z plikami na serwerze
 
@@ -48,6 +48,6 @@ SFTP, FTP i S3 przegląda sam Bamboo, więc inne aplikacje nie widzą ich jako d
 
 Usuwanie na serwerze jest trwałe. Bamboo najpierw pyta.
 
-Otwarcie pliku najpierw pobiera go do lokalnej kopii. Gdy zachowasz go w aplikacji, w której go edytujesz, Bamboo wyśle go z powrotem na serwer. Jeśli w międzyczasie ktoś zmienił plik na serwerze, Bamboo pyta, czy wysłać Twoją wersję. Można to wyłączyć w Ustawieniach > Sieć.
+Otwarcie pliku najpierw pobiera go do lokalnej kopii. Gdy zachowasz go w aplikacji, w której go edytujesz, Bamboo wyśle go z powrotem na serwer. Jeśli w międzyczasie ktoś zmienił plik na serwerze, Bamboo pyta, czy wysłać Twoją wersję. Można to wyłączyć w Ustawieniach > Serwery.
 
 Pliki pobrane z serwera dostają ten sam znacznik kwarantanny co pliki pobrane w Safari, więc macOS sprawdza aplikację lub skrypt przed uruchomieniem.

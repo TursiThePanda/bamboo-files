@@ -21,7 +21,7 @@ If the phone does not open, check that it is unlocked and set to File transfer, 
 
 ## Setting up the disk (optional)
 
-To open phones as a disk, open Settings > General > Android phones > Set Up…
+To open phones as a disk, open Settings > Phones > Android phones > Set Up…
 
 1. Click Install macFUSE. Bamboo Files downloads the official installer, checks that its developer signed it and that Apple checked it, and opens it. The installer asks for your password once.
 2. Click Open System Settings. Switch the list to By Category, click ⓘ beside File System Extensions and turn on macFUSE and macFUSE (local).
@@ -32,7 +32,7 @@ macFUSE can be removed at any time with its own uninstaller, in /Library/Filesys
 
 ## Settings
 
-In Settings > General > Android phones:
+In Settings > Phones > Android phones:
 
 - **Open Android phones as a disk** turns the disk on or off. With it off, phones open in Bamboo Files.
 - **Also when Bamboo Files is closed** keeps a small helper, Bamboo Phones, running in the background, so a phone opens as a disk in Finder and other apps even with Bamboo Files closed. It starts when you log in. macOS lists it in System Settings > General > Login Items & Extensions, under Allow in the Background. With the switch off, phones open as a disk only while Bamboo Files is open. This works only for the copy of Bamboo Files in the Applications folder, so a copy opened from the disk image or from Downloads does not start at every login.
@@ -56,7 +56,7 @@ Only the rows you can see get a picture, a moment after you stop scrolling, and 
 
 Some files keep their icon: other video types (MKV, WebM, AVI), files the phone has no small picture for, files that are damaged, and videos too big or too slow to read quickly. A phone that is locked or unplugged shows icons only.
 
-The small pictures are kept on the Mac, in ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, up to 200 MB; the oldest go first. They show what is in your photos. To delete them all, choose Settings > General > Delete Phone Thumbnails.
+The small pictures are kept on the Mac, in ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, up to 200 MB; the oldest go first. They show what is in your photos. To delete them all, choose Settings > Phones > Delete Phone Thumbnails.
 
 ## Changes made on the phone
 

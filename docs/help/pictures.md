@@ -14,7 +14,7 @@ The viewer works in folders on this Mac and on mounted disks. Pictures on SFTP, 
 - ⌘I shows a column with the facts of the picture: size, dates, camera, exposure and place.
 - The green window button, or View > Enter Full Screen, fills the screen. Esc leaves full screen, and closes the viewer when it is not in full screen.
 
-The background takes the colours of the picture. Settings > General has a switch for a plain black one.
+The background takes the colours of the picture. Picture > Background > Black makes it plain black.
 
 ## Videos
 

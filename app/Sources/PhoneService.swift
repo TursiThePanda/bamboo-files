@@ -19,7 +19,7 @@ final class PhoneService: ObservableObject {
 
     private let defaults = UserDefaults.standard
 
-    /// Open Android phones (Settings > General > Android phones).
+    /// Open Android phones (Settings > Phones).
     @Published var enabled: Bool {
         didSet { defaults.set(enabled, forKey: "phonesEnabled"); apply() }
     }

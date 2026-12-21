@@ -14,7 +14,7 @@ Der Betrachter funktioniert in Ordnern auf diesem Mac und auf aktivierten Volume
 - ⌘I zeigt eine Spalte mit den Angaben zum Bild: Größe, Daten, Kamera, Belichtung und Ort.
 - Die grüne Fenstertaste oder „Darstellung > Vollbildmodus ein“ füllt den Bildschirm. Esc verlässt den Vollbildmodus und schließt den Betrachter, wenn er nicht im Vollbildmodus ist.
 
-Der Hintergrund nimmt die Farben des Bildes an. „Einstellungen > Allgemein“ hat einen Schalter für einen einfarbig schwarzen.
+Der Hintergrund nimmt die Farben des Bildes an. Unter „Bild > Hintergrund“ wählen Sie einen einfarbig schwarzen.
 
 ## Videos
 

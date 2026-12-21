@@ -14,7 +14,7 @@ Il visore funziona nelle cartelle su questo Mac e sui dischi montati. Le immagin
 - ⌘I mostra una colonna con i dati dell’immagine: dimensioni, date, fotocamera, esposizione e luogo.
 - Il pulsante verde della finestra, o Vista > Attiva modalità a tutto schermo, riempie lo schermo. Esc esce dal tutto schermo, e chiude il visore quando non è a tutto schermo.
 
-Lo sfondo prende i colori dell’immagine. In Impostazioni > Generali c’è un’opzione per uno sfondo nero uniforme.
+Lo sfondo prende i colori dell’immagine. Immagine > Sfondo > Nero dà uno sfondo nero uniforme.
 
 ## Video
 

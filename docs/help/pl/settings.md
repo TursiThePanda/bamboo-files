@@ -1,35 +1,36 @@
 # Ustawienia
 
-Okno Bamboo Files > Ustawienia… (⌘,) ma siedem kart. Otwiera się na karcie, która była otwarta ostatnio.
+Okno Bamboo Files > Ustawienia… (⌘,) ma siedem kart. Otwiera się na karcie, która była otwarta ostatnio. Okno ma wysokość, jakiej potrzebuje karta.
 
 ## Ogólne
 
 - **Język**: Język systemu stosuje kolejność z Ustawień systemowych > Ogólne > Język i region. Możesz też wybrać English, Čeština, Deutsch, Français, Polski, Español lub Italiano tylko dla Bamboo Files. Nowy język pojawi się po ponownym uruchomieniu Bamboo Files (Uruchom ponownie).
-- **Nowe foldery otwieraj w**: widok dla folderów, które nie były jeszcze otwierane.
 - **Pokazuj ukryte pliki**: to samo co ⇧⌘.
+
+Otwieranie:
+
 - **Otwieraj „Pokaż w Finderze” w Bamboo Files**: zobacz [Bamboo Files zamiast Findera](instead-of-finder.md).
 - **Przeglądarka obrazów**: co otwiera obrazy: Bamboo Files, domyślna aplikacja macOS lub inna aplikacja. Zobacz [Obrazy](pictures.md).
-- **Tło przeglądarki obrazów w kolorach obrazu**: gdy opcja jest wyłączona, tło przeglądarki jest czarne.
 - **Polecenie Otwórz w Terminalu używa**: aplikacja terminala dla ⇧⌘T. Zobacz [Otwórz w Terminalu](terminal.md).
-- **Kolor wyróżnienia**: kolor zaznaczonych wierszy i innych wyróżnień w oknie. Domyślnie jest to kolor folderów z Ustawień systemowych. Używa go cała aplikacja: zaznaczenia, kontrolki we wszystkich oknach, ikony na pasku bocznym i ikony folderów, przekolorowywane, gdy różni się od koloru folderów w macOS. Menu, domyślny przycisk w oknach dialogowych i zaznaczony tekst zachowują kolor akcentu z Ustawień systemowych, bo rysuje je macOS.
-- **Wielkość ikon w widoku szczegółów** i **Wielkość ikon w widoku ikon**: to samo co zsunięcie palców lub ⌘+ i ⌘−.
-- **Pokazuj ostatnie daty jako Dzisiaj i Wczoraj**: gdy opcja jest wyłączona, każda data jest zapisana tak samo, więc daty układają się równo.
-- **Telefony z Androidem**: otwieranie telefonów podłączonych przez USB jako dysk, także gdy Bamboo Files nie działa, oraz opcjonalna konfiguracja macFUSE. Bez niego telefony otwierają się w Bamboo Files. Zobacz [Telefony z Androidem](phones.md).
+
 - **Dostęp do plików**: czy Bamboo Files ma Pełny dostęp do dysku, z przyciskiem, który otwiera właściwą stronę Ustawień systemowych. Zobacz [Problemy i rozwiązania](troubleshooting.md).
 - **Uaktualnienia**: zobacz [Uaktualnienia](updates.md).
 
-## Archiwa
+## Wygląd
 
-Format tworzony przez Kompresuj, czy dwukrotne kliknięcie rozpakowuje archiwum, czy archiwum trafia do Kosza po rozpakowaniu, ukrywanie nazw plików w zaszyfrowanych archiwach 7z oraz zachowane hasła archiwów. Zobacz [Archiwa](archives.md).
-
-## Sieć
-
-- **Wysyłaj plik z powrotem na serwer przy każdym zachowaniu**: zobacz [Serwery i foldery sieciowe](servers.md).
-- **S3**: wielkość części, w których wysyłane są duże pliki, oraz klasa pamięci dla nowych plików.
+- **Kolor wyróżnienia**: kolor zaznaczonych wierszy i innych wyróżnień w oknie. Domyślnie jest to kolor folderów z Ustawień systemowych. Używa go cała aplikacja: zaznaczenia, kontrolki we wszystkich oknach, ikony na pasku bocznym i ikony folderów, przekolorowywane, gdy różni się od koloru folderów w macOS. Menu, domyślny przycisk w oknach dialogowych i zaznaczony tekst zachowują kolor akcentu z Ustawień systemowych, bo rysuje je macOS.
+- **Nowe foldery otwieraj w**: widok dla folderów, które nie były jeszcze otwierane.
+- **Wielkość ikon w widoku szczegółów** i **Wielkość ikon w widoku ikon**: to samo co zsunięcie palców lub ⌘+ i ⌘−.
+- **Pokazuj ostatnie daty jako Dzisiaj i Wczoraj**: gdy opcja jest wyłączona, każda data jest zapisana tak samo, więc daty układają się równo.
+- **Przyciski w nagłówku**: które przyciski są w nagłówku okna i w jakiej kolejności. Przeciągaj zaznaczone przyciski, aby zmienić ich kolejność. Wszystko, co nie jest zaznaczone, nadal jest w menu ≡ na końcu nagłówka.
 
 ## Pasek boczny
 
 Które sekcje pokazuje pasek boczny: Ulubione, Ostatnie, Ten Mac, Chmura, Zdalne, Tagi i Wyszukiwania.
+
+## Tagi
+
+Twoje tagi w kolejności, w jakiej pokazują je menu. Przeciągaj, aby zmienić kolejność, kliknij kropkę, aby zmienić kolor, dodawaj nowe tagi. Zmiana nazwy, koloru lub usunięcie tagu zmienia każdy plik, który go ma, więc Finder pokazuje to samo.
 
 ## Serwery
 
@@ -37,10 +38,20 @@ Zachowane serwery w kolejności, w jakiej pokazuje je pasek boczny. **Dodaj serw
 
 **Dodaj grupę** tworzy grupę; pasek boczny pokazuje jej serwery jako rozwijaną podgrupę sekcji Zdalne. Aby przenieść serwer do grupy, przeciągnij uchwyt po lewej stronie jego wiersza na nazwę grupy albo użyj menu z folderem w wierszu. Kliknij nazwę grupy, aby ją zmienić, a strzałkę, aby ją zwinąć. Usunięcie grupy zostawia jej serwery.
 
-## Tagi
+Pod listą:
 
-Twoje tagi w kolejności, w jakiej pokazują je menu. Przeciągaj, aby zmienić kolejność, kliknij kropkę, aby zmienić kolor, dodawaj nowe tagi. Zmiana nazwy, koloru lub usunięcie tagu zmienia każdy plik, który go ma, więc Finder pokazuje to samo.
+- **Wysyłaj plik z powrotem na serwer przy każdym zachowaniu**: zobacz [Serwery i foldery sieciowe](servers.md).
+- **S3**: wielkość części, w których wysyłane są duże pliki, oraz klasa pamięci dla nowych plików.
 
-## Nagłówek
+## Archiwa
 
-Które przyciski są w nagłówku okna i w jakiej kolejności. Przeciągaj zaznaczone przyciski, aby zmienić ich kolejność. Wszystko, co nie jest zaznaczone, nadal jest w menu ≡ na końcu nagłówka.
+Format tworzony przez Kompresuj, czy dwukrotne kliknięcie rozpakowuje archiwum, czy archiwum trafia do Kosza po rozpakowaniu, ukrywanie nazw plików w zaszyfrowanych archiwach 7z oraz zachowane hasła archiwów. Zobacz [Archiwa](archives.md).
+
+## Telefony
+
+- **Telefony z Androidem**: otwieranie telefonów podłączonych przez USB jako dysk, także gdy Bamboo Files nie działa, oraz opcjonalna konfiguracja macFUSE. Bez niego telefony otwierają się w Bamboo Files. Zobacz [Telefony z Androidem](phones.md).
+- **Miniatury z telefonu**: małe obrazki przechowywane na tym Macu i przycisk, który je usuwa.
+
+## Tło przeglądarki obrazów
+
+Tło przeglądarki obrazów nie jest w Ustawieniach. Wybierz Obraz > Tło > Kolory obrazu lub Czarne. Zmiana działa od razu; domyślnie są to kolory obrazu.

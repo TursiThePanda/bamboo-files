@@ -21,7 +21,7 @@ Jeśli telefon się nie otwiera, sprawdź, czy jest odblokowany i ustawiony na P
 
 ## Konfiguracja dysku (opcjonalnie)
 
-Aby otwierać telefony jako dysk, otwórz Ustawienia > Ogólne > Telefony z Androidem > Skonfiguruj…
+Aby otwierać telefony jako dysk, otwórz Ustawienia > Telefony > Telefony z Androidem > Skonfiguruj…
 
 1. Kliknij Zainstaluj macFUSE. Bamboo Files pobiera oficjalny instalator, sprawdza, czy podpisał go twórca i czy sprawdził go Apple, a potem go otwiera. Instalator raz zapyta o hasło.
 2. Kliknij Otwórz Ustawienia systemowe. Przełącz listę na Według kategorii, kliknij ⓘ obok pozycji Rozszerzenia systemu plików i włącz macFUSE oraz macFUSE (local).
@@ -32,7 +32,7 @@ macFUSE można w każdej chwili usunąć jego własnym deinstalatorem, który zn
 
 ## Ustawienia
 
-W Ustawieniach > Ogólne > Telefony z Androidem:
+W Ustawieniach > Telefony > Telefony z Androidem:
 
 - **Otwieraj telefony z Androidem jako dysk** włącza lub wyłącza dysk. Gdy ta opcja jest wyłączona, telefony otwierają się w Bamboo Files.
 - **Także gdy Bamboo Files nie działa** utrzymuje w tle małego pomocnika, Bamboo Phones, dzięki czemu telefon otwiera się jako dysk w Finderze i innych aplikacjach nawet przy zamkniętym Bamboo Files. Pomocnik uruchamia się po zalogowaniu. macOS pokazuje go w Ustawieniach systemowych > Ogólne > Rzeczy otwierane podczas logowania i rozszerzenia, w sekcji Zezwalaj na działanie w tle. Gdy przełącznik jest wyłączony, telefony otwierają się jako dysk tylko wtedy, gdy Bamboo Files jest otwarty. Działa to tylko dla kopii Bamboo Files w folderze Aplikacje, aby kopia otwarta z obrazu dysku lub z Pobranych rzeczy nie uruchamiała się przy każdym logowaniu.
@@ -56,7 +56,7 @@ Miniaturę dostają tylko wiersze, które widać, chwilę po tym, jak przestanie
 
 Niektóre pliki zachowują ikonę: inne rodzaje filmów (MKV, WebM, AVI), pliki, dla których telefon nie ma małego obrazka, pliki uszkodzone oraz filmy za duże lub za wolne, by je szybko odczytać. Zablokowany lub odłączony telefon pokazuje tylko ikony.
 
-Małe obrazki są przechowywane na Macu w ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, do 200 MB; najstarsze są usuwane najpierw. Pokazują, co jest na Twoich zdjęciach. Aby usunąć wszystkie, wybierz Ustawienia > Ogólne > Usuń miniatury z telefonu.
+Małe obrazki są przechowywane na Macu w ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, do 200 MB; najstarsze są usuwane najpierw. Pokazują, co jest na Twoich zdjęciach. Aby usunąć wszystkie, wybierz Ustawienia > Telefony > Usuń miniatury z telefonu.
 
 ## Zmiany wprowadzone na telefonie
 

@@ -14,7 +14,7 @@ El visor funciona en carpetas de este Mac y en discos montados. Las imágenes de
 - ⌘I muestra una columna con los datos de la imagen: tamaño, fechas, cámara, exposición y lugar.
 - El botón verde de la ventana, o Visualización > Usar pantalla completa, llena la pantalla. Esc sale de la pantalla completa, y cierra el visor cuando no está en pantalla completa.
 
-El fondo toma los colores de la imagen. Ajustes > General tiene una opción para un fondo negro liso.
+El fondo toma los colores de la imagen. Imagen > Fondo > Negro lo deja negro liso.
 
 ## Vídeos
 

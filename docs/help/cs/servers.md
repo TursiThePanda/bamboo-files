@@ -40,7 +40,7 @@ Při prvním připojení Bamboo Files ukáže otisk certifikátu SHA-256. Porovn
 
 Amazon S3 a kompatibilní servery: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi a další. Jako server zadejte koncový bod (pro Amazon `s3.amazonaws.com`), dále přístupový klíč, tajný klíč a region, pokud ho váš poskytovatel vyžaduje. Když necháte bucket prázdný, uvidíte všechny buckety.
 
-Na nejvyšší úrovni vytvoří Nová složka bucket. Velké soubory se nahrávají po částech. Velikost části a třídu úložiště nastavíte v Nastavení > Síť.
+Na nejvyšší úrovni vytvoří Nová složka bucket. Velké soubory se nahrávají po částech. Velikost části a třídu úložiště nastavíte v Nastavení > Servery.
 
 ## Práce se soubory na serveru
 
@@ -48,6 +48,6 @@ SFTP, FTP a S3 prochází Bamboo sám, takže je ostatní aplikace jako disky ne
 
 Mazání na serveru je trvalé. Bamboo se proto nejdřív zeptá.
 
-Otevřený soubor se nejdřív stáhne do místní kopie. Když ho uložíte v aplikaci, ve které ho upravujete, Bamboo ho pošle zpět na server. Pokud soubor na serveru mezitím někdo změnil, Bamboo se zeptá, jestli máte svou verzi nahrát. Vypnout to můžete v Nastavení > Síť.
+Otevřený soubor se nejdřív stáhne do místní kopie. Když ho uložíte v aplikaci, ve které ho upravujete, Bamboo ho pošle zpět na server. Pokud soubor na serveru mezitím někdo změnil, Bamboo se zeptá, jestli máte svou verzi nahrát. Vypnout to můžete v Nastavení > Servery.
 
 Soubory stažené ze serveru dostanou stejný příznak karantény jako soubory stažené v Safari, takže macOS aplikaci nebo skript před spuštěním zkontroluje.

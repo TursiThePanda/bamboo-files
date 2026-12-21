@@ -40,7 +40,7 @@ Choisissez le chiffrement dans la fenêtre de connexion : aucun, TLS explicite (
 
 Amazon S3 et les serveurs compatibles : MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi et d’autres. Saisissez le point de terminaison comme serveur (`s3.amazonaws.com` pour Amazon), la clé d’accès et la clé secrète, ainsi que la région si votre fournisseur en demande une. Laissez le bucket vide pour voir tous les buckets.
 
-Au niveau supérieur, Nouveau dossier crée un bucket. Les gros fichiers sont envoyés en plusieurs parties ; Réglages > Réseau définit la taille des parties et la classe de stockage.
+Au niveau supérieur, Nouveau dossier crée un bucket. Les gros fichiers sont envoyés en plusieurs parties ; Réglages > Serveurs définit la taille des parties et la classe de stockage.
 
 ## Travailler avec les fichiers des serveurs
 
@@ -48,6 +48,6 @@ SFTP, FTP et S3 sont parcourus par Bamboo lui-même, les autres apps ne les voie
 
 La suppression sur un serveur est définitive ; Bamboo demande d’abord.
 
-Ouvrir un fichier le télécharge d’abord dans une copie locale. Quand vous l’enregistrez dans l’app où vous l’avez modifié, Bamboo le renvoie au serveur. Si quelqu’un a modifié le fichier sur le serveur entre-temps, Bamboo demande s’il faut envoyer votre version. Réglages > Réseau désactive ce comportement.
+Ouvrir un fichier le télécharge d’abord dans une copie locale. Quand vous l’enregistrez dans l’app où vous l’avez modifié, Bamboo le renvoie au serveur. Si quelqu’un a modifié le fichier sur le serveur entre-temps, Bamboo demande s’il faut envoyer votre version. Réglages > Serveurs désactive ce comportement.
 
 Les fichiers téléchargés depuis un serveur reçoivent la même marque de quarantaine que les téléchargements de Safari, pour que macOS vérifie une app ou un script avant son exécution.

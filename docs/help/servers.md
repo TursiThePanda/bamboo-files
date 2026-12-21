@@ -40,7 +40,7 @@ At the first connection Bamboo Files shows the certificate's SHA-256 fingerprint
 
 Amazon S3 and compatible servers: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi and others. Enter the endpoint as the server (`s3.amazonaws.com` for Amazon), the access key and the secret key, and the region if your provider needs one. Leave the bucket empty to see all buckets.
 
-At the top level, New Folder makes a bucket. Large files go up in parts; Settings > Network sets the part size and the storage class.
+At the top level, New Folder makes a bucket. Large files go up in parts; Settings > Servers sets the part size and the storage class.
 
 ## Working with server files
 
@@ -48,6 +48,6 @@ SFTP, FTP and S3 are browsed by Bamboo itself, so other apps do not see them as 
 
 Deleting on a server is permanent; Bamboo asks first.
 
-Opening a file downloads it to a local copy first. When you save it in the app you edited it in, Bamboo sends it back to the server. If someone changed the file on the server in the meantime, Bamboo asks whether to upload your version. Settings > Network turns this off.
+Opening a file downloads it to a local copy first. When you save it in the app you edited it in, Bamboo sends it back to the server. If someone changed the file on the server in the meantime, Bamboo asks whether to upload your version. Settings > Servers turns this off.
 
 Files downloaded from a server get the same quarantine mark as downloads in Safari, so macOS checks an app or a script before it runs.

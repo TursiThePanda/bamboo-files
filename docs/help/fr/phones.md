@@ -21,7 +21,7 @@ Si le téléphone ne s’ouvre pas, vérifiez qu’il est déverrouillé et rég
 
 ## Configurer le disque (facultatif)
 
-Pour ouvrir les téléphones comme disque, ouvrez Réglages > Général > Téléphones Android > Configurer…
+Pour ouvrir les téléphones comme disque, ouvrez Réglages > Téléphones > Téléphones Android > Configurer…
 
 1. Cliquez sur Installer macFUSE. Bamboo Files télécharge le programme d’installation officiel, vérifie que son développeur l’a signé et qu’Apple l’a vérifié, puis l’ouvre. Le programme d’installation demande votre mot de passe une fois.
 2. Cliquez sur Ouvrir Réglages Système. Affichez la liste par catégorie, cliquez sur ⓘ à côté d’Extensions de système de fichiers et activez macFUSE et macFUSE (local).
@@ -32,7 +32,7 @@ macFUSE peut être supprimé à tout moment avec son propre programme de désins
 
 ## Réglages
 
-Dans Réglages > Général > Téléphones Android :
+Dans Réglages > Téléphones > Téléphones Android :
 
 - **Ouvrir les téléphones Android comme disque** active ou désactive le disque. Désactivé, les téléphones s’ouvrent dans Bamboo Files.
 - **Même quand Bamboo Files est fermé** garde un petit assistant, Bamboo Phones, en arrière-plan, pour qu’un téléphone s’ouvre comme disque dans le Finder et les autres apps même quand Bamboo Files est fermé. Il démarre à l’ouverture de votre session. macOS le liste dans Réglages Système > Général > Ouverture et extensions, sous Autoriser en arrière-plan. Interrupteur désactivé, les téléphones ne s’ouvrent comme disque que lorsque Bamboo Files est ouvert. Cela ne fonctionne que pour la copie de Bamboo Files dans le dossier Applications, afin qu’une copie ouverte depuis l’image disque ou depuis Téléchargements ne démarre pas à chaque ouverture de session.
@@ -56,7 +56,7 @@ Seules les lignes visibles reçoivent une miniature, un instant après la fin du
 
 Certains fichiers gardent leur icône : les autres types de vidéo (MKV, WebM, AVI), les fichiers pour lesquels le téléphone n'a pas de petite image, les fichiers abîmés et les vidéos trop grosses ou trop lentes à lire. Un téléphone verrouillé ou débranché n'affiche que des icônes.
 
-Les petites images sont conservées sur le Mac, dans ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, jusqu'à 200 Mo ; les plus anciennes sont supprimées en premier. Elles montrent le contenu de vos photos. Pour toutes les supprimer, choisissez Réglages > Général > Supprimer les miniatures du téléphone.
+Les petites images sont conservées sur le Mac, dans ~/Library/Caches/cz.red-panda.bamboo/phone-thumbs, jusqu'à 200 Mo ; les plus anciennes sont supprimées en premier. Elles montrent le contenu de vos photos. Pour toutes les supprimer, choisissez Réglages > Téléphones > Supprimer les miniatures du téléphone.
 
 ## Modifications faites sur le téléphone
 

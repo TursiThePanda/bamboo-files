@@ -40,7 +40,7 @@ Bei der ersten Verbindung zeigt Bamboo Files den SHA-256-Fingerabdruck des Zerti
 
 Amazon S3 und kompatible Server: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi und andere. Geben Sie als Server den Endpunkt ein (`s3.amazonaws.com` für Amazon), dazu den Zugriffsschlüssel und den geheimen Schlüssel sowie die Region, falls Ihr Anbieter eine verlangt. Lassen Sie den Bucket leer, um alle Buckets zu sehen.
 
-Auf der obersten Ebene erzeugt „Neuer Ordner“ einen Bucket. Große Dateien werden in Teilen hochgeladen; „Einstellungen > Netzwerk“ legt die Teilgröße und die Speicherklasse fest.
+Auf der obersten Ebene erzeugt „Neuer Ordner“ einen Bucket. Große Dateien werden in Teilen hochgeladen; „Einstellungen > Server“ legt die Teilgröße und die Speicherklasse fest.
 
 ## Mit Serverdateien arbeiten
 
@@ -48,6 +48,6 @@ SFTP, FTP und S3 zeigt Bamboo selbst an, deshalb sehen andere Apps sie nicht als
 
 Löschen auf einem Server ist endgültig; Bamboo fragt vorher.
 
-Beim Öffnen wird eine Datei zuerst in eine lokale Kopie geladen. Wenn Sie sie in der App sichern, in der Sie sie bearbeitet haben, sendet Bamboo sie zurück an den Server. Hat jemand die Datei in der Zwischenzeit auf dem Server geändert, fragt Bamboo, ob Ihre Version hochgeladen werden soll. „Einstellungen > Netzwerk“ schaltet das aus.
+Beim Öffnen wird eine Datei zuerst in eine lokale Kopie geladen. Wenn Sie sie in der App sichern, in der Sie sie bearbeitet haben, sendet Bamboo sie zurück an den Server. Hat jemand die Datei in der Zwischenzeit auf dem Server geändert, fragt Bamboo, ob Ihre Version hochgeladen werden soll. „Einstellungen > Server“ schaltet das aus.
 
 Von einem Server geladene Dateien erhalten dieselbe Quarantäne-Markierung wie Downloads in Safari, sodass macOS eine App oder ein Skript prüft, bevor es ausgeführt wird.

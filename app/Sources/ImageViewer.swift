@@ -1580,6 +1580,24 @@ private struct PictureMenu: View {
                 Button("Show Thumbnails") {}
             }
             .disabled(true)
+            Divider()
+            BackgroundMenu()
+        }
+    }
+
+    /// Background > Picture Colours / Black. The setting is Bamboo's, not one viewer's, so the
+    /// menu works with no viewer in front too, and an open viewer follows at once.
+    private struct BackgroundMenu: View {
+        @ObservedObject private var settings = Settings.shared
+
+        var body: some View {
+            Menu("Background") {
+                Picker("Background", selection: $settings.viewerGlass) {
+                    Text("Picture Colours").tag(true)
+                    Text("Black").tag(false)
+                }
+                .pickerStyle(.inline)
+            }
         }
     }
 
@@ -1606,6 +1624,8 @@ private struct PictureMenu: View {
             // "Hide" while shown, as the View menu does, instead of a tick beside "Show".
             Button(model.infoTitle) { model.showInfo.toggle() }.keyboardShortcut("i")
             Button(model.stripTitle) { model.showStrip.toggle() }.disabled(model.urls.count < 2)
+            Divider()
+            BackgroundMenu()
         }
     }
 }
