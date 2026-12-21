@@ -55,7 +55,7 @@ struct SettingsPane<Content: View>: View {
         guard contentHeight > 0, viewportHeight > 0 else { return }
         let metrics = PaneMetrics(pane: tag, content: contentHeight, viewport: viewportHeight)
         settle = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(120))
+            try? await Task.sleep(for: .milliseconds(40))
             guard !Task.isCancelled else { return }
             report(metrics)
         }
@@ -70,7 +70,7 @@ struct SettingsWindowSizer: NSViewRepresentable {
     let metrics: PaneMetrics?
 
     static let width: CGFloat = 460
-    /// The shortest window: the tab bar and the shortest pane, not cut off.
+    /// The shortest area a pane is shown in, without the tab bar.
     static let minHeight: CGFloat = 260
 
     func makeNSView(context: Context) -> SizerView { SizerView() }
@@ -119,7 +119,10 @@ struct SettingsWindowSizer: NSViewRepresentable {
             let ceiling = visible.map {
                 window.contentRect(forFrameRect: NSRect(x: 0, y: 0, width: window.frame.width, height: $0.height)).height
             } ?? .greatestFiniteMagnitude
-            let height = min(max(wanted, SettingsWindowSizer.minHeight), max(ceiling, SettingsWindowSizer.minHeight))
+            // SwiftUI holds the pane's area to minHeight and the tab bar comes on top of it. A lower
+            // target made the window shrink too far and jump back.
+            let floor = SettingsWindowSizer.minHeight + (chrome ?? 0)
+            let height = min(max(wanted, floor), max(ceiling, floor))
             defer { window.alphaValue = 1; sized = true }
             // Already on its way to this height: a second setFrame from a halfway height would stop
             // and restart the animation.

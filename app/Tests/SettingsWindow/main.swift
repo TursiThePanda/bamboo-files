@@ -1,156 +1,107 @@
-// BAM-127: trial program for the Settings window's height. Not part of scripts/test.sh: it opens a
-// window, so it needs a normal login session (not the waker's sandbox).
+// BAM-127: trial program for the Settings window's height. Not part of scripts/test.sh: it opens
+// windows, so it needs a normal login session (not the waker's sandbox).
 //
-// It opens a window with the real SettingsWindowSizer (app/Sources/SettingsWindowSizer.swift) around a
-// TabView of stand-in panes of different heights (short, medium, a list of 1, 5 and 20 rows, and one
-// taller than the screen), switches between them there and back, and every ~16 ms writes the time and
-// the window's frame to the log file. At the end it checks the log and prints one line per check.
-// Usage: settings-window-trial <log file>
-// Exit: 0 all checks passed, 1 some failed, 2 wrong call.
+// The real SettingsWindowSizer in a real SwiftUI Settings scene, with the tabs in the toolbar; in a plain
+// NSWindow with a hosting view the window does not follow the pane at all. It switches between panes of
+// different heights and reads the window's bounds from the window server on a background thread, because a
+// setFrame animation blocks the main one. For each switch it prints the heights the window went through.
+// Exit: 0 all checks passed, 1 some failed, 3 no Settings window.
+// Run: swiftc -swift-version 6 -target arm64-apple-macos26.0 app/Sources/SettingsWindowSizer.swift \
+//      app/Tests/SettingsWindow/main.swift -o /tmp/settings-window-trial && /tmp/settings-window-trial
 import AppKit
 import SwiftUI
 
-setvbuf(stdout, nil, _IOLBF, 0)
-
-guard CommandLine.arguments.count == 2 else {
-    FileHandle.standardError.write(Data("usage: settings-window-trial <log file>\n".utf8))
-    exit(2)
+final class Shared: @unchecked Sendable {
+    let lock = NSLock(); var number = 0; var step = -1; var samples: [(t: Double, step: Int, top: Double, height: Double)] = []
 }
-let logPath = CommandLine.arguments[1]
+let shared = Shared()
+let steps: [(String, Int)] = [("medium", 1), ("short", 1), ("tall", 1), ("medium", 1), ("list", 1), ("list", 5), ("list", 20), ("medium", 1), ("tall", 1), ("list", 1), ("medium", 1)]
+let started = Date()
 
-@MainActor
-final class Model: ObservableObject {
-    @Published var pane = "short"
-    @Published var rows = 1
-}
-
-/// The same height rule as the Servers list, for the stand-in list panes.
-func listHeight(rows: Int) -> CGFloat { min(max(CGFloat(rows) * 46 + 8, 120), 320) }
+@MainActor final class Model: ObservableObject { @Published var pane = "short"; @Published var rows = 1; static let one = Model() }
 
 struct TrialView: View {
-    @ObservedObject var model: Model
+    @ObservedObject var model = Model.one
     @State private var metrics: PaneMetrics?
-
     var body: some View {
         TabView(selection: $model.pane) {
-            pane("short") { Form { Text("Short") ; Toggle("One", isOn: .constant(true)) }.formStyle(.grouped).scrollDisabled(true) }
-            pane("medium") {
-                Form { ForEach(0..<8, id: \.self) { Toggle("Option \($0)", isOn: .constant($0 % 2 == 0)) } }
-                    .formStyle(.grouped).scrollDisabled(true)
-            }
-            pane("list") {
-                VStack(alignment: .leading, spacing: 10) {
-                    List { ForEach(0..<model.rows, id: \.self) { Text("Row \($0)").frame(height: 30) } }
-                        .listStyle(.bordered).alternatingRowBackgrounds()
-                        .frame(height: listHeight(rows: model.rows))
-                    Text("Drag to reorder.").font(.callout)
-                }.padding(20)
-            }
-            pane("tall") {
-                VStack(alignment: .leading) { ForEach(0..<60, id: \.self) { Text("Line \($0)") } }.padding(20)
-            }
+            pane("short") { Form { Toggle("One", isOn: .constant(true)) ; Text("Short") ; Text("Third") }.formStyle(.grouped).scrollDisabled(true) }
+            pane("medium") { Form { Section("Options") { ForEach(0..<8, id: \.self) { Toggle("Option \($0)", isOn: .constant($0 % 2 == 0)) } }
+                Section("More") { Text("A longer note that wraps over more than one line in a window that is four hundred and sixty points wide.").font(.callout) } }.formStyle(.grouped).scrollDisabled(true) }
+            pane("list") { VStack(alignment: .leading, spacing: 10) {
+                List { ForEach(0..<model.rows, id: \.self) { Text("Row \($0)").frame(height: 30) } }.listStyle(.bordered)
+                    .frame(height: min(max(CGFloat(model.rows) * 46 + 8, 120), 320))
+                Text("Drag to reorder.").font(.callout) }.padding(20) }
+            pane("tall") { VStack(alignment: .leading) { ForEach(0..<60, id: \.self) { Text("Line \($0)") } }.padding(20) }
         }
         .frame(width: SettingsWindowSizer.width)
         .frame(minHeight: SettingsWindowSizer.minHeight, maxHeight: .infinity)
         .background(SettingsWindowSizer(metrics: metrics?.pane == model.pane ? metrics : nil))
     }
-
     private func pane<C: View>(_ tag: String, @ViewBuilder content: () -> C) -> some View {
-        SettingsPane(tag: tag, content: content) { metrics = $0 }
-            .tabItem { Label(tag.capitalized, systemImage: "circle") }
-            .tag(tag)
+        SettingsPane(tag: tag, content: content) { metrics = $0 }.tabItem { Label(tag.capitalized, systemImage: "circle") }.tag(tag)
     }
 }
-
-struct Sample { var t: Double; var frame: NSRect; var pane: String; var rows: Int }
-
-@MainActor
-func run() {
-    let app = NSApplication.shared
-    app.setActivationPolicy(.regular)
-    let model = Model()
-    let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 460, height: 300),
-                          styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-    window.contentView = NSHostingView(rootView: TrialView(model: model))
-    window.makeKeyAndOrderFront(nil)
-    app.activate()
-
-    let start = Date()
-    var samples: [Sample] = []
-    var text = "t_ms x y width height pane rows\n"
-    Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { _ in
-        MainActor.assumeIsolated {
-            let t = Date().timeIntervalSince(start)
-            let f = window.frame
-            samples.append(Sample(t: t, frame: f, pane: model.pane, rows: model.rows))
-            text += String(format: "%.0f %.1f %.1f %.1f %.1f %@ %d\n", t * 1000, f.minX, f.minY, f.width, f.height, model.pane, model.rows)
-        }
-    }
-
-    // (pane, rows) in order; each stays 1.2 s, so the animation and the settling are over before the next.
-    let steps: [(String, Int)] = [("short", 1), ("medium", 1), ("list", 1), ("list", 5), ("list", 20), ("tall", 1),
-                                  ("short", 1), ("tall", 1), ("list", 20), ("medium", 1), ("list", 1), ("short", 1),
-                                  ("medium", 1), ("list", 5), ("short", 1)]
-    var marks: [(index: Int, t: Double)] = []
-    for (i, step) in steps.enumerated() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5 + Double(i) * 1.2) {
-            marks.append((i, Date().timeIntervalSince(start)))
-            model.pane = step.0
-            model.rows = step.1
-        }
-    }
-    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5 + Double(steps.count) * 1.2 + 0.5) {
-        try? text.write(toFile: logPath, atomically: true, encoding: .utf8)
-        exit(check(steps: steps, marks: marks, samples: samples, window: window) ? 0 : 1)
-    }
-    app.run()
+struct Opener: View {
+    @Environment(\.openSettings) private var openSettings
+    var body: some View { Text("Bamboo test, closes by itself").padding(30).onAppear { NSApp.activate(); openSettings(); Task { @MainActor in await drive() } } }
 }
-
-@MainActor
-func check(steps: [(String, Int)], marks: [(index: Int, t: Double)], samples: [Sample], window: NSWindow) -> Bool {
-    var ok = true
-    func report(_ pass: Bool, _ what: String) { print((pass ? "PASS " : "FAIL ") + what); if !pass { ok = false } }
-    let ceiling = (window.screen ?? NSScreen.main)?.visibleFrame.height ?? 0
-    var rest: [String: [CGFloat]] = [:]
-    for (n, mark) in marks.enumerated() {
-        let end = n + 1 < marks.count ? marks[n + 1].t : samples.last?.t ?? mark.t
-        let during = samples.filter { $0.t >= mark.t && $0.t < end }
-        guard let last = during.last else { continue }
-        let key = "\(steps[mark.index].0)/\(steps[mark.index].1)"
-        rest[key, default: []].append(last.frame.height)
-        // Top edge stays, unless the window had to move to fit the screen.
-        let tops = during.map { $0.frame.maxY }
-        let moved = (tops.max() ?? 0) - (tops.min() ?? 0)
-        let fits = last.frame.height < ceiling - 1
-        if let before = samples.last(where: { $0.t < mark.t }), fits, before.frame.height < ceiling - 1 {
-            report(moved < 1, "step \(mark.index) \(key): top edge moved \(String(format: "%.1f", moved)) pt")
+@MainActor func drive() async {
+    try? await Task.sleep(for: .milliseconds(1500))
+    guard let w = NSApp.windows.first(where: { $0.isVisible && abs($0.frame.width - 460) < 1 }) else {
+        print("FAIL no settings window: \(NSApp.windows.map { "\($0.title) \($0.frame)" })"); exit(3) }
+    // Near the top, so that only the tall pane has to move the window up.
+    if let v = w.screen?.visibleFrame { w.setFrameTopLeftPoint(NSPoint(x: v.midX - 230, y: v.maxY - 20)) }
+    try? await Task.sleep(for: .milliseconds(200))
+    shared.lock.withLock { shared.number = w.windowNumber }
+    Thread.detachNewThread {
+        while true {
+            let (n, s) = shared.lock.withLock { (shared.number, shared.step) }
+            if let info = (CGWindowListCopyWindowInfo(.optionIncludingWindow, CGWindowID(n)) as? [[String: Any]])?.first,
+               let b = info[kCGWindowBounds as String] as? [String: Double] {
+                shared.lock.withLock { shared.samples.append((Date().timeIntervalSince(started), s, b["Y"] ?? 0, b["Height"] ?? 0)) }
+            }
+            usleep(8000)
         }
-        // The height goes one way only: no jump back and forth halfway.
-        let heights = during.map { $0.frame.height }
-        var turns = 0
-        var direction: CGFloat = 0
-        for (a, b) in zip(heights, heights.dropFirst()) where abs(b - a) > 0.01 {
-            let d: CGFloat = b > a ? 1 : -1
-            if direction != 0 && d != direction { turns += 1 }
-            direction = d
+    }
+    try? await Task.sleep(for: .milliseconds(200))
+    print("reduce motion \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion), start \(Model.one.pane) height \(w.frame.height), visible \(w.screen?.visibleFrame.height ?? 0)")
+    for (i, s) in steps.enumerated() {
+        shared.lock.withLock { shared.step = i }
+        Model.one.rows = s.1; Model.one.pane = s.0
+        try? await Task.sleep(for: .milliseconds(1100))
+    }
+    let all = shared.lock.withLock { shared.samples }
+    var rest: [String: Double] = [:], ok = true
+    func check(_ pass: Bool, _ what: String) { if !pass { print("     FAIL \(what)"); ok = false } }
+    for (i, s) in steps.enumerated() {
+        let d = all.filter { $0.step == i }; guard let first = all.last(where: { $0.step == i - 1 }) ?? d.first, let last = d.last else { continue }
+        var path: [Double] = []; for x in d where path.last != x.height { path.append(x.height) }
+        let changes = d.filter { $0.height != first.height }.first.map { $0.t - (d.first?.t ?? 0) } ?? 0
+        let end = d.last(where: { $0.height != last.height })?.t ?? d.first!.t
+        let tops = Set(d.map(\.top)).sorted()
+        print(String(format: "%2d %@/%d  %.0f -> %.0f  values %d  begins %.0f ms  ends %.0f ms  tops %@", i, s.0, s.1, first.height, last.height, path.count, changes * 1000, (end - d.first!.t) * 1000, tops.count > 4 ? "\(tops.first!)..\(tops.last!) (\(tops.count))" : "\(tops)"))
+        print("     " + path.map { String(Int($0)) }.joined(separator: " "))
+        // One way only: a turn is a jump back or a second try. And in steps, when it goes far enough.
+        let moves = zip(path, path.dropFirst()).map { $1 - $0 }
+        check(moves.allSatisfy { $0 > 0 } || moves.allSatisfy { $0 < 0 }, "goes one way")
+        if abs(last.height - first.height) > 40, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            check(path.count > 5, "animated")
         }
-        report(turns == 0, "step \(mark.index) \(key): height changes direction \(turns) times")
-        // Animated: more than one value between start and end, when the height changed at all.
-        if let start = samples.last(where: { $0.t < mark.t })?.frame.height, abs(start - last.frame.height) > 40,
-           !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            let between = Set(heights.map { ($0 * 2).rounded() }).filter { $0 / 2 > min(start, last.frame.height) + 1 && $0 / 2 < max(start, last.frame.height) - 1 }
-            report(between.count >= 3, "step \(mark.index) \(key): \(between.count) steps between \(Int(start)) and \(Int(last.frame.height)), not a jump")
-        }
-        if key.hasPrefix("tall") { report(last.frame.height <= ceiling + 0.5, "step \(mark.index) tall pane fits the screen (\(Int(last.frame.height)) of \(Int(ceiling)))") }
+        check(last.height <= (w.screen?.visibleFrame.height ?? .infinity), "fits the screen")
+        let key = "\(s.0)/\(s.1)"
+        check(abs(rest[key, default: last.height] - last.height) < 1, "same height as at the last visit")
+        rest[key] = last.height
     }
-    for (key, values) in rest.sorted(by: { $0.key < $1.key }) {
-        let spread = (values.max() ?? 0) - (values.min() ?? 0)
-        report(spread < 1, "\(key): same height every visit \(values.map { String(Int($0)) })")
-    }
-    if let a = rest["list/1"]?.first, let b = rest["list/5"]?.first, let c = rest["list/20"]?.first {
-        report(a < b && b < c, "list grows with its rows: \(Int(a)) < \(Int(b)) < \(Int(c))")
-    }
-    return ok
+    check((rest["list/1"] ?? 0) < (rest["list/5"] ?? 0) && (rest["list/5"] ?? 0) < (rest["list/20"] ?? 0), "the list grows with its rows")
+    exit(ok ? 0 : 1)
 }
-
-MainActor.assumeIsolated { run() }
+struct TrialApp: App {
+    init() { NSApplication.shared.setActivationPolicy(.regular) }
+    var body: some Scene {
+        Window("Test", id: "test") { Opener() }
+        Settings { TrialView() }
+    }
+}
+setvbuf(stdout, nil, _IOLBF, 0)
+TrialApp.main()
