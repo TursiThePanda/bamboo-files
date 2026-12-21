@@ -197,7 +197,7 @@ struct PaneAddress: View {
             PathBar(tab: tab, inToolbar: true)
                 // A new bar for another tab: its typed path or search text is that tab's own.
                 .id(tab.id)
-                .frame(minWidth: 140)
+                .addressBarWidth()
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: Capsule())
         }
