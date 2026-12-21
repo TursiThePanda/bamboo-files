@@ -175,6 +175,72 @@ check(deepestRun.snapshots >= 2 && deepestRun.last?.done == true && deepestRun.l
 check(deepestRun.last.flatMap { find($0.root, "bottom.bin") } != nil, "\(maxLevels)-level tree: the deepest file is kept")
 check(deepestRun.sums, "\(maxLevels)-level tree: every snapshot adds up at the top")
 
+// The same tree and the same sums with 1, 4 and 8 readers (BAM-125): hard links in two folders, a flat
+// folder, a deep chain, an unreadable folder.
+do {
+    let dir = base.appendingPathComponent("parallel")
+    for i in 0..<300 { try write(dir.appendingPathComponent("a\(i % 11)/b\(i % 7)/f\(i).bin"), 3000 + i * 40) }
+    try write(dir.appendingPathComponent("big/huge.bin"), 20_000_000)
+    try write(dir.appendingPathComponent("links1/orig.bin"), 400_000)
+    try fm.createDirectory(at: dir.appendingPathComponent("links2"), withIntermediateDirectories: true)
+    try fm.linkItem(at: dir.appendingPathComponent("links1/orig.bin"), to: dir.appendingPathComponent("links2/other-name.bin"))
+    try fm.linkItem(at: dir.appendingPathComponent("links1/orig.bin"), to: dir.appendingPathComponent("links1/third.bin"))
+    try fm.createDirectory(at: dir.appendingPathComponent("wide"), withIntermediateDirectories: true)
+    for i in 0..<4500 { fm.createFile(atPath: dir.appendingPathComponent("wide/t\(i)").path, contents: Data([0x41])) }
+    for i in 0..<60 { try write(dir.appendingPathComponent("many/s\(i)/x.bin"), 100) }
+    var chain = dir.appendingPathComponent("chain")
+    for _ in 0..<150 { chain.appendPathComponent("d") }
+    try write(chain.appendingPathComponent("bottom.bin"), 2_000_000)
+    try write(dir.appendingPathComponent("locked/secret/hidden.bin"), 100)
+    try fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: dir.appendingPathComponent("locked/secret").path)
+    defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dir.appendingPathComponent("locked/secret").path) }
+
+    func adds(_ n: DiskNode) -> Bool {
+        if n.isDirectory && n.allocated != n.children.reduce(0, { $0 + $1.allocated }) { return false }
+        return n.children.allSatisfy(adds)
+    }
+    func run(_ n: Int) async -> (tree: DiskTree, bad: Int)? {
+        var last: DiskTree?
+        var bad = 0
+        for await t in DiskTree.scan(dir, reportInterval: 0, workers: n) {
+            if !adds(t.root) { bad += 1 }
+            last = t
+        }
+        return last.map { ($0, bad) }
+    }
+    var runs: [(Int, DiskTree)] = []
+    for n in [1, 4, 8] {
+        if let r = await run(n) {
+            runs.append((n, r.tree))
+            check(r.tree.done && r.bad == 0, "\(n) readers: done, every snapshot adds up (\(r.bad) did not)")
+        } else { check(false, "\(n) readers produced a tree") }
+    }
+    if let one = runs.first?.1 {
+        check(one.unreadable.map(\.lastPathComponent) == ["secret"], "1 reader: the unreadable folder is listed")
+        check(one.files == 300 + 1 + 3 + 4500 + 60 + 1, "1 reader: files counted (\(one.files))")
+        check(one.root.files == one.files && one.root.folders == one.folders + 1, "1 reader: the top holds every file and folder")
+        for (n, t) in runs.dropFirst() {
+            check(t.root.allocated == one.root.allocated, "\(n) readers: the same total (\(t.root.allocated) and \(one.root.allocated))")
+            check(t.files == one.files && t.folders == one.folders, "\(n) readers: the same counts (\(t.files), \(t.folders))")
+            check(t.unreadable.map(\.lastPathComponent) == one.unreadable.map(\.lastPathComponent), "\(n) readers: the same unreadable folders")
+            check(t.root.files == one.root.files && t.root.folders == one.root.folders, "\(n) readers: the same counts at the top")
+            check(find(t.root, "bottom.bin") != nil && find(t.root, "huge.bin") != nil, "\(n) readers: the deep file and the big file are kept")
+        }
+        // The first name of a hard link to come is the one counted, which one differs; the space is the same.
+        let fs = await sizeOf(dir)
+        // FolderSize counts every name of a link, the map once: two names of the file are the difference.
+        let linkSize = ["orig.bin", "third.bin", "other-name.bin"].compactMap { find(one.root, $0)?.allocated }.max() ?? 0
+        check(linkSize > 0 && one.root.allocated == fs.allocated - 2 * linkSize, "1 reader: total equals FolderSize without the two extra link names (\(one.root.allocated) and \(fs.allocated))")
+    }
+    // Stopped in the middle with 8 readers: the loop ends.
+    var seen = 0
+    for await _ in DiskTree.scan(dir, reportInterval: 0, workers: 8) {
+        seen += 1
+        if seen == 1 { break }
+    }
+    check(seen == 1, "stopping the stream after the first snapshot ends the loop")
+}
+
 // A missing folder gives an empty, done tree rather than a crash.
 if let t = await scan(base.appendingPathComponent("nope")) {
     check(t.done && t.root.allocated == 0, "missing folder gives an empty tree")
