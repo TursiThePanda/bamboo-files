@@ -24,6 +24,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/escape-up-tests"
 "$OUT/escape-up-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/AddressWidth.swift" "$ROOT/app/Tests/AddressWidth/main.swift" \
+    -o "$OUT/address-width-tests"
+"$OUT/address-width-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/AlertKeys.swift" "$ROOT/app/Tests/AlertKeys/main.swift" \
     -o "$OUT/alert-keys-tests"
 "$OUT/alert-keys-tests"
