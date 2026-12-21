@@ -17,7 +17,20 @@ enum Askpass {
         // Keychain, a second means it was wrong and the person is asked.
         let state = FileManager.default.temporaryDirectory.appendingPathComponent("bamboo-askpass-\(UUID().uuidString)")
         env["BAMBOO_ASKPASS_STATE"] = state.path
+        // A typed password waits in the Keychain under this id until ssh has accepted it.
+        env["BAMBOO_ASKPASS_PENDING"] = UUID().uuidString
         return env
+    }
+
+    /// The file beside the counter that carries the Remember choice of the last question (never the password).
+    static func rememberPath(_ statePath: String) -> String { statePath + ".remember" }
+
+    /// Called when ssh has logged in or ended: a typed password the person wanted kept is moved to
+    /// the server's Keychain entry. A refused one never gets there. Always clears the waiting copy.
+    static func settle(_ env: [String: String], serverID: UUID?, accepted: Bool) {
+        guard let pending = env["BAMBOO_ASKPASS_PENDING"].flatMap(UUID.init(uuidString:)) else { return }
+        if accepted, let serverID, let password = Keychain.get(pending) { _ = Keychain.set(password, for: serverID) }
+        Keychain.delete(pending)
     }
 
     /// True when the parent is /usr/bin/ssh and that ssh was started by this same program
@@ -91,8 +104,17 @@ enum Askpass {
             if attempt == 0, let serverID, askedByBamboosSSH(), let saved = Keychain.get(serverID) { answer(saved) }
             let title = attempt == 0 ? String(localized: "Password for \(target)", comment: "%@ is user@host")
                 : String(localized: "Wrong password for \(target). Try again.", comment: "%@ is user@host")
-            guard let (password, remember) = askSecret(title: title, detail: prompt, offerKeychain: serverID != nil) else { exit(1) }
-            if remember, let serverID { Keychain.set(password, for: serverID) }
+            // Remember starts as the person left it at the last question of this login; at the
+            // first it is on only when the server has a password in the Keychain already.
+            let rememberPath = statePath.map(Self.rememberPath)
+            let previous = rememberPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.map { $0 == "1" }
+            let startOn = previous ?? (serverID.map { Keychain.get($0) != nil } ?? false)
+            guard let (password, remember) = askSecret(title: title, detail: prompt, offerKeychain: serverID != nil, remember: startOn) else { exit(1) }
+            if let rememberPath { try? (remember ? "1" : "0").write(toFile: rememberPath, atomically: true, encoding: .utf8) }
+            // Not into the server's entry yet: ssh may refuse it (see settle).
+            if let pending = env["BAMBOO_ASKPASS_PENDING"].flatMap(UUID.init(uuidString:)) {
+                if remember { _ = Keychain.set(password, for: pending) } else { Keychain.delete(pending) }
+            }
             answer(password)
         }
 
@@ -101,7 +123,7 @@ enum Askpass {
             : String(localized: "\(target) asks:", comment: "%@ is user@host; a question from the server follows")
         let detail = localKey ? prompt
             : String(localized: "\(prompt)\n\nThis question comes from the server; your answer is sent to it.", comment: "%@ is the server's question")
-        guard let (secret, _) = askSecret(title: title, detail: detail, offerKeychain: false) else { exit(1) }
+        guard let (secret, _) = askSecret(title: title, detail: detail, offerKeychain: false, remember: false) else { exit(1) }
         answer(secret)
     }
 
@@ -110,18 +132,19 @@ enum Askpass {
         exit(0)
     }
 
-    /// The question of an FTP login that has no password or was refused. Cancel gives nil.
+    /// The question of an FTP login that has no password or was refused. `remember` is nil when there
+    /// is no saved server to keep it for, else the starting state of the checkbox. Cancel gives nil.
     @MainActor
-    static func askFTPPassword(target: RemoteTarget, wrong: Bool, canRemember: Bool) -> (password: String, remember: Bool)? {
+    static func askFTPPassword(target: RemoteTarget, wrong: Bool, remember: Bool?) -> (password: String, remember: Bool)? {
         let who = target.display
         let title = wrong ? String(localized: "Wrong password for \(who). Try again.", comment: "%@ is user@host")
             : String(localized: "Password for \(who)", comment: "%@ is user@host")
-        guard let (password, remember) = askSecret(title: title, detail: "", offerKeychain: canRemember) else { return nil }
+        guard let (password, remember) = askSecret(title: title, detail: "", offerKeychain: remember != nil, remember: remember ?? false) else { return nil }
         return (password, remember)
     }
 
     @MainActor
-    private static func askSecret(title: String, detail: String, offerKeychain: Bool) -> (String, Bool)? {
+    private static func askSecret(title: String, detail: String, offerKeychain: Bool, remember: Bool) -> (String, Bool)? {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = detail
@@ -133,7 +156,7 @@ enum Askpass {
         if offerKeychain {
             alert.showsSuppressionButton = true
             alert.suppressionButton?.title = String(localized: "Remember in the Keychain")
-            alert.suppressionButton?.state = .on
+            alert.suppressionButton?.state = remember ? .on : .off
         }
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }
         return (field.stringValue, alert.suppressionButton?.state == .on)

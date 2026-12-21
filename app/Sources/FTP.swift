@@ -31,9 +31,10 @@ struct FTPConfig: Sendable {
     var serverID: UUID?
 }
 
-/// Asks for the password of an FTP login: `wrong` when one was sent and refused; `canRemember`
-/// when there is a saved server to keep it for. Nil when the person cancels.
-typealias FTPPasswordAsker = @Sendable (_ target: RemoteTarget, _ wrong: Bool, _ canRemember: Bool) -> (password: String, remember: Bool)?
+/// Asks for the password of an FTP login: `wrong` when one was sent and refused; `remember` is nil
+/// when there is no saved server to keep it for, else the starting state of "Remember". Nil when
+/// the person cancels.
+typealias FTPPasswordAsker = @Sendable (_ target: RemoteTarget, _ wrong: Bool, _ remember: Bool?) -> (password: String, remember: Bool)?
 
 enum FTPError: LocalizedError {
     case reply(Int, String)
@@ -120,18 +121,18 @@ final class FTPSessions: @unchecked Sendable {
         }
         var (config, pass) = lock.withLock { (configs[key] ?? FTPConfig(), password(target)) }
         // A typed password goes into the Keychain only once the server has accepted it.
-        var pendingRemember = false
+        var pendingRemember: Bool?
         while true {
             do {
                 let c = try FTPClient(target: target, config: config, password: pass)
-                if pendingRemember, let id = config.serverID, let pass { _ = Keychain.set(pass, for: id) }
+                if pendingRemember == true, let id = config.serverID, let pass { _ = Keychain.set(pass, for: id) }
                 lock.withLock { clients[key] = c; if let pass { passwords[key] = pass } }
                 return c
             } catch let error as FTPError {
                 // Anonymous FTP has nobody to ask.
                 guard case .reply(530, _) = error, !(target.user ?? "").isEmpty,
                       let ask = lock.withLock({ asker }) else { throw error }
-                guard let answer = ask(target, pass != nil, config.serverID != nil) else {
+                guard let answer = ask(target, pass != nil, config.serverID.map { pendingRemember ?? (Keychain.get($0) != nil) }) else {
                     lock.withLock { _ = declined.insert(key) }
                     throw error
                 }

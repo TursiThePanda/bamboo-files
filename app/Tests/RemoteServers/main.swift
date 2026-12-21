@@ -242,6 +242,40 @@ do {
     sessions.setPasswordAsker { _, wrong, _ in a7.next(wrong: wrong) }
     _ = try? sessions.client(for: url)
     check(Keychain.get(id) == "good", "FTP login: an accepted password with Remember is saved")
+
+    // The Remember box starts on only for a server that has a password in the Keychain, and a
+    // question after a wrong password keeps what the person chose in the one before.
+    final class Seen: @unchecked Sendable {
+        let lock = NSLock(); var offered: [Bool?] = []; var answers: [(String, Bool)]
+        init(_ a: [(String, Bool)]) { answers = a }
+        func next(_ r: Bool?) -> (password: String, remember: Bool)? {
+            lock.withLock { offered.append(r); return answers.isEmpty ? nil : answers.removeFirst() }
+        }
+    }
+    let id2 = UUID()
+    var saved2 = FTPConfig(); saved2.serverID = id2
+    sessions.register(target, config: saved2)
+    sessions.disconnect(target)
+    sessions.allowPasswordQuestion(target)
+    let s1 = Seen([("bad", false), ("bad", true)])
+    sessions.setPasswordAsker { _, _, r in s1.next(r) }
+    _ = try? sessions.client(for: url)
+    check(s1.offered == [false, false, true], "FTP login: Remember starts off without a saved password, then keeps the last choice")
+    check(Keychain.get(id2) == nil, "FTP login: a refused password is not saved")
+    sessions.allowPasswordQuestion(target)
+    _ = Keychain.set("old", for: id2)
+    sessions.register(target, config: saved2)
+    let s2 = Seen([("bad", false)])
+    sessions.setPasswordAsker { _, _, r in s2.next(r) }
+    _ = try? sessions.client(for: url)
+    check(s2.offered == [true, false], "FTP login: Remember starts on when a password is saved")
+    Keychain.delete(id2)
+    sessions.allowPasswordQuestion(target)
+    sessions.register(target, config: FTPConfig())
+    let s3 = Seen([])
+    sessions.setPasswordAsker { _, _, r in s3.next(r) }
+    _ = try? sessions.client(for: url)
+    check(s3.offered == [nil], "FTP login: no box without a saved server")
     sessions.setPasswordAsker(nil)
     sessions.disconnect(target)
 }

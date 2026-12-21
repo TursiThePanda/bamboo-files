@@ -156,8 +156,8 @@ final class ServerStore: ObservableObject {
         servers = saved
         for server in servers { registerRemote(server) }
         // A saved FTP server whose password is missing or refused asks for it, once, on the main thread.
-        FTPSessions.shared.setPasswordAsker { target, wrong, canRemember in
-            let ask = { MainActor.assumeIsolated { Askpass.askFTPPassword(target: target, wrong: wrong, canRemember: canRemember) } }
+        FTPSessions.shared.setPasswordAsker { target, wrong, remember in
+            let ask = { MainActor.assumeIsolated { Askpass.askFTPPassword(target: target, wrong: wrong, remember: remember) } }
             return Thread.isMainThread ? ask() : DispatchQueue.main.sync(execute: ask)
         }
     }
