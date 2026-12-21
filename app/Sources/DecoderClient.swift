@@ -95,8 +95,9 @@ enum DecoderClient {
     }
 
     /// Thumbnails come dozens at a time; only a few of them may be in the service at once, so a
-    /// slow batch cannot starve the picture the user opened (which does not wait here).
-    private static let thumbnailSlots = DispatchSemaphore(value: 3)
+    /// slow batch cannot starve the picture the user opened (which does not wait here). The line
+    /// is async (BAM-134): a waiting row holds no thread, and a cancelled row leaves the line.
+    private static let thumbnailSlots = AsyncGate(slots: 3)
 
     /// One try: the value (nil when the service answered nil or failed) and how it ended.
     private static func attempt<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> (T?, Outcome) {
@@ -125,9 +126,15 @@ enum DecoderClient {
     /// connection then fail through no fault of their own, so a failure (not a timeout) is
     /// tried once more on a fresh connection.
     private static func call<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> T? {
-        let (value, outcome) = attempt(timeout: timeout, body)
-        if outcome != .failed { return value }
-        return attempt(timeout: timeout, body).0
+        callOutcome(timeout: timeout, body).0
+    }
+
+    /// `call` with how it ended, for the caller that must tell "the service said no" from "the
+    /// service did not answer".
+    private static func callOutcome<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> (T?, Outcome) {
+        let first = attempt(timeout: timeout, body)
+        if first.1 != .failed { return first }
+        return attempt(timeout: timeout, body)
     }
 
 #if DECODER_TESTING
@@ -182,19 +189,40 @@ enum DecoderClient {
 
     /// The picture upright at most `maxPixels` on its long side, and its stored size.
     nonisolated static func decodeImage(_ url: URL, maxPixels: Int, fromImageAlways: Bool = true) -> (image: CGImage, width: Int, height: Int)? {
-        guard let file = open(url) else { return nil }
+        if case .image(let image, let w, let h) = decodeImageChecked(url, maxPixels: maxPixels, fromImageAlways: fromImageAlways) { return (image, w, h) }
+        return nil
+    }
+
+    enum Decoded: @unchecked Sendable {
+        case image(CGImage, width: Int, height: Int)
+        /// The service looked at the file and gave nothing: not a picture it takes.
+        case notAPicture
+        /// No verdict: the service did not answer (timeout, crash, not started), or the file could not be opened.
+        case noAnswer
+    }
+
+    /// `decodeImage` that says why it gave nothing: only `notAPicture` is the file's fault.
+    nonisolated static func decodeImageChecked(_ url: URL, maxPixels: Int, fromImageAlways: Bool = true) -> Decoded {
+        guard let file = open(url) else { return .noAnswer }
         struct Result: @unchecked Sendable { let surface: IOSurface; let w: Int; let h: Int }
-        let small = maxPixels <= 512
-        if small { thumbnailSlots.wait() }
-        defer { if small { thumbnailSlots.signal() } }
-        let r: Result? = call(timeout: 10) { p, done in
+        let (r, outcome): (Result?, Outcome) = callOutcome(timeout: 10) { p, done in
             p.decodeImage(of: file, maxPixels: maxPixels, fromImageAlways: fromImageAlways) { s, w, h in
                 done(s.map { Result(surface: $0, w: w, h: h) })
             }
         }
         withExtendedLifetime(file) {}
-        guard let r, let image = cgImage(r.surface) else { return nil }
-        return (image, r.w, r.h)
+        guard let r else { return outcome == .done ? .notAPicture : .noAnswer }
+        guard let image = cgImage(r.surface) else { return .notAPicture }
+        return .image(image, width: r.w, height: r.h)
+    }
+
+    /// BAM-134: a thumbnail for a row. At most three are in the service at once; the rest wait
+    /// without a thread (the wait is async), and the blocking part runs on a Dispatch thread,
+    /// never on the cooperative pool. Throws CancellationError when the row went away.
+    static func thumbnail(_ url: URL, maxPixels: Int, fromImageAlways: Bool = false) async throws -> Decoded {
+        try await thumbnailSlots.run {
+            try await offMainBlocking(qos: .utility) { decodeImageChecked(url, maxPixels: maxPixels, fromImageAlways: fromImageAlways) }
+        }
     }
 
     /// The pictures of an animated file with their delays, or nil (not animated, over the limits,
