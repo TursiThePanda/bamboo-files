@@ -79,6 +79,24 @@ extension NetProtocol {
                              : first == theirs
     }
 
+    /// The name to call a folder by when several saved servers share its protocol, host, port and user
+    /// (two buckets on one endpoint, two folders on one SFTP host). `candidates` are those servers with
+    /// the path of their address. One candidate: its name. Several: the one whose path is the longest
+    /// whole-folder prefix of `path`. Not one clear winner (equal paths, or a "/~" home that no path
+    /// is below): `fallback`, the host.
+    static func serverName(candidates: [(name: String, path: String)], path: String, fallback: String?) -> String? {
+        if candidates.count == 1 { return candidates[0].name }
+        func parts(_ p: String) -> [Substring] { p.split(separator: "/") }
+        let mine = parts(path)
+        var best: [(name: String, path: String)] = [], bestLength = -1
+        for c in candidates {
+            let theirs = parts(c.path)
+            guard theirs.count <= mine.count, Array(mine.prefix(theirs.count)) == theirs else { continue }
+            if theirs.count > bestLength { best = [c]; bestLength = theirs.count } else if theirs.count == bestLength { best.append(c) }
+        }
+        return best.count == 1 ? best[0].name : fallback
+    }
+
     /// A WebDAV server with no user name is first mounted as before (macOS may supply the login from its
     /// own keychain). Only when NetFS answers -6600 it is tried once more as a guest.
     static func retryAsGuest(_ proto: NetProtocol, user: String?, wasGuest: Bool, code: Int32) -> Bool {

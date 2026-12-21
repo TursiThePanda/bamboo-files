@@ -151,7 +151,10 @@ final class ServerStore: ObservableObject {
     /// What to call the server a URL points at in a question or a name: the name the person gave it
     /// ("Trial FTP"), else the host of the address. nil for an address without a host.
     func displayName(for url: URL) -> String? {
-        if let target = RemoteTarget(url), let server = servers.first(where: { $0.remoteTarget == target }) { return server.name }
+        if let target = RemoteTarget(url) {
+            let same = servers.filter { $0.remoteTarget == target }
+            return NetProtocol.serverName(candidates: same.map { (name: $0.name, path: $0.url?.path ?? "/") }, path: url.path, fallback: url.host)
+        }
         return url.host
     }
 

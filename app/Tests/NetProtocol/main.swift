@@ -67,5 +67,19 @@ check(m(.smb, url(.smb, nil, host: "nas.lan", share: "pub"), "pub", "smb://nas.l
 check(!m(.smb, url(.smb, nil, host: "nas.lan", share: "pub"), "pub", "smb://nas.lan/other"), "matches: other SMB share")
 check(!NetProtocol.volumeMatches(proto: .webdav, mine: https, share: "dav", remote: nil), "matches: no volume address")
 
+// Naming a folder when several saved servers share one endpoint.
+func sn(_ c: [(String, String)], _ path: String) -> String? {
+    NetProtocol.serverName(candidates: c.map { (name: $0.0, path: $0.1) }, path: path, fallback: "host")
+}
+check(sn([("Only", "/x")], "/other") == "Only", "name: a single server is named whatever the path")
+check(sn([("A", "/a"), ("B", "/b")], "/b/sub/dir") == "B", "name: the bucket the path is in")
+check(sn([("A", "/a"), ("B", "/b")], "/b") == "B", "name: the bucket itself")
+check(sn([("Top", "/"), ("Deep", "/data/x")], "/data/x/y") == "Deep", "name: the longest prefix wins")
+check(sn([("Top", "/"), ("Deep", "/data/x")], "/data/xyz") == "Top", "name: prefix only by whole folders")
+check(sn([("A", "/a"), ("B", "/b")], "/c") == "host", "name: no server contains the path")
+check(sn([("A", "/~"), ("B", "/srv")], "/home/me") == "host", "name: not clear (home) is the host")
+check(sn([("A", "/a"), ("A2", "/a")], "/a/x") == "host", "name: equal paths are not clear")
+check(sn([], "/a") == "host", "name: none is the host")
+
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

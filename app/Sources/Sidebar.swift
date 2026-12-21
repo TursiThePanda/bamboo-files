@@ -26,8 +26,6 @@ struct Sidebar: View {
     /// A row the arrow keys stopped on that would start a connection (a server that is not
     /// connected, a computer on the network, a phone). It is only selected; Return opens it.
     @State private var keyboardRow: Row?
-    /// Counts changes of the search text of the active tab, so the selected row follows a search on a server.
-    @State private var searchTick = 0
 
     var body: some View {
         // A selectable list, as macOS sidebars are: the row of the folder the window shows is
@@ -298,7 +296,6 @@ struct Sidebar: View {
         // Going anywhere drops a row that was only selected.
         .onChange(of: window.activeTab.id) { _, _ in keyboardRow = nil }
         .onReceive(window.activeTab.$url.dropFirst()) { _ in keyboardRow = nil }
-        .onReceive(window.activeTab.$searchText.removeDuplicates()) { _ in searchTick &+= 1 }
         .listStyle(.sidebar)
         .background(SourceListSelectionOff())
     }
@@ -703,9 +700,12 @@ private struct ServerRow<Name: View>: View {
     let selected: () -> Bool
     @ViewBuilder let name: () -> Name
     @State private var shownURL: URL?
+    /// The search text too: a search on a server moves the selected row without a change of folder.
+    @State private var shownSearch: String?
 
     var body: some View {
         _ = shownURL
+        _ = shownSearch
         return HStack(spacing: 6) {
             // A Label like the other sidebar rows, so names start in the same column.
             Label { name() } icon: {
@@ -727,6 +727,7 @@ private struct ServerRow<Name: View>: View {
         // Like the other Remote rows: the full name, then the protocol and the address (BAM-40).
         .help(server.name + "\n" + server.proto.title + ": " + server.displayAddress)
         .onReceive(tab.$url) { if $0 != shownURL { shownURL = $0 } }
+        .onReceive(tab.$searchText) { if $0 != shownSearch { shownSearch = $0 } }
     }
 }
 
@@ -769,11 +770,13 @@ private struct SidebarSelection: ViewModifier {
     @Environment(\.controlActiveState) private var active
     @ObservedObject private var tint = IconTint.shared
     @State private var shownURL: URL?
+    @State private var shownSearch: String?
 
     func body(content: Content) -> some View {
         // Read here on purpose: a state the body does not read does not redraw it, and the band
         // stayed on the old row after going to another folder.
         _ = shownURL
+        _ = shownSearch
         let selected = current() == row
         return content.listRowBackground(
             RoundedRectangle(cornerRadius: TintedRowView.radius)
@@ -781,6 +784,7 @@ private struct SidebarSelection: ViewModifier {
                 .padding(.horizontal, TintedRowView.inset)
         )
         .onReceive(tab.$url) { if $0 != shownURL { shownURL = $0 } }
+        .onReceive(tab.$searchText) { if $0 != shownSearch { shownSearch = $0 } }
     }
 }
 

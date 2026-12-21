@@ -23,6 +23,7 @@ extension NSAlert {
         guard buttons.indices.contains(cancel) else { return }
         let escape = NSButton(frame: .zero)
         escape.isTransparent = true
+        escape.refusesFirstResponder = true
         escape.keyEquivalent = "\u{1b}"
         escape.target = buttons[cancel]
         escape.action = #selector(NSButton.performClick(_:))
