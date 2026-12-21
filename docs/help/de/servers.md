@@ -14,7 +14,7 @@ Server in Ihrem lokalen Netzwerk, die sich selbst ankündigen (SMB, NFS, WebDAV,
 
 ## Symbol, Farbe und Gruppen
 
-Im Verbindungsdialog wählen Sie unter „Symbol“ ein Symbol und eine Farbe für den Server; „Standard nach Protokoll“ behält das Symbol des Protokolls. Sobald es eine Gruppe gibt, legt „Gruppe“ den Server darin ab. Dieselben Optionen gibt es unter „Einstellungen > Server“, wo Sie auch Gruppen anlegen, umbenennen, zuklappen und löschen, sowie in der Seitenleiste: Server mit der rechten Maustaste anklicken > „In Gruppe bewegen“.
+Im Verbindungsdialog wählen Sie unter „Symbol“ ein Symbol und eine Farbe für den Server; „Standard nach Protokoll“ behält das Symbol des Protokolls. Sobald es eine Gruppe gibt, legt „Gruppe“ den Server darin ab. Dieselben Optionen gibt es unter „Einstellungen > Server“, wo Sie auch Gruppen anlegen, umbenennen, zuklappen und löschen, sowie in der Seitenleiste: Server mit der rechten Maustaste anklicken > „In Gruppe bewegen“; Gruppe mit der rechten Maustaste anklicken > „Umbenennen“ oder „Gruppe löschen…“.
 
 ## SMB, NFS und WebDAV
 

@@ -14,7 +14,7 @@ Los servidores de tu red local que se anuncian (SMB, NFS, WebDAV, SFTP) aparecen
 
 ## Icono, color y grupos
 
-En el cuadro de conexión, **Icono** elige un símbolo y un color para el servidor; «Predeterminado según el protocolo» conserva el símbolo del protocolo. Cuando hay algún grupo, **Grupo** coloca el servidor en él. Las mismas opciones están en Ajustes > Servidores, donde también creas, renombras, contraes y eliminas grupos, y en la barra lateral: clic derecho en un servidor > Mover al grupo.
+En el cuadro de conexión, **Icono** elige un símbolo y un color para el servidor; «Predeterminado según el protocolo» conserva el símbolo del protocolo. Cuando hay algún grupo, **Grupo** coloca el servidor en él. Las mismas opciones están en Ajustes > Servidores, donde también creas, renombras, contraes y eliminas grupos, y en la barra lateral: clic derecho en un servidor > Mover al grupo; clic derecho en un grupo > Renombrar o Eliminar grupo….
 
 ## SMB, NFS y WebDAV
 

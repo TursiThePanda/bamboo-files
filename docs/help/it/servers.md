@@ -14,7 +14,7 @@ I server della tua rete locale che si annunciano (SMB, NFS, WebDAV, SFTP) compai
 
 ## Icona, colore e gruppi
 
-Nella finestra di connessione, **Icona** sceglie un simbolo e un colore per il server; «Predefinito in base al protocollo» mantiene il simbolo del protocollo. Quando esiste un gruppo, **Gruppo** vi inserisce il server. Le stesse scelte sono in Impostazioni > Server, dove puoi anche creare, rinominare, comprimere ed eliminare i gruppi, e nella barra laterale: clic con il tasto destro su un server > Sposta nel gruppo.
+Nella finestra di connessione, **Icona** sceglie un simbolo e un colore per il server; «Predefinito in base al protocollo» mantiene il simbolo del protocollo. Quando esiste un gruppo, **Gruppo** vi inserisce il server. Le stesse scelte sono in Impostazioni > Server, dove puoi anche creare, rinominare, comprimere ed eliminare i gruppi, e nella barra laterale: clic con il tasto destro su un server > Sposta nel gruppo; clic con il tasto destro su un gruppo > Rinomina o Elimina gruppo….
 
 ## SMB, NFS e WebDAV
 

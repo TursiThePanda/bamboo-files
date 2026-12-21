@@ -14,7 +14,7 @@ Les serveurs de votre réseau local qui s’annoncent (SMB, NFS, WebDAV, SFTP) a
 
 ## Icône, couleur et groupes
 
-Dans la fenêtre de connexion, **Icône** choisit un symbole et une couleur pour le serveur ; « Par défaut selon le protocole » garde le symbole du protocole. Dès qu’il existe un groupe, **Groupe** y place le serveur. Les mêmes choix se trouvent dans Réglages > Serveurs, où vous créez, renommez, repliez et supprimez aussi les groupes, et dans la barre latérale : clic droit sur un serveur > Déplacer dans le groupe.
+Dans la fenêtre de connexion, **Icône** choisit un symbole et une couleur pour le serveur ; « Par défaut selon le protocole » garde le symbole du protocole. Dès qu’il existe un groupe, **Groupe** y place le serveur. Les mêmes choix se trouvent dans Réglages > Serveurs, où vous créez, renommez, repliez et supprimez aussi les groupes, et dans la barre latérale : clic droit sur un serveur > Déplacer dans le groupe ; clic droit sur un groupe > Renommer ou Supprimer le groupe….
 
 ## SMB, NFS et WebDAV
 

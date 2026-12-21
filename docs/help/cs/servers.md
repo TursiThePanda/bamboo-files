@@ -14,7 +14,7 @@ Servery v místní síti, které se samy ohlašují (SMB, NFS, WebDAV, SFTP), se
 
 ## Ikona, barva a skupiny
 
-V dialogu pro připojení vyberete u **Ikona** symbol a barvu serveru; „Výchozí podle protokolu“ ponechá symbol protokolu. Jakmile máte nějakou skupinu, volba **Skupina** do ní server zařadí. Stejné volby jsou v Nastavení > Servery, kde skupiny také vytváříte, přejmenováváte, sbalujete a mažete, a v postranním panelu: klikněte na server pravým tlačítkem > Přesunout do skupiny.
+V dialogu pro připojení vyberete u **Ikona** symbol a barvu serveru; „Výchozí podle protokolu“ ponechá symbol protokolu. Jakmile máte nějakou skupinu, volba **Skupina** do ní server zařadí. Stejné volby jsou v Nastavení > Servery, kde skupiny také vytváříte, přejmenováváte, sbalujete a mažete, a v postranním panelu: klikněte na server pravým tlačítkem > Přesunout do skupiny; klikněte pravým tlačítkem na skupinu > Přejmenovat nebo Smazat skupinu….
 
 ## SMB, NFS a WebDAV
 

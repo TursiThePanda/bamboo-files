@@ -14,7 +14,7 @@ Serwery w sieci lokalnej, które same się ogłaszają (SMB, NFS, WebDAV, SFTP),
 
 ## Ikona, kolor i grupy
 
-W oknie łączenia **Ikona** wybiera symbol i kolor serwera; „Domyślna według protokołu” zostawia symbol protokołu. Gdy istnieje jakaś grupa, **Grupa** umieszcza w niej serwer. Te same wybory są w Ustawienia > Serwery, gdzie też tworzysz, zmieniasz nazwy, zwijasz i usuwasz grupy, oraz na pasku bocznym: kliknij serwer prawym przyciskiem > Przenieś do grupy.
+W oknie łączenia **Ikona** wybiera symbol i kolor serwera; „Domyślna według protokołu” zostawia symbol protokołu. Gdy istnieje jakaś grupa, **Grupa** umieszcza w niej serwer. Te same wybory są w Ustawienia > Serwery, gdzie też tworzysz, zmieniasz nazwy, zwijasz i usuwasz grupy, oraz na pasku bocznym: kliknij serwer prawym przyciskiem > Przenieś do grupy; kliknij grupę prawym przyciskiem > Zmień nazwę lub Usuń grupę….
 
 ## SMB, NFS i WebDAV
 
