@@ -19110,6 +19110,47 @@
         }
       }
     },
+    "Keep “.%@”" : {
+      "comment" : "Button; %@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechat „.%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„.%@“ beibehalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener “.%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver « .%@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni “.%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachowaj „.%@”"
+          }
+        }
+      }
+    },
     "Keep Both" : {
       "localizations" : {
         "cs" : {
@@ -19186,6 +19227,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pozostaw foldery na górze"
+          }
+        }
+      }
+    },
+    "Keep the extension “.%@”?" : {
+      "comment" : "%@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechat příponu „.%@“?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateiendung „.%@“ beibehalten?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Mantener la extensión “.%@”?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver l’extension « .%@ » ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenere l’estensione “.%@”?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachować rozszerzenie „.%@”?"
           }
         }
       }
@@ -27668,6 +27750,47 @@
         }
       }
     },
+    "Remove “.%@”" : {
+      "comment" : "Button; %@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odebrat „.%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„.%@“ entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar “.%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer « .%@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi “.%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń „.%@”"
+          }
+        }
+      }
+    },
     "Remove “%@”" : {
       "comment" : "%@ is a server name",
       "localizations" : {
@@ -35554,6 +35677,88 @@
         }
       }
     },
+    "The new name “%@” has a different extension. The file may no longer open in the right app." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nový název „%@“ má jinou příponu. Soubor se už nemusí otevřít ve správné aplikaci."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der neue Name „%@“ hat eine andere Dateiendung. Die Datei lässt sich möglicherweise nicht mehr mit dem richtigen Programm öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nuevo nombre “%@” tiene otra extensión. El archivo puede dejar de abrirse con la app correcta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nouveau nom « %@ » a une autre extension. Le fichier risque de ne plus s’ouvrir dans la bonne app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nuovo nome “%@” ha un’estensione diversa. Il file potrebbe non aprirsi più con l’app giusta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowa nazwa „%@” ma inne rozszerzenie. Plik może się już nie otworzyć w odpowiedniej aplikacji."
+          }
+        }
+      }
+    },
+    "The new name “%@” has no extension. Without it the file may not open in the right app." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nový název „%@“ nemá příponu. Bez ní se soubor nemusí otevřít ve správné aplikaci."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der neue Name „%@“ hat keine Dateiendung. Ohne sie lässt sich die Datei möglicherweise nicht mit dem richtigen Programm öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nuevo nombre “%@” no tiene extensión. Sin ella, el archivo puede no abrirse con la app correcta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nouveau nom « %@ » n’a pas d’extension. Sans elle, le fichier risque de ne pas s’ouvrir dans la bonne app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nuovo nome “%@” non ha estensione. Senza, il file potrebbe non aprirsi con l’app giusta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowa nazwa „%@” nie ma rozszerzenia. Bez niego plik może się nie otworzyć w odpowiedniej aplikacji."
+          }
+        }
+      }
+    },
     "The password of %@ could not be saved" : {
       "comment" : "%@ is a server name",
       "localizations" : {
@@ -39756,6 +39961,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WIELKIE LITERY"
+          }
+        }
+      }
+    },
+    "Use “.%@”" : {
+      "comment" : "Button; %@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít „.%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„.%@“ verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar “.%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser « .%@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa “.%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj „.%@”"
           }
         }
       }

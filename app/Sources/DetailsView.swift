@@ -622,7 +622,7 @@ struct DetailsView: NSViewRepresentable {
             let movement = obj.userInfo?["NSTextMovement"] as? Int
             if movement == NSTextMovement.cancel.rawValue {
                 showName(in: field, of: url)
-            } else if let renamed = FileQueue.rename(url, to: field.stringValue) {
+            } else if let renamed = FileQueue.rename(url, to: field.stringValue, isFolder: items.first(where: { $0.url == url })?.isBrowsable ?? false) {
                 tab.selection = [renamed]
             } else {
                 showName(in: field, of: url)

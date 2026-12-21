@@ -19,7 +19,7 @@ Haz clic en un ítem para seleccionarlo. ⇧-clic selecciona todo hasta ese íte
 ## Nuevo, renombrar, duplicar
 
 - Carpeta nueva: ⇧⌘N. Archivo de texto nuevo: Archivo > Archivo de texto nuevo.
-- Renombrar: F2, o clic derecho > Renombrar.
+- Renombrar: F2, o clic derecho > Renombrar. Si el nuevo nombre quitara o cambiara la extensión (stary.zip a zprava), Bamboo pregunta como el Finder: mantener la extensión (Return), usar el nuevo nombre o Cancelar (Esc). No pregunta en carpetas ni si solo cambian las mayúsculas de la extensión.
 - Duplicar: ⌘D.
 - Carpeta nueva con la selección: ⌃⌘N crea una carpeta junto a los ítems seleccionados y los traslada a ella.
 - Copiar ruta: ⌥⌘C copia la ruta completa de los ítems seleccionados, o de la carpeta en la que estás.

@@ -19,7 +19,7 @@ Click an item to select it. ⇧-click selects everything up to it, ⌘-click add
 ## New, rename, duplicate
 
 - New folder: ⇧⌘N. New text file: File > New Text File.
-- Rename: F2, or a right-click > Rename.
+- Rename: F2, or a right-click > Rename. If a new name would drop or change the extension (stary.zip to zprava), Bamboo asks, as Finder does: Keep the extension (Return), use the new name, or Cancel (Esc). Folders and names that only change the case of the extension are not asked about.
 - Duplicate: ⌘D.
 - New Folder with Selection: ⌃⌘N makes a folder beside the selected items and moves them into it.
 - Copy Path: ⌥⌘C copies the full path of the selected items, or of the folder you are in.

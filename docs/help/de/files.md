@@ -19,7 +19,7 @@ Klicken Sie auf ein Objekt, um es auszuwählen. Ein ⇧-Klick wählt alles bis d
 ## Neu, umbenennen, duplizieren
 
 - Neuer Ordner: ⇧⌘N. Neue Textdatei: „Ablage > Neue Textdatei“.
-- Umbenennen: F2 oder Rechtsklick > „Umbenennen“.
+- Umbenennen: F2 oder Rechtsklick > „Umbenennen“. Würde der neue Name die Dateiendung entfernen oder ändern (stary.zip zu zprava), fragt Bamboo wie der Finder nach: Endung beibehalten (Return), neuen Namen verwenden oder Abbrechen (Esc). Bei Ordnern und bei einer reinen Änderung der Groß-/Kleinschreibung der Endung fragt es nicht.
 - Duplizieren: ⌘D.
 - Neuer Ordner mit Auswahl: ⌃⌘N legt neben den ausgewählten Objekten einen Ordner an und bewegt sie hinein.
 - Pfad kopieren: ⌥⌘C kopiert den vollständigen Pfad der ausgewählten Objekte oder des Ordners, in dem Sie sich befinden.

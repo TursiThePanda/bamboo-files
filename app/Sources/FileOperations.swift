@@ -385,11 +385,14 @@ final class FileQueue: ObservableObject {
         return url
     }
 
-    static func rename(_ url: URL, to name: String) -> URL? {
-        if !url.isFileURL { return RemoteFiles.rename(url, to: name) }
-        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty, clean != url.lastPathComponent else { return nil }
-        guard !clean.contains("/") else { Alerts.error(String(localized: "A name cannot contain “/”")); return nil }
+    /// The one way a rename of an item in a pane goes, here and on servers and phones. A file that
+    /// would lose or change its extension asks first; nil is also a cancelled question.
+    static func rename(_ url: URL, to name: String, isFolder: Bool) -> URL? {
+        let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty, typed != url.lastPathComponent else { return nil }
+        guard !typed.contains("/") else { Alerts.error(String(localized: "A name cannot contain “/”")); return nil }
+        guard let clean = RenameExtensionAsk.resolve(old: url.lastPathComponent, new: typed, isFolder: isFolder) else { return nil }
+        if !url.isFileURL { return RemoteFiles.rename(url, to: clean) }
         let target = url.deletingLastPathComponent().appendingPathComponent(clean)
         do {
             try FileManager.default.moveItem(at: url, to: target)

@@ -19,7 +19,7 @@ Fai clic su un elemento per selezionarlo. ⇧-clic seleziona tutto fino a quell�
 ## Nuovo, rinomina, duplica
 
 - Nuova cartella: ⇧⌘N. Nuovo file di testo: File > Nuovo file di testo.
-- Rinomina: F2, oppure clic destro > Rinomina.
+- Rinomina: F2, oppure clic destro > Rinomina. Se il nuovo nome togliesse o cambiasse l’estensione (stary.zip in zprava), Bamboo chiede come il Finder: mantenere l’estensione (Invio), usare il nuovo nome o Annulla (Esc). Non chiede per le cartelle né se cambiano solo maiuscole e minuscole dell’estensione.
 - Duplica: ⌘D.
 - Nuova cartella con la selezione: ⌃⌘N crea una cartella accanto agli elementi selezionati e li sposta al suo interno.
 - Copia percorso: ⌥⌘C copia il percorso completo degli elementi selezionati, o della cartella in cui ti trovi.
