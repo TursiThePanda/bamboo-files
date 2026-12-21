@@ -27,7 +27,7 @@ struct ConnectSheet: View {
                 Text("Protocol").fixedSize()
                 Picker("Protocol", selection: Binding(get: { server.proto }, set: { newValue in
                     // The plain-HTTP switch is not carried over silently from S3 to WebDAV or back.
-                    if newValue != server.proto { server.plainHTTP = nil }
+                    if newValue != server.proto { server.plainHTTP = nil; server.webdavPlainHTTP = nil }
                     server.proto = newValue
                 })) {
                     ForEach(NetProtocol.allCases) { Text($0.title).tag($0) }
@@ -81,8 +81,8 @@ struct ConnectSheet: View {
                 }
                 if server.proto == .webdav {
                     Toggle("Plain HTTP, without TLS (test servers on the LAN only)",
-                           isOn: Binding(get: { server.plainHTTP ?? false }, set: { server.plainHTTP = $0 }))
-                    if server.plainHTTP ?? false {
+                           isOn: Binding(get: { server.webdavPlainHTTP ?? false }, set: { server.webdavPlainHTTP = $0 }))
+                    if server.webdavPlainHTTP ?? false {
                         Text("Files and requests travel unencrypted, and so does the password if the server signs in with Basic. Anyone on the network can read them.",
                              comment: "Warning under the plain-HTTP switch for WebDAV")
                             .font(.callout).foregroundStyle(.orange)
@@ -189,7 +189,7 @@ struct ConnectSheet: View {
         case "https", "http", "webdav", "davs":
             server.proto = .webdav
             // webdav:// is Apple's name for http://, davs:// for https://.
-            server.plainHTTP = NetProtocol.isPlainWebDAV(scheme: scheme) ? true : nil
+            server.webdavPlainHTTP = NetProtocol.isPlainWebDAV(scheme: scheme) ? true : nil
         case "sftp": server.proto = .sftp
         case "s3": server.proto = .s3
         case "ftp": server.proto = .ftp

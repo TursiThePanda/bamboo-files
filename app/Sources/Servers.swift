@@ -17,8 +17,11 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     var autoMount = true
     /// S3: the signing region (empty: us-east-1, which MinIO, RustFS and Garage accept by default).
     var region: String?
-    /// S3 and WebDAV: talk plain http (a test server on the LAN without TLS). nil: https.
+    /// S3: talk plain http (a test server on the LAN without TLS). nil: https.
     var plainHTTP: Bool?
+    /// WebDAV: talk plain http. A separate field on purpose: builds before 0.9.2 could leave `plainHTTP`
+    /// set on a WebDAV server (S3 switched to WebDAV), where it did nothing; it must not turn http on now.
+    var webdavPlainHTTP: Bool?
     /// FTP: plain, explicit TLS or implicit TLS.
     var ftpSecurity: FTPSecurity?
     /// FTP with TLS: accept a certificate macOS does not trust (self-signed on a home device).
@@ -35,7 +38,7 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     var groupID: UUID?
 
     /// The scheme of `url`: http only for a WebDAV server saved with plain HTTP.
-    var scheme: String { proto.scheme(plainHTTP: plainHTTP ?? false) }
+    var scheme: String { proto.scheme(plainHTTP: webdavPlainHTTP ?? false) }
 
     var url: URL? {
         var c = URLComponents()
@@ -75,7 +78,7 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     /// Then the live connection and a typed password are kept; otherwise they are dropped.
     func sameConnection(as other: Server) -> Bool {
         proto == other.proto && host == other.host && user == other.user && ftpSecurity == other.ftpSecurity
-            && trustAnyCertificate == other.trustAnyCertificate && plainHTTP == other.plainHTTP && region == other.region
+            && trustAnyCertificate == other.trustAnyCertificate && plainHTTP == other.plainHTTP && webdavPlainHTTP == other.webdavPlainHTTP && region == other.region
     }
 
     /// True when a mounted volume came from this server and share.
@@ -147,7 +150,8 @@ final class ServerStore: ObservableObject {
             // A saved password belongs to the host and protocol it was given for: with either
             // changed and no new password typed, the old one must not go to the new place.
             let old = servers[i]
-            if (old.host != server.host || old.proto != server.proto || old.user != server.user), password?.isEmpty != false {
+            if (old.host != server.host || old.proto != server.proto || old.user != server.user
+                || old.scheme != server.scheme), password?.isEmpty != false {
                 Keychain.delete(server.id)
             }
             keepConnection = old.sameConnection(as: server) && password?.isEmpty != false
