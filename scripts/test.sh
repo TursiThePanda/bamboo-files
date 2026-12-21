@@ -24,9 +24,17 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/alert-keys-tests"
 "$OUT/alert-keys-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/NameExtension.swift" "$ROOT/app/Tests/NameExtension/main.swift" \
+    -o "$OUT/name-extension-tests"
+"$OUT/name-extension-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/SafeReplace/main.swift" \
     -o "$OUT/safe-replace-tests"
 "$OUT/safe-replace-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/ArchiverOutput.swift" "$ROOT/app/Tests/ArchiverOutput/main.swift" \
+    -o "$OUT/archiver-output-tests"
+"$OUT/archiver-output-tests" "$OUT"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Tests/S3ServerCopy/main.swift" \
     -o "$OUT/s3-server-copy-tests"
@@ -75,6 +83,12 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/RemoteServers/Loopback.swift" "$ROOT/app/Tests/RemoteSearch/main.swift" \
     -o "$OUT/remote-search-tests"
 "$OUT/remote-search-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/RemoteTree.swift" "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" \
+    "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/AlertKeys.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
+    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/RemoteTree/main.swift" \
+    -o "$OUT/remote-tree-tests"
+"$OUT/remote-tree-tests" "$OUT"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/ServerSearch.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" \
     "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/AlertKeys.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \

@@ -19,7 +19,7 @@ Cliquez sur un élément pour le sélectionner. Un ⇧-clic sélectionne tout ju
 ## Nouveau, renommer, dupliquer
 
 - Nouveau dossier : ⇧⌘N. Nouveau fichier texte : Fichier > Nouveau fichier texte.
-- Renommer : F2, ou clic droit > Renommer.
+- Renommer : F2, ou clic droit > Renommer. Si le nouveau nom supprimait ou changeait l’extension (stary.zip en zprava), Bamboo demande comme le Finder : conserver l’extension (Retour), utiliser le nouveau nom ou Annuler (Échap). Il ne demande rien pour les dossiers ni si seule la casse de l’extension change.
 - Dupliquer : ⌘D.
 - Nouveau dossier avec la sélection : ⌃⌘N crée un dossier à côté des éléments sélectionnés et les y déplace.
 - Copier le chemin : ⌥⌘C copie le chemin complet des éléments sélectionnés, ou du dossier où vous êtes.

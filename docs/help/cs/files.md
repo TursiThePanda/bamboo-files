@@ -19,7 +19,7 @@ Kliknutím položku vyberete. Kliknutí s ⇧ vybere všechno až po ni, kliknut
 ## Vytvoření, přejmenování, duplikování
 
 - Nová složka: ⇧⌘N. Nový textový soubor: Soubor > Nový textový soubor.
-- Přejmenování: F2, nebo pravé kliknutí > Přejmenovat.
+- Přejmenování: F2, nebo pravé kliknutí > Přejmenovat. Pokud by nový název ztratil nebo změnil příponu (stary.zip na zprava), Bamboo se zeptá jako Finder: ponechat příponu (Return), použít nový název, nebo Zrušit (Esc). Složky a změna jen velikosti písmen přípony se neptají.
 - Duplikování: ⌘D.
 - Nová složka s výběrem: ⌃⌘N vytvoří vedle vybraných položek složku a přesune je do ní.
 - Kopírovat cestu: ⌥⌘C zkopíruje celou cestu k vybraným položkám, případně ke složce, ve které jste.

@@ -19,7 +19,7 @@ Kliknij rzecz, aby ją zaznaczyć. Kliknięcie z ⇧ zaznacza wszystko aż do ni
 ## Nowe, zmiana nazwy, powielanie
 
 - Nowy folder: ⇧⌘N. Nowy plik tekstowy: Plik > Nowy plik tekstowy.
-- Zmiana nazwy: F2 albo prawy przycisk > Zmień nazwę.
+- Zmiana nazwy: F2 albo prawy przycisk > Zmień nazwę. Jeśli nowa nazwa usunęłaby lub zmieniła rozszerzenie (stary.zip na zprava), Bamboo pyta jak Finder: zachować rozszerzenie (Return), użyć nowej nazwy albo Anuluj (Esc). Nie pyta o foldery ani gdy zmienia się tylko wielkość liter rozszerzenia.
 - Powielanie: ⌘D.
 - Nowy folder z zaznaczonymi: ⌃⌘N tworzy folder obok zaznaczonych rzeczy i przenosi je do niego.
 - Kopiuj ścieżkę: ⌥⌘C kopiuje pełną ścieżkę zaznaczonych rzeczy albo folderu, w którym jesteś.

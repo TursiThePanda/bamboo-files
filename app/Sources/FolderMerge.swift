@@ -35,6 +35,69 @@ enum FolderMerge {
         var exists: (_ url: URL) -> Bool = { FolderMerge.localExists($0) }
         /// A source folder of a move that is now complete: removes it only if nothing is left in it.
         var removeEmpty: (_ folder: URL) -> Void = { rmdir($0.path) }
+        /// A source folder of a move was removed (`removeEmpty` took it), as it was when the walk reached it.
+        var emptied: (_ folder: EmptiedFolder) -> Void = { _ in }
+    }
+
+    /// A source folder of a move that the merge removed, as it was before: Undo puts it back, empty
+    /// ones too (no file moves back into those), with its permissions and dates.
+    struct EmptiedFolder: Sendable {
+        let url: URL
+        let permissions: Int?
+        let modified: Date?
+        let created: Date?
+
+        /// nil for anything that is not a folder on this Mac.
+        init?(_ url: URL) {
+            guard url.isFileURL, let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+                  attrs[.type] as? FileAttributeType == .typeDirectory else { return nil }
+            self.url = url
+            permissions = (attrs[.posixPermissions] as? NSNumber)?.intValue
+            modified = attrs[.modificationDate] as? Date
+            created = attrs[.creationDate] as? Date
+        }
+
+        private static func depth(_ folder: EmptiedFolder) -> Int { folder.url.pathComponents.count }
+
+        /// Undo in three steps, as the app does it: `prepare` makes the missing folders (private, 0700, so
+        /// nothing in them can be read while the files come back), the files are moved back, then `finish`
+        /// gives the folders made here their permissions and dates. Only a folder made here gets them:
+        /// whatever already sits at a path (a folder that the user made, a file, a link) is left alone.
+        /// A folder that no file came back into (its move failed) gets them too, as an empty folder.
+        static func prepare(_ folders: [EmptiedFolder]) -> [EmptiedFolder] {
+            let fm = FileManager.default
+            var made: [EmptiedFolder] = []
+            // Shallowest first: a parent is made before the folder inside it.
+            for folder in folders.sorted(by: { depth($0) < depth($1) }) {
+                var info = stat()
+                if lstat(folder.url.path, &info) == 0 { continue }
+                if (try? fm.createDirectory(at: folder.url, withIntermediateDirectories: true,
+                                            attributes: [.posixPermissions: 0o700])) != nil,
+                   lstat(folder.url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR { made.append(folder) }
+            }
+            return made
+        }
+
+        /// The last step of Undo, for what `prepare` returned.
+        static func finish(_ made: [EmptiedFolder]) {
+            let fm = FileManager.default
+            // Deepest first: a folder made inside another changes its date, and a parent that is not
+            // writable (0555) must not stop the one inside it.
+            for folder in made.sorted(by: { depth($0) > depth($1) }) {
+                var info = stat()
+                guard lstat(folder.url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR else { continue }
+                var keep: [FileAttributeKey: Any] = [:]
+                if let permissions = folder.permissions { keep[.posixPermissions] = permissions }
+                if let created = folder.created { keep[.creationDate] = created }
+                if let modified = folder.modified { keep[.modificationDate] = modified }
+                try? fm.setAttributes(keep, ofItemAtPath: folder.url.path)
+            }
+        }
+
+        /// The other way (Redo): each folder goes again if nothing is in it (rmdir refuses otherwise).
+        static func remove(_ folders: [EmptiedFolder]) {
+            for folder in folders.sorted(by: { depth($0) > depth($1) }) { rmdir(folder.url.path) }
+        }
     }
 
     /// Folders nested deeper than this are a link pointing at its own parent, not real data.
@@ -71,6 +134,7 @@ enum FolderMerge {
             hooks.left(src)
             return false
         }
+        let before = move ? EmptiedFolder(src) : nil
         let names: [String]
         do { names = try hooks.list(src).sorted() } catch {
             if hooks.isCancelled() { result.cancelled = true; return false }
@@ -114,7 +178,10 @@ enum FolderMerge {
             if result.cancelled { return false }
         }
         // Only a folder with nothing left in it (rmdir locally): whatever was not listed or not moved stays.
-        if move && complete { hooks.removeEmpty(src) }
+        if move && complete {
+            hooks.removeEmpty(src)
+            if let before, !localExists(src) { hooks.emptied(before) }
+        }
         return complete
     }
 }

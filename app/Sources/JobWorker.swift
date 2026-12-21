@@ -185,7 +185,8 @@ final class JobWorker: @unchecked Sendable {
                 // What stays behind will not be transferred: the bar must still be able to reach its end.
                 let size = Self.size(of: s, isCancelled: { [job] in job.cancelRequested })
                 publish { $0.totalBytes = max(0, $0.totalBytes - size) }
-            })
+            },
+            emptied: { [job] in job.emptied.append($0) })
         let result = FolderMerge.merge(src, into: target, move: kind == .move, hooks: hooks)
         errors += result.errors
         return result.cancelled
@@ -554,6 +555,10 @@ final class JobWorker: @unchecked Sendable {
         switch outcome {
         case .done(let output):
             let fm = FileManager.default
+            // The path comes over XPC: only the service's own output folder is moved.
+            guard ArchiverOutput.isServiceOutput(output) else {
+                return .failed(String(localized: "The archive service stopped. Try again."))
+            }
             do {
                 try fm.removeItem(at: work)
                 try fm.moveItem(at: output, to: work)

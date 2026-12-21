@@ -32,7 +32,7 @@ extension JobWorker {
         /// Whether an item of the source is counted in the total (a rename on one server moves no bytes).
         func counted(_ src: URL) -> Bool { !(kind == .move && sameServer(src, destination)) }
         func sizeOf(_ url: URL, isCancelled: @escaping () -> Bool = { false }) -> Int64 {
-            url.isFileURL ? Self.size(of: url, isCancelled: isCancelled) : ((try? remoteSize(try client(url), url.path)) ?? 0)
+            url.isFileURL ? Self.size(of: url, isCancelled: isCancelled) : ((try? remoteSize(try client(url), url.path, isCancelled: isCancelled)) ?? 0)
         }
         /// What stays behind (skipped, failed) will not be transferred: the bar must still reach its end.
         func leftBehind(_ src: URL) {
@@ -45,8 +45,17 @@ extension JobWorker {
         func store(_ url: URL) -> MergeStore { url.isFileURL ? localStore : serverStore }
 
         // Count the bytes first, for the progress bar.
+        // A folder on a server is looked through before anything is fetched: one that cannot be copied
+        // (a link back into itself, no access) is left out with its reason, instead of being fetched
+        // half. Nothing of it is counted.
         var total: Int64 = 0
-        for src in sources where counted(src) { total += sizeOf(src) }
+        var refused: [String: String] = [:]
+        for src in sources where counted(src) {
+            if src.isFileURL { total += sizeOf(src); continue }
+            do { total += try remoteSize(try client(src), src.path, isCancelled: { [job] in job.cancelRequested }) }
+            catch is RemoteTree.Cancelled { return .cancelled }
+            catch { refused[src.absoluteString] = error.localizedDescription }
+        }
         publish { [total] in $0.totalBytes = total }
         startTime = Date()
         var errors: [String] = []
@@ -151,6 +160,10 @@ extension JobWorker {
                 leftBehind(src)
                 continue
             }
+            if let reason = refused[src.absoluteString] {
+                errors.append("\(src.lastPathComponent): \(reason)")
+                continue
+            }
             var target = destination.appendingPathComponent(src.lastPathComponent).normalized
             var replacing = false
             var merging = false
@@ -185,6 +198,7 @@ extension JobWorker {
                 if mergeFolder(src, into: target) { return .cancelled }
                 continue
             }
+            let existedBefore = exists(target)
             do {
                 let moved = try put(src, at: target, replacing: replacing)
                 if kind == .move && !moved {
@@ -193,7 +207,14 @@ extension JobWorker {
             } catch is Cancelled {
                 return .cancelled
             } catch {
-                errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
+                var text = "\(src.lastPathComponent): \(error.localizedDescription)"
+                // A copy that stops halfway leaves what arrived under its final name (a replace takes it
+                // away again): the message must say so, and where it lies.
+                if !replacing, !(error is SafeReplace.Stranded), !existedBefore, exists(target) {
+                    let place = target.isFileURL ? target.path : target.absoluteString
+                    text += "\n" + String(localized: "The copy is incomplete. What arrived is left in \(place)", comment: "%@ is the path of the unfinished copy")
+                }
+                errors.append(text)
             }
         }
         return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
@@ -222,24 +243,8 @@ extension JobWorker {
         try server.removeRecursively(aside)
     }
 
-    /// Folders nested deeper than this are a link pointing at its own parent, not real data.
-    private static let maxDepth = 100
-
-    private static func checkDepth(_ path: String) throws {
-        if path.split(separator: "/").count > maxDepth {
-            throw RemoteError.unexpected(String(localized: "folders nested more than \(maxDepth) deep (a link to itself?): \(path)", comment: "The number is a folder depth; %@ is a path"))
-        }
-    }
-
-    private func remoteSize(_ client: RemoteClient, _ path: String) throws -> Int64 {
-        try Self.checkDepth(path)
-        let attrs = try client.stat(path)
-        guard attrs.isDirectory else { return Int64(attrs.size ?? 0) }
-        var total: Int64 = 0
-        for entry in try client.list(path) {
-            total += entry.attributes.isDirectory ? try remoteSize(client, path + "/" + entry.name) : Int64(entry.attributes.size ?? 0)
-        }
-        return total
+    private func remoteSize(_ client: RemoteClient, _ path: String, isCancelled: () -> Bool) throws -> Int64 {
+        try RemoteTree.size(client, path, isCancelled: isCancelled)
     }
 
     private func uniqueTarget(_ url: URL, client: RemoteClient?) -> URL {
@@ -289,33 +294,21 @@ extension JobWorker {
     }
 
     private func download(_ client: RemoteClient, _ remote: String, _ local: URL, counting: Bool = true) throws {
-        try Self.checkDepth(remote)
-        let fm = FileManager.default
-        let attrs = try client.stat(remote)
-        if attrs.isDirectory {
-            try fm.createDirectory(at: local, withIntermediateDirectories: true)
-            for entry in try client.list(remote) {
-                if job.cancelRequested { return }
-                // The clients already drop unsafe names; checked again here, where it matters.
-                guard RemoteName.isSafe(entry.name) else { continue }
-                let child = local.appendingPathComponent(entry.name)
-                guard child.isInside(local) else { continue }
-                try download(client, remote + "/" + entry.name, child, counting: counting)
-            }
-        } else {
-            try client.download(remote, to: local) { counting ? fileProgress($0) : !job.cancelRequested }
-            if job.cancelRequested { return }
-            if counting { fileDone(Int64(attrs.size ?? 0)) }
-        }
-        // Downloaded from a server: Gatekeeper asks before it runs, as for Safari's downloads.
-        // Folders too, since an app is a folder. (Their contents were marked one by one above.)
-        Quarantine.mark(local, recursive: false)
-        // Keep the server's date and permissions on the copy, but never set-id bits or write
-        // access for others: those are the server's to want, not ours to give.
-        var keep: [FileAttributeKey: Any] = [:]
-        if let date = attrs.modified { keep[.modificationDate] = date }
-        if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o0755) }
-        try? fm.setAttributes(keep, ofItemAtPath: local.path)
+        try RemoteTree.download(client, remote, local, RemoteTree.DownloadHooks(
+            isCancelled: { [job] in job.cancelRequested },
+            progress: counting ? { [self] in fileProgress($0) } : nil,
+            fileDone: counting ? { [self] in fileDone($0) } : nil,
+            finish: { local, attrs in
+                // Downloaded from a server: Gatekeeper asks before it runs, as for Safari's downloads.
+                // Folders too, since an app is a folder. (Their contents were marked one by one above.)
+                Quarantine.mark(local, recursive: false)
+                // Keep the server's date and permissions on the copy, but never set-id bits or write
+                // access for others: those are the server's to want, not ours to give.
+                var keep: [FileAttributeKey: Any] = [:]
+                if let date = attrs.modified { keep[.modificationDate] = date }
+                if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o0755) }
+                try? FileManager.default.setAttributes(keep, ofItemAtPath: local.path)
+            }))
     }
 }
 

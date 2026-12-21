@@ -41129,6 +41129,375 @@
           }
         }
       }
+    },
+    "A link inside leads back into the folder itself, so it cannot be copied: %@" : {
+      "comment" : "%@ is the path of the link on the server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odkaz uvnitř vede zpět do téže složky, proto ji nelze zkopírovat: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Link darin führt zurück in den Ordner selbst, deshalb lässt er sich nicht kopieren: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un enlace dentro vuelve a la propia carpeta, por eso no se puede copiar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un lien à l’intérieur ramène au dossier lui-même, il ne peut donc pas être copié : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un collegamento all’interno riporta alla cartella stessa, quindi non può essere copiata: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dowiązanie wewnątrz prowadzi z powrotem do tego samego folderu, więc nie można go skopiować: %@"
+          }
+        }
+      }
+    },
+    "Cannot tell where the link leads: %@ (%@)" : {
+      "comment" : "%@ is the path of a link on the server, then the reason",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelze zjistit, kam odkaz vede: %@ (%@)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es lässt sich nicht feststellen, wohin der Link führt: %@ (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede saber a dónde lleva el enlace: %@ (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de savoir où mène le lien : %@ (%@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile stabilire dove porta il collegamento: %@ (%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można ustalić, dokąd prowadzi dowiązanie: %@ (%@)"
+          }
+        }
+      }
+    },
+    "Keep “.%@”" : {
+      "comment" : "Button; %@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechat „.%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„.%@“ beibehalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener “.%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver « .%@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni “.%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachowaj „.%@”"
+          }
+        }
+      }
+    },
+    "Keep the extension “.%@”?" : {
+      "comment" : "%@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechat příponu „.%@“?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateiendung „.%@“ beibehalten?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Mantener la extensión “.%@”?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver l’extension « .%@ » ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenere l’estensione “.%@”?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachować rozszerzenie „.%@”?"
+          }
+        }
+      }
+    },
+    "Remove “.%@”" : {
+      "comment" : "Button; %@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odebrat „.%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„.%@“ entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar “.%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer « .%@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi “.%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń „.%@”"
+          }
+        }
+      }
+    },
+    "The copy is incomplete. What arrived is left in %@" : {
+      "comment" : "%@ is the path of the unfinished copy",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie je neúplná. To, co se stihlo zkopírovat, zůstalo v: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kopie ist unvollständig. Was angekommen ist, bleibt hier liegen: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia está incompleta. Lo que llegó se ha dejado en: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie est incomplète. Ce qui est arrivé est resté dans : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia è incompleta. Ciò che è arrivato è rimasto in: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia jest niekompletna. To, co zdążyło dotrzeć, zostało w: %@"
+          }
+        }
+      }
+    },
+    "The new name “%@” has a different extension. The file may no longer open in the right app." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nový název „%@“ má jinou příponu. Soubor se už nemusí otevřít ve správné aplikaci."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der neue Name „%@“ hat eine andere Dateiendung. Die Datei lässt sich möglicherweise nicht mehr mit dem richtigen Programm öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nuevo nombre “%@” tiene otra extensión. El archivo puede dejar de abrirse con la app correcta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nouveau nom « %@ » a une autre extension. Le fichier risque de ne plus s’ouvrir dans la bonne app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nuovo nome “%@” ha un’estensione diversa. Il file potrebbe non aprirsi più con l’app giusta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowa nazwa „%@” ma inne rozszerzenie. Plik może się już nie otworzyć w odpowiedniej aplikacji."
+          }
+        }
+      }
+    },
+    "The new name “%@” has no extension. Without it the file may not open in the right app." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nový název „%@“ nemá příponu. Bez ní se soubor nemusí otevřít ve správné aplikaci."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der neue Name „%@“ hat keine Dateiendung. Ohne sie lässt sich die Datei möglicherweise nicht mit dem richtigen Programm öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nuevo nombre “%@” no tiene extensión. Sin ella, el archivo puede no abrirse con la app correcta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nouveau nom « %@ » n’a pas d’extension. Sans elle, le fichier risque de ne pas s’ouvrir dans la bonne app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nuovo nome “%@” non ha estensione. Senza, il file potrebbe non aprirsi con l’app giusta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowa nazwa „%@” nie ma rozszerzenia. Bez niego plik może się nie otworzyć w odpowiedniej aplikacji."
+          }
+        }
+      }
+    },
+    "Use “.%@”" : {
+      "comment" : "Button; %@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít „.%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„.%@“ verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar “.%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser « .%@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa “.%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj „.%@”"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

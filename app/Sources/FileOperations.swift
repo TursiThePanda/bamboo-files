@@ -38,6 +38,8 @@ final class FileJob: ObservableObject, Identifiable {
     /// Local items the job copied or moved, for Edit > Undo. Written by the worker thread
     /// before the job finishes, read on the main thread after.
     nonisolated(unsafe) var transfers: [FileUndo.Step] = []
+    /// Source folders a folder merge removed in a move; Undo makes them again.
+    nonisolated(unsafe) var emptied: [FolderMerge.EmptiedFolder] = []
     /// Items that Replace moved to the Trash. Written by the worker only.
     nonisolated(unsafe) var replaced: [FileUndo.Step] = []
     /// What each copied item looked like when it arrived, for Undo (see FileUndo.created).
@@ -231,7 +233,7 @@ final class FileQueue: ObservableObject {
                     if job.kind == .copy && !job.overwrite {
                         FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager, marks: job.marks)
                     } else if job.kind == .move {
-                        FileUndo.moved(job.transfers, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"), in: job.undoManager)
+                        FileUndo.moved(job.transfers, emptied: job.emptied, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"), in: job.undoManager)
                     }
                     job.onFinish?(job.state == .done)
                     job.onFinish = nil
@@ -383,11 +385,16 @@ final class FileQueue: ObservableObject {
         return url
     }
 
-    static func rename(_ url: URL, to name: String) -> URL? {
-        if !url.isFileURL { return RemoteFiles.rename(url, to: name) }
-        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty, clean != url.lastPathComponent else { return nil }
-        guard !clean.contains("/") else { Alerts.error(String(localized: "A name cannot contain “/”")); return nil }
+    /// The one way a rename of an item in a pane goes, here and on servers and phones. A file that
+    /// would lose or change its extension asks first; nil is also a cancelled question.
+    static func rename(_ url: URL, to name: String, isFolder: Bool) -> URL? {
+        let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty, typed != url.lastPathComponent else { return nil }
+        guard !typed.contains("/") else { Alerts.error(String(localized: "A name cannot contain “/”")); return nil }
+        guard let clean = RenameExtensionAsk.resolve(old: url.lastPathComponent, new: typed, isFolder: isFolder) else { return nil }
+        // Keeping the old extension can bring back the old name: that is no rename.
+        guard clean != url.lastPathComponent else { return nil }
+        if !url.isFileURL { return RemoteFiles.rename(url, to: clean) }
         let target = url.deletingLastPathComponent().appendingPathComponent(clean)
         do {
             try FileManager.default.moveItem(at: url, to: target)

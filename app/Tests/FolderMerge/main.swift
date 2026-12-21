@@ -47,6 +47,7 @@ final class Run {
     var placed: [(from: URL, to: URL)] = []
     var replaced: [(from: URL, to: URL)] = []   // (original place, where it went)
     var left: [URL] = []
+    var emptied: [FolderMerge.EmptiedFolder] = []
     var asked: [String] = []
     var cancelFlag = false
 
@@ -87,7 +88,8 @@ final class Run {
             unique: { url in url.deletingLastPathComponent().appendingPathComponent("copy of " + url.lastPathComponent) },
             same: { _, _ in false },
             placed: { [unowned self] s, d in placed.append((s, d)) },
-            left: { [unowned self] s in left.append(s) })
+            left: { [unowned self] s in left.append(s) },
+            emptied: { [unowned self] in emptied.append($0) })
         return FolderMerge.merge(src, into: dst, move: move, hooks: hooks)
     }
 
@@ -216,6 +218,103 @@ do {
     check(r.asked == ["Tool.app"] && !result.complete, "package against package is asked like a file")
     check(snapshot(r.dst) == snapshot(r.dst) && !FileManager.default.fileExists(atPath: r.dst.appendingPathComponent("Tool.app/Contents/new.txt").path),
           "skipping a package does not mix its contents into the other")
+}
+
+// MOVE: Undo brings back the source folders the merge removed, empty ones and their properties too.
+do {
+    let r = try Run("emptied", move: true,
+                    src: ["sub/a.txt": "A", "sub/hollow": "<dir>", "sub/deep/hollow2": "<dir>", "locked": "<dir>"],
+                    dst: ["sub/hollow": "<dir>", "sub/deep/hollow2": "<dir>", "locked": "<dir>", "sub/b.txt": "B"])
+    let srcBefore = snapshot(r.src)
+    let old = Date(timeIntervalSince1970: 1_000_000_000)
+    try fm.setAttributes([.posixPermissions: 0o750, .modificationDate: old], ofItemAtPath: r.src.appendingPathComponent("locked").path)
+    try fm.setAttributes([.modificationDate: old], ofItemAtPath: r.src.appendingPathComponent("sub/hollow").path)
+    let result = r.run()
+    check(result.complete && !fm.fileExists(atPath: r.src.path), "emptied: the whole source is gone after the move")
+    check(Set(r.emptied.map { $0.url.lastPathComponent }) == ["Folder", "sub", "hollow", "deep", "hollow2", "locked"],
+          "emptied: every removed source folder is reported, the empty ones too")
+    // Undo as the app does it: files back, then the folders.
+    let made = FolderMerge.EmptiedFolder.prepare(r.emptied)
+    try r.undo()
+    FolderMerge.EmptiedFolder.finish(made)
+    check(snapshot(r.src) == srcBefore, "emptied: undo brings back the empty subfolders")
+    let locked = try fm.attributesOfItem(atPath: r.src.appendingPathComponent("locked").path)
+    check((locked[.posixPermissions] as? NSNumber)?.intValue == 0o750 && locked[.modificationDate] as? Date == old, "emptied: undo gives a folder its permissions and date back")
+    let hollow = try fm.attributesOfItem(atPath: r.src.appendingPathComponent("sub/hollow").path)
+    check(hollow[.modificationDate] as? Date == old, "emptied: an empty subfolder gets its date back")
+    // Redo: the folders go again where nothing is in them.
+    try fm.createDirectory(at: r.src.appendingPathComponent("keep"), withIntermediateDirectories: true)
+    try "x".write(to: r.src.appendingPathComponent("locked/x"), atomically: true, encoding: .utf8)
+    FolderMerge.EmptiedFolder.remove(r.emptied)
+    check(!fm.fileExists(atPath: r.src.appendingPathComponent("sub/hollow").path) && fm.fileExists(atPath: r.src.appendingPathComponent("sub/a.txt").path) && fm.fileExists(atPath: r.src.appendingPathComponent("locked/x").path),
+          "emptied: redo removes emptied folders that are empty, not the ones that hold something")
+}
+
+// Undo leaves what now sits at an emptied folder's path alone: a file, a link, a folder the user made.
+do {
+    let r = try Run("emptied-occupied", move: true,
+                    src: ["isfile": "<dir>", "islink": "<dir>", "isdir": "<dir>", "gone": "<dir>"],
+                    dst: ["isfile": "<dir>", "islink": "<dir>", "isdir": "<dir>", "gone": "<dir>"])
+    try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: r.src.appendingPathComponent("gone").path)
+    _ = r.run()
+    let old = Date(timeIntervalSince1970: 1_000_000_000)
+    let victim = r.src.deletingLastPathComponent().appendingPathComponent("victim")
+    try fm.createDirectory(at: victim, withIntermediateDirectories: false)
+    try fm.setAttributes([.posixPermissions: 0o755, .modificationDate: old], ofItemAtPath: victim.path)
+    try fm.createDirectory(at: r.src, withIntermediateDirectories: true)
+    try "f".write(to: r.src.appendingPathComponent("isfile"), atomically: true, encoding: .utf8)
+    try fm.setAttributes([.posixPermissions: 0o644, .modificationDate: old], ofItemAtPath: r.src.appendingPathComponent("isfile").path)
+    try fm.createSymbolicLink(at: r.src.appendingPathComponent("islink"), withDestinationURL: victim)
+    try fm.createDirectory(at: r.src.appendingPathComponent("isdir"), withIntermediateDirectories: false)
+    try fm.setAttributes([.posixPermissions: 0o711, .modificationDate: old], ofItemAtPath: r.src.appendingPathComponent("isdir").path)
+    FolderMerge.EmptiedFolder.finish(FolderMerge.EmptiedFolder.prepare(r.emptied))
+    let f = try fm.attributesOfItem(atPath: r.src.appendingPathComponent("isfile").path)
+    check((f[.posixPermissions] as? NSNumber)?.intValue == 0o644 && f[.modificationDate] as? Date == old, "restore: a file at the path is not touched")
+    let v = try fm.attributesOfItem(atPath: victim.path)
+    check((v[.posixPermissions] as? NSNumber)?.intValue == 0o755 && v[.modificationDate] as? Date == old, "restore: the target of a link at the path is not touched")
+    let d = try fm.attributesOfItem(atPath: r.src.appendingPathComponent("isdir").path)
+    check((d[.posixPermissions] as? NSNumber)?.intValue == 0o711 && d[.modificationDate] as? Date == old, "restore: a folder already at the path keeps its properties")
+    let g = try fm.attributesOfItem(atPath: r.src.appendingPathComponent("gone").path)
+    check((g[.posixPermissions] as? NSNumber)?.intValue == 0o700, "restore: a missing folder is made with its properties")
+    try? fm.removeItem(at: victim)
+}
+
+// Undo gives a folder back its properties after the files are back in it, as the app does it:
+// make the folders, move the files, set the properties.
+do {
+    let base = root.appendingPathComponent("props")
+    let old = Date(timeIntervalSince1970: 1_000_000_000)
+    for rel in ["priv", "ro/sub", "dated"] { try fm.createDirectory(at: base.appendingPathComponent(rel), withIntermediateDirectories: true) }
+    try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: base.appendingPathComponent("priv").path)
+    try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: base.appendingPathComponent("ro").path)
+    try fm.setAttributes([.modificationDate: old], ofItemAtPath: base.appendingPathComponent("dated").path)
+    let folders = ["priv", "ro", "ro/sub", "dated"].compactMap { FolderMerge.EmptiedFolder(base.appendingPathComponent($0)) }
+    check(folders.count == 4, "properties: the folders were read")
+    // The merge took them away.
+    try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: base.appendingPathComponent("ro").path)
+    try fm.removeItem(at: base)
+    try fm.createDirectory(at: base, withIntermediateDirectories: true)
+    let made = FolderMerge.EmptiedFolder.prepare(folders)
+    check(made.count == 4, "properties: every missing folder is made")
+    func mode(_ rel: String) -> Int? { ((try? fm.attributesOfItem(atPath: base.appendingPathComponent(rel).path))?[.posixPermissions] as? NSNumber)?.intValue }
+    check(mode("priv") == 0o700 && mode("ro") == 0o700 && mode("dated") == 0o700, "properties: folders are private while the files come back")
+    for rel in ["priv/a.txt", "ro/b.txt", "ro/sub/c.txt", "dated/d.txt"] {
+        try "x".write(to: base.appendingPathComponent(rel), atomically: true, encoding: .utf8)
+    }
+    FolderMerge.EmptiedFolder.finish(made)
+    check(mode("priv") == 0o700, "properties: a 0700 folder with a file is not left readable")
+    check(mode("ro") == 0o555 && mode("ro/sub") == 0o755, "properties: a 0555 folder with a file and a subfolder, and the subfolder")
+    let dated = try fm.attributesOfItem(atPath: base.appendingPathComponent("dated").path)
+    check(dated[.modificationDate] as? Date == old, "properties: the date of a folder with a file is back")
+    check(fm.fileExists(atPath: base.appendingPathComponent("ro/sub/c.txt").path), "properties: the files are there")
+    try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: base.appendingPathComponent("ro").path)
+}
+
+// A copy reports no emptied folders.
+do {
+    let r = try Run("emptied-copy", move: false, src: ["sub/a.txt": "A", "hollow": "<dir>"], dst: ["hollow": "<dir>"])
+    _ = r.run()
+    check(r.emptied.isEmpty, "a copy removes no source folder")
 }
 
 exit(failures == 0 ? 0 : 1)

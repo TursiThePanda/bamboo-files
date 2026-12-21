@@ -230,6 +230,8 @@ final class ServerStore: ObservableObject {
     }
 
     func remove(_ server: Server) {
+        // A browsed server's live connection (and the passwords it holds in memory) goes with it.
+        if server.remoteTarget != nil { disconnect(server) }
         servers.removeAll { $0.id == server.id }
         states[server.id] = nil
         Keychain.delete(server.id)

@@ -121,6 +121,8 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func stat(_ path: String) throws -> RemoteAttributes
     /// Like stat, but a link answers as itself. Where there are no links it is stat.
     func lstat(_ path: String) throws -> RemoteAttributes
+    /// The path with every link in it resolved. Where there are no links it is the path itself.
+    func realPath(_ path: String) throws -> String
     func exists(_ path: String) -> Bool
     func makeDirectory(_ path: String) throws
     func createEmptyFile(_ path: String) throws
@@ -138,6 +140,8 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
 
 extension RemoteClient {
     func lstat(_ path: String) throws -> RemoteAttributes { try stat(path) }
+    /// The path with every link in it resolved. Where there are no links it is the path itself.
+    func realPath(_ path: String) throws -> String { path }
 }
 
 extension SFTPClient: RemoteClient {

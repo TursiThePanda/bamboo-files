@@ -609,8 +609,7 @@ struct DetailsView: NSViewRepresentable {
             table.window?.makeFirstResponder(field)
             // Select the name without the extension, like Finder.
             let name = field.stringValue as NSString
-            let ext = (name.pathExtension as NSString).length
-            let length = items[row].isBrowsable || ext == 0 ? name.length : name.length - ext - 1
+            let length = items[row].isBrowsable ? name.length : (NameExtension.stem(name as String) as NSString).length
             field.currentEditor()?.selectedRange = NSRange(location: 0, length: length)
         }
 
@@ -622,7 +621,7 @@ struct DetailsView: NSViewRepresentable {
             let movement = obj.userInfo?["NSTextMovement"] as? Int
             if movement == NSTextMovement.cancel.rawValue {
                 showName(in: field, of: url)
-            } else if let renamed = FileQueue.rename(url, to: field.stringValue) {
+            } else if let renamed = FileQueue.rename(url, to: field.stringValue, isFolder: items.first(where: { $0.url == url })?.isBrowsable ?? false) {
                 tab.selection = [renamed]
             } else {
                 showName(in: field, of: url)
