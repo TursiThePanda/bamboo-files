@@ -83,7 +83,7 @@ enum FileUndo {
             MainActor.assumeIsolated {
                 let back = Task { @MainActor () -> Batch in
                     let batch = await batch.value
-                    let done = (try? await offMain {
+                    let done = (try? await offMain { () -> [Step] in
                         // Undo: the folders first (private), then the files, then the folders' properties.
                         let made = restoring ? FolderMerge.EmptiedFolder.prepare(batch.folders) : []
                         let done = batch.steps.compactMap { step -> Step? in
