@@ -183,7 +183,7 @@ struct Sidebar: View {
                     if !group.collapsed {
                         // Plain rows, indented by hand. A DisclosureGroup in this List made the outline
                         // view indent every row of every section by the arrow's width (BAM-123).
-                        ForEach(members) { serverRow($0).padding(.leading, 14) }
+                        ForEach(members) { serverRow($0).padding(.leading, 28) }
                     }
                 }
             } header: {
@@ -481,6 +481,7 @@ struct Sidebar: View {
             .onTapGesture { serverGroups.setCollapsed(group.id, !group.collapsed) }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
+            .accessibilityHint(group.collapsed ? String(localized: "Expand") : String(localized: "Collapse"))
             .accessibilityAction { serverGroups.setCollapsed(group.id, !group.collapsed) }
     }
 
