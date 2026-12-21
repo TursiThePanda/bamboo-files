@@ -102,6 +102,8 @@ enum Askpass {
         app.setActivationPolicy(.accessory)
         app.activate(ignoringOtherApps: true)
 
+        // Who asks decides what may be used, counted or remembered (see AskpassPolicy).
+        let policy = AskpassPolicy(direct: askedByBamboosSSH())
         let lower = prompt.lowercased()
         // Prompts written by the server (keyboard-interactive) start with "(user@host)" in OpenSSH;
         // ssh's own questions do not. A server could otherwise word its question like ssh's
@@ -111,7 +113,8 @@ enum Askpass {
         if !fromServer && prompt.hasPrefix("The authenticity of host") && lower.contains("yes/no") {
             // "The authenticity of host ... can't be established. ED25519 key fingerprint is SHA256:..."
             let alert = NSAlert()
-            alert.messageText = String(localized: "First connection to \(target)", comment: "%@ is user@host")
+            alert.messageText = policy.namesTarget ? String(localized: "First connection to \(target)", comment: "%@ is user@host")
+                : String(localized: "First connection to a server on the way", comment: "Title when a ProxyJump host, not the opened server, asks about its key")
             alert.informativeText = String(localized: """
                 Bamboo has not connected to this server before, so its identity cannot be checked yet. \
                 If you know the server, compare the fingerprint below with the one it shows; \
@@ -128,23 +131,29 @@ enum Askpass {
 
         if lower.contains("password") && !localKey {
             let attempt = statePath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.flatMap { Int($0) } ?? 0
-            if let statePath { try? String(attempt + 1).write(toFile: statePath, atomically: true, encoding: .utf8) }
+            // Only the ssh that Bamboo started counts: a ProxyJump host's failed tries are not the
+            // target's.
+            if policy.countsAttempt, let statePath { try? String(attempt + 1).write(toFile: statePath, atomically: true, encoding: .utf8) }
             // A saved password goes only to the ssh that Bamboo itself started for this server.
             // Anyone can start this program with BAMBOO_ASKPASS set; without the check it would
             // print any saved password. A ProxyJump host's ssh is a child of that ssh, not of
             // Bamboo, so it does not get the target's password either.
-            if attempt == 0, let serverID, askedByBamboosSSH(), let saved = Keychain.get(serverID) { answer(saved) }
-            let title = attempt == 0 ? String(localized: "Password for \(target)", comment: "%@ is user@host")
+            if attempt == 0, let serverID, policy.usesSavedPassword, let saved = Keychain.get(serverID) { answer(saved) }
+            // The jump host's question is shown with ssh's own words (they hold its user@host),
+            // as foreign input in the detail, and says nothing about the opened server.
+            let title = !policy.namesTarget ? String(localized: "Password for a server on the way", comment: "Title when a ProxyJump host, not the opened server, asks; ssh's own question follows")
+                : attempt == 0 ? String(localized: "Password for \(target)", comment: "%@ is user@host")
                 : String(localized: "Wrong password for \(target). Try again.", comment: "%@ is user@host")
             // Remember starts as the person left it at the last question of this login; at the
             // first it is on only when the server has a password in the Keychain already.
             let rememberPath = statePath.map(Self.rememberPath)
             let previous = rememberPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.map { $0 == "1" }
             let startOn = previous ?? (env["BAMBOO_ASKPASS_SAVED"] == "1")
-            guard let (password, remember) = askSecret(title: title, detail: prompt, offerKeychain: serverID != nil, remember: startOn) else { exit(1) }
-            if let rememberPath { try? (remember ? "1" : "0").write(toFile: rememberPath, atomically: true, encoding: .utf8) }
+            let offer = policy.offersRemember && serverID != nil
+            guard let (password, remember) = askSecret(title: title, detail: prompt, offerKeychain: offer, remember: startOn) else { exit(1) }
+            if policy.offersRemember, let rememberPath { try? (remember ? "1" : "0").write(toFile: rememberPath, atomically: true, encoding: .utf8) }
             // Not into the server's entry yet: ssh may refuse it (see settle).
-            if let serverID {
+            if policy.offersRemember, let serverID {
                 let pending = pendingID(for: serverID)
                 if remember { _ = Keychain.set(password, for: pending) } else { Keychain.delete(pending) }
             }
@@ -153,6 +162,7 @@ enum Askpass {
 
         // A key passphrase, a one-time code, anything else the server asks.
         let title = localKey ? String(localized: "Passphrase for your SSH key")
+            : !policy.namesTarget ? String(localized: "A server on the way asks:", comment: "Title when a ProxyJump host, not the opened server, asks; its question follows")
             : String(localized: "\(target) asks:", comment: "%@ is user@host; a question from the server follows")
         let detail = localKey ? prompt
             : String(localized: "\(prompt)\n\nThis question comes from the server; your answer is sent to it.", comment: "%@ is the server's question")
