@@ -179,11 +179,11 @@ struct Sidebar: View {
                 ForEach(servers.servers.filter { serverGroups.group($0.groupID) == nil }) { serverRow($0) }
                 ForEach(serverGroups.groups) { group in
                     let members = servers.servers.filter { $0.groupID == group.id }
-                    DisclosureGroup(isExpanded: Binding(get: { !group.collapsed },
-                                                        set: { serverGroups.setCollapsed(group.id, !$0) })) {
-                        ForEach(members) { serverRow($0) }
-                    } label: {
-                        Label(group.name, systemImage: "folder")
+                    groupRow(group)
+                    if !group.collapsed {
+                        // Plain rows, indented by hand. A DisclosureGroup in this List made the outline
+                        // view indent every row of every section by the arrow's width (BAM-123).
+                        ForEach(members) { serverRow($0).padding(.leading, 14) }
                     }
                 }
             } header: {
@@ -464,6 +464,24 @@ struct Sidebar: View {
     private func searchTooltip(_ search: SavedSearch) -> String {
         guard let url = search.serverURL else { return VirtualLocation.search(search.text, in: search.folderURL).title }
         return VirtualLocation.search(search.text, in: url).title + "\n" + (search.address ?? "")
+    }
+
+    /// A server group's heading row: an arrow and the name. A click anywhere on it folds or unfolds the group.
+    private func groupRow(_ group: ServerGroup) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .rotationEffect(.degrees(group.collapsed ? 0 : 90))
+                .frame(width: 10)
+            Label(group.name, systemImage: "folder")
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { serverGroups.setCollapsed(group.id, !group.collapsed) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { serverGroups.setCollapsed(group.id, !group.collapsed) }
     }
 
     /// One saved server's row. Rows of a folded group are not in the list, so the arrow keys skip them.
