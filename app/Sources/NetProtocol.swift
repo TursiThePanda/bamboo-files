@@ -47,10 +47,42 @@ extension NetProtocol {
 }
 
 extension NetProtocol {
-    /// A WebDAV server with no user name is opened as a guest: without the guest key NetFS fails
-    /// with -6600 on a server that needs no login. SMB and NFS are left as they were.
-    static func usesGuest(_ proto: NetProtocol, user: String?) -> Bool {
-        proto == .webdav && (user ?? "").isEmpty
+    /// The scheme of a saved server. WebDAV reads only `webdavPlainHTTP` (a field no build before 0.9.2
+    /// wrote), so an old record {webdav, plainHTTP: true} stays https; `plainHTTP` is S3's.
+    static func scheme(_ proto: NetProtocol, webdavPlainHTTP: Bool?) -> String {
+        proto.scheme(plainHTTP: webdavPlainHTTP ?? false)
+    }
+
+    /// The address of a saved server; nil when it cannot be built.
+    static func address(proto: NetProtocol, webdavPlainHTTP: Bool?, user: String, host: String, share: String) -> URL? {
+        var c = URLComponents()
+        c.scheme = scheme(proto, webdavPlainHTTP: webdavPlainHTTP)
+        if proto.isBrowsed, !user.isEmpty { c.user = user }
+        // "host:port" is allowed in the server field.
+        let parts = host.split(separator: ":", maxSplits: 1)
+        c.host = parts.first.map(String.init) ?? host
+        if parts.count == 2, let port = Int(parts[1]) { c.port = port }
+        let path = share.hasPrefix("/") ? share : "/" + share
+        // SFTP without a folder opens the account's home folder.
+        c.path = proto == .sftp && share.isEmpty ? "/~" : path
+        return c.url
+    }
+
+    /// True when a mounted volume (its remote address) came from the server address `mine` with this share.
+    static func volumeMatches(proto: NetProtocol, mine: URL?, share: String, remote: URL?) -> Bool {
+        guard let remote, let mine, remote.scheme?.lowercased() == mine.scheme,
+              remote.host?.lowercased() == mine.host?.lowercased() else { return false }
+        if proto == .webdav { return remote.path.lowercased().hasPrefix(mine.path.lowercased()) }
+        let first = share.split(separator: "/").first.map { $0.lowercased() } ?? ""
+        let theirs = remote.path.split(separator: "/").first.map { $0.lowercased() } ?? ""
+        return proto == .nfs ? remote.path.lowercased().hasPrefix("/" + share.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+                             : first == theirs
+    }
+
+    /// A WebDAV server with no user name is first mounted as before (macOS may supply the login from its
+    /// own keychain). Only when NetFS answers -6600 it is tried once more as a guest.
+    static func retryAsGuest(_ proto: NetProtocol, user: String?, wasGuest: Bool, code: Int32) -> Bool {
+        proto == .webdav && (user ?? "").isEmpty && !wasGuest && code == -6600
     }
     /// ENODEV is what a guest mount gets from a WebDAV server that wants a login.
     static func guestNeedsLogin(_ proto: NetProtocol, guest: Bool, code: Int32) -> Bool {

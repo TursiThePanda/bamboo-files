@@ -38,21 +38,9 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     var groupID: UUID?
 
     /// The scheme of `url`: http only for a WebDAV server saved with plain HTTP.
-    var scheme: String { proto.scheme(plainHTTP: webdavPlainHTTP ?? false) }
+    var scheme: String { NetProtocol.scheme(proto, webdavPlainHTTP: webdavPlainHTTP) }
 
-    var url: URL? {
-        var c = URLComponents()
-        c.scheme = scheme
-        if proto.isBrowsed, !user.isEmpty { c.user = user }
-        // "host:port" is allowed in the server field.
-        let parts = host.split(separator: ":", maxSplits: 1)
-        c.host = parts.first.map(String.init) ?? host
-        if parts.count == 2, let port = Int(parts[1]) { c.port = port }
-        let path = share.hasPrefix("/") ? share : "/" + share
-        // SFTP without a folder opens the account's home folder.
-        c.path = proto == .sftp && share.isEmpty ? "/~" : path
-        return c.url
-    }
+    var url: URL? { NetProtocol.address(proto: proto, webdavPlainHTTP: webdavPlainHTTP, user: user, host: host, share: share) }
 
     /// A Bonjour-announced name ("NAS" or "NAS.local") refers to this server.
     func isHost(_ announced: String) -> Bool {
@@ -83,13 +71,7 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
 
     /// True when a mounted volume came from this server and share.
     func matches(_ remote: URL?) -> Bool {
-        guard let remote, let mineURL = url, remote.scheme?.lowercased() == scheme,
-              remote.host?.lowercased() == mineURL.host?.lowercased() else { return false }
-        if proto == .webdav { return remote.path.lowercased().hasPrefix(mineURL.path.lowercased()) }
-        let mine = share.split(separator: "/").first.map { $0.lowercased() } ?? ""
-        let theirs = remote.path.split(separator: "/").first.map { $0.lowercased() } ?? ""
-        return proto == .nfs ? remote.path.lowercased().hasPrefix("/" + share.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/")))
-                             : mine == theirs
+        NetProtocol.volumeMatches(proto: proto, mine: url, share: share, remote: remote)
     }
 }
 
@@ -346,13 +328,29 @@ enum MountResult {
 /// SMB and NFS mounting through Apple's NetFS (the same path as Finder's Connect to Server).
 enum NetMount {
     static func mount(_ url: URL, user: String?, password: String?, soft: Bool, allowUI: Bool = false, proto: NetProtocol? = nil) async -> MountResult {
-        await withCheckedContinuation { (raw: CheckedContinuation<MountResult, Never>) in
+        let first = await mountOnce(url, user: user, password: password, soft: soft, allowUI: allowUI, proto: proto, guest: false)
+        // A WebDAV server that needs no login: NetFS says -6600 unless told to mount as a guest.
+        if case .retryAsGuest = first {
+            let second = await mountOnce(url, user: user, password: password, soft: soft, allowUI: allowUI, proto: proto, guest: true)
+            if case .done(let r) = second { return r }
+            return .failure(describe(-6600))
+        }
+        if case .done(let r) = first { return r }
+        return .failure(describe(-6600))
+    }
+
+    /// One NetFS call: its result, or the wish to try again as a guest.
+    private enum Attempt {
+        case done(MountResult)
+        case retryAsGuest
+    }
+
+    private static func mountOnce(_ url: URL, user: String?, password: String?, soft: Bool, allowUI: Bool, proto: NetProtocol?, guest: Bool) async -> Attempt {
+        await withCheckedContinuation { (raw: CheckedContinuation<Attempt, Never>) in
             let cont = ResumeOnce(raw)
             // No NetFS dialogs: Bamboo asks for credentials in its own sheet.
             // allowUI: macOS shows its own login and share picker (used for servers found on the network).
             let openOptions = NSMutableDictionary(dictionary: ["UIOption": allowUI ? "AllowUI" : "NoUI"])
-            // A WebDAV server without a user name is a guest mount (not with the macOS login dialog).
-            let guest = !allowUI && proto.map { NetProtocol.usesGuest($0, user: user) } ?? false
             if guest { openOptions[kNetFSUseGuestKey] = true }
             let mountOptions = NSMutableDictionary()
             // A soft mount returns an error when the server is gone instead of hanging every app that touches it.
@@ -363,17 +361,22 @@ enum NetMount {
                 openOptions, mountOptions, &requestID, DispatchQueue.global()
             ) { code, _, mountpoints in
                 if code == 0, let points = mountpoints as? [String], let first = points.first {
-                    cont.resume(returning: .success(URL(fileURLWithPath: first)))
+                    cont.resume(returning: .done(.success(URL(fileURLWithPath: first))))
                 } else if code == 0 {
-                    cont.resume(returning: .failure(String(localized: "The server reported success but gave no mount point.")))
+                    cont.resume(returning: .done(.failure(String(localized: "The server reported success but gave no mount point."))))
                 } else {
-                    cont.resume(returning: result(code, guestWebDAV: guest))
+                    cont.resume(returning: outcome(code, proto: proto, user: user, allowUI: allowUI, guest: guest))
                 }
             }
             if status != 0 {
-                cont.resume(returning: result(status, guestWebDAV: guest))
+                cont.resume(returning: outcome(status, proto: proto, user: user, allowUI: allowUI, guest: guest))
             }
         }
+    }
+
+    private static func outcome(_ code: Int32, proto: NetProtocol?, user: String?, allowUI: Bool, guest: Bool) -> Attempt {
+        if !allowUI, let proto, NetProtocol.retryAsGuest(proto, user: user, wasGuest: guest, code: code) { return .retryAsGuest }
+        return .done(result(code, guestWebDAV: guest))
     }
 
     private static func result(_ code: Int32, guestWebDAV: Bool = false) -> MountResult {
@@ -402,11 +405,11 @@ enum NetMount {
 }
 
 /// Resumes a continuation at most once, whichever of NetFS's two error paths fires.
-final class ResumeOnce: @unchecked Sendable {
-    private var cont: CheckedContinuation<MountResult, Never>?
+final class ResumeOnce<Value: Sendable>: @unchecked Sendable {
+    private var cont: CheckedContinuation<Value, Never>?
     private let lock = NSLock()
-    init(_ cont: CheckedContinuation<MountResult, Never>) { self.cont = cont }
-    func resume(returning value: MountResult) {
+    init(_ cont: CheckedContinuation<Value, Never>) { self.cont = cont }
+    func resume(returning value: Value) {
         lock.lock()
         let c = cont
         cont = nil

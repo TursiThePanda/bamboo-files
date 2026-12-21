@@ -19,19 +19,53 @@ check(NetProtocol.isPlainWebDAV(scheme: "HTTP"), "prefill: scheme is case-insens
 check(!NetProtocol.isPlainWebDAV(scheme: "https"), "prefill: https is not plain")
 check(!NetProtocol.isPlainWebDAV(scheme: "davs"), "prefill: davs is not plain")
 
-check(NetProtocol.usesGuest(.webdav, user: nil), "guest: WebDAV without a user name")
-check(NetProtocol.usesGuest(.webdav, user: ""), "guest: WebDAV with an empty user name")
-check(!NetProtocol.usesGuest(.webdav, user: "anna"), "guest: not with a user name")
+// Guest is the second try: first as before, then once more on -6600.
+check(NetProtocol.retryAsGuest(.webdav, user: nil, wasGuest: false, code: -6600), "retry: WebDAV without a user name on -6600")
+check(NetProtocol.retryAsGuest(.webdav, user: "", wasGuest: false, code: -6600), "retry: empty user name too")
+check(!NetProtocol.retryAsGuest(.webdav, user: "anna", wasGuest: false, code: -6600), "retry: not with a user name")
+check(!NetProtocol.retryAsGuest(.webdav, user: nil, wasGuest: true, code: -6600), "retry: only once")
+check(!NetProtocol.retryAsGuest(.webdav, user: nil, wasGuest: false, code: 80), "retry: not on other codes")
 for p in NetProtocol.allCases where p != .webdav {
-    check(!NetProtocol.usesGuest(p, user: nil), "guest: \(p.rawValue) unchanged")
+    check(!NetProtocol.retryAsGuest(p, user: nil, wasGuest: false, code: -6600), "retry: \(p.rawValue) unchanged")
     check(!NetProtocol.guestNeedsLogin(p, guest: true, code: 19), "code 19: \(p.rawValue) unchanged")
 }
 check(NetProtocol.guestNeedsLogin(.webdav, guest: true, code: 19), "code 19: WebDAV guest wants a login")
 check(!NetProtocol.guestNeedsLogin(.webdav, guest: false, code: 19), "code 19: WebDAV with a user is not the guest case")
 check(!NetProtocol.guestNeedsLogin(.webdav, guest: true, code: 80), "code 80 is not the guest case")
 
-// A server saved by an older build has no plainHTTP: it stays https.
-check((try? JSONDecoder().decode(NetProtocol.self, from: Data("\"webdav\"".utf8))) == .webdav, "saved protocol decodes")
+// Address and scheme of a saved server.
+func url(_ p: NetProtocol, _ plain: Bool?, host: String = "nas.lan:8080", share: String = "dav") -> URL? {
+    NetProtocol.address(proto: p, webdavPlainHTTP: plain, user: "", host: host, share: share)
+}
+check(url(.webdav, nil)?.absoluteString == "https://nas.lan:8080/dav", "url: WebDAV default is https")
+check(url(.webdav, false)?.absoluteString == "https://nas.lan:8080/dav", "url: WebDAV off is https")
+check(url(.webdav, true)?.absoluteString == "http://nas.lan:8080/dav", "url: WebDAV plain is http")
+check(url(.smb, true, share: "pub")?.absoluteString == "smb://nas.lan:8080/pub", "url: SMB ignores the switch")
+
+// Saved records. Builds before 0.9.2 could leave plainHTTP on a WebDAV server (S3 switched to WebDAV): still https.
+struct Saved: Codable { var proto: NetProtocol; var plainHTTP: Bool?; var webdavPlainHTTP: Bool? }
+func saved(_ json: String) -> Saved? { try? JSONDecoder().decode(Saved.self, from: Data(json.utf8)) }
+let old = saved(#"{"proto":"webdav"}"#)
+check(old != nil && NetProtocol.scheme(old!.proto, webdavPlainHTTP: old!.webdavPlainHTTP) == "https", "saved: record without the fields is https")
+let stale = saved(#"{"proto":"webdav","plainHTTP":true}"#)
+check(stale != nil && NetProtocol.scheme(stale!.proto, webdavPlainHTTP: stale!.webdavPlainHTTP) == "https", "saved: old {webdav, plainHTTP: true} stays https")
+let fresh = saved(#"{"proto":"webdav","webdavPlainHTTP":true}"#)
+check(fresh != nil && NetProtocol.scheme(fresh!.proto, webdavPlainHTTP: fresh!.webdavPlainHTTP) == "http", "saved: webdavPlainHTTP is http")
+
+// A volume mounted from a server.
+let https = url(.webdav, nil), http = url(.webdav, true)
+func m(_ p: NetProtocol, _ mine: URL?, _ share: String, _ remote: String) -> Bool {
+    NetProtocol.volumeMatches(proto: p, mine: mine, share: share, remote: URL(string: remote))
+}
+check(m(.webdav, https, "dav", "https://nas.lan/dav/sub"), "matches: https volume, https server (port-less remote)")
+check(m(.webdav, http, "dav", "http://NAS.lan/dav"), "matches: http volume, http server")
+check(!m(.webdav, https, "dav", "http://nas.lan/dav"), "matches: http volume is not an https server")
+check(!m(.webdav, http, "dav", "https://nas.lan/dav"), "matches: https volume is not an http server")
+check(!m(.webdav, http, "dav", "http://other.lan/dav"), "matches: other host")
+check(!m(.webdav, http, "dav", "http://nas.lan/elsewhere"), "matches: other path")
+check(m(.smb, url(.smb, nil, host: "nas.lan", share: "pub"), "pub", "smb://nas.lan/Pub"), "matches: SMB share")
+check(!m(.smb, url(.smb, nil, host: "nas.lan", share: "pub"), "pub", "smb://nas.lan/other"), "matches: other SMB share")
+check(!NetProtocol.volumeMatches(proto: .webdav, mine: https, share: "dav", remote: nil), "matches: no volume address")
 
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
