@@ -25,7 +25,13 @@ final class DigitShortcuts: NSObject {
     }
 
     @objc private func menuChanged(_ note: Notification) {
-        if let menu = note.object as? NSMenu { fix(menu) }
+        // Only the menu bar's own menus: a popup menu (the toolbar's, a Settings picker) can hold
+        // items with the same titles and must not get a shortcut.
+        guard let menu = note.object as? NSMenu, let main = NSApp.mainMenu else { return }
+        var top = menu
+        while let up = top.supermenu, up !== main { top = up }
+        guard top === main || top.supermenu === main else { return }
+        fix(main)
     }
 
     /// The menu items to pin, by their (localised) title.
@@ -33,13 +39,17 @@ final class DigitShortcuts: NSObject {
         [(ViewMode.icons.title, "1"), (ViewMode.details.title, "2")]
     }
 
-    private func fix(_ menu: NSMenu) {
-        for item in menu.items {
-            if let sub = item.submenu, sub !== menu { fix(sub) }
-            guard item.keyEquivalentModifierMask == .command,
-                  let pin = pinned.first(where: { $0.title == item.title }),
-                  item.keyEquivalent != pin.digit else { continue }
-            item.keyEquivalent = pin.digit
+    /// Looks only at the direct items of the menu-bar submenu that holds both view items, i.e. the View menu.
+    private func fix(_ main: NSMenu) {
+        for top in main.items {
+            guard let sub = top.submenu,
+                  pinned.allSatisfy({ pin in sub.items.contains { $0.title == pin.title } }) else { continue }
+            for item in sub.items {
+                guard let pin = pinned.first(where: { $0.title == item.title }),
+                      item.keyEquivalent != pin.digit || item.keyEquivalentModifierMask != .command else { continue }
+                item.keyEquivalent = pin.digit
+                item.keyEquivalentModifierMask = .command
+            }
         }
     }
 }
