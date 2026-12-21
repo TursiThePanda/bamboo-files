@@ -467,6 +467,8 @@ private struct SearchSubfoldersButton: View {
 /// The path bar while searching: a field, results as you type, Esc or ✕ goes back to the folder.
 struct SearchField: View {
     @ObservedObject var tab: TabModel
+    /// Redraws the placeholder when a server is renamed.
+    @ObservedObject private var servers = ServerStore.shared
     @State private var text: String
     /// The text Return last searched for, so the search that follows the typing does not run
     /// the same one again.
@@ -549,7 +551,7 @@ struct SearchField: View {
     }
 
     private var prompt: String {
-        String(localized: "Search in \(tab.searchScope?.displayName ?? tab.url.displayName)", comment: "Search field placeholder; the placeholder is a folder name.")
+        String(localized: "Search in \(ServerStore.shared.title(for: tab.searchScope ?? tab.url))", comment: "Search field placeholder; the placeholder is a folder name.")
     }
 }
 

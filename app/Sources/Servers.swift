@@ -158,6 +158,13 @@ final class ServerStore: ObservableObject {
         return url.host
     }
 
+    /// The name a tab, the window title or the search field shows for a folder: the root of a saved
+    /// server is the name the person gave it (as in the path bar); any other folder its own name.
+    func title(for url: URL) -> String {
+        if url.isRemote, !url.isMTP, url.path == "/" || url.path.isEmpty, let name = displayName(for: url) { return name }
+        return url.displayName
+    }
+
     /// Removing a server also deletes its saved password, which cannot be undone: ask first.
     func confirmRemove(_ server: Server) {
         let alert = NSAlert()

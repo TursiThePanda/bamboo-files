@@ -4,6 +4,8 @@ import SwiftUI
 /// Breadcrumbs that turn into a text field on click or ⌘L, like the Windows Explorer address bar.
 struct PathBar: View {
     @ObservedObject var tab: TabModel
+    /// Redraws the crumbs when a server is renamed.
+    @ObservedObject private var servers = ServerStore.shared
     /// In the window header the toolbar draws the capsule; the bar then adds no frame of its own.
     var inToolbar = false
     @State private var editing = false
@@ -224,8 +226,7 @@ struct PathBar: View {
         if let target = RemoteTarget(url) {
             // A server: its name first (as saved in the sidebar), then the folders on it.
             // A phone: its name and a phone symbol, then its storages and folders.
-            let saved = ServerStore.shared.servers.first { $0.remoteTarget?.key == target.key }
-            let name = target.scheme == "mtp" ? MTPPhones.name(target.host) : saved?.name ?? target.host
+            let name = target.scheme == "mtp" ? MTPPhones.name(target.host) : ServerStore.shared.displayName(for: url) ?? target.host
             let symbol = switch target.scheme {
             case "s3": "cloud"
             case "ftp": "network"
