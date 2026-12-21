@@ -343,6 +343,7 @@ extension MainView {
 
 private struct WindowTitle: View {
     @ObservedObject var tab: TabModel
+    @ObservedObject private var servers = ServerStore.shared
     var body: some View {
         Color.clear.navigationTitle(tab.title).navigationSubtitle(tab.url.displayPath)
             .focusedSceneValue(\.menuState, MenuState(tab))

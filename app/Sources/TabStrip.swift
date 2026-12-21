@@ -78,6 +78,8 @@ struct TabStrip: View {
 
 private struct TabButton: View {
     @ObservedObject var tab: TabModel
+    /// Redraws the title when a server is renamed.
+    @ObservedObject private var servers = ServerStore.shared
     @ObservedObject private var tint = IconTint.shared
     let active: Bool
     let canClose: Bool
