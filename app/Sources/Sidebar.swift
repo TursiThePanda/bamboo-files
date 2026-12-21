@@ -170,6 +170,9 @@ struct Sidebar: View {
             }
 
             if settings.shows(.remote) {
+                // Servers that are not saved: mounted elsewhere, or announced on the network (BAM-68).
+                let unsavedVolumes = volumes.network.filter { vol in !servers.servers.contains { $0.matches(vol.remoteURL) } }
+                let unsavedHosts = network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }
             Section(isExpanded: settings.expanded(.remote)) {
                 // Servers outside any group first, then each group as a sub-group. Its fold state is
                 // the group's own `collapsed`, the one Settings > Servers shows too.
@@ -183,18 +186,27 @@ struct Sidebar: View {
                         Label(group.name, systemImage: "folder")
                     }
                 }
-                // Not saved servers get their own group, so the rows above are only saved ones and the
-                // last column means the same in every row: connection state or eject (BAM-68).
-                let unsavedVolumes = volumes.network.filter { vol in !servers.servers.contains { $0.matches(vol.remoteURL) } }
-                let unsavedHosts = network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }
-                if !unsavedVolumes.isEmpty || !unsavedHosts.isEmpty {
-                    Text("On This Network")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 4)
-                        .accessibilityAddTraits(.isHeader)
+            } header: {
+                HStack {
+                    Text("Remote")
+                    Spacer()
+                    Button { window.editingServer = nil; window.showConnectSheet = true } label: {
+                        Image(systemName: "plus").font(.caption.weight(.semibold))
+                            .accessibilityLabel(String(localized: "Add Server"))
+                    }
+                    .buttonStyle(.borderless)
+                    // Same column as the eject buttons in the rows below.
+                    .frame(width: ProtocolBadge.statusWidth)
+                    .padding(.trailing, 14)
+                    .help("Add a server: SMB, NFS, WebDAV, SFTP, FTP, S3")
                 }
+            }
+
+            // Not saved servers: their own section under Remote, shown with it and gone when it is folded,
+            // so its heading is a real section header with the same margin, font and colour (BAM-130).
+            // A nested Section would draw the heading as an ordinary first level row.
+            if settings.expanded(.remote).wrappedValue && (!unsavedVolumes.isEmpty || !unsavedHosts.isEmpty) {
+            Section("On This Network") {
                 // Network volumes mounted elsewhere (Finder, another app) that are not saved servers.
                 ForEach(unsavedVolumes) { vol in
                     HStack(spacing: 6) {
@@ -244,20 +256,7 @@ struct Sidebar: View {
                                 Button("Rename") { startRename("host:\(host.name)", names.name("host:\(host.name)", default: host.name)) }
                             }
                 }
-            } header: {
-                HStack {
-                    Text("Remote")
-                    Spacer()
-                    Button { window.editingServer = nil; window.showConnectSheet = true } label: {
-                        Image(systemName: "plus").font(.caption.weight(.semibold))
-                            .accessibilityLabel(String(localized: "Add Server"))
-                    }
-                    .buttonStyle(.borderless)
-                    // Same column as the eject buttons in the rows below.
-                    .frame(width: ProtocolBadge.statusWidth)
-                    .padding(.trailing, 14)
-                    .help("Add a server: SMB, NFS, WebDAV, SFTP, FTP, S3")
-                }
+            }
             }
             }
 
