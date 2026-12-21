@@ -15437,6 +15437,47 @@
         }
       }
     },
+    "Files and requests travel unencrypted, and so does the password if the server signs in with Basic. Anyone on the network can read them." : {
+      "comment" : "Warning under the plain-HTTP switch for WebDAV",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubory i požadavky jdou nešifrovaně, a při přihlášení metodou Basic také heslo. Kdokoli v síti je může číst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien und Anfragen werden unverschlüsselt übertragen, bei der Anmeldung mit Basic auch das Passwort. Jeder im Netzwerk kann sie lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos y las solicitudes viajan sin cifrar, y con el inicio de sesión Basic también la contraseña. Cualquiera en la red puede leerlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers et les requêtes circulent sans chiffrement, et avec la connexion Basic le mot de passe aussi. Toute personne sur le réseau peut les lire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File e richieste viaggiano senza crittografia, e con l’accesso Basic anche la password. Chiunque sulla rete può leggerli."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki i żądania są przesyłane bez szyfrowania, a przy logowaniu metodą Basic także hasło. Każdy w sieci może je odczytać."
+          }
+        }
+      }
+    },
     "Files go inside a bucket." : {
       "localizations" : {
         "cs" : {

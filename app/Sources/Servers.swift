@@ -4,43 +4,6 @@ import NetFS
 import Network
 import Security
 
-enum NetProtocol: String, Codable, CaseIterable, Identifiable {
-    case smb, nfs, webdav, sftp, ftp, s3
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .webdav: return "WebDAV"
-        case .s3: return "S3"
-        default: return rawValue.uppercased()
-        }
-    }
-    /// URL scheme NetFS expects. WebDAV always goes over HTTPS.
-    var scheme: String { self == .webdav ? "https" : rawValue }
-    var isSupported: Bool { true }
-    /// Mounted as a disk by macOS (SMB, NFS, WebDAV); SFTP and S3 are browsed by Bamboo itself.
-    var isMounted: Bool { self == .smb || self == .nfs || self == .webdav }
-    /// Browsed by Bamboo's own client (SFTP, FTP, S3) instead of being mounted.
-    var isBrowsed: Bool { !isMounted }
-    var symbol: String {
-        switch self {
-        case .webdav: return "globe"
-        case .s3: return "cloud"
-        default: return "server.rack"
-        }
-    }
-    var shareLabel: String {
-        switch self {
-        // Its own key: "Share" alone is the verb of the share button, a different word in every
-        // other language.
-        case .smb: return String(localized: "share.smb.field", defaultValue: "Share", comment: "Noun: the name of an SMB share (shared folder) on a server; label of a text field")
-        case .nfs: return String(localized: "Export path", comment: "NFS exported path field")
-        case .webdav: return String(localized: "Path")
-        case .sftp, .ftp: return String(localized: "Folder")
-        case .s3: return String(localized: "Bucket", comment: "S3 bucket")
-        }
-    }
-}
-
 /// A saved network connection.
 struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     var id = UUID()
@@ -54,7 +17,7 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     var autoMount = true
     /// S3: the signing region (empty: us-east-1, which MinIO, RustFS and Garage accept by default).
     var region: String?
-    /// S3: talk plain http (a test server on the LAN without TLS).
+    /// S3 and WebDAV: talk plain http (a test server on the LAN without TLS). nil: https.
     var plainHTTP: Bool?
     /// FTP: plain, explicit TLS or implicit TLS.
     var ftpSecurity: FTPSecurity?
@@ -71,9 +34,12 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     /// The ServerGroup it belongs to. nil: not in a group. The order of servers is the order of `servers`.
     var groupID: UUID?
 
+    /// The scheme of `url`: http only for a WebDAV server saved with plain HTTP.
+    var scheme: String { proto.scheme(plainHTTP: plainHTTP ?? false) }
+
     var url: URL? {
         var c = URLComponents()
-        c.scheme = proto.scheme
+        c.scheme = scheme
         if proto.isBrowsed, !user.isEmpty { c.user = user }
         // "host:port" is allowed in the server field.
         let parts = host.split(separator: ":", maxSplits: 1)
@@ -114,7 +80,7 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
 
     /// True when a mounted volume came from this server and share.
     func matches(_ remote: URL?) -> Bool {
-        guard let remote, let mineURL = url, remote.scheme?.lowercased() == proto.scheme,
+        guard let remote, let mineURL = url, remote.scheme?.lowercased() == scheme,
               remote.host?.lowercased() == mineURL.host?.lowercased() else { return false }
         if proto == .webdav { return remote.path.lowercased().hasPrefix(mineURL.path.lowercased()) }
         let mine = share.split(separator: "/").first.map { $0.lowercased() } ?? ""

@@ -659,8 +659,10 @@ struct Sidebar: View {
         guard let remote = vol.remoteURL, let scheme = remote.scheme?.lowercased() else { return }
         let proto: NetProtocol = scheme == "nfs" ? .nfs : (scheme.hasPrefix("http") ? .webdav : .smb)
         let host = remote.port.map { "\(remote.host ?? ""):\($0)" } ?? (remote.host ?? "")
-        let server = Server(name: vol.name, proto: proto, host: host,
+        var server = Server(name: vol.name, proto: proto, host: host,
                             share: String(remote.path.drop(while: { $0 == "/" })), user: remote.user ?? "")
+        // A volume mounted over http is saved as a plain-HTTP server; as an https one it would not match the volume.
+        if proto == .webdav, scheme == "http" { server.plainHTTP = true }
         window.editingServer = server
         window.showConnectSheet = true
     }

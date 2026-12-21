@@ -60,6 +60,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/rename-rules-tests"
 "$OUT/rename-rules-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/NetProtocol.swift" "$ROOT/app/Tests/NetProtocol/main.swift" \
+    -o "$OUT/net-protocol-tests"
+"$OUT/net-protocol-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/AskpassPolicy.swift" "$ROOT/app/Tests/AskpassPolicy/main.swift" \
     -o "$OUT/askpass-policy-tests"
 "$OUT/askpass-policy-tests"

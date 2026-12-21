@@ -22,6 +22,8 @@ Te serwery są montowane tak samo jak przez polecenie Połącz z serwerem w Find
 
 Opcja „Łącz przy uruchomieniu Bamboo i ponownie po uśpieniu lub zmianie sieci” utrzymuje udział zamontowany, dopóki Bamboo Files jest otwarty. Gdy Mac się obudzi lub zmieni sieć, Bamboo czeka na sieć i montuje udział ponownie. Pasek boczny pokazuje, czy serwer jest połączony, łączy się, czy jest nieosiągalny.
 
+WebDAV działa przez HTTPS. Dla domowego NAS-a lub serwera testowego w sieci lokalnej, który nie obsługuje HTTPS, włącz w oknie połączenia „Zwykłe HTTP bez TLS (tylko serwery testowe w sieci lokalnej)” albo wpisz w pasku ścieżki adres zaczynający się od `http://` lub `webdav://` (`https://` i `davs://` zostawiają to wyłączone). Przez zwykłe HTTP pliki są przesyłane bez szyfrowania, a przy logowaniu metodą Basic także hasło: używaj tego tylko w zaufanej sieci. Przełącznik jest domyślnie wyłączony i nie jest przenoszony przy zmianie protokołu.
+
 ## SFTP
 
 Bamboo używa własnego ssh Maca, więc działa tak jak `ssh` w Terminalu: Twoje klucze w ~/.ssh, agent ssh, aliasy z ~/.ssh/config (Host, User, Port, ProxyJump) i known_hosts. Serwerem może być alias z ~/.ssh/config. Puste pole folderu otwiera Twój folder domowy na serwerze.

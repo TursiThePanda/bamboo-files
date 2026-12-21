@@ -25,7 +25,11 @@ struct ConnectSheet: View {
             // The label stays on one line beside the six segments (it used to wrap letter by letter).
             HStack(spacing: 10) {
                 Text("Protocol").fixedSize()
-                Picker("Protocol", selection: $server.proto) {
+                Picker("Protocol", selection: Binding(get: { server.proto }, set: { newValue in
+                    // The plain-HTTP switch is not carried over silently from S3 to WebDAV or back.
+                    if newValue != server.proto { server.plainHTTP = nil }
+                    server.proto = newValue
+                })) {
                     ForEach(NetProtocol.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -72,6 +76,15 @@ struct ConnectSheet: View {
                            isOn: Binding(get: { server.plainHTTP ?? false }, set: { server.plainHTTP = $0 }))
                     if server.plainHTTP ?? false {
                         Text("Files and requests travel unencrypted. Anyone on the network can read them and repeat a request for 15 minutes. The secret key itself is never sent.")
+                            .font(.callout).foregroundStyle(.orange)
+                    }
+                }
+                if server.proto == .webdav {
+                    Toggle("Plain HTTP, without TLS (test servers on the LAN only)",
+                           isOn: Binding(get: { server.plainHTTP ?? false }, set: { server.plainHTTP = $0 }))
+                    if server.plainHTTP ?? false {
+                        Text("Files and requests travel unencrypted, and so does the password if the server signs in with Basic. Anyone on the network can read them.",
+                             comment: "Warning under the plain-HTTP switch for WebDAV")
                             .font(.callout).foregroundStyle(.orange)
                     }
                 }
@@ -173,7 +186,10 @@ struct ConnectSheet: View {
         guard let address, let url = URL(string: address), let scheme = url.scheme?.lowercased() else { return }
         switch scheme {
         case "nfs": server.proto = .nfs
-        case "https", "http", "webdav", "davs": server.proto = .webdav
+        case "https", "http", "webdav", "davs":
+            server.proto = .webdav
+            // webdav:// is Apple's name for http://, davs:// for https://.
+            server.plainHTTP = NetProtocol.isPlainWebDAV(scheme: scheme) ? true : nil
         case "sftp": server.proto = .sftp
         case "s3": server.proto = .s3
         case "ftp": server.proto = .ftp

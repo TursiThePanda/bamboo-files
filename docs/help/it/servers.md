@@ -22,6 +22,8 @@ Vengono montati come fa Connessione al server del Finder: la condivisione compar
 
 "Connetti all’avvio di Bamboo e riconnetti dopo lo stop o un cambio di rete" mantiene montata la condivisione mentre Bamboo Files è aperto. Quando il Mac esce dallo stop o cambia rete, Bamboo attende la rete e monta di nuovo la condivisione. La barra laterale mostra se un server è connesso, in connessione o non raggiungibile.
 
+WebDAV usa HTTPS. Per un NAS domestico o un server di test nella rete locale che non supporta HTTPS, attiva «HTTP semplice, senza TLS (solo server di test sulla rete locale)» nella finestra di connessione, oppure scrivi nella barra del percorso un indirizzo che inizia con `http://` o `webdav://` (`https://` e `davs://` lo lasciano disattivato). Con HTTP semplice i file viaggiano senza crittografia, e con l’accesso Basic anche la password: usalo solo su una rete di cui ti fidi. L’opzione è disattivata per impostazione predefinita e non viene mantenuta quando cambi protocollo.
+
 ## SFTP
 
 Bamboo usa ssh del Mac, quindi funziona come `ssh` nel Terminale: le tue chiavi in ~/.ssh, l’agente ssh, gli alias di ~/.ssh/config (Host, User, Port, ProxyJump) e known_hosts. Il server può essere un alias di ~/.ssh/config. Una cartella vuota apre la tua cartella Inizio sul server.

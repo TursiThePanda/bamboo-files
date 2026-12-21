@@ -22,6 +22,8 @@ Tyto servery se připojují stejně jako příkazem Připojit k serveru ve Finde
 
 Volba „Připojit při spuštění Bamboo a znovu připojit po spánku nebo změně sítě“ udržuje sdílenou složku připojenou, dokud je Bamboo Files otevřený. Když se Mac probudí nebo přejde do jiné sítě, Bamboo počká na síť a sdílenou složku připojí znovu. V postranním panelu vidíte, jestli je server připojený, připojuje se, nebo je nedostupný.
 
+WebDAV jde přes HTTPS. Pro domácí NAS nebo testovací server v místní síti, který HTTPS neumí, zapněte v dialogu pro připojení „Prosté HTTP bez TLS (jen testovací servery v místní síti)“, nebo do řádku cesty zadejte adresu začínající `http://` nebo `webdav://` (`https://` a `davs://` ho nechají vypnuté). Přes prosté HTTP jdou soubory nešifrovaně, a pokud se server přihlašuje metodou Basic, také heslo: používejte to jen v síti, které věříte. Přepínač je ve výchozím stavu vypnutý a při změně protokolu se nepřenáší.
+
 ## SFTP
 
 Bamboo používá vlastní ssh Macu, takže funguje stejně jako `ssh` v Terminálu: vaše klíče v ~/.ssh, ssh agent, aliasy z ~/.ssh/config (Host, User, Port, ProxyJump) i known_hosts. Jako server můžete zadat alias z ~/.ssh/config. Když necháte složku prázdnou, otevře se vaše domovská složka na serveru.

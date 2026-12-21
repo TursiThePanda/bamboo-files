@@ -22,6 +22,8 @@ These are mounted the way Finder's Connect to Server does it: the share appears 
 
 "Connect when Bamboo starts and reconnect after sleep or a network change" keeps the share mounted while Bamboo Files is open. After the Mac wakes up or changes network, Bamboo waits for the network and mounts the share again. The sidebar shows whether a server is connected, connecting or unreachable.
 
+WebDAV goes over HTTPS. For a home NAS or a test server on the local network that cannot do HTTPS, turn on "Plain HTTP, without TLS (test servers on the LAN only)" in the connect dialog, or type an address that starts with `http://` or `webdav://` in the path bar (`https://` and `davs://` keep it off). Over plain HTTP the files travel unencrypted, and so does the password if the server signs in with Basic: use it only on a network you trust. The switch is off by default and is not carried over when you change the protocol.
+
 ## SFTP
 
 Bamboo uses the Mac's own ssh, so it works like `ssh` in Terminal: your keys in ~/.ssh, the ssh agent, aliases from ~/.ssh/config (Host, User, Port, ProxyJump) and known_hosts. The server can be an alias from ~/.ssh/config. An empty folder opens your home folder on the server.
