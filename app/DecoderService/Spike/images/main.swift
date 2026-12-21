@@ -166,7 +166,8 @@ if let first = pictures.first {
 if let first = pictures.first {
     let killer = Process()
     killer.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
-    killer.arguments = ["-f", "Bamboo Decoder"]
+    // Only this probe's service (its path), never the decoder of a running Bamboo.
+    killer.arguments = ["-f", NSRegularExpression.escapedPattern(for: Bundle.main.bundlePath + "/Contents/XPCServices/")]
     try? killer.run(); killer.waitUntilExit()   // a cold service
     let rows = 200
     let t = now()
@@ -215,6 +216,36 @@ if let first = pictures.first {
     check(kept.value == 50, "cancelled rows: the other 50 thumbnails came (\(kept.value))")
     check(left.value >= 40, "cancelled rows: most left the line without a decode (\(left.value))")
     check(ms(now() - t2) < 30000, "cancelled rows: done within 30 s")
+
+    // Other calls keep dropping the connection (a stall with a short timeout ends it): the valid
+    // pictures still come. A row whose call lost its connection gets no verdict (.noAnswer) and is
+    // asked again, as the app does when the row appears again; none may be taken for a non-picture.
+    let stormCame = ManagedAtomicCounter()
+    let stormBad = ManagedAtomicCounter()
+    let stormDone = ManagedAtomicCounter()
+    await withTaskGroup(of: Void.self) { g in
+        for _ in 0..<60 {
+            g.addTask {
+                for _ in 0..<10 {
+                    switch try? await DecoderClient.thumbnail(first, maxPixels: 128) {
+                    case .image?: stormCame.add(); return
+                    case .notAPicture?: stormBad.add(); return
+                    default: try? await Task.sleep(nanoseconds: 100_000_000)
+                    }
+                }
+            }
+        }
+        g.addTask {
+            for _ in 0..<8 {
+                _ = try? await offMainBlocking { DecoderClient.stall(seconds: 30, timeout: 0.3) }
+            }
+            stormDone.add()
+        }
+        await g.waitForAll()
+    }
+    check(stormDone.value == 1, "calls dropping the connection: the stalls ended")
+    check(stormBad.value == 0, "calls dropping the connection: no valid picture taken for a non-picture")
+    check(stormCame.value == 60, "calls dropping the connection: all 60 valid pictures came (\(stormCame.value))")
 
     // A file that cannot be opened gives no verdict (the cached file must not be deleted for it).
     let missing = URL(fileURLWithPath: tmp + "/missing.jpg")

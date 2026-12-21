@@ -58,7 +58,7 @@ enum DecoderClient {
     // These waits block their thread, so the calls must come from Dispatch threads, never from the
     // cooperative pool of Swift concurrency (see `offMainBlocking`). No lock is held while waiting.
     private final class WarmUp: @unchecked Sendable {
-        enum State { case idle, running, ready, failed }
+        enum State { case idle, running, ready, failed, dead }   // failed: the connection broke at once; dead: the 60 s fuse ran out
         let cond = NSCondition()
         var state = State.idle
         func finish(_ s: State) { cond.lock(); if state == .running { state = s }; cond.broadcast(); cond.unlock() }
@@ -66,7 +66,7 @@ enum DecoderClient {
     private static let warmState = NSLock()
     nonisolated(unsafe) private static var warmUps: [ObjectIdentifier: WarmUp] = [:]
 
-    private static func warm(_ c: NSXPCConnection) -> Bool {
+    private static func warm(_ c: NSXPCConnection) -> WarmUp.State {
         warmState.lock()
         let w: WarmUp
         if let known = warmUps[ObjectIdentifier(c)] { w = known } else {
@@ -85,7 +85,7 @@ enum DecoderClient {
                 nonisolated(unsafe) weak let weakConnection = c
                 DispatchQueue.global().asyncAfter(deadline: .now() + 60) {
                     w.cond.lock(); let stuck = w.state == .running; w.cond.unlock()
-                    if stuck { w.finish(.failed); if let c = weakConnection { drop(c) } }
+                    if stuck { w.finish(.dead); if let c = weakConnection { drop(c) } }
                 }
             } else {
                 w.finish(.failed)
@@ -93,12 +93,12 @@ enum DecoderClient {
             w.cond.lock()
         }
         while w.state == .running { w.cond.wait() }
-        let ok = w.state == .ready
+        let result = w.state
         w.cond.unlock()
-        if !ok {   // the next call tries again (the connection may still be good after an interruption)
+        if result != .ready {   // the next call tries again (the connection may still be good after an interruption)
             warmState.lock(); if warmUps[ObjectIdentifier(c)] === w { warmUps[ObjectIdentifier(c)] = nil }; warmState.unlock()
         }
-        return ok
+        return result
     }
 
     /// Thumbnails come dozens at a time; only a few of them may be in the service at once, so a
@@ -114,9 +114,13 @@ enum DecoderClient {
         backoff.lock(); let held = unavailableUntil > Date(); backoff.unlock()
         if held { return (nil, .unavailable) }
         let c = connection()
-        guard warm(c) else {
+        switch warm(c) {
+        case .ready: break
+        case .dead:   // the fuse ran out: the service does not come up; the next calls need not wait for it
             backoff.lock(); unavailableUntil = Date().addingTimeInterval(5); backoff.unlock()
             return (nil, .unavailable)
+        default:      // the connection just broke (another call dropped it, the service crashed): one retry on a new one
+            return (nil, .failed)
         }
         let proxy = c.remoteObjectProxyWithErrorHandler { _ in failed.set(true); sem.signal() } as? DecoderProtocol
         guard let proxy else { return (nil, .failed) }
@@ -209,8 +213,11 @@ enum DecoderClient {
         case image(CGImage, width: Int, height: Int)
         /// The service looked at the file and gave nothing: not a picture it takes.
         case notAPicture
-        /// No verdict: the service did not answer (timeout, crash, not started), or the file could not be opened.
+        /// No verdict: the service did not answer (timeout, crash), or the file could not be opened.
         case noAnswer
+        /// The service is not up (the warm-up fuse ran out; calls are held back for a few seconds):
+        /// says nothing about the file and must not be counted against it.
+        case unavailable
     }
 
     /// `decodeImage` that says why it gave nothing: only `notAPicture` is the file's fault.
@@ -223,7 +230,13 @@ enum DecoderClient {
             }
         }
         withExtendedLifetime(file) {}
-        guard let r else { return outcome == .done ? .notAPicture : .noAnswer }
+        guard let r else {
+            switch outcome {
+            case .done: return .notAPicture
+            case .unavailable: return .unavailable
+            case .failed, .timedOut: return .noAnswer
+            }
+        }
         guard let image = cgImage(r.surface) else { return .notAPicture }
         return .image(image, width: r.w, height: r.h)
     }

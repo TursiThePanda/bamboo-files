@@ -16,6 +16,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/saved-list-tests"
 "$OUT/saved-list-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/ThumbVerdict.swift" "$ROOT/app/Tests/ThumbVerdict/main.swift" \
+    -o "$OUT/thumb-verdict-tests"
+"$OUT/thumb-verdict-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/EscapeUp.swift" "$ROOT/app/Tests/EscapeUp/main.swift" \
     -o "$OUT/escape-up-tests"
 "$OUT/escape-up-tests"

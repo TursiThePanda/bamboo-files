@@ -599,15 +599,14 @@ enum Thumbnails {
     /// Pictures on a phone browsed over MTP: the thumbnail the phone keeps (MTPThumbs fetches and
     /// caches its bytes), decoded by the decoder service. Nil (the icon stays) for a file the
     /// phone has no thumbnail for, one that is not a picture, or a row that scrolled away.
-    private static var undecodable: [String: Int] = [:]
-    private static var noAnswer: [String: Int] = [:]
+    private static var thumbVerdicts = ThumbVerdict()
 
     private static func phoneImage(for url: URL, size: CGFloat, modified: Date?, byteSize: Int64?) async -> NSImage? {
         guard let serial = url.host, let byteSize, byteSize > 0, MTPThumbKind.of(url.path) != nil else { return nil }
         let side = bucket(size)
         let key = "\(url.absoluteString)#\(side)#\(byteSize)#\(modified?.timeIntervalSinceReferenceDate ?? 0)"
         if let hit = cache.object(forKey: key as NSString) { return hit }
-        if undecodable[key, default: 0] >= 2 || noAnswer[key, default: 0] >= 3 { return nil }
+        if thumbVerdicts.giveUp(key) { return nil }
         guard let file = await MTPThumbs.file(serial: serial, path: url.path, size: byteSize, modified: modified),
               !Task.isCancelled else { return nil }
         let scale = NSScreen.main?.backingScaleFactor ?? 2
@@ -616,22 +615,20 @@ enum Thumbnails {
         // blocking call). Never offMain: that is the cooperative pool, and a folder of pictures
         // left every thread of it waiting for the decoder.
         guard let verdict = try? await DecoderClient.thumbnail(file, maxPixels: pixels), !Task.isCancelled else { return nil }
-        // The decoder did not answer (cold start, timeout, crash): nothing is known about the
-        // picture, so its cached file stays and nothing is counted.
-        // A file that crashes or hangs the decoder also gives no answer, so these are counted
-        // apart, with a higher limit, and the file is kept: a cold start still gets a few tries,
-        // a poison file does not loop on every scroll.
-        if case .noAnswer = verdict { noAnswer[key, default: 0] += 1; return nil }
-        guard case .image(let cg, _, _) = verdict else {
-            // The file went (Settings deleted the cache, the trim, a second fetch of the same
-            // picture): not the picture's fault, and nothing to count.
-            guard FileManager.default.fileExists(atPath: file.path) else { return nil }
-            // Not a picture the decoder takes: forget the file; one
-            // more try, then the phone is not asked for it again.
-            try? FileManager.default.removeItem(at: file)
-            undecodable[key, default: 0] += 1
-            return nil
+        let kind: ThumbVerdict.Kind
+        switch verdict {
+        case .image: kind = .image
+        case .notAPicture: kind = .notAPicture
+        case .noAnswer: kind = .noAnswer
+        case .unavailable: kind = .unavailable
         }
+        // What a result means for the row (counted, file deleted, tried again) is ThumbVerdict's.
+        switch thumbVerdicts.decide(key, kind, fileExists: FileManager.default.fileExists(atPath: file.path)) {
+        case .deleteFile: try? FileManager.default.removeItem(at: file); return nil
+        case .nothing: return nil
+        case .use: break
+        }
+        guard case .image(let cg, _, _) = verdict else { return nil }
         let result = NSImage(cgImage: cg, size: NSSize(width: CGFloat(cg.width) / scale, height: CGFloat(cg.height) / scale))
         cache.setObject(result, forKey: key as NSString)
         return result

@@ -19,7 +19,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/XPCServices"
 swiftc -O $SWIFTC_EXTRA -D DECODER_TESTING -swift-version 6 -target arm64-apple-macos26.0 \
     "$SRC/Spike/images/main.swift" "$ROOT/app/Sources/DecoderClient.swift" "$ROOT/app/Sources/OffMainBlocking.swift" "$ROOT/app/Sources/AppIdentity.swift" "$SRC/DecoderProtocol.swift" \
     -o "$APP/Contents/MacOS/Images"
-DECODER_FLAGS="-D DECODER_TESTING" "$ROOT/scripts/build-decoder.sh" "$APP/Contents/XPCServices"
+DECODER_FLAGS="-D DECODER_TESTING" BAMBOO_BUNDLE_ID=cz.red-panda.bamboo.images "$ROOT/scripts/build-decoder.sh" "$APP/Contents/XPCServices"
 printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>' \
     '<key>CFBundleIdentifier</key><string>cz.red-panda.bamboo.images</string>' \
     '<key>CFBundleExecutable</key><string>Images</string><key>CFBundlePackageType</key><string>APPL</string>' \
@@ -30,5 +30,5 @@ if [ "$ID" != - ]; then
     codesign -d --entitlements - "$APP/Contents/XPCServices/Bamboo Decoder.xpc" 2>&1 | tail -3
 fi
 codesign --force --sign "$ID" --options runtime "$APP" >/dev/null
-pkill -f "Bamboo Decoder" 2>/dev/null || true   # cold start
+pkill -f "$APP/Contents/XPCServices/" 2>/dev/null || true   # cold start; only this probe's service, not a running Bamboo's
 "$APP/Contents/MacOS/Images" "$@"
