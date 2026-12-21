@@ -18,6 +18,20 @@ let shared = Shared()
 let steps: [(String, Int)] = [("medium", 1), ("short", 1), ("tall", 1), ("medium", 1), ("list", 1), ("list", 5), ("list", 20), ("medium", 1), ("tall", 1), ("list", 1), ("medium", 1)]
 let started = Date()
 
+/// Notes when the pane of a step is first drawn: the window has to move with it, not after it.
+final class DrawLog: @unchecked Sendable { static let one = DrawLog(); let lock = NSLock(); var first: [Int: Double] = [:] }
+struct DrawMark: NSViewRepresentable {
+    func makeNSView(context: Context) -> Mark { Mark() }
+    func updateNSView(_ view: Mark, context: Context) { view.needsDisplay = true }
+    final class Mark: NSView {
+        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); needsDisplay = true }
+        override func draw(_ dirtyRect: NSRect) {
+            let now = Date().timeIntervalSince(started), step = shared.lock.withLock { shared.step }
+            DrawLog.one.lock.withLock { if DrawLog.one.first[step] == nil { DrawLog.one.first[step] = now } }
+        }
+    }
+}
+
 @MainActor final class Model: ObservableObject { @Published var pane = "short"; @Published var rows = 1; static let one = Model() }
 
 struct TrialView: View {
@@ -50,7 +64,7 @@ struct TrialView: View {
         }
     }
     private func pane(_ tag: String) -> some View {
-        SettingsPane(tag: tag, content: { content(tag) }) { settled in metrics = settled; heights[settled.pane] = settled.content }
+        SettingsPane(tag: tag, content: { content(tag).background(DrawMark()) }) { settled in metrics = settled; heights[settled.pane] = settled.content }
             .tabItem { Label(tag.capitalized, systemImage: "circle") }.tag(tag)
     }
 }
@@ -80,7 +94,7 @@ struct Opener: View {
     print("reduce motion \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion), start \(Model.one.pane) height \(w.frame.height), visible \(w.screen?.visibleFrame.height ?? 0)")
     for (i, s) in steps.enumerated() {
         // Rows are changed behind the pane that is shown (and given a moment), then the pane is switched.
-        if Model.one.rows != s.1 && Model.one.pane != s.0 { Model.one.rows = s.1; try? await Task.sleep(for: .milliseconds(200)) }
+        if Model.one.rows != s.1 && Model.one.pane != s.0 { shared.lock.withLock { shared.step = -2 }; Model.one.rows = s.1; try? await Task.sleep(for: .milliseconds(600)) }
         let sameRowsPane = Model.one.pane == s.0
         shared.lock.withLock { shared.step = i; shared.switchedFlags[i] = !sameRowsPane }
         Model.one.rows = s.1; Model.one.pane = s.0
@@ -90,7 +104,7 @@ struct Opener: View {
     var rest: [String: Double] = [:], ok = true
     func check(_ pass: Bool, _ what: String) { if !pass { print("     FAIL \(what)"); ok = false } }
     for (i, s) in steps.enumerated() {
-        let d = all.filter { $0.step == i }; guard let first = all.last(where: { $0.step == i - 1 }) ?? d.first, let last = d.last else { continue }
+        let d = all.filter { $0.step == i }; guard let start = d.first, let first = all.last(where: { $0.t < start.t }) ?? d.first, let last = d.last else { continue }
         var path: [Double] = []; for x in d where path.last != x.height { path.append(x.height) }
         let changes = d.filter { $0.height != first.height }.first.map { $0.t - (d.first?.t ?? 0) } ?? 0
         let end = d.last(where: { $0.height != last.height })?.t ?? d.first!.t
@@ -103,8 +117,13 @@ struct Opener: View {
         if abs(last.height - first.height) > 40, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             check(path.count > 5, "animated")
         }
-        // The window must start moving at once when a pane is selected, also on the first visit. A change of the shown pane's content (rows) is not a switch.
-        if shared.switchedFlags[i] == true && abs(last.height - first.height) > 1 { check(changes * 1000 <= 40, String(format: "begins within 40 ms (%.0f)", changes * 1000)) }
+        // The new pane and the window's first move belong together, also on the first visit: two or three
+        // frames apart at most. (0.9.0 build 4 blocked the main thread and drew the pane 0.4 s late.)
+        // A change of the shown pane's content (rows) is not a switch.
+        if shared.switchedFlags[i] == true && abs(last.height - first.height) > 1 {
+            let gap = (start.t + changes - (DrawLog.one.lock.withLock { DrawLog.one.first[i] } ?? 0)) * 1000
+            check(abs(gap) <= 50, String(format: "pane and window move together (%.0f ms apart)", gap))
+        }
         check(last.height <= (w.screen?.visibleFrame.height ?? .infinity), "fits the screen")
         let key = "\(s.0)/\(s.1)"
         check(abs(rest[key, default: last.height] - last.height) < 1, "same height as at the last visit")
