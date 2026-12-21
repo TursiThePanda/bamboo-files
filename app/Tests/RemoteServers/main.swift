@@ -276,6 +276,21 @@ do {
     sessions.setPasswordAsker { _, _, r in s3.next(r) }
     _ = try? sessions.client(for: url)
     check(s3.offered == [nil], "FTP login: no box without a saved server")
+    // Connect to Server lends the typed password to the server's Keychain entry: that is not a saved one.
+    sessions.allowPasswordQuestion(target)
+    sessions.register(target, config: saved2)
+    _ = Keychain.set("typed", for: id2)
+    Askpass.lendPassword(to: id2, hadSaved: false)
+    let s4 = Seen([("bad", false)])
+    sessions.setPasswordAsker { _, _, r in s4.next(r) }
+    _ = try? sessions.client(for: url)
+    check(s4.offered == [false, false], "FTP login: a password lent for one connection does not turn Remember on")
+    Askpass.lendPassword(to: id2, hadSaved: true)
+    check(Askpass.hasSavedPassword(id2), "a lent password over a saved one: the saved one counts")
+    Askpass.endLoan(of: id2)
+    Keychain.delete(id2)
+    check(!Askpass.hasSavedPassword(id2), "no saved password, no loan: none")
+    check(Askpass.pendingID(for: id2) != id2 && Askpass.pendingID(for: id2) == Askpass.pendingID(for: id2), "pending id is stable and not the server's own")
     sessions.setPasswordAsker(nil)
     sessions.disconnect(target)
 }

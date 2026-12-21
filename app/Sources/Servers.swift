@@ -233,6 +233,7 @@ final class ServerStore: ObservableObject {
         servers.removeAll { $0.id == server.id }
         states[server.id] = nil
         Keychain.delete(server.id)
+        Keychain.delete(Askpass.pendingID(for: server.id))
     }
 
     /// Called whenever the set of mounted network volumes changes.
@@ -290,6 +291,7 @@ final class ServerStore: ObservableObject {
             let saved = Keychain.get(server.id)
             if saved != password, Keychain.set(password, for: server.id) {
                 oneTimePassword[server.id] = password
+                Askpass.lendPassword(to: server.id, hadSaved: saved != nil)
                 if let saved { replacedPassword[server.id] = saved }
             }
         }
@@ -310,6 +312,7 @@ final class ServerStore: ObservableObject {
         }.value
         // Only while the entry is still the typed one: a question during the connect may have saved another.
         if let typed = oneTimePassword.removeValue(forKey: server.id) {
+            Askpass.endLoan(of: server.id)
             let saved = replacedPassword.removeValue(forKey: server.id)
             if Keychain.get(server.id) == typed {
                 if let saved { Keychain.set(saved, for: server.id) } else { Keychain.delete(server.id) }

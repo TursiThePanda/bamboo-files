@@ -17,9 +17,39 @@ enum Askpass {
         // Keychain, a second means it was wrong and the person is asked.
         let state = FileManager.default.temporaryDirectory.appendingPathComponent("bamboo-askpass-\(UUID().uuidString)")
         env["BAMBOO_ASKPASS_STATE"] = state.path
-        // A typed password waits in the Keychain under this id until ssh has accepted it.
-        env["BAMBOO_ASKPASS_PENDING"] = UUID().uuidString
+        if let serverID {
+            // Whether the server has a password of its own in the Keychain, for the start state of
+            // Remember. Read here, in the app: during "Connect to Server" the entry may be the typed
+            // password lent for this one connection, which is not a saved one.
+            env["BAMBOO_ASKPASS_SAVED"] = hasSavedPassword(serverID) ? "1" : "0"
+            // A password left waiting by a login that never ended (quit, crash) goes now.
+            Keychain.delete(pendingID(for: serverID))
+        }
         return env
+    }
+
+    private static let oneTimeLock = NSLock()
+    nonisolated(unsafe) private static var oneTime: [UUID: Bool] = [:]
+
+    /// "Connect to Server" lends the typed password to the server's Keychain entry for one connection:
+    /// `hadSaved` says whether the server had a password of its own before.
+    static func lendPassword(to id: UUID, hadSaved: Bool) { oneTimeLock.withLock { oneTime[id] = hadSaved } }
+    static func endLoan(of id: UUID) { oneTimeLock.withLock { oneTime[id] = nil } }
+
+    /// True when the server has a password of its own in the Keychain (not one lent for this connection).
+    static func hasSavedPassword(_ id: UUID) -> Bool {
+        if let lent = oneTimeLock.withLock({ oneTime[id] }) { return lent }
+        return Keychain.get(id) != nil
+    }
+
+    /// Where a password typed with Remember waits until ssh has accepted it: a Keychain entry derived
+    /// from the server's id, so the next login overwrites it and removing the server deletes it.
+    /// (Connect to Server ignores a second login to a server while one is connecting, so two
+    /// logins to one server do not normally share it.)
+    static func pendingID(for server: UUID) -> UUID {
+        var b = server.uuid
+        b.0 ^= 0xA5; b.15 ^= 0x5A
+        return UUID(uuid: b)
     }
 
     /// The file beside the counter that carries the Remember choice of the last question (never the password).
@@ -27,9 +57,11 @@ enum Askpass {
 
     /// Called when ssh has logged in or ended: a typed password the person wanted kept is moved to
     /// the server's Keychain entry. A refused one never gets there. Always clears the waiting copy.
-    static func settle(_ env: [String: String], serverID: UUID?, accepted: Bool) {
-        guard let pending = env["BAMBOO_ASKPASS_PENDING"].flatMap(UUID.init(uuidString:)) else { return }
-        if accepted, let serverID, let password = Keychain.get(pending) { _ = Keychain.set(password, for: serverID) }
+    /// (Both ends can run at once on different threads; at worst the password is lost, never a wrong one saved.)
+    static func settle(serverID: UUID?, accepted: Bool) {
+        guard let serverID else { return }
+        let pending = pendingID(for: serverID)
+        if accepted, let password = Keychain.get(pending) { _ = Keychain.set(password, for: serverID) }
         Keychain.delete(pending)
     }
 
@@ -108,11 +140,12 @@ enum Askpass {
             // first it is on only when the server has a password in the Keychain already.
             let rememberPath = statePath.map(Self.rememberPath)
             let previous = rememberPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.map { $0 == "1" }
-            let startOn = previous ?? (serverID.map { Keychain.get($0) != nil } ?? false)
+            let startOn = previous ?? (env["BAMBOO_ASKPASS_SAVED"] == "1")
             guard let (password, remember) = askSecret(title: title, detail: prompt, offerKeychain: serverID != nil, remember: startOn) else { exit(1) }
             if let rememberPath { try? (remember ? "1" : "0").write(toFile: rememberPath, atomically: true, encoding: .utf8) }
             // Not into the server's entry yet: ssh may refuse it (see settle).
-            if let pending = env["BAMBOO_ASKPASS_PENDING"].flatMap(UUID.init(uuidString:)) {
+            if let serverID {
+                let pending = pendingID(for: serverID)
                 if remember { _ = Keychain.set(password, for: pending) } else { Keychain.delete(pending) }
             }
             answer(password)

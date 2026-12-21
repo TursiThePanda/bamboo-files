@@ -132,7 +132,7 @@ final class FTPSessions: @unchecked Sendable {
                 // Anonymous FTP has nobody to ask.
                 guard case .reply(530, _) = error, !(target.user ?? "").isEmpty,
                       let ask = lock.withLock({ asker }) else { throw error }
-                guard let answer = ask(target, pass != nil, config.serverID.map { pendingRemember ?? (Keychain.get($0) != nil) }) else {
+                guard let answer = ask(target, pass != nil, config.serverID.map { pendingRemember ?? Askpass.hasSavedPassword($0) }) else {
                     lock.withLock { _ = declined.insert(key) }
                     throw error
                 }

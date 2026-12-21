@@ -59,7 +59,7 @@ final class SFTPClient: @unchecked Sendable {
                 try? FileManager.default.removeItem(atPath: askpassState)
                 try? FileManager.default.removeItem(atPath: Askpass.rememberPath(askpassState))
             }
-            Askpass.settle(environment, serverID: serverID, accepted: false)
+            Askpass.settle(serverID: serverID, accepted: false)
             self?.fail(String(localized: "ssh ended (\(proc.terminationStatus))", comment: "ssh is the program; the number is its exit status"))
         }
 
@@ -91,7 +91,7 @@ final class SFTPClient: @unchecked Sendable {
         if let error = waiter.error { throw error }
         guard waiter.type == 2 else { throw RemoteError.unexpected("no version") }
         // The server accepted the login: a password typed with Remember goes into the Keychain now.
-        Askpass.settle(environment, serverID: serverID, accepted: true)
+        Askpass.settle(serverID: serverID, accepted: true)
     }
 
     // No deinit that closes: the read thread holds the client until ssh ends, so it would never
