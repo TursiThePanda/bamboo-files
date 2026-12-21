@@ -109,8 +109,11 @@ private struct SettingsWindowSizer: NSViewRepresentable {
     final class SizerView: NSView {
         private var sized = false
         private var latest: PaneMetrics?
-        /// The window's content height minus the pane's viewport: the tab bar. Measured once, at rest.
+        /// The window's content height minus the pane's viewport: the tab bar. Locked in once it has settled.
         private var chrome: CGFloat?
+        private var pendingChrome: CGFloat?
+        private var retries = 0
+        private var animatingUntil = Date.distantPast
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -133,7 +136,9 @@ private struct SettingsWindowSizer: NSViewRepresentable {
             let current = window.contentRect(forFrameRect: window.frame)
             // What is around the pane is the same for every pane and does not change; the height wanted
             // is the pane's content plus that, whatever the window's height or the viewport is now.
-            if chrome == nil { chrome = current.height - metrics.viewport }
+            if chrome == nil { measureChrome(window, current.height - metrics.viewport) }
+            // Not settled yet: the window and the viewport may not come from the same layout.
+            guard chrome != nil else { return }
             let wanted = metrics.content + (chrome ?? 0)
             let visible = (window.screen ?? NSScreen.main)?.visibleFrame
             let ceiling = visible.map {
@@ -150,7 +155,28 @@ private struct SettingsWindowSizer: NSViewRepresentable {
                 if frame.minY < visible.minY { frame.origin.y = visible.minY }
             }
             let animate = sized && window.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            if animate { animatingUntil = Date().addingTimeInterval(window.animationResizeTime(frame) + 0.1) }
             window.setFrame(frame, display: true, animate: animate)
+        }
+
+        /// The tab bar is locked in only when the window is at rest and two measurements in a row agree:
+        /// the first apply can come while the window and the pane's viewport are still from different
+        /// layouts, and a wrong value would stay wrong. A nonsense value (negative, or taller than any
+        /// tab bar) is dropped. Until it is locked in, the measurement is repeated shortly.
+        private func measureChrome(_ window: NSWindow, _ candidate: CGFloat) {
+            let atRest = Date() >= animatingUntil
+            let sane = candidate > 0 && candidate < 300
+            if atRest, sane, let previous = pendingChrome, abs(previous - candidate) < 0.5 {
+                chrome = candidate
+                return
+            }
+            pendingChrome = atRest && sane ? candidate : nil
+            guard retries < 40 else { return }
+            retries += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                guard let self, self.chrome == nil else { return }
+                self.apply(self.latest)
+            }
         }
     }
 }
