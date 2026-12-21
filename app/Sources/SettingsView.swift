@@ -5,28 +5,46 @@ struct SettingsView: View {
     /// Settings opens on the pane last looked at (Apple's guidelines).
     @AppStorage("settingsPane") private var pane = "general"
     @State private var metrics: PaneMetrics?
+    /// Content height per pane: measured off screen after Settings opens, then kept up to date from
+    /// what the shown pane settles at. The window moves to it as soon as a pane is selected.
+    @State private var heights: [String: CGFloat] = [:]
 
-    static let width: CGFloat = 460
-    /// The shortest window: the tab bar and the shortest pane, not cut off.
-    static let minHeight: CGFloat = 260
+    static let width = SettingsWindowSizer.width
+    private static let tags = ["general", "view", "sidebar", "tags", "servers", "archives", "phones"]
 
     var body: some View {
         TabView(selection: $pane) {
-            tab("general", "General", "gearshape") { GeneralSettings() }
-            tab("view", "View", "eye") { ViewSettings() }
-            tab("sidebar", "Sidebar", "sidebar.left") { SidebarSettings() }
-            tab("tags", "Tags", "tag") { TagSettings() }
-            tab("servers", "Servers", "server.rack") { ServersPane() }
-            tab("archives", "Archives", "archivebox") { ArchiveSettings() }
-            tab("phones", "Phones", "smartphone") { PhonesPane() }
+            tab("general", "General", "gearshape")
+            tab("view", "View", "eye")
+            tab("sidebar", "Sidebar", "sidebar.left")
+            tab("tags", "Tags", "tag")
+            tab("servers", "Servers", "server.rack")
+            tab("archives", "Archives", "archivebox")
+            tab("phones", "Phones", "smartphone")
         }
         // Panes that were renamed or merged: the last pane looked at may be an old name.
-        .onAppear { pane = Self.current(pane) }
+        .onAppear {
+            pane = Self.current(pane)
+            PaneHeights.measureAll(Self.tags, known: { Set(heights.keys) }, view: { content($0) },
+                                   store: { heights[$0] = $1 })
+        }
         // The window follows the selected pane like Finder's. SwiftUI did not resize it by itself,
         // so SettingsWindowSizer sets the size on the NSWindow.
         .frame(width: Self.width)
-        .frame(minHeight: Self.minHeight, maxHeight: .infinity)
-        .background(SettingsWindowSizer(metrics: metrics?.pane == pane ? metrics : nil))
+        .frame(minHeight: SettingsWindowSizer.minHeight, maxHeight: .infinity)
+        .background(SettingsWindowSizer(pane: pane, metrics: metrics, heights: heights))
+    }
+
+    private func content(_ tag: String) -> AnyView {
+        switch tag {
+        case "view": return AnyView(ViewSettings())
+        case "sidebar": return AnyView(SidebarSettings())
+        case "tags": return AnyView(TagSettings())
+        case "servers": return AnyView(ServersPane())
+        case "archives": return AnyView(ArchiveSettings())
+        case "phones": return AnyView(PhonesPane())
+        default: return AnyView(GeneralSettings())
+        }
     }
 
     /// The pane a stored name opens: Network went into Servers, Header and Appearance into View.
@@ -39,145 +57,13 @@ struct SettingsView: View {
         }
     }
 
-    private func tab<Content: View>(_ tag: String, _ title: LocalizedStringKey, _ symbol: String,
-                                    @ViewBuilder content: () -> Content) -> some View {
-        SettingsPane(tag: tag, content: content) { metrics = $0 }
-            .tabItem { Label(title, systemImage: symbol) }
-            .tag(tag)
-    }
-}
-
-/// How tall a pane wants to be, and how tall the area it is shown in is now.
-struct PaneMetrics: Equatable {
-    var pane: String
-    var content: CGFloat
-    var viewport: CGFloat
-}
-
-/// A pane scrolls when it is longer than the window can be; the scroller stays visible so that it is seen.
-private struct SettingsPane<Content: View>: View {
-    let tag: String
-    let content: Content
-    let report: (PaneMetrics) -> Void
-    @State private var contentHeight: CGFloat = 0
-    @State private var viewportHeight: CGFloat = 0
-
-    init(tag: String, @ViewBuilder content: () -> Content, report: @escaping (PaneMetrics) -> Void) {
-        self.tag = tag
-        self.content = content()
-        self.report = report
-    }
-
-    var body: some View {
-        ScrollView {
-            content
-                .fixedSize(horizontal: false, vertical: true)
-                .background(GeometryReader { proxy in
-                    Color.clear.onAppear { contentHeight = proxy.size.height }
-                        .onChange(of: proxy.size.height) { _, height in contentHeight = height }
-                })
+    private func tab(_ tag: String, _ title: LocalizedStringKey, _ symbol: String) -> some View {
+        SettingsPane(tag: tag, content: { content(tag) }) { settled in
+            metrics = settled
+            heights[settled.pane] = settled.content
         }
-        .scrollIndicators(.visible)
-        .background(GeometryReader { proxy in
-            Color.clear.onAppear { viewportHeight = proxy.size.height }
-                .onChange(of: proxy.size.height) { _, height in viewportHeight = height }
-        })
-        .onChange(of: contentHeight) { publish() }
-        .onChange(of: viewportHeight) { publish() }
-        .onAppear { publish() }
-    }
-
-    private func publish() {
-        guard contentHeight > 0, viewportHeight > 0 else { return }
-        report(PaneMetrics(pane: tag, content: contentHeight, viewport: viewportHeight))
-    }
-}
-
-/// Sets the Settings window's height to the pane's: the pane's content plus the tab bar around it
-/// (measured once, at rest), so the result does not depend on the window's current height. The window
-/// keeps its top edge and stays on the screen (visibleFrame, so not under the menu bar or the Dock).
-/// What is longer scrolls.
-private struct SettingsWindowSizer: NSViewRepresentable {
-    let metrics: PaneMetrics?
-
-    func makeNSView(context: Context) -> SizerView { SizerView() }
-
-    func updateNSView(_ view: SizerView, context: Context) {
-        view.apply(metrics)
-    }
-
-    final class SizerView: NSView {
-        private var sized = false
-        private var latest: PaneMetrics?
-        /// The window's content height minus the pane's viewport: the tab bar. Locked in once it has settled.
-        private var chrome: CGFloat?
-        private var pendingChrome: CGFloat?
-        private var retries = 0
-        private var animatingUntil = Date.distantPast
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard let window else { return }
-            // The user does not stretch it; the pane decides the height, like Finder's.
-            window.styleMask.remove(.resizable)
-            guard !sized else { return }
-            // Hidden until the first size is set, so the window does not open at a wrong height and jump.
-            window.alphaValue = 0
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self, weak window] in
-                if self?.sized != true { window?.alphaValue = 1 }
-            }
-            // The size may have arrived before the view was in the window.
-            apply(latest)
-        }
-
-        func apply(_ metrics: PaneMetrics?) {
-            if let metrics { latest = metrics }
-            guard let metrics, let window else { return }
-            let current = window.contentRect(forFrameRect: window.frame)
-            // What is around the pane is the same for every pane and does not change; the height wanted
-            // is the pane's content plus that, whatever the window's height or the viewport is now.
-            if chrome == nil { measureChrome(window, current.height - metrics.viewport) }
-            // Not settled yet: the window and the viewport may not come from the same layout.
-            guard chrome != nil else { return }
-            let wanted = metrics.content + (chrome ?? 0)
-            let visible = (window.screen ?? NSScreen.main)?.visibleFrame
-            let ceiling = visible.map {
-                window.contentRect(forFrameRect: NSRect(x: 0, y: 0, width: window.frame.width, height: $0.height)).height
-            } ?? .greatestFiniteMagnitude
-            let height = min(max(wanted, SettingsView.minHeight), max(ceiling, SettingsView.minHeight))
-            defer { window.alphaValue = 1; sized = true }
-            guard abs(height - current.height) >= 1 else { return }
-            var frame = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: current.width, height: height))
-            frame.origin.x = window.frame.origin.x
-            frame.origin.y = window.frame.maxY - frame.height
-            if let visible {
-                if frame.maxY > visible.maxY { frame.origin.y = visible.maxY - frame.height }
-                if frame.minY < visible.minY { frame.origin.y = visible.minY }
-            }
-            let animate = sized && window.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            if animate { animatingUntil = Date().addingTimeInterval(window.animationResizeTime(frame) + 0.1) }
-            window.setFrame(frame, display: true, animate: animate)
-        }
-
-        /// The tab bar is locked in only when the window is at rest and two measurements in a row agree:
-        /// the first apply can come while the window and the pane's viewport are still from different
-        /// layouts, and a wrong value would stay wrong. A nonsense value (negative, or taller than any
-        /// tab bar) is dropped. Until it is locked in, the measurement is repeated shortly.
-        private func measureChrome(_ window: NSWindow, _ candidate: CGFloat) {
-            let atRest = Date() >= animatingUntil
-            let sane = candidate > 0 && candidate < 300
-            if atRest, sane, let previous = pendingChrome, abs(previous - candidate) < 0.5 {
-                chrome = candidate
-                return
-            }
-            pendingChrome = atRest && sane ? candidate : nil
-            guard retries < 40 else { return }
-            retries += 1
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-                guard let self, self.chrome == nil else { return }
-                self.apply(self.latest)
-            }
-        }
+        .tabItem { Label(title, systemImage: symbol) }
+        .tag(tag)
     }
 }
 
@@ -411,7 +297,7 @@ private struct HeaderSettings: View {
     @ObservedObject private var settings = Settings.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("Buttons in the header").font(.headline)
             List {
                 ForEach(settings.headerButtons) { button in
@@ -424,7 +310,9 @@ private struct HeaderSettings: View {
             }
             .listStyle(.bordered)
             .alternatingRowBackgrounds()
-            .frame(height: 250)
+            // As tall as its rows, so that none is hidden; the whole pane scrolls when it is too long.
+            .scrollDisabled(true)
+            .frame(height: CGFloat(HeaderButton.allCases.count) * 30 + 8)
             Text("Drag the ticked buttons to change their order. Everything is also in the ≡ menu at the end of the header. With two panes only the ≡ menu is shown.")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -433,7 +321,8 @@ private struct HeaderSettings: View {
                 Button("Restore Defaults") { settings.headerButtons = HeaderButton.standard }
             }
         }
-        .padding(20)
+        // Little room above: the form over it already has its own.
+        .padding(.horizontal, 20).padding(.bottom, 20).padding(.top, 4)
     }
 
     private func row(_ button: HeaderButton, on: Bool) -> some View {
