@@ -93,9 +93,10 @@ private struct SettingsPane<Content: View>: View {
     }
 }
 
-/// Sets the Settings window's height to the pane's: the window grows or shrinks by the difference
-/// between the pane's content and the area it is shown in, keeps its top edge, and stays on the
-/// screen (visibleFrame, so not under the menu bar or the Dock). What is longer scrolls.
+/// Sets the Settings window's height to the pane's: the pane's content plus the tab bar around it
+/// (measured once, at rest), so the result does not depend on the window's current height. The window
+/// keeps its top edge and stays on the screen (visibleFrame, so not under the menu bar or the Dock).
+/// What is longer scrolls.
 private struct SettingsWindowSizer: NSViewRepresentable {
     let metrics: PaneMetrics?
 
@@ -107,20 +108,33 @@ private struct SettingsWindowSizer: NSViewRepresentable {
 
     final class SizerView: NSView {
         private var sized = false
+        private var latest: PaneMetrics?
+        /// The window's content height minus the pane's viewport: the tab bar. Measured once, at rest.
+        private var chrome: CGFloat?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            guard let window, !sized else { return }
+            guard let window else { return }
+            // The user does not stretch it; the pane decides the height, like Finder's.
+            window.styleMask.remove(.resizable)
+            guard !sized else { return }
             // Hidden until the first size is set, so the window does not open at a wrong height and jump.
             window.alphaValue = 0
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak window] in window?.alphaValue = 1 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self, weak window] in
+                if self?.sized != true { window?.alphaValue = 1 }
+            }
+            // The size may have arrived before the view was in the window.
+            apply(latest)
         }
 
         func apply(_ metrics: PaneMetrics?) {
+            if let metrics { latest = metrics }
             guard let metrics, let window else { return }
             let current = window.contentRect(forFrameRect: window.frame)
-            // The window's own height around the pane (tab bar, title bar) stays the same.
-            let wanted = current.height + (metrics.content - metrics.viewport)
+            // What is around the pane is the same for every pane and does not change; the height wanted
+            // is the pane's content plus that, whatever the window's height or the viewport is now.
+            if chrome == nil { chrome = current.height - metrics.viewport }
+            let wanted = metrics.content + (chrome ?? 0)
             let visible = (window.screen ?? NSScreen.main)?.visibleFrame
             let ceiling = visible.map {
                 window.contentRect(forFrameRect: NSRect(x: 0, y: 0, width: window.frame.width, height: $0.height)).height
@@ -131,7 +145,10 @@ private struct SettingsWindowSizer: NSViewRepresentable {
             var frame = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: current.width, height: height))
             frame.origin.x = window.frame.origin.x
             frame.origin.y = window.frame.maxY - frame.height
-            if let visible, frame.minY < visible.minY { frame.origin.y = visible.minY }
+            if let visible {
+                if frame.maxY > visible.maxY { frame.origin.y = visible.maxY - frame.height }
+                if frame.minY < visible.minY { frame.origin.y = visible.minY }
+            }
             let animate = sized && window.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             window.setFrame(frame, display: true, animate: animate)
         }
