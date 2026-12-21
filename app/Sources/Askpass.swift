@@ -194,7 +194,12 @@ enum Askpass {
             : String(localized: "\(target) asks:", comment: "%@ is user@host; a question from the server follows")
         let detail = localKey ? prompt
             : String(localized: "\(prompt)\n\nThis question comes from the server; your answer is sent to it.", comment: "%@ is the server's question")
-        guard let (secret, _) = askSecret(title: title, detail: detail, offerKeychain: false, remember: false) else { cancel(statePath) }
+        guard let (secret, _) = askSecret(title: title, detail: detail, offerKeychain: false, remember: false) else {
+            // A key passphrase is not repeated: ssh drops that key and goes on to the next key or
+            // the password, so no mark here, or Cancel would take the fallback logins away.
+            if localKey { exit(1) }
+            cancel(statePath)
+        }
         answer(secret)
     }
 
