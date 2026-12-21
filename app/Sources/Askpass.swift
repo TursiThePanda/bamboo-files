@@ -58,6 +58,16 @@ enum Askpass {
     /// The file beside the counter that lists the questions a ProxyJump host's ssh has asked (never an answer).
     static func jumpPath(_ statePath: String) -> String { statePath + ".jump" }
 
+    /// The file beside the counter that says the person pressed Cancel in a question of this connection.
+    static func cancelledPath(_ statePath: String) -> String { statePath + ".cancelled" }
+
+    /// Cancel ends the connection, not just the question: ssh takes the helper's exit(1) for an empty
+    /// answer and asks again, so the helper notes the Cancel and refuses every later question.
+    private static func cancel(_ statePath: String?) -> Never {
+        if let statePath { try? "1".write(toFile: cancelledPath(statePath), atomically: true, encoding: .utf8) }
+        exit(1)
+    }
+
     /// Called when ssh has logged in or ended: a typed password the person wanted kept is moved to
     /// the server's Keychain entry. A refused one never gets there. Always clears the waiting copy.
     /// (Both ends can run at once on different threads; at worst the password is lost, never a wrong one saved.)
@@ -100,6 +110,9 @@ enum Askpass {
         let target = env["BAMBOO_ASKPASS_TARGET"] ?? String(localized: "the server", comment: "Stands in for user@host in the password dialogs")
         let serverID = env["BAMBOO_SERVER_ID"].flatMap(UUID.init(uuidString:))
         let statePath = env["BAMBOO_ASKPASS_STATE"]
+
+        // Already cancelled in this connection: no window, no Keychain, ssh gets nothing.
+        if AskpassPolicy.refusesAfterCancel(marker: statePath.flatMap { try? String(contentsOfFile: cancelledPath($0), encoding: .utf8) }) { exit(1) }
 
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -165,7 +178,7 @@ enum Askpass {
             // The answer goes to the machine on the way, which is not the server that was opened.
             let detail = policy.namesTarget ? prompt
                 : prompt + "\n\n" + String(localized: "Your answer is sent to the server on the way, not to the server you opened.")
-            guard let (password, remember) = askSecret(title: title, detail: detail, offerKeychain: offer, remember: startOn) else { exit(1) }
+            guard let (password, remember) = askSecret(title: title, detail: detail, offerKeychain: offer, remember: startOn) else { cancel(statePath) }
             if policy.offersRemember, let rememberPath { try? (remember ? "1" : "0").write(toFile: rememberPath, atomically: true, encoding: .utf8) }
             // Not into the server's entry yet: ssh may refuse it (see settle).
             if policy.offersRemember, let serverID {
@@ -181,7 +194,7 @@ enum Askpass {
             : String(localized: "\(target) asks:", comment: "%@ is user@host; a question from the server follows")
         let detail = localKey ? prompt
             : String(localized: "\(prompt)\n\nThis question comes from the server; your answer is sent to it.", comment: "%@ is the server's question")
-        guard let (secret, _) = askSecret(title: title, detail: detail, offerKeychain: false, remember: false) else { exit(1) }
+        guard let (secret, _) = askSecret(title: title, detail: detail, offerKeychain: false, remember: false) else { cancel(statePath) }
         answer(secret)
     }
 

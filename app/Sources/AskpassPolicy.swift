@@ -25,6 +25,10 @@ struct AskpassPolicy: Equatable {
         return (false, (asked + [line]).joined(separator: "\n"))
     }
 
+    /// Once the person has cancelled a question (the marker file exists, whatever it holds), every
+    /// later question of the same connection ends at once, so ssh cannot ask again.
+    static func refusesAfterCancel(marker: String?) -> Bool { marker != nil }
+
     init(direct: Bool) {
         usesSavedPassword = direct
         countsAttempt = direct

@@ -29,5 +29,10 @@ check(AskpassPolicy.jumpRetry(prompt: "me@jump's password:", seen: other.updated
 check(!AskpassPolicy.jumpRetry(prompt: "a\nb", seen: "a").retry, "jump: a question with a line break is one line, not two")
 check(AskpassPolicy.jumpRetry(prompt: "a\nb", seen: AskpassPolicy.jumpRetry(prompt: "a\nb", seen: nil).updated).retry, "jump: and is found again")
 
+// Cancel ends the connection: the next question is refused at once.
+check(!AskpassPolicy.refusesAfterCancel(marker: nil), "cancel: no marker, the question is asked")
+check(AskpassPolicy.refusesAfterCancel(marker: "1"), "cancel: marker, the question is refused")
+check(AskpassPolicy.refusesAfterCancel(marker: ""), "cancel: an empty marker still refuses")
+
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
