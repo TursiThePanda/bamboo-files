@@ -19,16 +19,28 @@ enum RemoteTree {
         }
     }
 
+    /// The walk was cancelled by the user: not an error of the item.
+    struct Cancelled: Error {}
+
+    /// A link whose real path cannot be found: the message names the link.
+    private static func realPath(_ client: RemoteClient, _ link: String) throws -> String {
+        do { return try client.realPath(link) } catch {
+            throw RemoteError.unexpected(String(localized: "Cannot tell where the link leads: \(link) (\(error.localizedDescription))", comment: "%@ is the path of a link on the server, then the reason"))
+        }
+    }
+
     /// The bytes a copy of `path` will transfer. This is also the look before a copy starts: it lists
     /// every folder but fetches nothing, and it throws when a link leads to a folder the walk is
     /// already inside (a link to the parent, or two links to each other), or when folders nest too
     /// deep. A link to a sibling folder is not a loop and is counted like any folder.
-    static func size(_ client: RemoteClient, _ path: String) throws -> Int64 {
-        try size(client, path, inside: [try client.realPath(path)])
+    /// Throws `Cancelled` when `isCancelled` turns true.
+    static func size(_ client: RemoteClient, _ path: String, isCancelled: () -> Bool = { false }) throws -> Int64 {
+        try size(client, path, inside: [try realPath(client, path)], isCancelled: isCancelled)
     }
 
     /// `inside` holds the real paths of the folders the walk is in, the last one being `path`.
-    private static func size(_ client: RemoteClient, _ path: String, inside: [String]) throws -> Int64 {
+    private static func size(_ client: RemoteClient, _ path: String, inside: [String], isCancelled: () -> Bool) throws -> Int64 {
+        if isCancelled() { throw Cancelled() }
         try checkDepth(path)
         let attrs = try client.stat(path)
         guard attrs.isDirectory else { return Int64(attrs.size ?? 0) }
@@ -37,9 +49,9 @@ enum RemoteTree {
             let child = path + "/" + entry.name
             guard entry.attributes.isDirectory else { total += Int64(entry.attributes.size ?? 0); continue }
             // A real folder lies where its parent does; only a link has to be asked where it leads.
-            let real = entry.attributes.isSymlink ? try client.realPath(child) : ((inside.last ?? "") == "/" ? "" : (inside.last ?? "")) + "/" + entry.name
+            let real = entry.attributes.isSymlink ? try realPath(client, child) : ((inside.last ?? "") == "/" ? "" : (inside.last ?? "")) + "/" + entry.name
             if inside.contains(real) { throw LinkLoop(link: child) }
-            total += try size(client, child, inside: inside + [real])
+            total += try size(client, child, inside: inside + [real], isCancelled: isCancelled)
         }
         return total
     }

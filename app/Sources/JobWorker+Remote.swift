@@ -32,7 +32,7 @@ extension JobWorker {
         /// Whether an item of the source is counted in the total (a rename on one server moves no bytes).
         func counted(_ src: URL) -> Bool { !(kind == .move && sameServer(src, destination)) }
         func sizeOf(_ url: URL, isCancelled: @escaping () -> Bool = { false }) -> Int64 {
-            url.isFileURL ? Self.size(of: url, isCancelled: isCancelled) : ((try? remoteSize(try client(url), url.path)) ?? 0)
+            url.isFileURL ? Self.size(of: url, isCancelled: isCancelled) : ((try? remoteSize(try client(url), url.path, isCancelled: isCancelled)) ?? 0)
         }
         /// What stays behind (skipped, failed) will not be transferred: the bar must still reach its end.
         func leftBehind(_ src: URL) {
@@ -52,7 +52,9 @@ extension JobWorker {
         var refused: [String: String] = [:]
         for src in sources where counted(src) {
             if src.isFileURL { total += sizeOf(src); continue }
-            do { total += try remoteSize(try client(src), src.path) } catch { refused[src.absoluteString] = error.localizedDescription }
+            do { total += try remoteSize(try client(src), src.path, isCancelled: { [job] in job.cancelRequested }) }
+            catch is RemoteTree.Cancelled { return .cancelled }
+            catch { refused[src.absoluteString] = error.localizedDescription }
         }
         publish { [total] in $0.totalBytes = total }
         startTime = Date()
@@ -196,6 +198,7 @@ extension JobWorker {
                 if mergeFolder(src, into: target) { return .cancelled }
                 continue
             }
+            let existedBefore = exists(target)
             do {
                 let moved = try put(src, at: target, replacing: replacing)
                 if kind == .move && !moved {
@@ -207,7 +210,7 @@ extension JobWorker {
                 var text = "\(src.lastPathComponent): \(error.localizedDescription)"
                 // A copy that stops halfway leaves what arrived under its final name (a replace takes it
                 // away again): the message must say so, and where it lies.
-                if !replacing, !(error is SafeReplace.Stranded), exists(target) {
+                if !replacing, !(error is SafeReplace.Stranded), !existedBefore, exists(target) {
                     let place = target.isFileURL ? target.path : target.absoluteString
                     text += "\n" + String(localized: "The copy is incomplete. What arrived is left in \(place)", comment: "%@ is the path of the unfinished copy")
                 }
@@ -240,8 +243,8 @@ extension JobWorker {
         try server.removeRecursively(aside)
     }
 
-    private func remoteSize(_ client: RemoteClient, _ path: String) throws -> Int64 {
-        try RemoteTree.size(client, path)
+    private func remoteSize(_ client: RemoteClient, _ path: String, isCancelled: () -> Bool) throws -> Int64 {
+        try RemoteTree.size(client, path, isCancelled: isCancelled)
     }
 
     private func uniqueTarget(_ url: URL, client: RemoteClient?) -> URL {

@@ -19,6 +19,8 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
     private(set) var downloads: [String] = []
     /// download() of this path fails.
     var failDownload: String?
+    /// realPath() of this path fails.
+    var failRealPath: String?
     /// Past this many listings the walk is called runaway.
     var limit = Int.max
 
@@ -58,7 +60,10 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
         return a
     }
     func exists(_ path: String) -> Bool { true }
-    func realPath(_ path: String) throws -> String { resolve(path) }
+    func realPath(_ path: String) throws -> String {
+        if path == failRealPath { throw RemoteError.status(3, "Permission denied") }
+        return resolve(path)
+    }
     func makeDirectory(_ path: String) throws {}
     func createEmptyFile(_ path: String) throws {}
     func removeRecursively(_ path: String) throws {}
@@ -166,6 +171,24 @@ do {
 do {
     let c = FakeClient(["/d": ["a.txt", "b.txt"]])
     check((try? RemoteTree.size(c, "/d")) == 20, "files are counted")
+}
+
+// The look can be cancelled, and that is not an error of the item.
+do {
+    let c = FakeClient(["/d": ["a.txt", "sub/"], "/d/sub": ["b.txt"]])
+    var cancelled = false
+    do { _ = try RemoteTree.size(c, "/d", isCancelled: { true }) } catch { cancelled = error is RemoteTree.Cancelled }
+    check(cancelled && c.lists == 0, "a cancelled look stops with Cancelled before listing (\(c.lists))")
+}
+
+// A link whose real path cannot be had is named.
+do {
+    let c = FakeClient(["/d": ["l~"]])
+    c.links = ["/d/l": "/x"]
+    c.failRealPath = "/d/l"
+    var text = ""
+    do { _ = try RemoteTree.size(c, "/d") } catch { text = error.localizedDescription }
+    check(text.contains("/d/l"), "a link whose target cannot be found is named (\(text))")
 }
 
 // The depth guard stays for servers that give no real paths.
