@@ -177,6 +177,21 @@ final class ServerStore: ObservableObject {
         remove(server)
     }
 
+    /// Deleting a group: an empty one goes at once; for one with servers ask first. The servers stay, out of the group.
+    /// Used by Settings > Servers and the sidebar's menu.
+    func confirmRemove(_ group: ServerGroup, groups: ServerGroupStore = .shared) {
+        if servers.contains(where: { $0.groupID == group.id }) {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Delete the group “\(group.name)”?", comment: "%@ is a group name")
+            alert.informativeText = String(localized: "The servers in it are not deleted; they move out of the group.")
+            alert.addButton(withTitle: String(localized: "Delete Group"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
+            // Return and Escape cancel; Delete Group has no key.
+            guard DestructiveAsk.confirm(alert) else { return }
+        }
+        removeGroup(group.id, groups: groups)
+    }
+
     /// Deletes a group; its servers stay, ungrouped and in the same place.
     func removeGroup(_ id: UUID, groups: ServerGroupStore = .shared) {
         ServerAppearance.ungroup(&servers, group: id)

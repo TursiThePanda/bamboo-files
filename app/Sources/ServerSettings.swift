@@ -25,7 +25,7 @@ struct ServerSettings: View {
                         }
                     } header: {
                         GroupHeader(group: group, count: store.servers.filter { $0.groupID == group.id }.count,
-                                    remove: { confirmRemove(group) })
+                                    remove: { store.confirmRemove(group) })
                             .dropDestination(for: String.self) { items, _ in
                                 for id in items.compactMap({ UUID(uuidString: $0) }) { store.assign(id, to: group.id) }
                                 return !items.isEmpty
@@ -103,18 +103,6 @@ struct ServerSettings: View {
             .buttonStyle(.borderless)
             .help("Remove the server")
         }
-    }
-
-    private func confirmRemove(_ group: ServerGroup) {
-        if store.servers.contains(where: { $0.groupID == group.id }) {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "Delete the group “\(group.name)”?", comment: "%@ is a group name")
-            alert.informativeText = String(localized: "The servers in it are not deleted; they move out of the group.")
-            alert.addButton(withTitle: String(localized: "Delete Group"))
-            alert.addButton(withTitle: String(localized: "Cancel"))
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
-        }
-        store.removeGroup(group.id)
     }
 
     private func edit(_ server: Server?) {

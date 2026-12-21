@@ -14,7 +14,7 @@ Servers on your local network that announce themselves (SMB, NFS, WebDAV, SFTP) 
 
 ## Icon, colour and groups
 
-In the connect dialog, **Icon** picks a symbol and a colour for the server; “Default by protocol” keeps the protocol's own symbol. Once you have a group, **Group** puts the server in it. The same choices are in Settings > Servers, where you also make, rename, fold and delete groups, and in the sidebar: right-click a server > Move to Group.
+In the connect dialog, **Icon** picks a symbol and a colour for the server; “Default by protocol” keeps the protocol's own symbol. Once you have a group, **Group** puts the server in it. The same choices are in Settings > Servers, where you also make, rename, fold and delete groups, and in the sidebar: right-click a server > Move to Group, right-click a group > Rename or Delete Group….
 
 ## SMB, NFS and WebDAV
 

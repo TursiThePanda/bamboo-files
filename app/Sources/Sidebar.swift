@@ -468,21 +468,31 @@ struct Sidebar: View {
 
     /// A server group's heading row: an arrow and the name. A click anywhere on it folds or unfolds the group.
     private func groupRow(_ group: ServerGroup) -> some View {
-        HStack(spacing: 6) {
+        let key = "group:\(group.id)"
+        return HStack(spacing: 6) {
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .rotationEffect(.degrees(group.collapsed ? 0 : 90))
                 .frame(width: 10)
-            Label(group.name, systemImage: "folder")
+            Label {
+                editableName(group.name, key: key) { name in
+                    if !name.isEmpty { serverGroups.rename(group.id, to: name) }
+                }
+            } icon: { Image(systemName: "folder") }
         }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .onTapGesture { serverGroups.setCollapsed(group.id, !group.collapsed) }
+            // While the name is typed, a click in the field or a space must not fold the group.
+            .onTapGesture { if renaming != key { serverGroups.setCollapsed(group.id, !group.collapsed) } }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(group.collapsed ? String(localized: "Expand") : String(localized: "Collapse"))
-            .accessibilityAction { serverGroups.setCollapsed(group.id, !group.collapsed) }
+            .accessibilityAction { if renaming != key { serverGroups.setCollapsed(group.id, !group.collapsed) } }
+            .contextMenu {
+                Button("Rename") { startRename(key, group.name) }
+                Button("Delete Group…") { servers.confirmRemove(group) }
+            }
     }
 
     /// One saved server's row. Rows of a folded group are not in the list, so the arrow keys skip them.
