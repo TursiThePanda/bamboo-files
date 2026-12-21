@@ -473,7 +473,7 @@ private struct RenameField: View {
             .onAppear {
                 text = name
                 // A file's name is selected without its extension, a folder's whole.
-                let base = isFolder ? name : (name as NSString).deletingPathExtension
+                let base = isFolder ? name : NameExtension.stem(name)
                 let end = text.index(text.startIndex, offsetBy: base.isEmpty ? text.count : base.count)
                 selection = TextSelection(range: text.startIndex..<end)
                 focused = true
