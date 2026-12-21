@@ -542,7 +542,7 @@ struct SearchField: View {
         let address = scope.isFileURL ? nil : ServerSearch.address(of: scope)
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = Alerts.ask(String(localized: "Save this search as", comment: "Asks for the name of a saved search"),
-                              value: SavedSearch.defaultName(text: clean, folder: folder, host: address == nil ? nil : scope.host),
+                              value: SavedSearch.defaultName(text: clean, folder: folder, host: address == nil ? nil : ServerStore.shared.displayName(for: scope)),
                               button: String(localized: "Save"))
         guard let name else { return }
         SavedSearchStore.shared.add(name: name, text: clean, folder: folder, address: address)

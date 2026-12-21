@@ -148,6 +148,13 @@ final class ServerStore: ObservableObject {
         registerRemote(server, reset: !keepConnection)
     }
 
+    /// What to call the server a URL points at in a question or a name: the name the person gave it
+    /// ("Trial FTP"), else the host of the address. nil for an address without a host.
+    func displayName(for url: URL) -> String? {
+        if let target = RemoteTarget(url), let server = servers.first(where: { $0.remoteTarget == target }) { return server.name }
+        return url.host
+    }
+
     /// Removing a server also deletes its saved password, which cannot be undone: ask first.
     func confirmRemove(_ server: Server) {
         let alert = NSAlert()
