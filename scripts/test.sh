@@ -24,6 +24,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/safe-replace-tests"
 "$OUT/safe-replace-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/ArchiverOutput.swift" "$ROOT/app/Tests/ArchiverOutput/main.swift" \
+    -o "$OUT/archiver-output-tests"
+"$OUT/archiver-output-tests" "$OUT"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Tests/S3ServerCopy/main.swift" \
     -o "$OUT/s3-server-copy-tests"
 "$OUT/s3-server-copy-tests"

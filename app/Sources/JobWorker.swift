@@ -555,6 +555,10 @@ final class JobWorker: @unchecked Sendable {
         switch outcome {
         case .done(let output):
             let fm = FileManager.default
+            // The path comes over XPC: only the service's own output folder is moved.
+            guard ArchiverOutput.isServiceOutput(output) else {
+                return .failed(String(localized: "The archive service stopped. Try again."))
+            }
             do {
                 try fm.removeItem(at: work)
                 try fm.moveItem(at: output, to: work)
