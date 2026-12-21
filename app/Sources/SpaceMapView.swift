@@ -407,15 +407,7 @@ struct SpaceMapWindow: View {
                 .textSelection(.enabled)
         }
         .padding(12)
-        .background(SpaceMapWindowTag())
-        // Esc goes up one folder, as the Up button does. Here and not on the toolbar button: a
-        // toolbar item's shortcut did not reach the key when the map had the focus.
-        .background {
-            Button(String(localized: "Up")) { model.up() }
-                .keyboardShortcut(.cancelAction)
-                .disabled(model.currentFolder.isEmpty)
-                .opacity(0).allowsHitTesting(false).accessibilityHidden(true)
-        }
+        .background(SpaceMapWindowTag(escape: { model.up() }))
         .frame(minWidth: 760, minHeight: 360)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         // The path is in the header, so the title would only repeat it.
@@ -987,15 +979,26 @@ enum SpaceMapReveal {
     }
 }
 
-/// Tells `FileUndo` which window is a space map.
+/// Tells `FileUndo` which window is a space map, and gives it Escape (one folder up).
 private struct SpaceMapWindowTag: NSViewRepresentable {
+    var escape: @MainActor () -> Void
+
     func makeNSView(context: Context) -> Tag { Tag() }
-    func updateNSView(_ view: Tag, context: Context) {}
+    func updateNSView(_ view: Tag, context: Context) { view.escape = escape }
 
     final class Tag: NSView {
+        var escape: @MainActor () -> Void = {}
+        private var escapeUp: EscapeUp?
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if let window { MainActor.assumeIsolated { FileUndo.mapWindows.add(window) } }
+            escapeUp?.stop(); escapeUp = nil
+            guard let window else { return }
+            MainActor.assumeIsolated {
+                FileUndo.mapWindows.add(window)
+                // Esc goes up one folder, as the Up button does, whatever has the focus: the
+                // hidden-button shortcut that was here never fired.
+                escapeUp = EscapeUp(window: window) { [weak self] in self?.escape() }
+            }
         }
     }
 }
