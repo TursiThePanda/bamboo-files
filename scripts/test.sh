@@ -16,6 +16,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/saved-list-tests"
 "$OUT/saved-list-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/EscapeUp.swift" "$ROOT/app/Tests/EscapeUp/main.swift" \
+    -o "$OUT/escape-up-tests"
+"$OUT/escape-up-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/AlertKeys.swift" "$ROOT/app/Tests/AlertKeys/main.swift" \
     -o "$OUT/alert-keys-tests"
 "$OUT/alert-keys-tests"
