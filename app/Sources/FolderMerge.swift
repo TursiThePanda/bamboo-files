@@ -59,13 +59,20 @@ enum FolderMerge {
 
         private static func depth(_ folder: EmptiedFolder) -> Int { folder.url.pathComponents.count }
 
-        /// Makes the folders again (the ones that came back with a file are only given their properties back).
+        /// Makes the folders again. Only a folder made here gets its properties back: whatever already
+        /// sits at a path (a folder that came back with a file or that the user made, a file, a link) is left alone.
         static func restore(_ folders: [EmptiedFolder]) {
             let fm = FileManager.default
             let ordered = folders.sorted(by: { depth($0) < depth($1) })
-            for folder in ordered { try? fm.createDirectory(at: folder.url, withIntermediateDirectories: true) }
+            var made: [EmptiedFolder] = []
+            for folder in ordered {
+                var info = stat()
+                if lstat(folder.url.path, &info) == 0 { continue }
+                if (try? fm.createDirectory(at: folder.url, withIntermediateDirectories: true)) != nil,
+                   lstat(folder.url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR { made.append(folder) }
+            }
             // Deepest first: a folder made inside another changes its date.
-            for folder in ordered.reversed() {
+            for folder in made.reversed() {
                 var keep: [FileAttributeKey: Any] = [:]
                 if let permissions = folder.permissions { keep[.posixPermissions] = permissions }
                 if let created = folder.created { keep[.creationDate] = created }

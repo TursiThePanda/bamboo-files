@@ -249,6 +249,35 @@ do {
           "emptied: redo removes emptied folders that are empty, not the ones that hold something")
 }
 
+// Undo leaves what now sits at an emptied folder's path alone: a file, a link, a folder the user made.
+do {
+    let r = try Run("emptied-occupied", move: true,
+                    src: ["isfile": "<dir>", "islink": "<dir>", "isdir": "<dir>", "gone": "<dir>"],
+                    dst: ["isfile": "<dir>", "islink": "<dir>", "isdir": "<dir>", "gone": "<dir>"])
+    try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: r.src.appendingPathComponent("gone").path)
+    _ = r.run()
+    let old = Date(timeIntervalSince1970: 1_000_000_000)
+    let victim = r.src.deletingLastPathComponent().appendingPathComponent("victim")
+    try fm.createDirectory(at: victim, withIntermediateDirectories: false)
+    try fm.setAttributes([.posixPermissions: 0o755, .modificationDate: old], ofItemAtPath: victim.path)
+    try fm.createDirectory(at: r.src, withIntermediateDirectories: true)
+    try "f".write(to: r.src.appendingPathComponent("isfile"), atomically: true, encoding: .utf8)
+    try fm.setAttributes([.posixPermissions: 0o644, .modificationDate: old], ofItemAtPath: r.src.appendingPathComponent("isfile").path)
+    try fm.createSymbolicLink(at: r.src.appendingPathComponent("islink"), withDestinationURL: victim)
+    try fm.createDirectory(at: r.src.appendingPathComponent("isdir"), withIntermediateDirectories: false)
+    try fm.setAttributes([.posixPermissions: 0o711, .modificationDate: old], ofItemAtPath: r.src.appendingPathComponent("isdir").path)
+    FolderMerge.EmptiedFolder.restore(r.emptied)
+    let f = try fm.attributesOfItem(atPath: r.src.appendingPathComponent("isfile").path)
+    check((f[.posixPermissions] as? NSNumber)?.intValue == 0o644 && f[.modificationDate] as? Date == old, "restore: a file at the path is not touched")
+    let v = try fm.attributesOfItem(atPath: victim.path)
+    check((v[.posixPermissions] as? NSNumber)?.intValue == 0o755 && v[.modificationDate] as? Date == old, "restore: the target of a link at the path is not touched")
+    let d = try fm.attributesOfItem(atPath: r.src.appendingPathComponent("isdir").path)
+    check((d[.posixPermissions] as? NSNumber)?.intValue == 0o711 && d[.modificationDate] as? Date == old, "restore: a folder already at the path keeps its properties")
+    let g = try fm.attributesOfItem(atPath: r.src.appendingPathComponent("gone").path)
+    check((g[.posixPermissions] as? NSNumber)?.intValue == 0o700, "restore: a missing folder is made with its properties")
+    try? fm.removeItem(at: victim)
+}
+
 // A copy reports no emptied folders.
 do {
     let r = try Run("emptied-copy", move: false, src: ["sub/a.txt": "A", "hollow": "<dir>"], dst: ["hollow": "<dir>"])
