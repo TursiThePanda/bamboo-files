@@ -33,7 +33,9 @@ struct ServerSettings: View {
                     }
                 }
             }
-            .frame(height: 260)
+            .listStyle(.bordered)
+            .alternatingRowBackgrounds()
+            .frame(height: SettingsList.height(rows: listRows, rowHeight: 46))
             .overlay {
                 if store.servers.isEmpty && groups.groups.isEmpty {
                     Text("No saved servers").foregroundStyle(.secondary)
@@ -55,6 +57,16 @@ struct ServerSettings: View {
         .sheet(isPresented: $showSheet) {
             ConnectSheet(window: sheetWindow, openURL: { url in WindowRestore.openWindows.last?.open(url) })
         }
+    }
+
+    /// Rows the list shows, for its height. A group header is a little lower than a server's two lines.
+    private var listRows: CGFloat {
+        var rows = CGFloat(store.servers.filter { $0.groupID == nil }.count)
+        for group in groups.groups {
+            rows += 0.7
+            if !group.collapsed { rows += CGFloat(store.servers.filter { $0.groupID == group.id }.count) }
+        }
+        return rows
     }
 
     private func row(_ server: Server) -> some View {

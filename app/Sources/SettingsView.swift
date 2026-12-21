@@ -4,20 +4,125 @@ import SwiftUI
 struct SettingsView: View {
     /// Settings opens on the pane last looked at (Apple's guidelines).
     @AppStorage("settingsPane") private var pane = "general"
+    @State private var metrics: PaneMetrics?
+
+    static let width: CGFloat = 460
+    /// The shortest window: the tab bar and the shortest pane, not cut off.
+    static let minHeight: CGFloat = 260
 
     var body: some View {
         TabView(selection: $pane) {
-            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
-            ArchiveSettings().tabItem { Label("Archives", systemImage: "archivebox") }.tag("archives")
-            NetworkSettings().tabItem { Label("Network", systemImage: "network") }.tag("network")
-            SidebarSettings().tabItem { Label("Sidebar", systemImage: "sidebar.left") }.tag("sidebar")
-            ServerSettings().tabItem { Label("Servers", systemImage: "server.rack") }.tag("servers")
-            TagSettings().tabItem { Label("Tags", systemImage: "tag") }.tag("tags")
-            HeaderSettings().tabItem { Label("Header", systemImage: "menubar.rectangle") }.tag("header")
+            tab("general", "General", "gearshape") { GeneralSettings() }
+            tab("archives", "Archives", "archivebox") { ArchiveSettings() }
+            tab("network", "Network", "network") { NetworkSettings() }
+            tab("sidebar", "Sidebar", "sidebar.left") { SidebarSettings() }
+            tab("servers", "Servers", "server.rack") { ServerSettings() }
+            tab("tags", "Tags", "tag") { TagSettings() }
+            tab("header", "Header", "menubar.rectangle") { HeaderSettings() }
         }
-        // One height for every pane: the window did not follow the pane, and Archives and Header were cut off
-        // at the bottom. What is longer scrolls, and the scroller stays visible so that it is seen.
-        .frame(width: 460, height: 560)
+        // The window follows the selected pane like Finder's. SwiftUI did not resize it by itself,
+        // so SettingsWindowSizer sets the size on the NSWindow.
+        .frame(width: Self.width)
+        .frame(minHeight: Self.minHeight, maxHeight: .infinity)
+        .background(SettingsWindowSizer(metrics: metrics?.pane == pane ? metrics : nil))
+    }
+
+    private func tab<Content: View>(_ tag: String, _ title: LocalizedStringKey, _ symbol: String,
+                                    @ViewBuilder content: () -> Content) -> some View {
+        SettingsPane(tag: tag, content: content) { metrics = $0 }
+            .tabItem { Label(title, systemImage: symbol) }
+            .tag(tag)
+    }
+}
+
+/// How tall a pane wants to be, and how tall the area it is shown in is now.
+struct PaneMetrics: Equatable {
+    var pane: String
+    var content: CGFloat
+    var viewport: CGFloat
+}
+
+/// A pane scrolls when it is longer than the window can be; the scroller stays visible so that it is seen.
+private struct SettingsPane<Content: View>: View {
+    let tag: String
+    let content: Content
+    let report: (PaneMetrics) -> Void
+    @State private var contentHeight: CGFloat = 0
+    @State private var viewportHeight: CGFloat = 0
+
+    init(tag: String, @ViewBuilder content: () -> Content, report: @escaping (PaneMetrics) -> Void) {
+        self.tag = tag
+        self.content = content()
+        self.report = report
+    }
+
+    var body: some View {
+        ScrollView {
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .background(GeometryReader { proxy in
+                    Color.clear.onAppear { contentHeight = proxy.size.height }
+                        .onChange(of: proxy.size.height) { _, height in contentHeight = height }
+                })
+        }
+        .scrollIndicators(.visible)
+        .background(GeometryReader { proxy in
+            Color.clear.onAppear { viewportHeight = proxy.size.height }
+                .onChange(of: proxy.size.height) { _, height in viewportHeight = height }
+        })
+        .onChange(of: contentHeight) { publish() }
+        .onChange(of: viewportHeight) { publish() }
+        .onAppear { publish() }
+    }
+
+    private func publish() {
+        guard contentHeight > 0, viewportHeight > 0 else { return }
+        report(PaneMetrics(pane: tag, content: contentHeight, viewport: viewportHeight))
+    }
+}
+
+/// Sets the Settings window's height to the pane's: the window grows or shrinks by the difference
+/// between the pane's content and the area it is shown in, keeps its top edge, and stays on the
+/// screen (visibleFrame, so not under the menu bar or the Dock). What is longer scrolls.
+private struct SettingsWindowSizer: NSViewRepresentable {
+    let metrics: PaneMetrics?
+
+    func makeNSView(context: Context) -> SizerView { SizerView() }
+
+    func updateNSView(_ view: SizerView, context: Context) {
+        view.apply(metrics)
+    }
+
+    final class SizerView: NSView {
+        private var sized = false
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window, !sized else { return }
+            // Hidden until the first size is set, so the window does not open at a wrong height and jump.
+            window.alphaValue = 0
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak window] in window?.alphaValue = 1 }
+        }
+
+        func apply(_ metrics: PaneMetrics?) {
+            guard let metrics, let window else { return }
+            let current = window.contentRect(forFrameRect: window.frame)
+            // The window's own height around the pane (tab bar, title bar) stays the same.
+            let wanted = current.height + (metrics.content - metrics.viewport)
+            let visible = (window.screen ?? NSScreen.main)?.visibleFrame
+            let ceiling = visible.map {
+                window.contentRect(forFrameRect: NSRect(x: 0, y: 0, width: window.frame.width, height: $0.height)).height
+            } ?? .greatestFiniteMagnitude
+            let height = min(max(wanted, SettingsView.minHeight), max(ceiling, SettingsView.minHeight))
+            defer { window.alphaValue = 1; sized = true }
+            guard abs(height - current.height) >= 1 else { return }
+            var frame = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: current.width, height: height))
+            frame.origin.x = window.frame.origin.x
+            frame.origin.y = window.frame.maxY - frame.height
+            if let visible, frame.minY < visible.minY { frame.origin.y = visible.minY }
+            let animate = sized && window.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            window.setFrame(frame, display: true, animate: animate)
+        }
     }
 }
 
@@ -100,7 +205,7 @@ private struct GeneralSettings: View {
             UpdateSettings()
         }
         .formStyle(.grouped)
-        .scrollIndicators(.visible)
+        .scrollDisabled(true)
     }
 }
 
@@ -154,7 +259,7 @@ private struct ArchiveSettings: View {
                 .font(.callout).foregroundStyle(.secondary)
         }
         .formStyle(.grouped)
-        .scrollIndicators(.visible)
+        .scrollDisabled(true)
     }
 }
 
@@ -185,7 +290,7 @@ private struct NetworkSettings: View {
             }
         }
         .formStyle(.grouped)
-        .scrollIndicators(.visible)
+        .scrollDisabled(true)
     }
 }
 
@@ -205,7 +310,7 @@ private struct SidebarSettings: View {
             }
         }
         .formStyle(.grouped)
-        .scrollIndicators(.visible)
+        .scrollDisabled(true)
     }
 }
 
@@ -311,7 +416,9 @@ private struct TagSettings: View {
                 }
                 .onMove { store.move(from: $0, to: $1) }
             }
-            .frame(height: 260)
+            .listStyle(.bordered)
+            .alternatingRowBackgrounds()
+            .frame(height: SettingsList.height(rows: store.tags.count, rowHeight: 30))
             HStack {
                 TextField("New tag", text: $newName).onSubmit(addTag)
                 Button("Add", action: addTag).disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -325,6 +432,16 @@ private struct TagSettings: View {
 
     private func addTag() {
         if store.add(newName) { newName = "" }
+    }
+}
+
+/// The height of a bordered list in Settings from its rows: a sensible least, and a most past which it scrolls.
+enum SettingsList {
+    static func height(rows: CGFloat, rowHeight: CGFloat) -> CGFloat {
+        min(max(rows * rowHeight + 8, 120), 320)
+    }
+    static func height(rows: Int, rowHeight: CGFloat) -> CGFloat {
+        height(rows: CGFloat(rows), rowHeight: rowHeight)
     }
 }
 
