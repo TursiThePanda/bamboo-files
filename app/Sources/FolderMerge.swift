@@ -59,20 +59,33 @@ enum FolderMerge {
 
         private static func depth(_ folder: EmptiedFolder) -> Int { folder.url.pathComponents.count }
 
-        /// Makes the folders again. Only a folder made here gets its properties back: whatever already
-        /// sits at a path (a folder that came back with a file or that the user made, a file, a link) is left alone.
-        static func restore(_ folders: [EmptiedFolder]) {
+        /// Undo in three steps, as the app does it: `prepare` makes the missing folders (private, 0700, so
+        /// nothing in them can be read while the files come back), the files are moved back, then `finish`
+        /// gives the folders made here their permissions and dates. Only a folder made here gets them:
+        /// whatever already sits at a path (a folder that the user made, a file, a link) is left alone.
+        /// A folder that no file came back into (its move failed) gets them too, as an empty folder.
+        static func prepare(_ folders: [EmptiedFolder]) -> [EmptiedFolder] {
             let fm = FileManager.default
-            let ordered = folders.sorted(by: { depth($0) < depth($1) })
             var made: [EmptiedFolder] = []
-            for folder in ordered {
+            // Shallowest first: a parent is made before the folder inside it.
+            for folder in folders.sorted(by: { depth($0) < depth($1) }) {
                 var info = stat()
                 if lstat(folder.url.path, &info) == 0 { continue }
-                if (try? fm.createDirectory(at: folder.url, withIntermediateDirectories: true)) != nil,
+                if (try? fm.createDirectory(at: folder.url, withIntermediateDirectories: true,
+                                            attributes: [.posixPermissions: 0o700])) != nil,
                    lstat(folder.url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR { made.append(folder) }
             }
-            // Deepest first: a folder made inside another changes its date.
-            for folder in made.reversed() {
+            return made
+        }
+
+        /// The last step of Undo, for what `prepare` returned.
+        static func finish(_ made: [EmptiedFolder]) {
+            let fm = FileManager.default
+            // Deepest first: a folder made inside another changes its date, and a parent that is not
+            // writable (0555) must not stop the one inside it.
+            for folder in made.sorted(by: { depth($0) > depth($1) }) {
+                var info = stat()
+                guard lstat(folder.url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR else { continue }
                 var keep: [FileAttributeKey: Any] = [:]
                 if let permissions = folder.permissions { keep[.posixPermissions] = permissions }
                 if let created = folder.created { keep[.creationDate] = created }
