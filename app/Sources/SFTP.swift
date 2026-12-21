@@ -58,6 +58,7 @@ final class SFTPClient: @unchecked Sendable {
             if let askpassState {
                 try? FileManager.default.removeItem(atPath: askpassState)
                 try? FileManager.default.removeItem(atPath: Askpass.rememberPath(askpassState))
+                try? FileManager.default.removeItem(atPath: Askpass.jumpPath(askpassState))
             }
             Askpass.settle(serverID: serverID, accepted: false)
             self?.fail(String(localized: "ssh ended (\(proc.terminationStatus))", comment: "ssh is the program; the number is its exit status"))

@@ -55,6 +55,9 @@ enum Askpass {
     /// The file beside the counter that carries the Remember choice of the last question (never the password).
     static func rememberPath(_ statePath: String) -> String { statePath + ".remember" }
 
+    /// The file beside the counter that lists the questions a ProxyJump host's ssh has asked (never an answer).
+    static func jumpPath(_ statePath: String) -> String { statePath + ".jump" }
+
     /// Called when ssh has logged in or ended: a typed password the person wanted kept is moved to
     /// the server's Keychain entry. A refused one never gets there. Always clears the waiting copy.
     /// (Both ends can run at once on different threads; at worst the password is lost, never a wrong one saved.)
@@ -141,7 +144,16 @@ enum Askpass {
             if attempt == 0, let serverID, policy.usesSavedPassword, let saved = Keychain.get(serverID) { answer(saved) }
             // The jump host's question is shown with ssh's own words (they hold its user@host),
             // as foreign input in the detail, and says nothing about the opened server.
-            let title = !policy.namesTarget ? String(localized: "Password for a server on the way", comment: "Title when a ProxyJump host, not the opened server, asks; ssh's own question follows")
+            var jumpRetry = false
+            if !policy.namesTarget, let statePath {
+                let kept = Self.jumpPath(statePath)
+                let seen = AskpassPolicy.jumpRetry(prompt: prompt, seen: try? String(contentsOfFile: kept, encoding: .utf8))
+                jumpRetry = seen.retry
+                try? seen.updated.write(toFile: kept, atomically: true, encoding: .utf8)
+            }
+            let title = !policy.namesTarget
+                ? (jumpRetry ? String(localized: "Wrong password for a server on the way. Try again.", comment: "Title when a ProxyJump host refused the password and asks again; ssh's own question follows")
+                    : String(localized: "Password for a server on the way", comment: "Title when a ProxyJump host, not the opened server, asks; ssh's own question follows"))
                 : attempt == 0 ? String(localized: "Password for \(target)", comment: "%@ is user@host")
                 : String(localized: "Wrong password for \(target). Try again.", comment: "%@ is user@host")
             // Remember starts as the person left it at the last question of this login; at the
@@ -150,7 +162,10 @@ enum Askpass {
             let previous = rememberPath.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.map { $0 == "1" }
             let startOn = previous ?? (env["BAMBOO_ASKPASS_SAVED"] == "1")
             let offer = policy.offersRemember && serverID != nil
-            guard let (password, remember) = askSecret(title: title, detail: prompt, offerKeychain: offer, remember: startOn) else { exit(1) }
+            // The answer goes to the machine on the way, which is not the server that was opened.
+            let detail = policy.namesTarget ? prompt
+                : prompt + "\n\n" + String(localized: "Your answer is sent to the server on the way, not to the server you opened.")
+            guard let (password, remember) = askSecret(title: title, detail: detail, offerKeychain: offer, remember: startOn) else { exit(1) }
             if policy.offersRemember, let rememberPath { try? (remember ? "1" : "0").write(toFile: rememberPath, atomically: true, encoding: .utf8) }
             // Not into the server's entry yet: ssh may refuse it (see settle).
             if policy.offersRemember, let serverID {

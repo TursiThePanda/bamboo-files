@@ -14,6 +14,17 @@ struct AskpassPolicy: Equatable {
     /// May say the question is about the server the person opened (user@host from Bamboo).
     let namesTarget: Bool
 
+    /// A ProxyJump host's ssh asks again for the same thing when its password was refused. These
+    /// questions are not counted (`countsAttempt`), so the questions already asked in this login are
+    /// kept as a list, one per line, and a question seen before is a retry. `seen` is what was kept
+    /// so far (nil: nothing); `updated` is what to keep now.
+    static func jumpRetry(prompt: String, seen: String?) -> (retry: Bool, updated: String) {
+        let line = prompt.split(whereSeparator: \.isNewline).joined(separator: " ")
+        let asked = seen.map { $0.split(separator: "\n").map(String.init) } ?? []
+        if asked.contains(line) { return (true, asked.joined(separator: "\n")) }
+        return (false, (asked + [line]).joined(separator: "\n"))
+    }
+
     init(direct: Bool) {
         usesSavedPassword = direct
         countsAttempt = direct

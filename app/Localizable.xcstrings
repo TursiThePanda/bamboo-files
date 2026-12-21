@@ -41703,6 +41703,88 @@
           }
         }
       }
+    },
+    "Your answer is sent to the server on the way, not to the server you opened." : {
+      "comment" : "Shown under ssh's own password question when a ProxyJump host asks",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše odpověď jde serveru na cestě, ne serveru, který jste otevřeli."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Antwort geht an den Server auf dem Weg, nicht an den Server, den Sie geöffnet haben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su respuesta se envía al servidor intermedio, no al servidor que abrió."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre réponse est envoyée au serveur intermédiaire, pas au serveur que vous avez ouvert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta viene inviata al server intermedio, non al server che hai aperto."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoja odpowiedź trafia do serwera pośredniego, a nie do serwera, który otworzyłeś."
+          }
+        }
+      }
+    },
+    "Wrong password for a server on the way. Try again." : {
+      "comment" : "Title when a ProxyJump host refused the password and asks again; ssh's own question follows",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Špatné heslo pro server na cestě. Zkuste to znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falsches Passwort für einen Server auf dem Weg. Versuchen Sie es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseña incorrecta para un servidor intermedio. Inténtelo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe incorrect pour un serveur intermédiaire. Réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password errata per un server intermedio. Riprova."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieprawidłowe hasło do serwera pośredniego. Spróbuj ponownie."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
