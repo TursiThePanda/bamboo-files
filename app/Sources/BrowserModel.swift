@@ -155,7 +155,11 @@ final class TabModel: ObservableObject, Identifiable {
     /// Recents and tag lists are not real folders (bamboo:// URLs).
     var isVirtual: Bool { VirtualLocation(url) != nil }
     var canGoUp: Bool { !isVirtual && url.path != "/" }
-    var title: String { VirtualLocation(url)?.title ?? ServerStore.shared.title(for: url) }
+    /// BAM-150: a local folder's name comes from memory (LocalNames), never from the disk while drawing.
+    var title: String {
+        if let place = VirtualLocation(url) { return place.title }
+        return url.isFileURL ? LocalNames.shared.title(for: url) : ServerStore.shared.title(for: url)
+    }
 
     var selectedItems: [FileItem] { items.filter { selection.contains($0.url) } }
     var selectedURLs: [URL] { selectedItems.map(\.url) }

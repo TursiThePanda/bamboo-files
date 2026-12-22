@@ -6,6 +6,7 @@ import SwiftUI
 struct TabStrip: View {
     @ObservedObject var pane: PaneModel
     @ObservedObject var window: WindowModel
+    @ObservedObject private var names = LocalNames.shared
     /// Where the active tab is, so the strip's band and the line under it leave a gap there:
     /// the active tab is the top of the page below, like a tab on a paper folder (David 2026-12-06).
     @State private var activeFrame: CGRect?
@@ -81,6 +82,8 @@ private struct TabButton: View {
     /// Redraws the title when a server is renamed.
     @ObservedObject private var servers = ServerStore.shared
     @ObservedObject private var tint = IconTint.shared
+    /// Redraws the title when the display name of a local folder arrives (BAM-150).
+    @ObservedObject private var names = LocalNames.shared
     let active: Bool
     let canClose: Bool
     /// Shown after the name when another tab has the same name ("funny  NAS").

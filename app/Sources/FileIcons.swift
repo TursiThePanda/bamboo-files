@@ -115,8 +115,8 @@ enum FileIcons {
     /// the line; a question already running keeps its place until it answers or times out. A late
     /// answer is still cached, but nothing asks again by itself: the cell shows the type's icon until
     /// it is drawn anew (scrolled back) or the icons are forgotten by a manual reload.
-    nonisolated static func real(path: String, modified: Date?, withPackageFlag: Bool = false) async -> NSImage? {
-        if let hit = cached(path: path, modified: modified), !withPackageFlag || cachedIsPackage(path: path, modified: modified) != nil { return hit }
+    nonisolated static func real(path: String, modified: Date?, withPackageFlag: Bool = false, refresh: Bool = false) async -> NSImage? {
+        if !refresh, let hit = cached(path: path, modified: modified), !withPackageFlag || cachedIsPackage(path: path, modified: modified) != nil { return hit }
         let lane = lane(place(of: path))
         do {
             let load = loader, check = packageCheck

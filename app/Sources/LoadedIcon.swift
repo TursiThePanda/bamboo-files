@@ -5,7 +5,8 @@ import SwiftUI
 /// preview pane, tabs, the sidebar). `placeholder` is shown at once (or the real icon, when it is
 /// in memory); the real one is loaded by `FileIcons.real`, off the main thread and on the line of
 /// its place, so a sleeping disk holds up only its own icon. A manual reload (FileIcons.forgetReal)
-/// loads it again. An answer is used only while the view still shows the path it was asked for.
+/// loads it again. Without a date (`modified == nil`) a cached icon shows at once and is asked
+/// again once when the view shows the path (a Finder change of colour or icon is not missed). An answer is used only while the view still shows the path it was asked for.
 struct LoadedIcon<Content: View>: View {
     let path: String
     let modified: Date?
@@ -44,7 +45,7 @@ struct LoadedIcon<Content: View>: View {
         content(current)
             .task(id: asked) {
                 let wantsPackage = themed == nil
-                guard let image = await FileIcons.real(path: path, modified: modified, withPackageFlag: wantsPackage),
+                guard let image = await FileIcons.real(path: path, modified: modified, withPackageFlag: wantsPackage, refresh: modified == nil),
                       !Task.isCancelled else { return }
                 let package = FileIcons.cachedIsPackage(path: path, modified: modified) ?? false
                 loaded = Loaded(key: asked, image: image, isPackage: package)

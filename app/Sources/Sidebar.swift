@@ -155,7 +155,12 @@ struct Sidebar: View {
                         if drive.isICloud {
                             symbolRow(drive.name, symbol: "icloud")
                         } else {
-                            row(drive.name, icon: drive.appIcon ?? drive.icon)
+                            if let appIcon = drive.appIcon {
+                                row(drive.name, icon: appIcon)
+                            } else {
+                                pathRow(drive.name, path: drive.url.path, themed: true,
+                                        placeholder: FolderIcon.themed(FileIcons.quick(name: "", isDirectory: true, isPackage: false)))
+                            }
                         }
                     }
                         .help(drive.url.path)
