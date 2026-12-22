@@ -305,7 +305,7 @@ final class TabModel: ObservableObject, Identifiable {
     func reload() { load(keepSelection: true) }
     /// A reload the user asked for (⌘R, a button, the menu): also forgets the real icons, so visible
     /// cells ask again. `reload()` stays for the watcher; it must not make icons load again and again.
-    func reloadByUser() { FileIcons.forgetReal(); reload() }
+    func reloadByUser() { FileIcons.forgetReal(); LocalNames.shared.forget(); reload() }
 
     private func load(keepSelection: Bool = false) {
         loadTask?.cancel()

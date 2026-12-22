@@ -469,6 +469,7 @@ struct SearchField: View {
     @ObservedObject var tab: TabModel
     /// Redraws the placeholder when a server is renamed.
     @ObservedObject private var servers = ServerStore.shared
+    @ObservedObject private var names = LocalNames.shared
     @State private var text: String
     /// The text Return last searched for, so the search that follows the typing does not run
     /// the same one again.
