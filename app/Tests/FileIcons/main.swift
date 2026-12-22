@@ -83,5 +83,10 @@ check(Date().timeIntervalSince(t1) < 2.5, "given up after the timeout, not after
 check(FileIcons.cached(path: "/Volumes/Asleep/f0.jpg", modified: nil) == nil, "a given-up question is not cached")
 check(FileIcons.stuckCount(place: "/Volumes/Asleep") <= FileIcons.maxStuck, "stuck threads are bounded (\(FileIcons.stuckCount(place: "/Volumes/Asleep")))")
 
+// A late answer of a given-up question is kept for the next draw, and the stuck count drains.
+try? await Task.sleep(nanoseconds: 3_500_000_000)
+check(FileIcons.cached(path: "/Volumes/Asleep/f0.jpg", modified: nil) != nil, "a late answer is cached by the thread")
+check(FileIcons.stuckCount(place: "/Volumes/Asleep") == 0, "stuck count drains when the threads return (\(FileIcons.stuckCount(place: "/Volumes/Asleep")))")
+
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

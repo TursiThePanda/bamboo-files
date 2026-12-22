@@ -104,6 +104,9 @@ enum FileIcons {
                     _ = stuck(lane, 1)
                     DispatchQueue.global(qos: .utility).async {
                         let box = ImageBox(image: load(path))
+                        // Cached here, on the thread, so an answer that arrives after the caller was
+                        // cancelled or timed out is kept for the next draw, not thrown away.
+                        realCache.setObject(box.image, forKey: key(path, modified))
                         _ = stuck(lane, -1)
                         done(box)
                     }
@@ -111,7 +114,6 @@ enum FileIcons {
                 }
             }
             guard let boxed else { return nil }
-            realCache.setObject(boxed.image, forKey: key(path, modified))
             return Task.isCancelled ? nil : boxed.image
         } catch {
             return nil
