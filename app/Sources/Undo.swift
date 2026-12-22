@@ -61,10 +61,13 @@ enum FileUndo {
 
     /// Items moved (or renamed, or trashed) from `from` to `to`. Undo puts them back.
     /// `emptied`: source folders a merging move removed; Undo makes them again, empty ones too.
-    static func moved(_ steps: [Step], emptied: [FolderMerge.EmptiedFolder] = [], action: String, in given: UndoManager? = nil) {
+    /// `arrived`: files that are under their old name again at once, after the move (a copy that
+    /// replaced a file took its name). The image viewer is told in the same message, so its strip
+    /// keeps the picture, and its window does not close for the one picture it showed (BAM-154).
+    static func moved(_ steps: [Step], emptied: [FolderMerge.EmptiedFolder] = [], arrived: [URL] = [], action: String, in given: UndoManager? = nil) {
         let steps = steps.filter { $0.from.isFileURL && $0.to.isFileURL }
         // The image viewer's strip is told of what the window of the files did, as of an undo (BAM-153).
-        announce(steps)
+        announce(steps + arrived.filter(\.isFileURL).map { Step(from: $0, to: $0) })
         guard !steps.isEmpty || !emptied.isEmpty, let manager = given ?? current else { return }
         record(manager)
         moved(later: Task { Batch(steps: steps, folders: emptied) }, restoring: true, action: action, in: manager)

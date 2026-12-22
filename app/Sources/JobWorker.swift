@@ -447,7 +447,7 @@ final class JobWorker: @unchecked Sendable {
         let fm = FileManager.default
         let trashedBefore = job.replaced.count
         try removeForReplace(old)
-        do { try fm.moveItem(at: new, to: old) } catch {
+        do { try fm.moveItem(at: new, to: old); job.arrived.append(old) } catch {
             if job.replaced.count > trashedBefore, let step = job.replaced.last,
                (try? fm.moveItem(at: step.to, to: step.from)) != nil {
                 job.replaced.removeLast()

@@ -265,8 +265,9 @@ final class ViewerModel: ObservableObject {
     /// What each of those files looked like just before it was decoded (BAM-153): trash, move and
     /// rename only act on a file that still fits it. Also kept for a picture that did not decode.
     private var stamps: [URL: FileStamp] = [:]
-    /// A check of the file on disk is running for a trash, move or rename: further presses wait.
-    private var checking = false
+    /// The files a trash, move or rename is working on (BAM-154): a press on one of them says so,
+    /// the other pictures are not held up (a copy to another disk takes minutes).
+    private var busy = BusyFiles()
     /// The picture whose full-size decode was asked for (zoomed past the fitted size).
     private var sharp: URL?
     private var loadTask: Task<Void, Never>?
@@ -361,6 +362,9 @@ final class ViewerModel: ObservableObject {
                 var stamp: FileStamp?
                 if VideoFile.isVideo(target) {
                     stamp = await FileStamp.take(target)
+                    // Kept at once: a video that is playing may be trashed before its poster is
+                    // ready (BAM-154). A picture still is not stamped before it has been decoded.
+                    if !Task.isCancelled, let stamp { stamps[target] = stamp }
                     decoded = await VideoFile.poster(target, maxPixels: limit)
                 } else {
                     // The picture shown comes first; the neighbours are only a prefetch and yield to it.
@@ -483,6 +487,12 @@ final class ViewerModel: ObservableObject {
     /// is done: the picture is loaded again and the message says so.
     private func confirmShown(_ url: URL) async -> Bool {
         let verdict = await FileStamp.verdict(of: url, against: stamps[url])
+        if verdict == .gone, urls.contains(url) {
+            // Deleted outside Bamboo, for certain: it leaves the strip, and the person is told (BAM-154).
+            remove(url)
+            message = String(localized: "This file no longer exists. It was taken out of the strip.")
+            return false
+        }
         guard url == current else { return false }
         if verdict == .same { return true }
         load(fresh: true)
@@ -492,14 +502,28 @@ final class ViewerModel: ObservableObject {
         return false
     }
 
+    /// Marks the picture busy, or tells the person why nothing happens.
+    private func begin(_ url: URL) -> Bool {
+        guard busy.begin(url) else {
+            message = String(localized: "This picture is still being checked, moved or renamed. Wait until it is done.")
+            return false
+        }
+        return true
+    }
+
     func trash() {
-        guard let url = current, !checking else { return }
-        checking = true
+        guard let url = current, begin(url) else { return }
         Task {
-            defer { checking = false }
-            guard await confirmShown(url) else { return }
+            // Released once, by hand: the loop below runs on after the lock is let go, and a
+            // second action on the same picture may hold it by then.
+            guard await confirmShown(url) else { busy.end(url); return }
+            // A share without a Trash asks first (the file may be changed meanwhile: it is looked at
+            // again after the answer) and deletes in the background (BAM-154).
+            let stamp = stamps[url]
             // The strip learns of the trash from the undo step (FileUndo.moved announces it).
-            FileQueue.trash([url])
+            FileQueue.trash([url], stillSame: { FileStamp.mayDelete($0, stamp: stamp) })
+            // Waiting is not work on the file: another press may go on.
+            busy.end(url)
             // A share without a Trash asks first and deletes in the background: look again later.
             for wait in [0, 1, 4] {
                 if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
@@ -509,13 +533,13 @@ final class ViewerModel: ObservableObject {
     }
 
     func move(to folder: URL) {
-        guard let url = current, !checking else { return }
+        guard let url = current else { return }
         if folder.standardizedFileURL == url.deletingLastPathComponent().standardizedFileURL { return }
         let target = folder.appendingPathComponent(url.lastPathComponent)
-        checking = true
-        // To another disk this is a copy: off the main thread.
+        guard begin(url) else { return }
+        // To another disk this is a copy: off the main thread. Only this picture waits for it.
         Task {
-            defer { checking = false }
+            defer { busy.end(url) }
             guard await confirmShown(url) else { return }
             do {
                 try await offMain {
@@ -559,10 +583,9 @@ final class ViewerModel: ObservableObject {
             return
         }
         let target = url.deletingLastPathComponent().appendingPathComponent(file)
-        guard !checking else { return }
-        checking = true
+        guard begin(url) else { return }
         Task {
-            defer { checking = false }
+            defer { busy.end(url) }
             guard await confirmShown(url) else { return }
             // A change of case only ("IMG" to "img") is the same file on this disk, not a clash.
             let sameFile = target.path.lowercased() == url.path.lowercased()

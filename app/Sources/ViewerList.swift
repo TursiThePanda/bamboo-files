@@ -104,7 +104,11 @@ struct ViewerList: Equatable {
         var renamed: [Int: URL] = [:]   // index -> new address
         var left: [Int] = []
         var back: [URL] = []
+        var arrived: [URL] = []
         for move in moves {
+            // A file that is under that name again at once (a copy that replaced the picture, BAM-154):
+            // the picture that left in the same batch comes back below.
+            if move.from == move.to { arrived.append(move.to); continue }
             if let i = presentIndex(move.from) {
                 if renamed[i] != nil || left.contains(i) { continue }
                 if Self.sameFolder(move.from, move.to) { renamed[i] = move.to } else { left.append(i) }
@@ -122,7 +126,7 @@ struct ViewerList: Equatable {
         for (i, to) in renamed {
             for j in items.indices where j != i && items[j].present && items[j].url == to && renamed[j] == nil { leaveStale(j, keeper: i) }
         }
-        for to in back where presentIndex(to) == nil {
+        for to in back + arrived where presentIndex(to) == nil {
             let candidates = items.indices.filter { !items[$0].present && items[$0].url == to }
             if let i = candidates.max(by: { items[$0].gone < items[$1].gone }) { items[i].present = true }
         }

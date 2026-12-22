@@ -26,8 +26,11 @@ struct FileStamp: Equatable, Sendable {
     enum Verdict: Equatable, Sendable {
         /// The file at the name is the one the stamp was taken of.
         case same
-        /// Another file is there now, or none.
+        /// Another file is there now.
         case differs
+        /// There is no file at the name, and that is certain (BAM-154): the folder is there and
+        /// answers, and the name is not in it. Never said for a disk or share that is gone.
+        case gone
         /// It could not be found out (the disk did not answer in time, no stamp was taken, an error).
         case unknown
     }
@@ -67,11 +70,57 @@ struct FileStamp: Equatable, Sendable {
         }
     }
 
+    /// What the folder of a file that cannot be opened looks like.
+    enum Parent: Equatable, Sendable {
+        /// A folder that answers.
+        case reachable
+        /// A folder that is a leftover of a disk or share that is no longer mounted (an empty
+        /// directory in /Volumes).
+        case hollowMount
+        /// Missing, not a folder, or no answer.
+        case unusable
+    }
+
+    /// Was the file really deleted? Only when the system says there is no such file (ENOENT) while
+    /// its folder is there and answers. A disk that was ejected or a share that stopped answering
+    /// takes the folder with it, or leaves an empty one: then nothing is known.
+    nonisolated static func failure(_ code: Int32, parent: Parent) -> Verdict {
+        if code == ENOENT { return parent == .reachable ? .gone : .unknown }
+        return code == ENOTDIR ? .differs : .unknown
+    }
+
+    /// Is `path` an empty mount point left behind: a directory directly in /Volumes that is on the
+    /// same disk as /Volumes itself?
+    nonisolated static func isHollowMount(path: String, device: UInt64, parentDevice: UInt64) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: true)
+        return parts.count == 2 && parts[0] == "Volumes" && device == parentDevice
+    }
+
+    /// Looks at the folder of `url`. Off the main thread.
+    nonisolated static func parent(of url: URL) -> Parent {
+        let folder = url.deletingLastPathComponent().standardizedFileURL
+        var info = stat()
+        guard stat(folder.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR else { return .unusable }
+        var above = stat()
+        if stat(folder.deletingLastPathComponent().path, &above) == 0,
+           isHollowMount(path: folder.path, device: UInt64(info.st_dev), parentDevice: UInt64(above.st_dev)) { return .hollowMount }
+        return .reachable
+    }
+
+    /// Why a look at the file failed, as a verdict.
+    nonisolated static func judge(failure error: Errno, of url: URL) -> Verdict {
+        // A link whose target is out of reach (ejected disk, silent share) fails with ENOENT too, in a
+        // folder that answers: if the name itself is there, nothing is known about the target.
+        var link = stat()
+        if error.code == ENOENT, lstat(url.path, &link) == 0 { return .unknown }
+        return failure(error.code, parent: error.code == ENOENT ? parent(of: url) : .unusable)
+    }
+
     /// The verdict by the stamp, ready now (see `verdict(of:against:timeout:)`).
     nonisolated static func judge(_ url: URL, against stamp: FileStamp) -> Verdict {
         switch look(url) {
         case .success(let now): return now == stamp ? .same : .differs
-        case .failure(let error): return error.code == ENOENT || error.code == ENOTDIR ? .differs : .unknown
+        case .failure(let error): return judge(failure: error, of: url)
         }
     }
 
@@ -79,10 +128,13 @@ struct FileStamp: Equatable, Sendable {
     /// answered `.unknown` after `timeout` when a share does not answer (the call itself goes on
     /// in its thread until the disk lets it go).
     static func verdict(of url: URL, against stamp: FileStamp?, timeout: TimeInterval = 5) async -> Verdict {
-        guard let stamp else { return .unknown }
         return await withCheckedContinuation { (c: CheckedContinuation<Verdict, Never>) in
             let once = Once(c)
-            DispatchQueue.global(qos: .userInitiated).async { once.resume(judge(url, against: stamp)) }
+            DispatchQueue.global(qos: .userInitiated).async {
+                if let stamp { once.resume(judge(url, against: stamp)); return }
+                // No stamp was taken (the picture did not decode in time): a file that is gone is still seen.
+                if case .failure(let error) = look(url) { once.resume(judge(failure: error, of: url)) } else { once.resume(.unknown) }
+            }
             DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout) { once.resume(.unknown) }
         }
     }
@@ -94,6 +146,14 @@ struct FileStamp: Equatable, Sendable {
             DispatchQueue.global(qos: .userInitiated).async { once.resume(FileManager.default.fileExists(atPath: url.path)) }
             DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout) { once.resume(true) }
         }
+    }
+
+    /// May the file at `url` be deleted for good now, after the person was asked? Only when it is
+    /// still the one the question was about (BAM-154): a share can be changed by another computer
+    /// while the question is open. Blocks: call it off the main thread.
+    nonisolated static func mayDelete(_ url: URL, stamp: FileStamp?) -> Bool {
+        guard let stamp else { return false }
+        return judge(url, against: stamp) == .same
     }
 
     /// Resumes a continuation once, whichever of two callers comes first.
@@ -119,4 +179,17 @@ final class StampBox: @unchecked Sendable {
         get { lock.lock(); defer { lock.unlock() }; return stored }
         set { lock.lock(); stored = newValue; lock.unlock() }
     }
+}
+
+/// The files a trash, move or rename of the image viewer is working on (BAM-154). Only these wait;
+/// the other pictures go on working while one is copied to another disk.
+struct BusyFiles: Equatable, Sendable {
+    private var files: Set<URL> = []
+
+    /// Marks the file busy; false when it already was.
+    mutating func begin(_ url: URL) -> Bool { files.insert(url).inserted }
+
+    mutating func end(_ url: URL) { files.remove(url) }
+
+    func contains(_ url: URL) -> Bool { files.contains(url) }
 }

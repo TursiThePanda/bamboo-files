@@ -41905,6 +41905,166 @@
           }
         }
       }
+    },
+    "This file no longer exists. It was taken out of the strip." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento soubor už neexistuje. Byl vyřazen z pásu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei existiert nicht mehr. Sie wurde aus der Leiste entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo ya no existe. Se quitó de la tira."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’existe plus. Il a été retiré de la bande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non esiste più. È stato tolto dalla striscia."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik już nie istnieje. Usunięto go z paska."
+          }
+        }
+      }
+    },
+    "This picture is still being checked, moved or renamed. Wait until it is done." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento obrázek se ještě kontroluje, přesouvá nebo přejmenovává. Počkejte, až to skončí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Bild wird noch geprüft, verschoben oder umbenannt. Warten Sie, bis es fertig ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta imagen aún se está comprobando, moviendo o renombrando. Espere a que termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette image est encore en cours de vérification, de déplacement ou de renommage. Attendez la fin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa immagine è ancora in fase di controllo, spostamento o rinomina. Attendi che finisca."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten obraz jest jeszcze sprawdzany, przenoszony lub przemianowywany. Poczekaj, aż się skończy."
+          }
+        }
+      }
+    },
+    "Some items were not deleted" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky nebyly smazány"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte wurden nicht gelöscht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos no se eliminaron"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments n’ont pas été supprimés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi non sono stati eliminati"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektóre elementy nie zostały usunięte"
+          }
+        }
+      }
+    },
+    "They were changed or replaced while the question was open, so they were kept:" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Během dotazu byly změněny nebo nahrazeny, proto zůstaly:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie wurden geändert oder ersetzt, während die Frage offen war, und blieben deshalb erhalten:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se modificaron o se sustituyeron mientras la pregunta estaba abierta, así que se conservaron:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils ont été modifiés ou remplacés pendant que la question était ouverte ; ils ont donc été conservés :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono stati modificati o sostituiti mentre la domanda era aperta, quindi sono stati conservati:"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zostały zmienione lub zastąpione, gdy pytanie było otwarte, więc je zachowano:"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

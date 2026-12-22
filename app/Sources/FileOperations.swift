@@ -42,6 +42,9 @@ final class FileJob: ObservableObject, Identifiable {
     nonisolated(unsafe) var emptied: [FolderMerge.EmptiedFolder] = []
     /// Items that Replace moved to the Trash. Written by the worker only.
     nonisolated(unsafe) var replaced: [FileUndo.Step] = []
+    /// Names where Replace put the new item in (swapIn). Written by the worker only, so the main
+    /// thread asks the disk for nothing (a share that does not answer would freeze the window).
+    nonisolated(unsafe) var arrived: [URL] = []
     /// What each copied item looked like when it arrived, for Undo (see FileUndo.created).
     /// Written by the worker only, so the main thread need not look at thousands of files.
     nonisolated(unsafe) var marks: [URL: FileUndo.Mark] = [:]
@@ -229,7 +232,8 @@ final class FileQueue: ObservableObject {
                     }
                     // Registered first, so in the one undo group it runs last: after the new
                     // items have left, the replaced ones come back from the Trash.
-                    if !job.overwrite { FileUndo.moved(job.replaced, action: job.kind == .move ? String(localized: "Move", comment: "Undo action name (Edit > Undo Move)") : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager) }
+                    // The new file is under the name of the replaced one: the viewer is told in the same message.
+                    if !job.overwrite { FileUndo.moved(job.replaced, arrived: job.arrived, action: job.kind == .move ? String(localized: "Move", comment: "Undo action name (Edit > Undo Move)") : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager) }
                     if job.kind == .copy && !job.overwrite {
                         FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager, marks: job.marks)
                     } else if job.kind == .move {
@@ -255,7 +259,10 @@ final class FileQueue: ObservableObject {
     /// Moves items to the Trash. Volumes without a Trash (most network shares) ask before deleting for good.
     /// `done` is called once everything has ended (also after the delete that ran off the main
     /// thread) with the items that are gone: moved to the Trash or deleted. Not the cancelled or failed ones.
-    static func trash(_ urls: [URL], done: (@MainActor ([URL]) -> Void)? = nil) {
+    /// `stillSame`: asked off the main thread for each item of a location without a Trash, after the
+    /// person said Delete: false keeps the item (it was changed or replaced while the question was
+    /// open, BAM-154) and says so.
+    static func trash(_ urls: [URL], done: (@MainActor ([URL]) -> Void)? = nil, stillSame: (@Sendable (URL) -> Bool)? = nil) {
         if let first = urls.first, !first.isFileURL { RemoteFiles.delete(urls); done?([]); return }
         if let first = urls.first, TrashStore.shared.contains(first.deletingLastPathComponent()) {
             TrashStore.deletePermanently(urls, done: done)
@@ -304,11 +311,17 @@ final class FileQueue: ObservableObject {
         Task.detached(priority: .userInitiated) {
             var failed: [(url: URL, error: Error)] = []
             var deleted: [URL] = []
+            var kept: [String] = []
             for url in noTrash {
+                if let stillSame, !stillSame(url) { kept.append(url.lastPathComponent); continue }
                 do { try FileManager.default.removeItem(at: url); deleted.append(url) } catch { failed.append((url, error)) }
             }
-            await MainActor.run { [failed, deleted] in
+            await MainActor.run { [failed, deleted, kept] in
                 done?(removed + deleted)
+                if !kept.isEmpty {
+                    Alerts.error(String(localized: "Some items were not deleted"),
+                                 detail: String(localized: "They were changed or replaced while the question was open, so they were kept:") + "\n" + kept.joined(separator: "\n"))
+                }
                 if failed.isEmpty { return }
                 if failed.count == 1 {
                     Alerts.error(String(localized: "Could not delete \(failed[0].url.lastPathComponent)", comment: "%@ is a file name"), failed[0].error)
