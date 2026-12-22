@@ -184,5 +184,24 @@ do {
     check(moved.urls == other.urls, "afterMoves: a different selection is not a different place")
 }
 
+// BAM-153: what the window of the files does (trash b, rename a to b) reaches the strip as moves.
+do {
+    let list = ViewerList([a, b, c])
+    for batches in [[[(from: b, to: u("b.jpg", in: trash)), (from: a, to: b)]],
+                    [[(from: b, to: u("b.jpg", in: trash))], [(from: a, to: b)]]] {
+        var next = list
+        var shown: Int? = 1
+        for batch in batches { let r = next.afterMoves(batch, shownIndex: shown ?? 0); next = r.list; shown = r.index }
+        check(names(next) == ["b.jpg", "c.jpg"], "forward trash of b and rename of a to b: the strip holds the new b once (\(batches.count) batches)")
+        check(shown == nil || next.urls[shown!] == b, "forward trash of b and rename of a to b: the old b is not shown as the new one (\(batches.count) batches)")
+    }
+    // The viewer's own rename announced a second time changes nothing.
+    var own = ViewerList([a, b, c])
+    own.select(at: 0)
+    own.rename(a, to: u("x.jpg"))
+    let again = own.afterMoves([(from: a, to: u("x.jpg"))], shownIndex: 0)
+    check(again.list.urls == own.urls && again.index == 0, "an announced rename the strip already has is a no-op")
+}
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

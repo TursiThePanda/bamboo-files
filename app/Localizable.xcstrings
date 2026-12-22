@@ -714,6 +714,86 @@
         }
       }
     },
+    "The viewer could not check the file on disk. Nothing was done; the picture is loaded again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prohlížeč nemohl soubor na disku ověřit. Nic se nestalo; obrázek se načítá znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Betrachter konnte die Datei auf dem Datenträger nicht prüfen. Es wurde nichts getan; das Bild wird neu geladen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El visor no pudo comprobar el archivo en el disco. No se hizo nada; la imagen se vuelve a cargar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le visualiseur n’a pas pu vérifier le fichier sur le disque. Rien n’a été fait ; l’image est rechargée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il visualizzatore non ha potuto controllare il file sul disco. Non è stato fatto nulla; l’immagine viene ricaricata."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeglądarka nie mogła sprawdzić pliku na dysku. Nic nie zostało zrobione; obraz jest ładowany ponownie."
+          }
+        }
+      }
+    },
+    "This file was changed or replaced outside the viewer. Nothing was done; the picture is loaded again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor byl mimo prohlížeč změněn nebo nahrazen. Nic se nestalo; obrázek se načítá znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei wurde außerhalb des Betrachters geändert oder ersetzt. Es wurde nichts getan; das Bild wird neu geladen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo se modificó o se sustituyó fuera del visor. No se hizo nada; la imagen se vuelve a cargar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier a été modifié ou remplacé en dehors du visualiseur. Rien n’a été fait ; l’image est rechargée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file è stato modificato o sostituito al di fuori del visualizzatore. Non è stato fatto nulla; l’immagine viene ricaricata."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik został zmieniony lub zastąpiony poza przeglądarką. Nic nie zostało zrobione; obraz jest ładowany ponownie."
+          }
+        }
+      }
+    },
     "%@\n\nThis question comes from the server; your answer is sent to it." : {
       "comment" : "%@ is the server's question",
       "localizations" : {

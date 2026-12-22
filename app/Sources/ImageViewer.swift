@@ -262,6 +262,11 @@ final class ViewerModel: ObservableObject {
     weak var window: NSWindow?
     /// Screen-sized decodes of the current picture and its neighbours.
     private var cache: [URL: NSImage] = [:]
+    /// What each of those files looked like just before it was decoded (BAM-153): trash, move and
+    /// rename only act on a file that still fits it. Also kept for a picture that did not decode.
+    private var stamps: [URL: FileStamp] = [:]
+    /// A check of the file on disk is running for a trash, move or rename: further presses wait.
+    private var checking = false
     /// The picture whose full-size decode was asked for (zoomed past the fitted size).
     private var sharp: URL?
     private var loadTask: Task<Void, Never>?
@@ -332,7 +337,7 @@ final class ViewerModel: ObservableObject {
         failed = false
         sharp = nil
         sharpTask?.cancel()
-        if fresh { cache[url] = nil; thumbnails.removeObject(forKey: url as NSURL); revisions[url, default: 0] += 1 }
+        if fresh { cache[url] = nil; stamps[url] = nil; thumbnails.removeObject(forKey: url as NSURL); revisions[url, default: 0] += 1 }
         image = cache[url]
         command(.fit)
         video = VideoFile.isVideo(url)
@@ -352,19 +357,26 @@ final class ViewerModel: ObservableObject {
         loadTask = Task {
             for target in wanted where cache[target] == nil {
                 let decoded: NSImage?
+                var stamp: FileStamp?
                 if VideoFile.isVideo(target) {
+                    stamp = await FileStamp.take(target)
                     decoded = await VideoFile.poster(target, maxPixels: limit)
                 } else {
                     // The picture shown comes first; the neighbours are only a prefetch and yield to it.
                     let qos: DispatchQoS.QoSClass = target == current ? .userInitiated : .utility
+                    let stampBox = StampBox()
                     decoded = (try? await offMainBlocking(qos: qos) { () -> NSImage? in
                         Self.decodeSlots.wait()
                         defer { Self.decodeSlots.signal() }
                         guard Self.generation.value == generation else { return nil }
+                        // Taken before the decode: a change in between shows at the next check.
+                        if case .success(let taken) = FileStamp.look(target) { stampBox.value = taken }
                         return ImageFile.decode(target, maxPixels: limit)
                     }) ?? nil
+                    stamp = stampBox.value
                 }
                 if Task.isCancelled { return }
+                if let stamp { stamps[target] = stamp }
                 if let decoded { cache[target] = decoded }
                 if target == current {
                     image = decoded
@@ -374,6 +386,7 @@ final class ViewerModel: ObservableObject {
             }
             let keep = Set(wanted)
             cache = cache.filter { keep.contains($0.key) }
+            stamps = stamps.filter { keep.contains($0.key) }
         }
         animation = nil
         animationTask?.cancel()
@@ -440,6 +453,7 @@ final class ViewerModel: ObservableObject {
     func refresh(_ url: URL) {
         if url == current { load(fresh: true); return }
         cache[url] = nil
+        stamps[url] = nil
         thumbnails.removeObject(forKey: url as NSURL)
         revisions[url, default: 0] += 1
     }
@@ -461,25 +475,47 @@ final class ViewerModel: ObservableObject {
         }
     }
 
+    /// Before a trash, a move or a rename: is the file at the name still the one on screen? Another
+    /// app, Finder or another computer can have deleted it and renamed a second file to its name
+    /// (BAM-153). The disk is asked off the main thread, and a share that does not answer is
+    /// given up on after a few seconds. When it is not the same, or it cannot be found out, nothing
+    /// is done: the picture is loaded again and the message says so.
+    private func confirmShown(_ url: URL) async -> Bool {
+        let verdict = await FileStamp.verdict(of: url, against: stamps[url])
+        guard url == current else { return false }
+        if verdict == .same { return true }
+        load(fresh: true)
+        message = verdict == .differs
+            ? String(localized: "This file was changed or replaced outside the viewer. Nothing was done; the picture is loaded again.")
+            : String(localized: "The viewer could not check the file on disk. Nothing was done; the picture is loaded again.")
+        return false
+    }
+
     func trash() {
-        guard let url = current else { return }
-        FileQueue.trash([url])
-        if !FileManager.default.fileExists(atPath: url.path) { remove(url); return }
-        // A share without a Trash asks first and deletes in the background: look again later.
+        guard let url = current, !checking else { return }
+        checking = true
         Task {
-            for wait in [1, 4] {
-                try? await Task.sleep(for: .seconds(wait))
-                if !FileManager.default.fileExists(atPath: url.path) { remove(url); return }
+            defer { checking = false }
+            guard await confirmShown(url) else { return }
+            // The strip learns of the trash from the undo step (FileUndo.moved announces it).
+            FileQueue.trash([url])
+            // A share without a Trash asks first and deletes in the background: look again later.
+            for wait in [0, 1, 4] {
+                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+                if !(await FileStamp.exists(url)) { remove(url); return }
             }
         }
     }
 
     func move(to folder: URL) {
-        guard let url = current else { return }
+        guard let url = current, !checking else { return }
         if folder.standardizedFileURL == url.deletingLastPathComponent().standardizedFileURL { return }
         let target = folder.appendingPathComponent(url.lastPathComponent)
+        checking = true
         // To another disk this is a copy: off the main thread.
         Task {
+            defer { checking = false }
+            guard await confirmShown(url) else { return }
             do {
                 try await offMain {
                     if FileManager.default.fileExists(atPath: target.path) {
@@ -487,9 +523,10 @@ final class ViewerModel: ObservableObject {
                     }
                     try FileManager.default.moveItem(at: url, to: target)
                 }
+                // The strip first, so the announcement of the undo step finds nothing left to do.
+                remove(url)
                 FileUndo.moved([FileUndo.Step(from: url, to: target)],
                                action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"))
-                remove(url)
                 message = String(localized: "Moved to “\(folder.lastPathComponent)”.")
             } catch {
                 message = error.localizedDescription
@@ -520,20 +557,31 @@ final class ViewerModel: ObservableObject {
             return
         }
         let target = url.deletingLastPathComponent().appendingPathComponent(file)
-        // A change of case only ("IMG" to "img") is the same file on this disk, not a clash.
-        let sameFile = target.path.lowercased() == url.path.lowercased()
-        if !sameFile, FileManager.default.fileExists(atPath: target.path) {
-            message = String(localized: "“\(file)” already exists in this folder.")
-            return
-        }
-        do {
-            try FileManager.default.moveItem(at: url, to: target)
-            FileUndo.moved([FileUndo.Step(from: url, to: target)],
-                           action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"))
-            replace(url, with: target)
-            message = String(localized: "Renamed to “\(file)”.")
-        } catch {
-            message = error.localizedDescription
+        guard !checking else { return }
+        checking = true
+        Task {
+            defer { checking = false }
+            guard await confirmShown(url) else { return }
+            // A change of case only ("IMG" to "img") is the same file on this disk, not a clash.
+            let sameFile = target.path.lowercased() == url.path.lowercased()
+            do {
+                let taken = try await offMain { () -> Bool in
+                    if !sameFile, FileManager.default.fileExists(atPath: target.path) { return true }
+                    try FileManager.default.moveItem(at: url, to: target)
+                    return false
+                }
+                if taken {
+                    message = String(localized: "“\(file)” already exists in this folder.")
+                    return
+                }
+                // The strip first, so the announcement of the undo step finds nothing left to do.
+                replace(url, with: target)
+                FileUndo.moved([FileUndo.Step(from: url, to: target)],
+                               action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"))
+                message = String(localized: "Renamed to “\(file)”.")
+            } catch {
+                message = error.localizedDescription
+            }
         }
     }
 
@@ -549,6 +597,7 @@ final class ViewerModel: ObservableObject {
     private func moveCaches(from old: URL, to new: URL) {
         // Whatever was cached under the new name belonged to another file.
         cache[new] = cache.removeValue(forKey: old)
+        stamps[new] = stamps.removeValue(forKey: old)
         thumbnails.removeObject(forKey: new as NSURL)
         if let thumb = thumbnails.object(forKey: old as NSURL) { thumbnails.setObject(thumb, forKey: new as NSURL) }
         thumbnails.removeObject(forKey: old as NSURL)
@@ -569,6 +618,7 @@ final class ViewerModel: ObservableObject {
         let touched = Set(steps.flatMap { [$0.from, $0.to] })
         for url in touched {
             cache[url] = nil
+            stamps[url] = nil
             thumbnails.removeObject(forKey: url as NSURL)
             durations.removeObject(forKey: url as NSURL)
             revisions[url, default: 0] += 1
@@ -596,6 +646,7 @@ final class ViewerModel: ObservableObject {
     private func remove(_ url: URL) {
         guard let i = urls.firstIndex(of: url) else { return }
         cache[url] = nil
+        stamps[url] = nil
         thumbnails.removeObject(forKey: url as NSURL)
         list.remove(url)
         urls = list.urls
