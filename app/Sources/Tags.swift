@@ -76,7 +76,8 @@ final class TagStore: ObservableObject {
             guard item.url.isFileURL else { return nil }
             // BAM-147: not a read of the file's attribute while a view is drawn (a share answers
             // slowly). The colour is read off the main thread; the tag joins the list when it
-            // is known, which redraws the views, and the dot shows then.
+            // is known. The grid cell observes the store and the list reloads its name column
+            // on a change, so the dot shows then.
             learn(name, from: item.url)
             return nil
         }
@@ -88,20 +89,22 @@ final class TagStore: ObservableObject {
         guard learning.insert(name).inserted else { return }
         Task { @MainActor in
             let stored = try? await offMainBlocking(qos: .utility) { Self.storedColors(of: url) }
-            _ = TagStore.shared.add(name, colorIndex: stored?[name] ?? 0)
+            // A failed read (share gone, file gone) adds nothing, so a wrong colour is never kept.
+            if let stored { _ = TagStore.shared.add(name, colorIndex: stored[name] ?? 0) }
             learning.remove(name)
         }
     }
 
     /// "name" -> colour index, read from the file's own tag attribute.
-    nonisolated static func storedColors(of url: URL) -> [String: Int] {
+    nonisolated static func storedColors(of url: URL) -> [String: Int]? {
         let attribute = "com.apple.metadata:_kMDItemUserTags"
         let size = getxattr(url.path, attribute, nil, 0, 0, 0)
+        if size < 0 { return errno == ENOATTR ? [:] : nil }
         guard size > 0 else { return [:] }
         var data = Data(count: size)
         let read = data.withUnsafeMutableBytes { getxattr(url.path, attribute, $0.baseAddress, size, 0, 0) }
-        guard read == size,
-              let list = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String] else { return [:] }
+        guard read == size else { return nil }
+        guard let list = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String] else { return [:] }
         var result: [String: Int] = [:]
         for entry in list {
             let parts = entry.split(separator: "\n", maxSplits: 1).map(String.init)
@@ -231,7 +234,7 @@ final class TagStore: ObservableObject {
             return
         }
         // A tag Bamboo does not know keeps the colour the file already has for it.
-        let stored = storedColors(of: url)
+        let stored = storedColors(of: url) ?? [:]
         let entries = names.map { name -> String in
             let index = colors[name] ?? stored[name] ?? colorNames.firstIndex(of: name) ?? 0
             return index > 0 ? "\(name)\n\(index)" : name

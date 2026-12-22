@@ -10,7 +10,42 @@ import UniformTypeIdentifiers
 enum FileIcons {
     /// The slot count of the line for real icons.
     nonisolated static let slots = 3
-    nonisolated private static let gate = AsyncGate(slots: slots)
+    /// How long one question may take before its place is given up (a sleeping disk or share).
+    nonisolated(unsafe) static var timeout: TimeInterval = 10
+    /// Questions per place whose thread has not returned yet (given up ones included); at this many
+    /// the place is skipped until some answer, so abandoned threads cannot pile up.
+    nonisolated static let maxStuck = 6
+
+    /// One line (and one count of stuck threads) per place, so a sleeping disk or share holds up
+    /// only its own icons, never the local disk's or another share's.
+    private final class Lane: @unchecked Sendable {
+        let gate = AsyncGate(slots: FileIcons.slots)
+        var stuck = 0
+    }
+    nonisolated(unsafe) private static var lanes: [String: Lane] = [:]
+    private static let laneLock = NSLock()
+
+    /// The place a path lives on: the volume under /Volumes, otherwise the startup disk.
+    nonisolated static func place(of path: String) -> String {
+        let parts = path.split(separator: "/", maxSplits: 3, omittingEmptySubsequences: true)
+        if parts.count >= 2, parts[0] == "Volumes" { return "/Volumes/" + parts[1] }
+        return "/"
+    }
+    private static func lane(_ place: String) -> Lane {
+        laneLock.lock(); defer { laneLock.unlock() }
+        if let l = lanes[place] { return l }
+        let l = Lane(); lanes[place] = l
+        return l
+    }
+    private static func stuck(_ lane: Lane, _ delta: Int) -> Int {
+        laneLock.lock(); defer { laneLock.unlock() }
+        lane.stuck += delta
+        return lane.stuck
+    }
+    nonisolated static func stuckCount(place: String) -> Int { stuck(lane(place), 0) }
+    private static func key(_ path: String, _ modified: Date?) -> NSString {
+        "\(path)#\(modified?.timeIntervalSinceReferenceDate ?? 0)" as NSString
+    }
     nonisolated(unsafe) private static let realCache: NSCache<NSString, NSImage> = {
         let cache = NSCache<NSString, NSImage>()
         cache.countLimit = 4000
@@ -50,25 +85,39 @@ enum FileIcons {
     nonisolated static func asksForRealIcon(isDirectory: Bool, gotPicture: Bool) -> Bool { isDirectory || !gotPicture }
 
     /// The real icon when it was loaded before; memory only.
-    nonisolated static func cached(path: String) -> NSImage? { realCache.object(forKey: path as NSString) }
+    /// The key holds the modification date, so a replaced folder or an updated app on the same
+    /// path asks again.
+    nonisolated static func cached(path: String, modified: Date?) -> NSImage? { realCache.object(forKey: key(path, modified)) }
 
-    /// The real icon of `path`, loaded off the calling thread. Nil when the caller is cancelled
-    /// (scrolled away) before or while it waits; the work that already started finishes and is
-    /// cached for the next time.
-    nonisolated static func real(path: String) async -> NSImage? {
-        if let hit = cached(path: path) { return hit }
+    /// The real icon of `path`, loaded off the calling thread, on the line of its place. Nil when
+    /// the caller is cancelled (scrolled away) before or while it waits, when the place does not
+    /// answer within `timeout`, or when it already has `maxStuck` unanswered questions. A question
+    /// that was given up is not cached; the next draw asks again.
+    nonisolated static func real(path: String, modified: Date?) async -> NSImage? {
+        if let hit = cached(path: path, modified: modified) { return hit }
+        let lane = lane(place(of: path))
         do {
             let load = loader
-            let boxed: ImageBox = try await gate.run {
-                try await offMainBlocking(qos: .utility) { ImageBox(image: load(path)) }
+            let boxed: ImageBox? = try await lane.gate.run {
+                if stuck(lane, 0) >= maxStuck { return nil }
+                return try await cancellableJob(timeout: timeout) { (done: @escaping @Sendable (ImageBox?) -> Void) in
+                    _ = stuck(lane, 1)
+                    DispatchQueue.global(qos: .utility).async {
+                        let box = ImageBox(image: load(path))
+                        _ = stuck(lane, -1)
+                        done(box)
+                    }
+                    return {}   // a blocked file system call cannot be cancelled; its slot is given up instead
+                }
             }
-            realCache.setObject(boxed.image, forKey: path as NSString)
+            guard let boxed else { return nil }
+            realCache.setObject(boxed.image, forKey: key(path, modified))
             return Task.isCancelled ? nil : boxed.image
         } catch {
             return nil
         }
     }
 
-    /// Forgets the real icons, for example when a folder's icon was changed.
+    /// Forgets the real icons, for example when a folder's icon was changed or a volume came or went.
     nonisolated static func forgetReal() { realCache.removeAllObjects() }
 }

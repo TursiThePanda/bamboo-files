@@ -408,21 +408,24 @@ private struct IconCell: View {
     let onHover: (Bool) -> Void
     @State private var thumbnail: NSImage?
     /// BAM-147: the file's own icon, once loaded off the main thread.
-    @State private var realIcon: NSImage?
+    /// With the modification date it was loaded for; an icon of older content is not shown.
+    @State private var realIcon: (modified: Date?, image: NSImage)?
     @State private var hovering = false
     @Environment(\.colorSchemeContrast) private var contrast
+    /// A tag learned from the file joins the list later (BAM-147); the dot shows then.
+    @ObservedObject private var tagStore = TagStore.shared
 
     /// Never asks the file: the real icon when it is in memory, else the type's.
     private var shownIcon: NSImage {
         guard item.url.isFileURL else { return item.quickIcon }
-        if let realIcon { return item.themedIcon(realIcon) }
-        if let hit = FileIcons.cached(path: item.url.path) { return item.themedIcon(hit) }
+        if let realIcon, realIcon.modified == item.modified { return item.themedIcon(realIcon.image) }
+        if let hit = FileIcons.cached(path: item.url.path, modified: item.modified) { return item.themedIcon(hit) }
         return item.quickIcon
     }
 
     fileprivate func loadRealIcon() async {
         guard item.url.isFileURL else { return }
-        if let icon = await FileIcons.real(path: item.url.path), !Task.isCancelled { realIcon = icon }
+        if let icon = await FileIcons.real(path: item.url.path, modified: item.modified), !Task.isCancelled { realIcon = (item.modified, icon) }
     }
 
     /// Hover uses the same shapes as the selection (a box round the icon, a pill round the
@@ -440,7 +443,7 @@ private struct IconCell: View {
                 .padding(4)
                 .background(Color.secondary.opacity(iconWash), in: RoundedRectangle(cornerRadius: 8))
             HStack(spacing: 3) {
-                ForEach(TagStore.shared.colors(of: item), id: \.self) { color in
+                ForEach(tagStore.colors(of: item), id: \.self) { color in
                     Circle().fill(Color(nsColor: color)).frame(width: 8, height: 8)
                 }
             }
@@ -478,7 +481,7 @@ private struct IconCell: View {
             if !item.isDirectory, FileIcons.asksForRealIcon(isDirectory: false, gotPicture: loaded != nil) { await loadRealIcon() }
         }
         // A folder, app or package has no picture to wait for: its own icon at once.
-        .task(id: item.url.absoluteString) {
+        .task(id: "\(item.url.absoluteString)#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") {
             if item.isDirectory { await loadRealIcon() }
         }
     }

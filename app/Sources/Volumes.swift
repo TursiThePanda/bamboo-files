@@ -56,7 +56,7 @@ final class VolumesStore: ObservableObject {
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification,
                      NSWorkspace.didRenameVolumeNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { VolumesStore.shared.refresh() }
+                MainActor.assumeIsolated { FileIcons.forgetReal(); VolumesStore.shared.refresh() }
             }
         }
     }

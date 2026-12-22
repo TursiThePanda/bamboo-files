@@ -24,7 +24,7 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/lazy-menu-tests"
 "$OUT/lazy-menu-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
-    "$ROOT/app/Sources/FileIcons.swift" "$ROOT/app/Sources/OffMainBlocking.swift" "$ROOT/app/Tests/FileIcons/main.swift" \
+    "$ROOT/app/Sources/FileIcons.swift" "$ROOT/app/Sources/ThumbnailJob.swift" "$ROOT/app/Sources/OffMainBlocking.swift" "$ROOT/app/Tests/FileIcons/main.swift" \
     -o "$OUT/file-icons-tests"
 "$OUT/file-icons-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \

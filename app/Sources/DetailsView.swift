@@ -132,6 +132,14 @@ struct DetailsView: NSViewRepresentable {
                     table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<table.numberOfRows),
                                      columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
                 }.store(in: &bag)
+            // A tag learned from a file (BAM-147) or edited in the sidebar: the dots follow, but
+            // never under a name being edited.
+            TagStore.shared.$tags.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in
+                guard let self, self.renaming == nil, let table = self.table else { return }
+                let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier("name"))
+                guard column >= 0 else { return }
+                table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<table.numberOfRows), columnIndexes: IndexSet(integer: column))
+            }.store(in: &bag)
             Settings.shared.$relativeDates.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in self?.table?.reloadData() }.store(in: &bag)
             Settings.shared.$listIconSize.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] size in self?.resizeIcons(size) }.store(in: &bag)
             if let clip = table.enclosingScrollView?.contentView {

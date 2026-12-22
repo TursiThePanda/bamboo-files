@@ -16,16 +16,16 @@ FileIcons.loader = { _ in
 // What a cell does when drawn: the quick icon and the memory lookup. Both must be instant while
 // real icons are loading.
 let t0 = Date()
-let loading = (0..<6).map { i in Task { await FileIcons.real(path: "/nas/p\(i).jpg") } }
+let loading = (0..<6).map { i in Task { await FileIcons.real(path: "/nas/p\(i).jpg", modified: nil) } }
 try? await Task.sleep(nanoseconds: 100_000_000)
 let d0 = Date()
 for name in ["a.jpg", "b.pdf", "c.txt", "d"] { _ = FileIcons.quick(name: name, isDirectory: false, isPackage: false) }
 _ = FileIcons.quick(name: "Folder", isDirectory: true, isPackage: false)
 _ = FileIcons.quick(name: "X.app", isDirectory: true, isPackage: true)
-_ = FileIcons.cached(path: "/nas/p0.jpg")
+_ = FileIcons.cached(path: "/nas/p0.jpg", modified: nil)
 let drawTime = Date().timeIntervalSince(d0)
 check(drawTime < 0.2, "drawing asks no file while the loader is slow (\(Int(drawTime * 1000)) ms)")
-check(FileIcons.cached(path: "/nas/p0.jpg") == nil, "not loaded yet: the quick icon is shown")
+check(FileIcons.cached(path: "/nas/p0.jpg", modified: nil) == nil, "not loaded yet: the quick icon is shown")
 
 // At most `slots` loads at once.
 let early = askedNow()
@@ -33,25 +33,55 @@ check(early == FileIcons.slots, "only \(FileIcons.slots) loads at a time (\(earl
 
 for task in loading { _ = await task.value }
 check(asked == 6, "all six loaded in the end (\(asked))")
-check(FileIcons.cached(path: "/nas/p0.jpg") != nil, "loaded icon is cached")
+check(FileIcons.cached(path: "/nas/p0.jpg", modified: nil) != nil, "loaded icon is cached")
 let again = Date()
-_ = await FileIcons.real(path: "/nas/p0.jpg")
+_ = await FileIcons.real(path: "/nas/p0.jpg", modified: nil)
 check(Date().timeIntervalSince(again) < 0.2 && asked == 6, "a cached icon comes at once, with no new question")
 
 // A row that scrolled away leaves the line: its path is never asked.
-let slow = (0..<3).map { i in Task { await FileIcons.real(path: "/nas/q\(i).jpg") } }
+let slow = (0..<3).map { i in Task { await FileIcons.real(path: "/nas/q\(i).jpg", modified: nil) } }
 try? await Task.sleep(nanoseconds: 100_000_000)
-let away = Task { await FileIcons.real(path: "/nas/away.jpg") }
+let away = Task { await FileIcons.real(path: "/nas/away.jpg", modified: nil) }
 try? await Task.sleep(nanoseconds: 100_000_000)
 away.cancel()
 check(await away.value == nil, "cancelled waiter returns nil")
 for task in slow { _ = await task.value }
-check(FileIcons.cached(path: "/nas/away.jpg") == nil && asked == 9, "cancelled waiter never asked the file (\(asked))")
+check(FileIcons.cached(path: "/nas/away.jpg", modified: nil) == nil && asked == 9, "cancelled waiter never asked the file (\(asked))")
 
 // A cell with a picture never asks for the real icon; folders ask at once; files with no picture ask.
 check(!FileIcons.asksForRealIcon(isDirectory: false, gotPicture: true), "file with a picture: no icon request")
 check(FileIcons.asksForRealIcon(isDirectory: false, gotPicture: false), "file without a picture: icon request")
 check(FileIcons.asksForRealIcon(isDirectory: true, gotPicture: false), "folder: icon request")
+
+// A new modification date on the same path asks again; the old icon is not served for it.
+let d1 = Date(timeIntervalSinceReferenceDate: 1000), d2 = Date(timeIntervalSinceReferenceDate: 2000)
+_ = await FileIcons.real(path: "/nas/dir", modified: d1)
+let before = askedNow()
+check(FileIcons.cached(path: "/nas/dir", modified: d1) != nil && FileIcons.cached(path: "/nas/dir", modified: d2) == nil, "cache is keyed by the modification date")
+_ = await FileIcons.real(path: "/nas/dir", modified: d2)
+check(askedNow() == before + 1, "a changed folder asks again")
+
+// A place that does not answer is given up after the timeout, holds up only itself, and its
+// threads are bounded.
+FileIcons.loader = { path in
+    askedLock.lock(); asked += 1; askedLock.unlock()
+    if path.hasPrefix("/Volumes/Asleep/") { Thread.sleep(forTimeInterval: 3) }
+    return NSImage(size: NSSize(width: 8, height: 8))
+}
+FileIcons.timeout = 0.3
+check(FileIcons.place(of: "/Volumes/Asleep/a/b.jpg") == "/Volumes/Asleep" && FileIcons.place(of: "/Users/x/a.jpg") == "/", "place of a path")
+let t1 = Date()
+let stuckTasks = (0..<8).map { i in Task { await FileIcons.real(path: "/Volumes/Asleep/f\(i).jpg", modified: nil) } }
+try? await Task.sleep(nanoseconds: 100_000_000)
+let local = Date()
+let localIcon = await FileIcons.real(path: "/Users/x/local.jpg", modified: nil)
+check(localIcon != nil && Date().timeIntervalSince(local) < 0.25, "a sleeping disk does not hold up the local disk")
+var gaveUp = 0
+for task in stuckTasks { if await task.value == nil { gaveUp += 1 } }
+check(gaveUp == 8, "every question to the sleeping disk is given up (\(gaveUp))")
+check(Date().timeIntervalSince(t1) < 2.5, "given up after the timeout, not after the answer (\(Int(Date().timeIntervalSince(t1) * 1000)) ms)")
+check(FileIcons.cached(path: "/Volumes/Asleep/f0.jpg", modified: nil) == nil, "a given-up question is not cached")
+check(FileIcons.stuckCount(place: "/Volumes/Asleep") <= FileIcons.maxStuck, "stuck threads are bounded (\(FileIcons.stuckCount(place: "/Volumes/Asleep")))")
 
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
