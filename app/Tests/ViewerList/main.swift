@@ -233,5 +233,25 @@ do {
     check(own2.consume([(from: a, to: z)]).isEmpty && strip.urls == [z, b], "own rename: strip changed once, nothing to do on the announcement")
 }
 
+// BAM-154: a copy with Replace in the window of the files. The old file goes to the Trash and the
+// new one takes its name, in one message: the picture stays, also when it is the only one.
+do {
+    var list = ViewerList([a, b, c])
+    list.select(at: 1)
+    let r = list.afterUndo([(from: b, to: u("b.jpg", in: trash)), (from: b, to: b)], shownIndex: 1)
+    check(names(r.list) == ["a.jpg", "b.jpg", "c.jpg"] && r.index == 1 && r.proceed, "replaced picture stays in the strip and is read again")
+    var one = ViewerList([b])
+    one.select(at: 0)
+    let s = one.afterUndo([(from: b, to: u("b.jpg", in: trash)), (from: b, to: b)], shownIndex: 0)
+    check(names(s.list) == ["b.jpg"] && s.index == 0, "the only picture is not lost, so the window stays")
+    // Without the arrival the picture leaves, as for a plain trash.
+    let t = one.afterUndo([(from: b, to: u("b.jpg", in: trash))], shownIndex: 0)
+    check(t.list.urls.isEmpty, "a plain trash still takes it out")
+    // An arrival under a name of another picture changes nothing in the places.
+    var other = ViewerList([a, c])
+    other.apply([(from: b, to: b)])
+    check(names(other) == ["a.jpg", "c.jpg"], "a new file that was never in the strip is not added")
+}
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

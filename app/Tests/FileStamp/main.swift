@@ -39,7 +39,7 @@ check(FileStamp.judge(b, against: shown) == .differs, "b.jpg deleted and another
 
 let c = write("c.jpg", "CCCC")
 let seen = stamp(c)
-check(FileStamp.judge(root.appendingPathComponent("none.jpg"), against: seen) == .differs, "a missing file is not the picture on screen")
+check(FileStamp.judge(root.appendingPathComponent("none.jpg"), against: seen) == .gone, "a file that is not in its folder is gone")
 
 // Same size, replaced: the file number (local disk) or the creation time tells.
 do {
@@ -64,6 +64,49 @@ check(FileStamp.judge(f, against: fStamp) == .differs, "a file rewritten in plac
 // Not a plain file: nothing can be said.
 check(FileStamp.judge(root, against: fStamp) == .unknown, "a folder cannot be told")
 
+// BAM-154, point 2: a file is "gone" only when its folder answers. A disk or share that went away
+// leaves no folder, or an empty one in /Volumes: nothing is known then, and nothing leaves the strip.
+check(FileStamp.failure(ENOENT, parent: .reachable) == .gone, "no such file in a folder that answers: gone")
+check(FileStamp.failure(ENOENT, parent: .unusable) == .unknown, "no such file and no folder (ejected disk): unknown")
+check(FileStamp.failure(ENOENT, parent: .hollowMount) == .unknown, "no such file in an empty mount point of a share that left: unknown")
+check(FileStamp.failure(EIO, parent: .reachable) == .unknown, "an I/O error says nothing")
+check(FileStamp.failure(ETIMEDOUT, parent: .reachable) == .unknown, "a share that times out says nothing")
+check(FileStamp.failure(EACCES, parent: .reachable) == .unknown, "no permission says nothing")
+check(FileStamp.failure(ENOTDIR, parent: .reachable) == .differs, "a folder component that is a file: another file")
+check(FileStamp.isHollowMount(path: "/Volumes/NAS", device: 5, parentDevice: 5), "a directory in /Volumes on the disk of /Volumes is a leftover")
+check(!FileStamp.isHollowMount(path: "/Volumes/NAS", device: 7, parentDevice: 5), "a mounted share is not")
+check(!FileStamp.isHollowMount(path: "/Volumes/NAS/Pics", device: 5, parentDevice: 5), "a folder inside a share is not")
+check(FileStamp.parent(of: root.appendingPathComponent("none.jpg")) == .reachable, "the temp folder answers")
+check(FileStamp.parent(of: root.appendingPathComponent("no-folder/none.jpg")) == .unusable, "a missing folder is unusable")
+check(FileStamp.judge(root.appendingPathComponent("no-folder/none.jpg"), against: seen) == .unknown, "a missing folder: the file is not declared gone")
+
+// BAM-154, point 4: a delete for good asks the disk again after the answer.
+let g = write("g.jpg", "GGG")
+let gStamp = stamp(g)
+check(FileStamp.mayDelete(g, stamp: gStamp), "the file the question was about may be deleted")
+check(!FileStamp.mayDelete(g, stamp: nil), "no stamp: nothing is deleted")
+do {
+    try FileManager.default.removeItem(at: g)
+    _ = write("g.jpg", "HHHH")
+}
+check(!FileStamp.mayDelete(g, stamp: gStamp), "a file another computer swapped during the question is kept")
+do { try FileManager.default.removeItem(at: g) } catch { fail("\(error)") }
+check(!FileStamp.mayDelete(g, stamp: gStamp), "a file that is gone is not deleted")
+
+// BAM-154, point 1: only the busy picture waits.
+do {
+    var busy = BusyFiles()
+    let one = URL(fileURLWithPath: "/pics/one.jpg"), two = URL(fileURLWithPath: "/pics/two.jpg")
+    check(busy.begin(one), "a picture is taken for work")
+    check(!busy.begin(one), "a second press on it is refused")
+    check(busy.begin(two), "another picture is not held up")
+    check(busy.contains(one) && busy.contains(two), "both are busy")
+    busy.end(one)
+    check(!busy.contains(one) && busy.begin(one), "when the work is done the picture is free again")
+    busy.end(one); busy.end(one)
+    check(!busy.contains(one) && busy.contains(two), "ending twice does no harm")
+}
+
 // Async: no stamp means unknown; a real one is answered.
 Task {
     let none = await FileStamp.verdict(of: e, against: nil)
@@ -74,7 +117,7 @@ Task {
     let there = await FileStamp.exists(e)
     let notThere = await FileStamp.exists(root.appendingPathComponent("none.jpg"))
     let results = ["\(none)", "\(same)", "\(gone)", "\(taken == dStamp)", "\(missing == nil)", "\(there)", "\(notThere)"]
-    check(results == ["unknown", "same", "differs", "true", "true", "true", "false"], "async answers: \(results)")
+    check(results == ["unknown", "same", "gone", "true", "true", "true", "false"], "async answers: \(results)")
     try? FileManager.default.removeItem(at: root)
     print(failures == 0 ? "all passed" : "\(failures) failed")
     exit(failures == 0 ? 0 : 1)
