@@ -92,6 +92,13 @@ struct FileItem: Identifiable, Hashable {
         self.group = fields.count > 3 ? String(fields[3]) : attrs.gid.map(String.init) ?? ""
     }
 
+    /// BAM-147: the icon of the item's type, in the folder colour; no question to the file, so it
+    /// is safe while a view is drawn. `FileIcons.real` gives the file's own icon afterwards.
+    @MainActor var quickIcon: NSImage { themedIcon(FileIcons.quick(name: name, isDirectory: isDirectory, isPackage: isPackage)) }
+
+    /// Folders get Bamboo's highlight colour; apps, packages and files are as they are.
+    @MainActor func themedIcon(_ image: NSImage) -> NSImage { isBrowsable ? FolderIcon.themed(image) : image }
+
     /// Folders in Bamboo's highlight colour (FolderIcon), apps and other packages as they are.
     @MainActor var icon: NSImage {
         if url.isFileURL { return FolderIcon.icon(forFile: url.path, isFolder: isBrowsable) }

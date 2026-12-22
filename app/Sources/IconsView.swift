@@ -407,8 +407,23 @@ private struct IconCell: View {
     let onRename: (String?) -> Void
     let onHover: (Bool) -> Void
     @State private var thumbnail: NSImage?
+    /// BAM-147: the file's own icon, once loaded off the main thread.
+    @State private var realIcon: NSImage?
     @State private var hovering = false
     @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Never asks the file: the real icon when it is in memory, else the type's.
+    private var shownIcon: NSImage {
+        guard item.url.isFileURL else { return item.quickIcon }
+        if let realIcon { return item.themedIcon(realIcon) }
+        if let hit = FileIcons.cached(path: item.url.path) { return item.themedIcon(hit) }
+        return item.quickIcon
+    }
+
+    fileprivate func loadRealIcon() async {
+        guard item.url.isFileURL else { return }
+        if let icon = await FileIcons.real(path: item.url.path), !Task.isCancelled { realIcon = icon }
+    }
 
     /// Hover uses the same shapes as the selection (a box round the icon, a pill round the
     /// name), only fainter, so the two read as one family.
@@ -418,7 +433,7 @@ private struct IconCell: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Image(nsImage: thumbnail ?? item.icon)
+            Image(nsImage: thumbnail ?? shownIcon)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: size, height: size)
@@ -459,6 +474,12 @@ private struct IconCell: View {
             // a finished load that has no thumbnail (nil) must show the icon again.
             let loaded = await Thumbnails.image(for: item.url, size: size, modified: item.modified, byteSize: item.size)
             if !Task.isCancelled { thumbnail = loaded }
+            // A file that got a picture never asks for its icon; one that did not does, now.
+            if !item.isDirectory, FileIcons.asksForRealIcon(isDirectory: false, gotPicture: loaded != nil) { await loadRealIcon() }
+        }
+        // A folder, app or package has no picture to wait for: its own icon at once.
+        .task(id: item.url.absoluteString) {
+            if item.isDirectory { await loadRealIcon() }
         }
     }
 }

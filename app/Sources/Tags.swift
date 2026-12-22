@@ -74,10 +74,22 @@ final class TagStore: ObservableObject {
         item.tags.compactMap { name in
             if tags.contains(where: { $0.name == name }) || Self.colorNames.contains(name) { return color(for: name) }
             guard item.url.isFileURL else { return nil }
-            let index = Self.storedColors(of: item.url)[name] ?? 0
-            // Not while a view is being drawn: publishing then is not allowed.
-            DispatchQueue.main.async { MainActor.assumeIsolated { _ = TagStore.shared.add(name, colorIndex: index) } }
-            return Self.color(index: index)
+            // BAM-147: not a read of the file's attribute while a view is drawn (a share answers
+            // slowly). The colour is read off the main thread; the tag joins the list when it
+            // is known, which redraws the views, and the dot shows then.
+            learn(name, from: item.url)
+            return nil
+        }
+    }
+
+    private var learning: Set<String> = []
+
+    private func learn(_ name: String, from url: URL) {
+        guard learning.insert(name).inserted else { return }
+        Task { @MainActor in
+            let stored = try? await offMainBlocking(qos: .utility) { Self.storedColors(of: url) }
+            _ = TagStore.shared.add(name, colorIndex: stored?[name] ?? 0)
+            learning.remove(name)
         }
     }
 
