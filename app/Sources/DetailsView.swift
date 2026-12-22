@@ -473,10 +473,12 @@ struct DetailsView: NSViewRepresentable {
             guard let table else { return }
             let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier("name"))
             guard column >= 0 else { return }
-            let rows = table.rows(in: table.visibleRect)
-            for row in rows.location..<(rows.location + rows.length) where row < items.count {
-                guard let cell = table.view(atColumn: column, row: row, makeIfNecessary: false) as? NSTableCellView else { continue }
-                loadIcons(cell: cell, row: row, item: items[row], tableView: table, column: table.tableColumns[column].identifier)
+            // Every row view the table holds, also those pre-drawn outside the visible rect: they too
+            // would keep the old icon until scrolled (BAM-150).
+            let identifier = table.tableColumns[column].identifier
+            table.enumerateAvailableRowViews { rowView, row in
+                guard row < items.count, let cell = rowView.view(atColumn: column) as? NSTableCellView else { return }
+                loadIcons(cell: cell, row: row, item: items[row], tableView: table, column: identifier)
             }
         }
 

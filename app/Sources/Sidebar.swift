@@ -41,8 +41,7 @@ struct Sidebar: View {
                         .contextMenu { Button("Open in New Tab") { window.activePane.newTab(VirtualLocation.recents.url) } }
                 }
                 ForEach(favorites.items) { fav in
-                    row(fav.name, icon: favoriteIcon(fav.path),
-                        rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
+                    favoriteRow(fav)
                         // Where the folder is on disk: a renamed favourite does not say (BAM-40).
                         .help(fav.path)
                         .sidebarTag(Row.favorite(fav.id), tab: window.activeTab) { selectedRow }
@@ -71,7 +70,7 @@ struct Sidebar: View {
             Section("This Mac", isExpanded: settings.expanded(.thisMac)) {
                 ForEach(volumes.local.filter { !$0.isPhone }) { vol in
                     HStack {
-                        row(vol.name, icon: NSWorkspace.shared.icon(forFile: vol.url.path))
+                        pathRow(vol.name, path: vol.url.path, themed: false, placeholder: NSWorkspace.shared.icon(for: .volume))
                         if vol.isEjectable { ejectButton(vol.url) }
                     }
                     .help(vol.url.path)
@@ -649,13 +648,31 @@ struct Sidebar: View {
             .help("Eject “\(url.lastPathComponent)”")
     }
 
-    /// A favourite on a network share gets the plain folder icon: the real one is read from the
-    /// share, which blocks the sidebar while its server sleeps.
-    private func favoriteIcon(_ path: String) -> NSImage {
+    /// A row whose icon is the path's own, loaded off the main thread (BAM-150): the placeholder
+    /// shows at once, a sleeping disk holds up only its own row.
+    private func pathRow(_ title: String, path: String, themed: Bool?, placeholder: NSImage, rename key: String? = nil,
+                         commit: @escaping (String) -> Void = { _ in }) -> some View {
+        Label { editableName(title, key: key, commit: commit) } icon: {
+            LoadedIcon(path: path, modified: nil, themed: themed, placeholder: placeholder) { icon in
+                Image(nsImage: icon).resizable().frame(width: 20, height: 20)
+            }
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+
+    /// A favourite on a network share or an unmounted volume gets the plain folder icon: the real one
+    /// is read from the share, which waits while its server sleeps. Others load their own.
+    @ViewBuilder private func favoriteRow(_ fav: Favorite) -> some View {
+        let path = fav.path
+        let plain = FolderIcon.themed(FileIcons.quick(name: "", isDirectory: true, isPackage: false))
         let onShare = volumes.network.contains { path == $0.url.path || path.hasPrefix($0.url.path + "/") }
         let unmounted = path.hasPrefix("/Volumes/") && !MountTable.isAvailable(path)
-        if onShare || unmounted { return FolderIcon.themed(NSWorkspace.shared.icon(for: .folder)) }
-        return FolderIcon.icon(forFile: path, isFolder: !NSWorkspace.shared.isFilePackage(atPath: path))
+        if onShare || unmounted {
+            row(fav.name, icon: plain, rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
+        } else {
+            pathRow(fav.name, path: path, themed: nil, placeholder: plain, rename: "favorite:\(fav.id)") { favorites.rename(fav.id, to: $0) }
+        }
     }
 
     /// True when the folder a saved search looks in is not there (checked without touching a network volume).

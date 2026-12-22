@@ -89,16 +89,19 @@ private struct TabButton: View {
     let select: () -> Void
     let close: () -> Void
     @State private var hover = false
-    /// The folder's own icon, read when the tab's folder changes. Reading it on every redraw
-    /// (each selection change) asked the disk each time, which waits on a slow share.
-    @State private var icon: NSImage?
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// BAM-150: the plain folder at once, the folder's own icon after it is loaded off the main thread.
     /// A server folder has no icon on this Mac: its path must not be looked up on the local disk.
-    private func folderIcon() -> NSImage? {
-        guard tab.url.isFileURL else { return nil }
-        let path = tab.url.path
-        return FolderIcon.icon(forFile: path, isFolder: !NSWorkspace.shared.isFilePackage(atPath: path))
+    @ViewBuilder private var folderIcon: some View {
+        let plain = FolderIcon.themed(FileIcons.quick(name: "", isDirectory: true, isPackage: false))
+        if tab.url.isFileURL {
+            LoadedIcon(path: tab.url.path, modified: nil, themed: nil, placeholder: plain) { icon in
+                Image(nsImage: icon).resizable().frame(width: 14, height: 14)
+            }
+        } else {
+            Image(nsImage: plain).resizable().frame(width: 14, height: 14)
+        }
     }
 
     var body: some View {
@@ -106,10 +109,7 @@ private struct TabButton: View {
             if let place = VirtualLocation(tab.url) {
                 Image(systemName: place.symbol).font(.system(size: 11)).frame(width: 14, height: 14)
             } else {
-                Image(nsImage: icon ?? FolderIcon.themed(NSWorkspace.shared.icon(for: .folder)))
-                    .resizable().frame(width: 14, height: 14)
-                    // Again when the highlight colour changes: folder icons are drawn in it.
-                    .task(id: "\(tab.url.absoluteString)|\(tint.color)|\(tint.folderColor)") { icon = folderIcon() }
+                folderIcon
             }
             Text(tab.title).lineLimit(1).truncationMode(.middle).font(.callout)
             if let hint {
