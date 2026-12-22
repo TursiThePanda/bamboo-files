@@ -63,6 +63,8 @@ enum FileUndo {
     /// `emptied`: source folders a merging move removed; Undo makes them again, empty ones too.
     static func moved(_ steps: [Step], emptied: [FolderMerge.EmptiedFolder] = [], action: String, in given: UndoManager? = nil) {
         let steps = steps.filter { $0.from.isFileURL && $0.to.isFileURL }
+        // The image viewer's strip is told of what the window of the files did, as of an undo (BAM-153).
+        announce(steps)
         guard !steps.isEmpty || !emptied.isEmpty, let manager = given ?? current else { return }
         record(manager)
         moved(later: Task { Batch(steps: steps, folders: emptied) }, restoring: true, action: action, in: manager)
@@ -210,6 +212,7 @@ enum FileUndo {
 
     /// A batch rename. Undo and Redo run through `moveAll`, so swapped names go back as well.
     static func renamed(_ steps: [Step], action: String, in given: UndoManager? = nil) {
+        announce(steps.filter { $0.from.isFileURL && $0.to.isFileURL })
         guard !steps.isEmpty, let manager = given ?? current else { return }
         record(manager)
         renamed(later: Task { steps }, action: action, in: manager)
@@ -330,10 +333,13 @@ enum FileUndo {
                 guard move(trashed, to: url) else {
                     // Leave the newer file in place rather than an empty name.
                     _ = move(result as URL, to: url)
+                    announce([Step(from: url, to: result as URL), Step(from: result as URL, to: url)])
                     Alerts.error(String(localized: "Some items could not be put back"),
                                  detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
                     return
                 }
+                // The new file went to the Trash and the old one is back under its name (BAM-153).
+                announce([Step(from: url, to: result as URL), Step(from: trashed, to: url)])
                 replaced(url, trashed: result as URL, action: action, in: manager)
             }
         }

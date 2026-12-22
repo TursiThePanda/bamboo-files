@@ -184,5 +184,54 @@ do {
     check(moved.urls == other.urls, "afterMoves: a different selection is not a different place")
 }
 
+// BAM-153: what the window of the files does (trash b, rename a to b) reaches the strip as moves.
+do {
+    let list = ViewerList([a, b, c])
+    for batches in [[[(from: b, to: u("b.jpg", in: trash)), (from: a, to: b)]],
+                    [[(from: b, to: u("b.jpg", in: trash))], [(from: a, to: b)]]] {
+        var next = list
+        var shown: Int? = 1
+        for batch in batches { let r = next.afterMoves(batch, shownIndex: shown ?? 0); next = r.list; shown = r.index }
+        check(names(next) == ["b.jpg", "c.jpg"], "forward trash of b and rename of a to b: the strip holds the new b once (\(batches.count) batches)")
+        check(shown == nil || next.urls[shown!] == b, "forward trash of b and rename of a to b: the old b is not shown as the new one (\(batches.count) batches)")
+    }
+    // The viewer's own rename announced a second time changes nothing.
+    var own = ViewerList([a, b, c])
+    own.select(at: 0)
+    own.rename(a, to: u("x.jpg"))
+    let again = own.afterMoves([(from: a, to: u("x.jpg"))], shownIndex: 0)
+    check(again.list.urls == own.urls && again.index == 0, "an announced rename the strip already has is a no-op")
+}
+
+// BAM-153: Undo goes on when a move touches a name of the strip, even if no name changed.
+do {
+    let z = u("z.jpg")
+    // Strip [a]; a.jpg was replaced from outside, renamed to z, now Undo (z -> a): the names are the same.
+    let r1 = ViewerList([a]).afterUndo([(from: z, to: a)], shownIndex: 0)
+    check(r1.list.urls == [a] && r1.proceed, "undo touching a name of the strip goes on though no name changed")
+    // Undo of Replace: the new file goes to the Trash, the old one comes back under the name.
+    let r2 = ViewerList([a, b]).afterUndo([(from: a, to: u("a.jpg", in: trash)), (from: u("a.jpg", in: "/old"), to: a)], shownIndex: 0)
+    check(r2.list.urls == [a, b] && r2.index == 0 && r2.proceed, "undo of a replace: the place stays and the picture is read again")
+    let r3 = ViewerList([a, b]).afterUndo([(from: u("p.jpg", in: "/o"), to: u("q.jpg", in: "/o"))], shownIndex: 0)
+    check(!r3.proceed, "a move of other files ends at once")
+    let r4 = ViewerList([a, b]).afterUndo([(from: a, to: z)], shownIndex: 0)
+    check(r4.proceed, "a changed strip goes on")
+    // The viewer's own rename: announced once, dropped once; a later undo of it is not own.
+    var own = OwnMoves()
+    own.expect(from: a, to: z)
+    check(own.consume([(from: a, to: z)]).isEmpty, "own rename: its announcement is dropped")
+    check(own.consume([(from: a, to: z)]).count == 1, "own rename: used up by one announcement")
+    own.expect(from: a, to: z)
+    let rest = own.consume([(from: z, to: a), (from: a, to: z)])
+    check(rest.count == 1 && rest[0].from == z, "own rename: only the matching move is dropped, the undo is not")
+    // With the own rename dropped nothing remains: no second load.
+    var strip = ViewerList([a, b])
+    strip.select(at: 0)
+    strip.rename(a, to: z)
+    var own2 = OwnMoves()
+    own2.expect(from: a, to: z)
+    check(own2.consume([(from: a, to: z)]).isEmpty && strip.urls == [z, b], "own rename: strip changed once, nothing to do on the announcement")
+}
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
