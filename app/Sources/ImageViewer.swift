@@ -272,10 +272,20 @@ final class ViewerModel: ObservableObject {
 
     struct ZoomCommand: Equatable { enum Kind { case fit, actual, zoomIn, zoomOut }; var kind: Kind; var serial: Int }
 
+    /// Every picture the window was opened with, so one that comes back finds its place (BAM-152).
+    private var list: ViewerList
+    private var moveObservation: MoveObservation?
+
     init(urls: [URL], index: Int) {
         self.urls = urls
+        self.list = ViewerList(urls)
         self.index = index
         load()
+        moveObservation = MoveObservation(NotificationCenter.default.addObserver(
+            forName: .filesMovedByUndo, object: nil, queue: .main) { [weak self] note in
+            guard let steps = note.object as? [FileUndo.Step] else { return }
+            MainActor.assumeIsolated { self?.undone(steps) }
+        })
     }
 
     var current: URL? { urls.indices.contains(index) ? urls[index] : nil }
@@ -525,11 +535,46 @@ final class ViewerModel: ObservableObject {
     }
 
     private func replace(_ old: URL, with new: URL) {
-        guard let i = urls.firstIndex(of: old) else { return }
-        urls[i] = new
+        guard urls.contains(old) else { return }
+        list.rename(old, to: new)
+        urls = list.urls
+        moveCaches(from: old, to: new)
+    }
+
+    private func moveCaches(from old: URL, to new: URL) {
         cache[new] = cache.removeValue(forKey: old)
         if let thumb = thumbnails.object(forKey: old as NSURL) { thumbnails.setObject(thumb, forKey: new as NSURL) }
         thumbnails.removeObject(forKey: old as NSURL)
+    }
+
+    /// Edit > Undo or Redo moved files: a picture that came back is in the strip again at its
+    /// old place, one that went (Redo) leaves it, one renamed back has its old name. The picture
+    /// being looked at stays selected. Nothing reads the folder: only the moves are looked at.
+    func undone(_ steps: [FileUndo.Step]) {
+        let shown = current
+        var next = list
+        for step in steps { next.apply(from: step.from, to: step.to) }
+        let now = next.urls
+        guard now != urls else { list = next; return }
+        list = next
+        for step in steps {
+            if let shown, step.from == shown, now.contains(step.to) { moveCaches(from: step.from, to: step.to) }
+            else if !now.contains(step.from) { cache[step.from] = nil; thumbnails.removeObject(forKey: step.from as NSURL) }
+            // A file that comes back may be another one than the thumbnail seen before.
+            if now.contains(step.to) { thumbnails.removeObject(forKey: step.to as NSURL) }
+        }
+        urls = now
+        if now.isEmpty { window?.close(); return }
+        if let shown, let i = now.firstIndex(of: shown) {
+            index = i
+        } else if let shown, let renamed = steps.first(where: { $0.from == shown })?.to, let i = now.firstIndex(of: renamed) {
+            index = i
+        } else {
+            // The picture on screen went: the one that takes its place is shown.
+            index = min(index, now.count - 1)
+            renaming = false
+            load()
+        }
     }
 
     /// Takes a picture that was trashed or moved out of the list; the window closes with the last one.
@@ -537,7 +582,8 @@ final class ViewerModel: ObservableObject {
         guard let i = urls.firstIndex(of: url) else { return }
         cache[url] = nil
         thumbnails.removeObject(forKey: url as NSURL)
-        urls.remove(at: i)
+        list.remove(url)
+        urls = list.urls
         if urls.isEmpty { window?.close(); return }
         if i < index {
             index -= 1

@@ -15,4 +15,7 @@ extension Notification.Name {
     static let externalOpen = Notification.Name("BambooExternalOpen")
     /// Bamboo changed something in this server folder (object: the folder URL); tabs showing it reload.
     static let remoteFolderChanged = Notification.Name("BambooRemoteFolderChanged")
+    /// Edit > Undo or Redo moved files (object: [FileUndo.Step], what was moved); the image
+    /// viewer takes pictures that came back, or went, into its strip (BAM-152).
+    static let filesMovedByUndo = Notification.Name("BambooFilesMovedByUndo")
 }
