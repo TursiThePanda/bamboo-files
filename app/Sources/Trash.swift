@@ -98,7 +98,7 @@ final class TrashStore: ObservableObject {
     }
 
     /// Deletes chosen items inside the Trash for good, after asking.
-    static func deletePermanently(_ urls: [URL], done: (@MainActor ([URL]) -> Void)? = nil) {
+    static func deletePermanently(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)? = nil, done: (@MainActor ([URL]) -> Void)? = nil) {
         guard !urls.isEmpty else { done?([]); return }
         let alert = NSAlert()
         alert.messageText = urls.count == 1
@@ -109,20 +109,18 @@ final class TrashStore: ObservableObject {
         alert.addButton(withTitle: String(localized: "Cancel"))
         // Return must not delete what cannot be taken back; Escape cancels; one question at a time.
         guard DestructiveAsk.confirm(alert) else { done?([]); return }
-        removeForGood(urls, done: done)
+        removeForGood(urls, stillSame: stillSame, done: done)
     }
 
     /// Deletes off the main thread (a full Trash takes a while), then refreshes the list.
-    private static func removeForGood(_ urls: [URL], done: (@MainActor ([URL]) -> Void)?) {
+    private static func removeForGood(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)? = nil, done: (@MainActor ([URL]) -> Void)?) {
         Task.detached(priority: .userInitiated) {
-            var failed: [String] = []
-            var deleted: [URL] = []
-            for item in urls {
-                do { try FileManager.default.removeItem(at: item); deleted.append(item) } catch { failed.append("\(item.lastPathComponent): \(error.localizedDescription)") }
-            }
-            await MainActor.run { [failed, deleted] in
+            let (deleted, kept, failedItems) = FileStamp.removeChecked(urls, stillSame: stillSame)
+            let failed = failedItems.map { "\($0.url.lastPathComponent): \($0.error.localizedDescription)" }
+            await MainActor.run { [failed, deleted, kept] in
                 done?(deleted)
                 TrashStore.shared.refresh()
+                FileQueue.reportKept(kept)
                 if !failed.isEmpty { Alerts.error(String(localized: "Some items could not be deleted"), detail: failed.joined(separator: "\n")) }
             }
         }

@@ -112,6 +112,22 @@ do {
     check(!busy.contains(one) && busy.contains(two), "ending twice does no harm")
 }
 
+// BAM-155, point 1: the checked delete keeps what is not vouched for, and names it.
+do {
+    let k1 = write("k1.jpg", "1"), k2 = write("k2.jpg", "22"), k3 = root.appendingPathComponent("k3-missing.jpg")
+    let k2Stamp = stamp(k2)
+    let r = FileStamp.removeChecked([k1, k2, k3], stillSame: { FileStamp.mayDelete($0, stamp: $0.lastPathComponent == "k2.jpg" ? k2Stamp : nil) })
+    check(r.deleted == [k2] && r.kept == ["k1.jpg", "k3-missing.jpg"] && r.failed.isEmpty, "only the vouched-for file goes (\(r.deleted), kept \(r.kept))")
+    _ = write("k2.jpg", "3333")
+    let r2 = FileStamp.removeChecked([k2], stillSame: { FileStamp.mayDelete($0, stamp: k2Stamp) })
+    check(r2.deleted.isEmpty && r2.kept == ["k2.jpg"] && FileManager.default.fileExists(atPath: k2.path), "a swapped file is kept on disk")
+    let k1Stamp = stamp(k1)
+    let r3 = FileStamp.removeChecked([k1], stillSame: { FileStamp.mayDelete($0, stamp: k1Stamp) })
+    check(r3.deleted == [k1] && r3.kept.isEmpty && !FileManager.default.fileExists(atPath: k1.path), "the same file is deleted")
+    let r4 = FileStamp.removeChecked([k2], stillSame: nil)
+    check(r4.deleted == [k2] && r4.kept.isEmpty, "no check asked: deleted")
+}
+
 // Async: no stamp means unknown; a real one is answered.
 Task {
     let none = await FileStamp.verdict(of: e, against: nil)
@@ -121,6 +137,11 @@ Task {
     let missing = await FileStamp.take(root.appendingPathComponent("none.jpg"))
     let there = await FileStamp.exists(e)
     let notThere = await FileStamp.exists(root.appendingPathComponent("none.jpg"))
+    // BAM-155, point 2: only a file that is certainly gone leaves the strip.
+    let vThere = await FileStamp.vanished(e)
+    let vGone = await FileStamp.vanished(root.appendingPathComponent("none.jpg"))
+    let vNoDisk = await FileStamp.vanished(root.appendingPathComponent("no-folder/none.jpg"))
+    check(!vThere && vGone && !vNoDisk, "vanished: there=\(vThere) gone=\(vGone) no folder=\(vNoDisk)")
     let results = ["\(none)", "\(same)", "\(gone)", "\(taken == dStamp)", "\(missing == nil)", "\(there)", "\(notThere)"]
     check(results == ["unknown", "same", "gone", "true", "true", "true", "false"], "async answers: \(results)")
     try? FileManager.default.removeItem(at: root)

@@ -489,8 +489,14 @@ final class ViewerModel: ObservableObject {
         let verdict = await FileStamp.verdict(of: url, against: stamps[url])
         if verdict == .gone, urls.contains(url) {
             // Deleted outside Bamboo, for certain: it leaves the strip, and the person is told (BAM-154).
+            let last = urls == [url]
             remove(url)
             message = String(localized: "This file no longer exists. It was taken out of the strip.")
+            // The window closes with its last picture and the message with it: say it in an alert (BAM-155).
+            if last {
+                Alerts.error(String(localized: "This file no longer exists"),
+                             detail: String(localized: "It was deleted outside Bamboo Files. The window is closed because there is nothing left to show."))
+            }
             return false
         }
         guard url == current else { return false }
@@ -527,7 +533,8 @@ final class ViewerModel: ObservableObject {
             // A share without a Trash asks first and deletes in the background: look again later.
             for wait in [0, 1, 4] {
                 if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-                if !(await FileStamp.exists(url)) { remove(url); return }
+                // Only a file that is certainly gone leaves; a disk pulled out meanwhile says nothing (BAM-155).
+                if await FileStamp.vanished(url) { remove(url); return }
             }
         }
     }
