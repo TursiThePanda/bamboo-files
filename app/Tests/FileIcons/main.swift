@@ -110,5 +110,20 @@ check(FileIcons.cached(path: "/Volumes/Slow/visible.jpg", modified: nil) != nil,
 FileIcons.forgetReal()
 check(FileIcons.cached(path: "/Volumes/Slow/visible.jpg", modified: nil) == nil && FileIcons.generation == gen0 + 1, "forgetReal empties the cache and bumps the generation")
 
+// BAM-148: a late answer is written only into a cell that still shows the file it was asked for.
+let fa = URL(fileURLWithPath: "/Volumes/Slow/a.txt"), fb = URL(fileURLWithPath: "/Volumes/Slow/b.txt")
+check(FileIcons.mayWrite(asked: fa, shown: fa, cellIsAtRow: true), "same file, same cell: written")
+check(!FileIcons.mayWrite(asked: fa, shown: fb, cellIsAtRow: true), "cell now holds another file: not written")
+check(!FileIcons.mayWrite(asked: fa, shown: nil, cellIsAtRow: true), "row gone: not written")
+check(!FileIcons.mayWrite(asked: fa, shown: fa, cellIsAtRow: false), "cell left the row: not written")
+
+// Drawing only reads the cache: a slow load running does not hold it.
+FileIcons.loader = { _ in Thread.sleep(forTimeInterval: 1); return NSImage(size: NSSize(width: 8, height: 8)) }
+let tDraw = Date()
+let pending = Task { await FileIcons.real(path: "/Volumes/Slow/draw.txt", modified: nil) }
+let draw = FileIcons.cached(path: "/Volumes/Slow/draw.txt", modified: nil)
+check(draw == nil && Date().timeIntervalSince(tDraw) < 0.2, "asking the cache while a slow load runs returns at once")
+_ = await pending.value
+
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

@@ -85,6 +85,10 @@ enum FileIcons {
     /// because no picture is made for it; a file without a picture asks after the picture's answer.
     nonisolated static func asksForRealIcon(isDirectory: Bool, gotPicture: Bool) -> Bool { isDirectory || !gotPicture }
 
+    /// BAM-148: whether a late answer asked for `asked` may be written into a recycled table cell:
+    /// only while the row still lists that file and the cell is still the one at that row.
+    nonisolated static func mayWrite(asked: URL, shown: URL?, cellIsAtRow: Bool) -> Bool { cellIsAtRow && shown == asked }
+
     /// The real icon when it was loaded before; memory only.
     /// The key holds the modification date, so a replaced folder or an updated app on the same
     /// path asks again.

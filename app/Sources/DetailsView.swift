@@ -140,6 +140,8 @@ struct DetailsView: NSViewRepresentable {
                 guard column >= 0 else { return }
                 table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<table.numberOfRows), columnIndexes: IndexSet(integer: column))
             }.store(in: &bag)
+            // A manual reload forgot the real icons (BAM-148): the visible rows ask again.
+            FileIconsRefresh.shared.$generation.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in self?.reloadVisibleIcons() }.store(in: &bag)
             Settings.shared.$relativeDates.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in self?.table?.reloadData() }.store(in: &bag)
             Settings.shared.$listIconSize.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] size in self?.resizeIcons(size) }.store(in: &bag)
             if let clip = table.enclosingScrollView?.contentView {
@@ -425,6 +427,59 @@ struct DetailsView: NSViewRepresentable {
             applySelection(tab.selection)
         }
 
+        /// The icon a row shows at once: the real one from memory, else the type's. No disk question.
+        private func shownIcon(_ item: FileItem) -> NSImage {
+            if item.url.isFileURL, let hit = FileIcons.cached(path: item.url.path, modified: item.modified) { return item.themedIcon(hit) }
+            return item.quickIcon
+        }
+
+        /// The picture (from 32 points, like Finder's list) and the file's own icon of a name cell, off
+        /// the main thread. A row that scrolls away or a cell used for another file cancels it (the
+        /// phone or the share is not asked); an answer that still arrives is written only when the cell
+        /// still shows that file. A file with a picture does not ask for its real icon.
+        private func loadIcons(cell: NSTableCellView, row: Int, item: FileItem, tableView: NSTableView, column id: NSUserInterfaceItemIdentifier) {
+            thumbnailTasks[ObjectIdentifier(cell)]?.cancel()
+            thumbnailTasks[ObjectIdentifier(cell)] = nil
+            guard !measuring, let imageView = cell.imageView else { return }
+            let size = Settings.shared.listIconSize
+            let url = item.url, modified = item.modified, byteSize = item.size, isDirectory = item.isDirectory
+            let wantsPicture = size >= 32 && (url.isFileURL || url.isMTP) && !isDirectory
+            guard wantsPicture || url.isFileURL else { return }
+            thumbnailTasks[ObjectIdentifier(cell)] = Task { @MainActor [weak self, weak cell] in
+                // Only while this cell still shows that row: a cell that scrolled away
+                // is used again for another file, which then got this file's picture.
+                @MainActor func stillShows() -> Bool {
+                    guard !Task.isCancelled, let self, let cell else { return false }
+                    let shown = row < self.items.count ? self.items[row].url : nil
+                    let cellAtRow = tableView.view(atColumn: tableView.column(withIdentifier: id), row: row, makeIfNecessary: false)
+                    return FileIcons.mayWrite(asked: url, shown: shown, cellIsAtRow: cellAtRow === cell)
+                }
+                var gotPicture = false
+                if wantsPicture,
+                   let thumb = await Thumbnails.image(for: url, size: size, modified: modified, byteSize: byteSize), stillShows() {
+                    imageView.image = thumb
+                    gotPicture = true
+                }
+                guard url.isFileURL, FileIcons.asksForRealIcon(isDirectory: isDirectory, gotPicture: gotPicture) else { return }
+                if let icon = await FileIcons.real(path: url.path, modified: modified), stillShows(), let self {
+                    imageView.image = self.items[row].themedIcon(icon)
+                }
+            }
+        }
+
+        /// A manual reload forgot the real icons: the visible name cells ask again. Only the icon
+        /// is touched, so the selection and a name being edited stay.
+        private func reloadVisibleIcons() {
+            guard let table else { return }
+            let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier("name"))
+            guard column >= 0 else { return }
+            let rows = table.rows(in: table.visibleRect)
+            for row in rows.location..<(rows.location + rows.length) where row < items.count {
+                guard let cell = table.view(atColumn: column, row: row, makeIfNecessary: false) as? NSTableCellView else { continue }
+                loadIcons(cell: cell, row: row, item: items[row], tableView: table, column: table.tableColumns[column].identifier)
+            }
+        }
+
         func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
             guard let column, row < items.count else { return nil }
             let item = items[row]
@@ -438,24 +493,11 @@ struct DetailsView: NSViewRepresentable {
                 cell.textField?.setAccessibilityLabel(tags.isEmpty ? item.displayName
                     : String(localized: "\(item.displayName), tags: \(tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
                 let size = Settings.shared.listIconSize
-                cell.imageView?.image = item.icon
+                // BAM-148: never asks the file while the row is drawn: the real icon when it is in
+                // memory, else the type's; the real one follows from `loadIcons`.
+                cell.imageView?.image = shownIcon(item)
                 for c in cell.imageView?.constraints ?? [] where c.firstAttribute == .width || c.firstAttribute == .height { c.constant = size }
-                // From 32 points a picture shows what is in the file, like Finder's list.
-                thumbnailTasks[ObjectIdentifier(cell)]?.cancel()
-                thumbnailTasks[ObjectIdentifier(cell)] = nil
-                if size >= 32, !measuring, item.url.isFileURL || item.url.isMTP, !item.isDirectory, let imageView = cell.imageView {
-                    let url = item.url, modified = item.modified, byteSize = item.size
-                    // A row that scrolls away cancels its task, so a phone is not asked for its picture.
-                    thumbnailTasks[ObjectIdentifier(cell)] = Task { @MainActor in
-                        // Only while this cell still shows that row: a cell that scrolled away
-                        // is used again for another file, which then got this file's picture.
-                        if let thumb = await Thumbnails.image(for: url, size: size, modified: modified, byteSize: byteSize),
-                           row < self.items.count, self.items[row].url == url,
-                           tableView.view(atColumn: tableView.column(withIdentifier: id), row: row, makeIfNecessary: false) === cell {
-                            imageView.image = thumb
-                        }
-                    }
-                }
+                loadIcons(cell: cell, row: row, item: item, tableView: tableView, column: id)
                 if tab.isVirtual { cell.toolTip = item.url.deletingLastPathComponent().displayPath }
                 else if let folder = item.foundIn { cell.toolTip = folder }
             case "modified":
