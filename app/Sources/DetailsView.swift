@@ -489,7 +489,8 @@ struct DetailsView: NSViewRepresentable {
             case "name":
                 cell.textField?.attributedStringValue = nameWithTags(item)
                 // VoiceOver reads the name and the tag names, not the dots drawn before the name.
-                let tags = item.url.isFileURL ? TagStore.tags(of: item.url) : []
+                // BAM-148: the tags come from the listing, not from a question to the file.
+                let tags = item.tags
                 cell.textField?.setAccessibilityLabel(tags.isEmpty ? item.displayName
                     : String(localized: "\(item.displayName), tags: \(tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
                 let size = Settings.shared.listIconSize
