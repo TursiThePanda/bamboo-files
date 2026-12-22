@@ -52,6 +52,16 @@ struct ViewerList: Equatable {
         return (next, next.selectedIndex)
     }
 
+    /// `afterMoves` plus the decision whether the viewer goes on: it does when the strip changed, and also
+    /// when a move touches a name that is in the strip, even if no name changed: another file may be
+    /// under that name now, so the picture is read again. Moves of other files end at once.
+    func afterUndo(_ moves: [(from: URL, to: URL)], shownIndex: Int) -> (list: ViewerList, index: Int?, proceed: Bool) {
+        let r = afterMoves(moves, shownIndex: shownIndex)
+        let names = Set(urls)
+        let touches = moves.contains { names.contains($0.from) || names.contains($0.to) }
+        return (r.list, r.index, touches || r.list.urls != urls)
+    }
+
     /// A stale place leaves because place `keeper` holds its name.
     private mutating func leaveStale(_ j: Int, keeper: Int) {
         if selected == items[j].id { selected = items[keeper].id }
@@ -120,6 +130,25 @@ struct ViewerList: Equatable {
 
     private static func sameFolder(_ a: URL, _ b: URL) -> Bool {
         a.deletingLastPathComponent().standardizedFileURL.path == b.deletingLastPathComponent().standardizedFileURL.path
+    }
+}
+
+/// The moves the viewer made itself (rename, move). It has changed the strip already, so when the
+/// announcement of the step arrives it is dropped: no second load, no flicker, no lost message.
+struct OwnMoves {
+    private var pending: [(from: URL, to: URL)] = []
+
+    mutating func expect(from: URL, to: URL) { pending.append((from, to)) }
+
+    /// The moves that are not the viewer's own; each own one is used up by one announcement.
+    mutating func consume(_ moves: [(from: URL, to: URL)]) -> [(from: URL, to: URL)] {
+        moves.filter { move in
+            if let i = pending.firstIndex(where: { $0.from == move.from && $0.to == move.to }) {
+                pending.remove(at: i)
+                return false
+            }
+            return true
+        }
     }
 }
 

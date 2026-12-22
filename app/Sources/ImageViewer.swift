@@ -280,6 +280,7 @@ final class ViewerModel: ObservableObject {
     /// Every picture the window was opened with, so one that comes back finds its place (BAM-152).
     private var list: ViewerList
     private var moveObservation: MoveObservation?
+    private var own = OwnMoves()
 
     init(urls: [URL], index: Int) {
         self.urls = urls
@@ -525,6 +526,7 @@ final class ViewerModel: ObservableObject {
                 }
                 // The strip first, so the announcement of the undo step finds nothing left to do.
                 remove(url)
+                own.expect(from: url, to: target)
                 FileUndo.moved([FileUndo.Step(from: url, to: target)],
                                action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"))
                 message = String(localized: "Moved to “\(folder.lastPathComponent)”.")
@@ -576,6 +578,7 @@ final class ViewerModel: ObservableObject {
                 }
                 // The strip first, so the announcement of the undo step finds nothing left to do.
                 replace(url, with: target)
+                own.expect(from: url, to: target)
                 FileUndo.moved([FileUndo.Step(from: url, to: target)],
                                action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"))
                 message = String(localized: "Renamed to “\(file)”.")
@@ -611,11 +614,15 @@ final class ViewerModel: ObservableObject {
     func undone(_ steps: [FileUndo.Step]) {
         let shown = current
         let shownImage = shown.flatMap { cache[$0] }
-        let (next, shownIndex) = list.afterMoves(steps.map { (from: $0.from, to: $0.to) }, shownIndex: index)
-        // Only the places in the strip count: a move of other files changes nothing here.
-        guard next.urls != list.urls else { return }
+        // The viewer's own rename and move are in the strip already.
+        let moves = own.consume(steps.map { (from: $0.from, to: $0.to) })
+        guard !moves.isEmpty else { return }
+        let (next, shownIndex, proceed) = list.afterUndo(moves, shownIndex: index)
+        // Moves of other files change nothing here; a move that touches a name of the strip is read
+        // again even when no name changed, since another file may be under it now.
+        guard proceed else { return }
         list = next
-        let touched = Set(steps.flatMap { [$0.from, $0.to] })
+        let touched = Set(moves.flatMap { [$0.from, $0.to] })
         for url in touched {
             cache[url] = nil
             stamps[url] = nil

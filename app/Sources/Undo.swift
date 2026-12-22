@@ -333,10 +333,13 @@ enum FileUndo {
                 guard move(trashed, to: url) else {
                     // Leave the newer file in place rather than an empty name.
                     _ = move(result as URL, to: url)
+                    announce([Step(from: url, to: result as URL), Step(from: result as URL, to: url)])
                     Alerts.error(String(localized: "Some items could not be put back"),
                                  detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
                     return
                 }
+                // The new file went to the Trash and the old one is back under its name (BAM-153).
+                announce([Step(from: url, to: result as URL), Step(from: trashed, to: url)])
                 replaced(url, trashed: result as URL, action: action, in: manager)
             }
         }
