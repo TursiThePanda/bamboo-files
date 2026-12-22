@@ -185,7 +185,7 @@ enum ImageViewer {
         model.window = w
         let token = ObserverToken()
         token.value = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
-            MainActor.assumeIsolated { window = nil; self.model = nil; ViewerFocus.shared.model = nil }
+            MainActor.assumeIsolated { self.model?.stopObserving(); window = nil; self.model = nil; ViewerFocus.shared.model = nil }
             if let value = token.value { NotificationCenter.default.removeObserver(value) }
             token.value = nil
         }
@@ -287,6 +287,9 @@ final class ViewerModel: ObservableObject {
             MainActor.assumeIsolated { self?.undone(steps) }
         })
     }
+
+    /// The window closed: stop listening for Undo and Redo.
+    func stopObserving() { moveObservation = nil }
 
     var current: URL? { urls.indices.contains(index) ? urls[index] : nil }
 
@@ -567,14 +570,18 @@ final class ViewerModel: ObservableObject {
         for url in touched {
             cache[url] = nil
             thumbnails.removeObject(forKey: url as NSURL)
+            durations.removeObject(forKey: url as NSURL)
             revisions[url, default: 0] += 1
         }
+        // A decode of a neighbour begun before the move may hold the old file under a name that is another file now.
+        loadTask?.cancel()
+        _ = Self.generation.next()
         urls = next.urls
         if urls.isEmpty { window?.close(); return }
         if let shownID, let i = next.presentIDs.firstIndex(of: shownID) {
             index = i
             let now = urls[i]
-            if now == shown, !touched.contains(now) { return }
+            if now == shown, !touched.contains(now) { if shownImage == nil { load() }; return }
             if now != shown, let shownImage {
                 // The same file under its other name keeps what was decoded.
                 cache[now] = shownImage

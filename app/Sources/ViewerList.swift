@@ -47,7 +47,9 @@ struct ViewerList: Equatable {
 
     /// The picture got another name; it keeps its place.
     mutating func rename(_ old: URL, to new: URL) {
-        if let i = presentIndex(old) { items[i].url = new }
+        guard let i = presentIndex(old) else { return }
+        items[i].url = new
+        for j in items.indices where j != i && items[j].present && items[j].url == new { leave(j) }
     }
 
     /// What one finished move does to the list.
@@ -76,6 +78,11 @@ struct ViewerList: Equatable {
         }
         for i in left { leave(i) }
         for (i, to) in renamed { items[i].url = to }
+        // The file is at that name, so no other place can be: the window of the files may have
+        // trashed or renamed one without telling the strip, and its place has gone stale.
+        for (i, to) in renamed {
+            for j in items.indices where j != i && items[j].present && items[j].url == to && renamed[j] == nil { leave(j) }
+        }
         for to in back where presentIndex(to) == nil {
             let candidates = items.indices.filter { !items[$0].present && items[$0].url == to }
             if let i = candidates.max(by: { items[$0].gone < items[$1].gone }) { items[i].present = true }

@@ -228,6 +228,7 @@ enum FileUndo {
                         Alerts.error(String(localized: "Some items could not be put back"),
                                      detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
                     }
+                    announce(back)
                     return back
                 }
                 renamed(later: back, action: action, in: manager)

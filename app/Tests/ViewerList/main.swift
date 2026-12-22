@@ -138,5 +138,17 @@ do {
     check(names(list) == ["a.jpg", "b.jpg", "c.jpg", "d.jpg"], "mixed: all undone, the start")
 }
 
+// The window of the files trashed b and renamed a to b without telling the strip; Undo of the
+// rename (b -> a) must not leave a twice.
+do {
+    var list = ViewerList([a, b])
+    list.apply(from: b, to: a)
+    check(names(list) == ["a.jpg"], "a stale place with the name that is now taken leaves the strip")
+    check(Set(list.presentIDs).count == list.presentIDs.count && list.urls.count == 1, "no name twice after the stale place left")
+    var list2 = ViewerList([a, b])
+    list2.rename(a, to: b)
+    check(list2.urls.count == 1, "rename onto a name of the strip leaves one place")
+}
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
