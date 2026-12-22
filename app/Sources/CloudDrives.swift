@@ -12,7 +12,6 @@ final class CloudDrives: ObservableObject {
         let url: URL
         let name: String
         var id: URL { url }
-        @MainActor var icon: NSImage { FolderIcon.icon(forFile: url.path, isFolder: true) }
         @MainActor var isICloud: Bool { url == CloudDrives.iCloudDrive }
         /// The icon of the app that syncs the drive, if it is installed. Taken from the app on
         /// this Mac, so Bamboo ships no one else's logo.

@@ -26,6 +26,12 @@ struct PreviewPane: View {
             }
     }
 
+    private func bigIcon(_ icon: NSImage) -> some View {
+        Image(nsImage: icon).resizable().aspectRatio(contentMode: .fit)
+            .frame(width: 128, height: 128)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     /// Nothing selected: the folder itself, as ⌘I showed it before.
     private var folder: FileItem? {
         tab.url.isFileURL && !tab.isVirtual ? FileItem(url: tab.url) : nil
@@ -41,16 +47,23 @@ struct PreviewPane: View {
             } else if let item = selected.first ?? folder {
                 Group {
                     if item.url.isFileURL, !item.isBrowsable, let media = MediaStill.kind(of: item.url) {
-                        MediaStill(url: item.url, kind: media, icon: item.icon)
+                        // BAM-150: the icon from memory or the type's at once; the file's own follows.
+                        LoadedIcon(path: item.url.path, modified: item.modified, themed: false, placeholder: item.quickIcon) { icon in
+                            MediaStill(url: item.url, kind: media, icon: icon)
+                        }
                     } else if item.url.isFileURL, !item.isBrowsable {
                         QLPreview(url: item.url)
                     } else {
                         // A folder: its icon in the theme colour (Quick Look draws the system's
                         // folder, green beside blue folders in the list).
                         // A server file: its icon; Space shows the full preview after a download.
-                        Image(nsImage: item.icon).resizable().aspectRatio(contentMode: .fit)
-                            .frame(width: 128, height: 128)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        if item.url.isFileURL {
+                            LoadedIcon(path: item.url.path, modified: item.modified, themed: item.isBrowsable, placeholder: item.quickIcon) { icon in
+                                bigIcon(icon)
+                            }
+                        } else {
+                            bigIcon(item.icon)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity)

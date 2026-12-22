@@ -52,12 +52,27 @@ enum FileIcons {
         cache.countLimit = 4000
         return cache
     }()
+    /// Whether the path is a package (app, bundle), asked beside the icon on the same thread; folders
+    /// are drawn in the theme colour and packages are not (FolderIcon.icon).
+    nonisolated(unsafe) private static let packageCache: NSCache<NSString, NSNumber> = {
+        let cache = NSCache<NSString, NSNumber>()
+        cache.countLimit = 4000
+        return cache
+    }()
     /// Per type (or extension) in memory; looking one up never reaches the file system.
     nonisolated(unsafe) private static var typeCache: [String: NSImage] = [:]
     private static let typeLock = NSLock()
 
     /// What asks the system for a path's icon. Replaceable, for the test's slow loader.
     nonisolated(unsafe) static var loader: @Sendable (String) -> NSImage = { NSWorkspace.shared.icon(forFile: $0) }
+
+    /// What asks the file system whether a path is a package. Replaceable, for tests.
+    nonisolated(unsafe) static var packageCheck: @Sendable (String) -> Bool = { NSWorkspace.shared.isFilePackage(atPath: $0) }
+
+    /// BAM-150: the package flag of a path whose real icon was loaded with it; memory only.
+    nonisolated static func cachedIsPackage(path: String, modified: Date?) -> Bool? {
+        packageCache.object(forKey: key(path, modified))?.boolValue
+    }
 
     private struct ImageBox: @unchecked Sendable { let image: NSImage }
 
@@ -100,11 +115,11 @@ enum FileIcons {
     /// the line; a question already running keeps its place until it answers or times out. A late
     /// answer is still cached, but nothing asks again by itself: the cell shows the type's icon until
     /// it is drawn anew (scrolled back) or the icons are forgotten by a manual reload.
-    nonisolated static func real(path: String, modified: Date?) async -> NSImage? {
-        if let hit = cached(path: path, modified: modified) { return hit }
+    nonisolated static func real(path: String, modified: Date?, withPackageFlag: Bool = false, refresh: Bool = false) async -> NSImage? {
+        if !refresh, let hit = cached(path: path, modified: modified), !withPackageFlag || cachedIsPackage(path: path, modified: modified) != nil { return hit }
         let lane = lane(place(of: path))
         do {
-            let load = loader
+            let load = loader, check = packageCheck
             let boxed: ImageBox? = try await lane.gate.run {
                 if stuck(lane, 0) >= maxStuck { return nil }
                 // An unstructured Task does not inherit the caller's cancellation: scrolling away
@@ -116,6 +131,7 @@ enum FileIcons {
                         _ = stuck(lane, 1)
                         DispatchQueue.global(qos: .utility).async {
                             let box = ImageBox(image: load(path))
+                            if withPackageFlag { packageCache.setObject(NSNumber(value: check(path)), forKey: key(path, modified)) }
                             // Cached here, on the thread, so an answer that arrives after the caller was
                             // cancelled or timed out is kept for the next draw, not thrown away.
                             realCache.setObject(box.image, forKey: key(path, modified))
@@ -143,6 +159,7 @@ enum FileIcons {
     /// over and over on a share.
     nonisolated static func forgetReal() {
         realCache.removeAllObjects()
+        packageCache.removeAllObjects()
         laneLock.lock(); generationValue += 1; let g = generationValue; laneLock.unlock()
         if Thread.isMainThread { MainActor.assumeIsolated { FileIconsRefresh.shared.generation = g } }
         else { DispatchQueue.main.async { FileIconsRefresh.shared.generation = g } }

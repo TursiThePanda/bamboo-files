@@ -20,6 +20,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/thumb-verdict-tests"
 "$OUT/thumb-verdict-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/LocalNames.swift" "$ROOT/app/Tests/LocalNames/main.swift" \
+    -o "$OUT/local-names-tests"
+"$OUT/local-names-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/LazyMenu.swift" "$ROOT/app/Sources/ThumbnailJob.swift" "$ROOT/app/Sources/OffMainBlocking.swift" "$ROOT/app/Tests/LazyMenu/main.swift" \
     -o "$OUT/lazy-menu-tests"
 "$OUT/lazy-menu-tests"

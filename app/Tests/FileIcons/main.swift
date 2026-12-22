@@ -118,12 +118,50 @@ check(!FileIcons.mayWrite(asked: fa, shown: nil, cellIsAtRow: true), "row gone: 
 check(!FileIcons.mayWrite(asked: fa, shown: fa, cellIsAtRow: false), "cell left the row: not written")
 
 // Drawing only reads the cache: a slow load running does not hold it.
-FileIcons.loader = { _ in Thread.sleep(forTimeInterval: 1); return NSImage(size: NSSize(width: 8, height: 8)) }
-let tDraw = Date()
+FileIcons.loader = { _ in askedLock.lock(); asked += 1; askedLock.unlock(); Thread.sleep(forTimeInterval: 1); return NSImage(size: NSSize(width: 8, height: 8)) }
+let askedBeforeDraw = askedNow()
 let pending = Task { await FileIcons.real(path: "/Volumes/Slow/draw.txt", modified: nil) }
+// BAM-150: ask only once the loader is really running (the Task above may not have started yet).
+var waited = 0
+while askedNow() == askedBeforeDraw && waited < 200 { try? await Task.sleep(nanoseconds: 10_000_000); waited += 1 }
+check(askedNow() == askedBeforeDraw + 1, "the slow load is running before the cache is asked")
+let tDraw = Date()
 let draw = FileIcons.cached(path: "/Volumes/Slow/draw.txt", modified: nil)
 check(draw == nil && Date().timeIntervalSince(tDraw) < 0.2, "asking the cache while a slow load runs returns at once")
 _ = await pending.value
+
+// BAM-150: a late answer for one path is never served for another path (a view that moved on
+// to another file asks the cache under its own key).
+FileIcons.loader = { _ in Thread.sleep(forTimeInterval: 0.5); return NSImage(size: NSSize(width: 8, height: 8)) }
+let lateA = Task { await FileIcons.real(path: "/Volumes/Late/a", modified: nil) }
+check(FileIcons.cached(path: "/Volumes/Late/b", modified: nil) == nil, "another file has no icon while a is loading")
+_ = await lateA.value
+check(FileIcons.cached(path: "/Volumes/Late/a", modified: nil) != nil && FileIcons.cached(path: "/Volumes/Late/b", modified: nil) == nil, "the late answer is kept for its own path only")
+
+// BAM-150: the package flag is asked on the load thread, kept per path and date, and forgotten on reload.
+FileIcons.loader = { _ in NSImage(size: NSSize(width: 8, height: 8)) }
+FileIcons.packageCheck = { $0.hasSuffix(".app") }
+_ = await FileIcons.real(path: "/Volumes/Pkg/X.app", modified: nil, withPackageFlag: true)
+_ = await FileIcons.real(path: "/Volumes/Pkg/dir", modified: nil, withPackageFlag: true)
+check(FileIcons.cachedIsPackage(path: "/Volumes/Pkg/X.app", modified: nil) == true && FileIcons.cachedIsPackage(path: "/Volumes/Pkg/dir", modified: nil) == false, "package flag is cached beside the icon")
+check(FileIcons.cachedIsPackage(path: "/Volumes/Pkg/other", modified: nil) == nil, "no flag for a path never loaded with it")
+// An icon cached without the flag (grid) is loaded again when the flag is wanted.
+_ = await FileIcons.real(path: "/Volumes/Pkg/plain", modified: nil)
+let beforeFlag = askedNow()
+_ = await FileIcons.real(path: "/Volumes/Pkg/plain", modified: nil, withPackageFlag: true)
+check(FileIcons.cachedIsPackage(path: "/Volumes/Pkg/plain", modified: nil) == false, "an icon cached without the flag gets it when asked for")
+FileIcons.forgetReal()
+check(FileIcons.cachedIsPackage(path: "/Volumes/Pkg/X.app", modified: nil) == nil, "forgetReal forgets the package flags too")
+_ = beforeFlag
+
+// BAM-150: a sleeping place (icon or package question) does not hold up another one.
+FileIcons.timeout = 0.3
+FileIcons.loader = { path in if path.hasPrefix("/Volumes/Gone/") { Thread.sleep(forTimeInterval: 2) }; return NSImage(size: NSSize(width: 8, height: 8)) }
+let goneTask = Task { await FileIcons.real(path: "/Volumes/Gone/x", modified: nil, withPackageFlag: true) }
+let tOther = Date()
+let other = await FileIcons.real(path: "/Volumes/Fine/x", modified: nil, withPackageFlag: true)
+check(other != nil && Date().timeIntervalSince(tOther) < 0.25, "a sleeping volume does not delay another volume's icon")
+check(await goneTask.value == nil, "the sleeping volume's question is given up")
 
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
