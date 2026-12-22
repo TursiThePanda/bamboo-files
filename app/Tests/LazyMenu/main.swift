@@ -17,6 +17,17 @@ host.layoutSubtreeIfNeeded()
 RunLoop.main.run(until: Date().addingTimeInterval(0.3))
 check(built == 0 && LazyMenu<Text>.builds == 0, "drawn cell, menu never opened: no items built (\(built))")
 
+// Control: a plain .contextMenu { items() } must build its items when drawn, so the check
+// above proves something (the offscreen host does evaluate menu blocks).
+built = 0
+let plain = Text("cell").contextMenu { items() }
+let plainHost = NSHostingView(rootView: plain)
+plainHost.frame = NSRect(x: 0, y: 0, width: 100, height: 40)
+plainHost.layoutSubtreeIfNeeded()
+RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+check(built >= 1, "control: plain contextMenu builds its items when drawn (\(built))")
+built = 0
+
 // Opened: the body is evaluated and builds the items, once.
 let open = NSHostingView(rootView: LazyMenu { items() })
 open.frame = NSRect(x: 0, y: 0, width: 100, height: 40)

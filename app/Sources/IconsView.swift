@@ -454,7 +454,11 @@ private struct IconCell: View {
         .accessibilityLabel(item.tags.isEmpty ? item.displayName
             : String(localized: "\(item.displayName), tags: \(item.tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") { thumbnail = await Thumbnails.image(for: item.url, size: size, modified: item.modified, byteSize: item.size) }
+        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") {
+            // A cancelled load (scrolled away, zoomed) must not blank the thumbnail already shown.
+            let loaded = await Thumbnails.image(for: item.url, size: size, modified: item.modified, byteSize: item.size)
+            if !Task.isCancelled, let loaded { thumbnail = loaded }
+        }
     }
 }
 
@@ -573,6 +577,9 @@ enum Thumbnails {
     private static let quickLookSlots = AsyncGate(slots: 4)
     private static let requestTimeout: TimeInterval = 20
     private struct RepBox: @unchecked Sendable { let rep: QLThumbnailRepresentation }
+    /// The request is only handed to QLThumbnailGenerator (thread-safe) and to its cancel; nothing
+    /// here reads or changes it afterwards, so sharing it with the closures below is safe.
+    private struct RequestBox: @unchecked Sendable { let request: QLThumbnailGenerator.Request }
 
     /// Thumbnails are made in a few sizes, so zooming does not ask Quick Look at every step.
     static func bucket(_ size: CGFloat) -> CGFloat { [32, 64, 128, 256].first { $0 >= size } ?? 256 }
@@ -603,11 +610,12 @@ enum Thumbnails {
         // request is cancelled. A request that never answers (a file on a sleeping share) is
         // cancelled after `requestTimeout`; the slot is freed on every way out (run's defer).
         let rep: QLThumbnailRepresentation
+        let boxed = RequestBox(request: request)
         do {
             guard let box = try await quickLookSlots.run({
                 try await cancellableJob(timeout: requestTimeout) { (done: @escaping @Sendable (RepBox?) -> Void) in
-                    QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in done(rep.map(RepBox.init)) }
-                    return { QLThumbnailGenerator.shared.cancel(request) }
+                    QLThumbnailGenerator.shared.generateBestRepresentation(for: boxed.request) { rep, _ in done(rep.map(RepBox.init)) }
+                    return { QLThumbnailGenerator.shared.cancel(boxed.request) }
                 }
             }) else { return nil }
             rep = box.rep
