@@ -455,9 +455,10 @@ private struct IconCell: View {
             : String(localized: "\(item.displayName), tags: \(item.tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") {
-            // A cancelled load (scrolled away, zoomed) must not blank the thumbnail already shown.
+            // A cancelled load (scrolled away, zoomed) must not blank the thumbnail already shown;
+            // a finished load that has no thumbnail (nil) must show the icon again.
             let loaded = await Thumbnails.image(for: item.url, size: size, modified: item.modified, byteSize: item.size)
-            if !Task.isCancelled, let loaded { thumbnail = loaded }
+            if !Task.isCancelled { thumbnail = loaded }
         }
     }
 }
