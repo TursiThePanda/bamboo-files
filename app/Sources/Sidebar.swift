@@ -18,6 +18,8 @@ struct Sidebar: View {
     @ObservedObject private var network = NetworkBrowser.shared
     @ObservedObject private var phones = PhoneDetector.shared
     @ObservedObject private var names = SidebarNames.shared
+    /// BAM-151: redraws the tooltips that carry a folder name when its real name arrives.
+    @ObservedObject private var localNames = LocalNames.shared
     @ObservedObject private var settings = Settings.shared
     /// The row being renamed in place ("favorite:<id>", "search:<id>", "server:<id>", "host:<name>", "volume:<address>").
     @State private var renaming: String?
@@ -317,10 +319,10 @@ struct Sidebar: View {
                           tinted: !searchFolderMissing(search)) { searches.rename(search.id, to: $0) }
                     .opacity(searchFolderMissing(search) ? 0.5 : 1)
                     .help(searchFolderMissing(search)
-                          ? String(localized: "The folder “\(search.folderURL.displayName)” is not available.")
+                          ? String(localized: "The folder “\(LocalNames.shared.title(for: search.folderURL))” is not available.")
                           : searchTooltip(search))
                     .accessibilityHint(searchFolderMissing(search)
-                          ? String(localized: "The folder “\(search.folderURL.displayName)” is not available.")
+                          ? String(localized: "The folder “\(LocalNames.shared.title(for: search.folderURL))” is not available.")
                           : "")
                     .sidebarTag(Row.search(search.id), tab: window.activeTab) { selectedRow }
                     .contextMenu {

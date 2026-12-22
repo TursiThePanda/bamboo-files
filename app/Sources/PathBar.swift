@@ -6,6 +6,8 @@ struct PathBar: View {
     @ObservedObject var tab: TabModel
     /// Redraws the crumbs when a server is renamed.
     @ObservedObject private var servers = ServerStore.shared
+    /// BAM-151: redraws the crumbs (and a search's title) when a folder's real name arrives.
+    @ObservedObject private var names = LocalNames.shared
     /// In the window header the toolbar draws the capsule; the bar then adds no frame of its own.
     var inToolbar = false
     @State private var editing = false
@@ -220,6 +222,15 @@ struct PathBar: View {
     }
 
     private func components(of url: URL) -> [CrumbPart] {
+        // BAM-151: the structure is worked out once per folder; the names of local folders are
+        // read from LocalNames at every draw (memory only), so a real name arriving shows at once.
+        structure(of: url).map { part in
+            guard let folder = part.localFolder else { return part }
+            return CrumbPart(name: LocalNames.shared.title(for: folder), url: part.url, symbol: part.symbol, localFolder: folder)
+        }
+    }
+
+    private func structure(of url: URL) -> [CrumbPart] {
         if let virtual = VirtualLocation(url) {
             return [CrumbPart(name: virtual.title, url: url, symbol: virtual.symbol)]
         }
@@ -268,11 +279,13 @@ struct PathBar: View {
                 break
             }
             let isRoot = current.path == "/"
-            let isVolume = current.volumeURL?.standardizedFileURL == current
+            // The kernel's mount table answers from memory; asking the file for its volume would wait on a sleeping disk.
+            let isVolume = MountTable.isMountPoint(current.path)
             let symbol = isRoot ? "internaldrive.fill" : (isVolume ? "externaldrive.fill" : nil)
             // Folders show the name Finder and the sidebar show (Plocha for Desktop); a disk its own.
-            let name = isRoot ? current.displayName : isVolume ? current.lastPathComponent : current.localizedFolderName
-            list.insert(CrumbPart(name: name, url: current, symbol: symbol), at: 0)
+            // The name itself comes from LocalNames when drawn (see components(of:)); a disk keeps its own.
+            list.insert(CrumbPart(name: current.lastPathComponent, url: current, symbol: symbol,
+                                  localFolder: isRoot || !isVolume ? current : nil), at: 0)
             // Stop at a disk: /Volumes/home shows as "home", not "Macintosh HD › Volumes › home".
             if isRoot || isVolume { break }
             current = current.deletingLastPathComponent()
@@ -289,6 +302,8 @@ struct CrumbPart {
     let name: String
     let url: URL
     var symbol: String? = nil
+    /// Set for a local folder whose name is looked up in LocalNames when the bar is drawn.
+    var localFolder: URL? = nil
 }
 
 private struct Crumb: View {
