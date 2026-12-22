@@ -41,6 +41,11 @@ let c = write("c.jpg", "CCCC")
 let seen = stamp(c)
 check(FileStamp.judge(root.appendingPathComponent("none.jpg"), against: seen) == .gone, "a file that is not in its folder is gone")
 
+// A link whose target is out of reach (ejected disk) is not "gone": the name is there.
+let dangling = root.appendingPathComponent("dangling.jpg")
+try? FileManager.default.createSymbolicLink(atPath: dangling.path, withDestinationPath: "/Volumes/NoSuchDisk-bamboo/x.jpg")
+check(FileStamp.judge(dangling, against: seen) == .unknown, "a link to a vanished target is not declared gone")
+
 // Same size, replaced: the file number (local disk) or the creation time tells.
 do {
     try FileManager.default.removeItem(at: c)

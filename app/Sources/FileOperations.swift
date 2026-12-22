@@ -42,6 +42,9 @@ final class FileJob: ObservableObject, Identifiable {
     nonisolated(unsafe) var emptied: [FolderMerge.EmptiedFolder] = []
     /// Items that Replace moved to the Trash. Written by the worker only.
     nonisolated(unsafe) var replaced: [FileUndo.Step] = []
+    /// Names where Replace put the new item in (swapIn). Written by the worker only, so the main
+    /// thread asks the disk for nothing (a share that does not answer would freeze the window).
+    nonisolated(unsafe) var arrived: [URL] = []
     /// What each copied item looked like when it arrived, for Undo (see FileUndo.created).
     /// Written by the worker only, so the main thread need not look at thousands of files.
     nonisolated(unsafe) var marks: [URL: FileUndo.Mark] = [:]
@@ -230,7 +233,7 @@ final class FileQueue: ObservableObject {
                     // Registered first, so in the one undo group it runs last: after the new
                     // items have left, the replaced ones come back from the Trash.
                     // The new file is under the name of the replaced one: the viewer is told in the same message.
-                    if !job.overwrite { FileUndo.moved(job.replaced, arrived: job.replaced.map(\.from).filter(FileUndo.exists), action: job.kind == .move ? String(localized: "Move", comment: "Undo action name (Edit > Undo Move)") : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager) }
+                    if !job.overwrite { FileUndo.moved(job.replaced, arrived: job.arrived, action: job.kind == .move ? String(localized: "Move", comment: "Undo action name (Edit > Undo Move)") : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager) }
                     if job.kind == .copy && !job.overwrite {
                         FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager, marks: job.marks)
                     } else if job.kind == .move {

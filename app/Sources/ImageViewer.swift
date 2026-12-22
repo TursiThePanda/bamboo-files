@@ -514,8 +514,9 @@ final class ViewerModel: ObservableObject {
     func trash() {
         guard let url = current, begin(url) else { return }
         Task {
-            defer { busy.end(url) }
-            guard await confirmShown(url) else { return }
+            // Released once, by hand: the loop below runs on after the lock is let go, and a
+            // second action on the same picture may hold it by then.
+            guard await confirmShown(url) else { busy.end(url); return }
             // A share without a Trash asks first (the file may be changed meanwhile: it is looked at
             // again after the answer) and deletes in the background (BAM-154).
             let stamp = stamps[url]

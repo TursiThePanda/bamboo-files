@@ -109,7 +109,11 @@ struct FileStamp: Equatable, Sendable {
 
     /// Why a look at the file failed, as a verdict.
     nonisolated static func judge(failure error: Errno, of url: URL) -> Verdict {
-        failure(error.code, parent: error.code == ENOENT ? parent(of: url) : .unusable)
+        // A link whose target is out of reach (ejected disk, silent share) fails with ENOENT too, in a
+        // folder that answers: if the name itself is there, nothing is known about the target.
+        var link = stat()
+        if error.code == ENOENT, lstat(url.path, &link) == 0 { return .unknown }
+        return failure(error.code, parent: error.code == ENOENT ? parent(of: url) : .unusable)
     }
 
     /// The verdict by the stamp, ready now (see `verdict(of:against:timeout:)`).
