@@ -42,6 +42,16 @@ struct ViewerList: Equatable {
     /// Where the selected place is in the strip, nil when it has left.
     var selectedIndex: Int? { selected.flatMap { presentIDs.firstIndex(of: $0) } }
 
+    /// What Undo/Redo does to the strip while the picture at `shownIndex` is on screen: the changed list
+    /// and the position of the picture to show afterwards (taken after the moves, since the selection can
+    /// pass to another place on the way), nil when the shown picture is gone.
+    func afterMoves(_ moves: [(from: URL, to: URL)], shownIndex: Int) -> (list: ViewerList, index: Int?) {
+        var next = self
+        next.select(at: shownIndex)
+        next.apply(moves)
+        return (next, next.selectedIndex)
+    }
+
     /// A stale place leaves because place `keeper` holds its name.
     private mutating func leaveStale(_ j: Int, keeper: Int) {
         if selected == items[j].id { selected = items[keeper].id }

@@ -560,13 +560,10 @@ final class ViewerModel: ObservableObject {
     /// being looked at stays selected. Nothing reads the folder: only the moves are looked at.
     /// A name that is in a move may belong to another file now, so nothing cached under it is kept.
     func undone(_ steps: [FileUndo.Step]) {
-        list.select(at: index)
-        let shownID = list.selected
         let shown = current
         let shownImage = shown.flatMap { cache[$0] }
         let shownThumb = shown.flatMap { thumbnails.object(forKey: $0 as NSURL) }
-        var next = list
-        next.apply(steps.map { (from: $0.from, to: $0.to) })
+        let (next, shownIndex) = list.afterMoves(steps.map { (from: $0.from, to: $0.to) }, shownIndex: index)
         guard next != list else { return }
         list = next
         let touched = Set(steps.flatMap { [$0.from, $0.to] })
@@ -581,7 +578,7 @@ final class ViewerModel: ObservableObject {
         _ = Self.generation.next()
         urls = next.urls
         if urls.isEmpty { window?.close(); return }
-        if let shownID, let i = next.presentIDs.firstIndex(of: shownID) {
+        if let i = shownIndex {
             index = i
             let now = urls[i]
             if now == shown, !touched.contains(now) { if shownImage == nil { load() }; return }

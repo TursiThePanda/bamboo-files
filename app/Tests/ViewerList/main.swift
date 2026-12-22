@@ -165,6 +165,10 @@ do {
     list2.apply(from: b, to: a)
     check(names(list2) == ["x.jpg", "a.jpg"], "undo with a stale selected place: the name stays once")
     check(list2.selectedIndex.map { list2.urls[$0] } == a, "undo with a stale selected place: the name a stays selected")
+    // The decision Undo makes (ViewerModel.undone uses it): the shown picture a stays shown.
+    let r = ViewerList([a, x, b]).afterMoves([(from: b, to: a)], shownIndex: 0)
+    check(r.index != nil && r.list.urls[r.index!] == a, "afterMoves: the picture on screen stays a, not the one at the old position")
+    check(ViewerList([a, b]).afterMoves([(from: a, to: c)], shownIndex: 1).index == 1, "afterMoves: an untouched shown picture keeps its place")
     // Selection of another place is not moved by an earlier one leaving.
     var list3 = ViewerList([a, b, c])
     list3.select(at: 1)
