@@ -279,7 +279,8 @@ struct PathBar: View {
                 break
             }
             let isRoot = current.path == "/"
-            let isVolume = current.volumeURL?.standardizedFileURL == current
+            // The kernel's mount table answers from memory; asking the file for its volume would wait on a sleeping disk.
+            let isVolume = MountTable.isMountPoint(current.path)
             let symbol = isRoot ? "internaldrive.fill" : (isVolume ? "externaldrive.fill" : nil)
             // Folders show the name Finder and the sidebar show (Plocha for Desktop); a disk its own.
             // The name itself comes from LocalNames when drawn (see components(of:)); a disk keeps its own.

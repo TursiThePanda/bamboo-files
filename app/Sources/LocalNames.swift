@@ -16,8 +16,15 @@ final class LocalNames: ObservableObject, @unchecked Sendable {
     /// Runs on the main queue after a name arrived and `version` was raised (the tests wait on it).
     nonisolated(unsafe) var onArrival: (() -> Void)?
 
-    init(resolve: @escaping @Sendable (String) -> String = { FileManager.default.displayName(atPath: $0) }) {
+    init(resolve: @escaping @Sendable (String) -> String = LocalNames.diskName) {
         self.resolve = resolve
+    }
+
+    /// The disk's name for a path. A package keeps its name on disk: its display name may drop the extension.
+    @Sendable static func diskName(_ path: String) -> String {
+        let url = URL(fileURLWithPath: path)
+        if (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true { return url.lastPathComponent }
+        return FileManager.default.displayName(atPath: path)
     }
 
     func title(for url: URL) -> String {

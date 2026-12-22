@@ -246,14 +246,6 @@ extension URL {
     }
 
     var volumeURL: URL? { try? resourceValues(forKeys: [.volumeURLKey]).volume }
-
-    /// A local folder's name as Finder shows it (Plocha for Desktop). A package keeps its name
-    /// on disk: its localized name would drop the extension.
-    var localizedFolderName: String {
-        guard isFileURL, let v = try? resourceValues(forKeys: [.localizedNameKey, .isPackageKey]),
-              v.isPackage != true, let name = v.localizedName else { return lastPathComponent }
-        return name
-    }
 }
 
 /// Unix permissions and owners, the way `ls -l` shows them.
