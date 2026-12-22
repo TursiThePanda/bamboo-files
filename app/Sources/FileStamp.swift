@@ -156,6 +156,27 @@ struct FileStamp: Equatable, Sendable {
         return judge(url, against: stamp) == .same
     }
 
+    /// Has the file certainly gone? Only when its folder answers and the name is not in it (`.gone`):
+    /// a disk that was ejected or a share that does not answer says nothing (BAM-155), and a file
+    /// that is there is not gone. Off the main thread; waits `timeout` at most.
+    static func vanished(_ url: URL, timeout: TimeInterval = 5) async -> Bool {
+        await verdict(of: url, against: nil, timeout: timeout) == .gone
+    }
+
+    /// Deletes for good what the person agreed to delete, but only the items that `stillSame` still
+    /// vouches for (nil: all). The rest are kept and named: they were changed, replaced, gone or not
+    /// reachable, which cannot be told apart here (BAM-155). Blocks: call it off the main thread.
+    nonisolated static func removeChecked(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)?)
+        -> (deleted: [URL], kept: [String], failed: [(url: URL, error: Error)]) {
+        var deleted: [URL] = [], kept: [String] = []
+        var failed: [(url: URL, error: Error)] = []
+        for url in urls {
+            if let stillSame, !stillSame(url) { kept.append(url.lastPathComponent); continue }
+            do { try FileManager.default.removeItem(at: url); deleted.append(url) } catch { failed.append((url, error)) }
+        }
+        return (deleted, kept, failed)
+    }
+
     /// Resumes a continuation once, whichever of two callers comes first.
     private final class Once<T: Sendable>: @unchecked Sendable {
         private let lock = NSLock()

@@ -42026,42 +42026,122 @@
         }
       }
     },
-    "They were changed or replaced while the question was open, so they were kept:" : {
+    "After the question they could not be confirmed as the same files (changed, replaced, gone or not reachable), so they were kept:" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Během dotazu byly změněny nebo nahrazeny, proto zůstaly:"
+            "value" : "Po dotazu se nepodařilo potvrdit, že jde o tytéž soubory (změněné, nahrazené, zmizelé nebo nedostupné), proto zůstaly:"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sie wurden geändert oder ersetzt, während die Frage offen war, und blieben deshalb erhalten:"
+            "value" : "Nach der Rückfrage ließ sich nicht bestätigen, dass es noch dieselben Dateien sind (geändert, ersetzt, verschwunden oder nicht erreichbar); sie wurden deshalb behalten:"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se modificaron o se sustituyeron mientras la pregunta estaba abierta, así que se conservaron:"
+            "value" : "Tras la pregunta no se pudo confirmar que fueran los mismos archivos (modificados, reemplazados, desaparecidos o inaccesibles), así que se conservaron:"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ils ont été modifiés ou remplacés pendant que la question était ouverte ; ils ont donc été conservés :"
+            "value" : "Après la question, il n’a pas été possible de confirmer qu’il s’agissait des mêmes fichiers (modifiés, remplacés, disparus ou inaccessibles) ; ils ont donc été conservés :"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sono stati modificati o sostituiti mentre la domanda era aperta, quindi sono stati conservati:"
+            "value" : "Dopo la domanda non è stato possibile confermare che fossero gli stessi file (modificati, sostituiti, scomparsi o non raggiungibili), quindi sono stati conservati:"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zostały zmienione lub zastąpione, gdy pytanie było otwarte, więc je zachowano:"
+            "value" : "Po pytaniu nie udało się potwierdzić, że to te same pliki (zmienione, zastąpione, zniknęły lub są niedostępne), więc je zachowano:"
+          }
+        }
+      }
+    },
+    "This file no longer exists" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento soubor už neexistuje"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei existiert nicht mehr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo ya no existe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’existe plus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non esiste più"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik już nie istnieje"
+          }
+        }
+      }
+    },
+    "It was deleted outside Bamboo Files. The window is closed because there is nothing left to show." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Byl smazán mimo Bamboo Files. Okno se zavřelo, protože už není co zobrazit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie wurde außerhalb von Bamboo Files gelöscht. Das Fenster wird geschlossen, weil nichts mehr anzuzeigen ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminó fuera de Bamboo Files. La ventana se cierra porque ya no queda nada que mostrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il a été supprimé en dehors de Bamboo Files. La fenêtre se ferme, car il n’y a plus rien à afficher."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È stato eliminato fuori da Bamboo Files. La finestra si chiude perché non c’è più nulla da mostrare."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Został usunięty poza Bamboo Files. Okno się zamyka, bo nie ma już nic do pokazania."
           }
         }
       }

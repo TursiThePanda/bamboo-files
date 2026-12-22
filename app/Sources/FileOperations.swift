@@ -260,12 +260,12 @@ final class FileQueue: ObservableObject {
     /// `done` is called once everything has ended (also after the delete that ran off the main
     /// thread) with the items that are gone: moved to the Trash or deleted. Not the cancelled or failed ones.
     /// `stillSame`: asked off the main thread for each item of a location without a Trash, after the
-    /// person said Delete: false keeps the item (it was changed or replaced while the question was
-    /// open, BAM-154) and says so.
+    /// person said Delete (also for items in the Trash): false keeps the item (it was changed or replaced
+    /// while the question was open, BAM-154) and says so.
     static func trash(_ urls: [URL], done: (@MainActor ([URL]) -> Void)? = nil, stillSame: (@Sendable (URL) -> Bool)? = nil) {
         if let first = urls.first, !first.isFileURL { RemoteFiles.delete(urls); done?([]); return }
         if let first = urls.first, TrashStore.shared.contains(first.deletingLastPathComponent()) {
-            TrashStore.deletePermanently(urls, done: done)
+            TrashStore.deletePermanently(urls, stillSame: stillSame, done: done)
             return
         }
         var noTrash: [URL] = []
@@ -309,19 +309,10 @@ final class FileQueue: ObservableObject {
         guard DestructiveAsk.confirm(alert) else { done?(removed); return }
         // Usually on a network share: off the main thread, so the window does not wait for it.
         Task.detached(priority: .userInitiated) {
-            var failed: [(url: URL, error: Error)] = []
-            var deleted: [URL] = []
-            var kept: [String] = []
-            for url in noTrash {
-                if let stillSame, !stillSame(url) { kept.append(url.lastPathComponent); continue }
-                do { try FileManager.default.removeItem(at: url); deleted.append(url) } catch { failed.append((url, error)) }
-            }
+            let (deleted, kept, failed) = FileStamp.removeChecked(noTrash, stillSame: stillSame)
             await MainActor.run { [failed, deleted, kept] in
                 done?(removed + deleted)
-                if !kept.isEmpty {
-                    Alerts.error(String(localized: "Some items were not deleted"),
-                                 detail: String(localized: "They were changed or replaced while the question was open, so they were kept:") + "\n" + kept.joined(separator: "\n"))
-                }
+                reportKept(kept)
                 if failed.isEmpty { return }
                 if failed.count == 1 {
                     Alerts.error(String(localized: "Could not delete \(failed[0].url.lastPathComponent)", comment: "%@ is a file name"), failed[0].error)
@@ -330,6 +321,14 @@ final class FileQueue: ObservableObject {
                 }
             }
         }
+    }
+
+    /// Tells which items a delete for good left alone because they could not be vouched for (BAM-155).
+    @MainActor
+    static func reportKept(_ kept: [String]) {
+        guard !kept.isEmpty else { return }
+        Alerts.error(String(localized: "Some items were not deleted"),
+                     detail: String(localized: "After the question they could not be confirmed as the same files (changed, replaced, gone or not reachable), so they were kept:") + "\n" + kept.prefix(12).joined(separator: "\n") + (kept.count > 12 ? "\n…" : ""))
     }
 
     /// "name: reason" lines for one alert about several items. A long list is cut: an alert
