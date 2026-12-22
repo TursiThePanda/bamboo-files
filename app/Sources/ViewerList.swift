@@ -2,40 +2,83 @@ import Foundation
 
 /// The pictures the image viewer steps through (BAM-152).
 ///
-/// `order` is every picture the viewer was opened with, in the order the tab showed them, and it
-/// never loses one: a picture that is trashed or moved out only leaves `present`. When Undo
+/// The list is every picture the viewer was opened with, in the order the tab showed them, and it
+/// never loses one: a picture that is trashed or moved out only leaves the strip. When Undo
 /// brings it back it takes its old place again, with no folder read: the list only learns it
 /// from the file moves the undo manager reports.
-struct ViewerList {
-    private(set) var order: [URL]
-    private var present: Set<URL>
-
-    init(_ urls: [URL]) {
-        order = urls
-        present = Set(urls)
+///
+/// A place is told from another by its own number, never by its address: a name can belong to one
+/// file now and to another later (delete a.jpg, rename b.jpg to a.jpg), and a name is in the strip
+/// at most once.
+struct ViewerList: Equatable {
+    struct Item: Equatable {
+        let id: Int
+        var url: URL
+        var present: Bool
+        /// When it left the strip (a counter): the one that left last is the first to come back.
+        var gone = 0
     }
 
-    /// The pictures now in the list, in order.
-    var urls: [URL] { order.filter(present.contains) }
+    private(set) var items: [Item]
+    private var leaves = 0
+
+    init(_ urls: [URL]) {
+        items = urls.enumerated().map { Item(id: $0.offset, url: $0.element, present: true) }
+    }
+
+    /// The pictures now in the list, in order. No address is in it twice.
+    var urls: [URL] { items.filter(\.present).map(\.url) }
+
+    /// The own numbers of the places in the strip, in order.
+    var presentIDs: [Int] { items.filter(\.present).map(\.id) }
+
+    private func presentIndex(_ url: URL) -> Int? { items.firstIndex { $0.present && $0.url == url } }
+
+    private mutating func leave(_ i: Int) {
+        leaves += 1
+        items[i].present = false
+        items[i].gone = leaves
+    }
 
     /// The picture is no longer in the folder (trashed, moved away).
-    mutating func remove(_ url: URL) { present.remove(url) }
+    mutating func remove(_ url: URL) {
+        if let i = presentIndex(url) { leave(i) }
+    }
 
     /// The picture got another name; it keeps its place.
     mutating func rename(_ old: URL, to new: URL) {
-        guard let i = order.firstIndex(of: old) else { return }
-        order[i] = new
-        if present.remove(old) != nil { present.insert(new) }
+        if let i = presentIndex(old) { items[i].url = new }
     }
 
-    /// What a finished move does to the list: a picture of the list that moved within its folder
-    /// was renamed, one that left the folder is gone, and one the list knew before that comes
-    /// back (Undo of a trash, a move or a rename that removed it) is in again.
-    mutating func apply(from: URL, to: URL) {
-        if present.contains(from) {
-            if Self.sameFolder(from, to) { rename(from, to: to) } else { remove(from) }
-        } else if order.contains(to) {
-            present.insert(to)
+    /// What one finished move does to the list.
+    mutating func apply(from: URL, to: URL) { apply([(from: from, to: to)]) }
+
+    /// What the moves of one Undo or Redo do to the list. They are done one by one but belong
+    /// together, so each is looked up in the list as it was before the first one: with a -> b and
+    /// b -> a every picture is found by its own old name. A picture of the list that moved within
+    /// its folder was renamed, one that left the folder is gone, and one the list knew before
+    /// that comes back (Undo of a trash, a move or a rename that removed it) is in again, at its
+    /// old place, unless a picture of the strip has that name.
+    mutating func apply(_ moves: [(from: URL, to: URL)]) {
+        var renamed: [Int: URL] = [:]   // index -> new address
+        var left: [Int] = []
+        var back: [URL] = []
+        for move in moves {
+            if let i = presentIndex(move.from) {
+                if renamed[i] != nil || left.contains(i) { continue }
+                if Self.sameFolder(move.from, move.to) { renamed[i] = move.to } else { left.append(i) }
+            } else if let i = renamed.first(where: { $0.value == move.from })?.key {
+                // A step goes on from where an earlier one of the batch left the picture.
+                if Self.sameFolder(move.from, move.to) { renamed[i] = move.to } else { renamed[i] = nil; left.append(i) }
+            } else {
+                back.append(move.to)
+            }
+        }
+        for i in left { leave(i) }
+        for (i, to) in renamed { items[i].url = to }
+        for to in back where presentIndex(to) == nil {
+            let candidates = items.indices.filter { !items[$0].present && items[$0].url == to }
+            if let i = candidates.max(by: { items[$0].gone < items[$1].gone }) { items[i].present = true }
         }
     }
 

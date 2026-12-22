@@ -73,5 +73,70 @@ do {
     check(names(list) == ["a.jpg", "b.jpg"], "moves of other files are ignored")
 }
 
+// A name that passes to another file: delete a, rename b to a.
+do {
+    var list = ViewerList([a, b, c])
+    list.remove(a)
+    list.rename(b, to: a)
+    check(names(list) == ["a.jpg", "c.jpg"], "a name is in the strip once (delete a, rename b to a)")
+    check(Set(list.urls).count == list.urls.count, "no address twice")
+    // Undo the rename, then the trash.
+    list.apply(from: a, to: b)
+    check(names(list) == ["b.jpg", "c.jpg"], "undo of the rename: b has its name back")
+    list.apply(from: u("a.jpg", in: trash), to: a)
+    check(names(list) == ["a.jpg", "b.jpg", "c.jpg"], "undo of the trash: order as at the start")
+    // And forward again.
+    list.apply(from: a, to: u("a.jpg", in: trash))
+    check(names(list) == ["b.jpg", "c.jpg"], "redo of the trash")
+    list.apply(from: b, to: a)
+    check(names(list) == ["a.jpg", "c.jpg"], "redo of the rename: b is a, in b's place")
+    list.apply(from: a, to: b)
+    list.apply(from: u("a.jpg", in: trash), to: a)
+    check(names(list) == ["a.jpg", "b.jpg", "c.jpg"], "and a second undo gives the start again")
+}
+
+// The picture that came back is the one that left, even with the same name on a newer one.
+do {
+    var list = ViewerList([a, b, c])
+    list.remove(a)
+    list.rename(b, to: a)
+    // The old a comes back while the new a is still there: it must not make a second a.
+    list.apply(from: u("a.jpg", in: trash), to: a)
+    check(names(list) == ["a.jpg", "c.jpg"], "a name taken by a picture of the strip is not given twice")
+}
+
+// A batch where names are exchanged (a -> b, b -> a): each picture is found by its old name.
+do {
+    var list = ViewerList([a, b, c])
+    list.apply([(from: a, to: b), (from: b, to: a)])
+    check(names(list) == ["b.jpg", "a.jpg", "c.jpg"], "swap in one batch: both keep their places, both names once")
+    list.apply([(from: b, to: a), (from: a, to: b)])
+    check(names(list) == ["a.jpg", "b.jpg", "c.jpg"], "undo of the swap: as at the start")
+    list.apply([(from: a, to: b), (from: b, to: a)])
+    check(names(list) == ["b.jpg", "a.jpg", "c.jpg"], "redo of the swap")
+    // Through a third name, step by step (a -> t, b -> a, t -> b).
+    var list2 = ViewerList([a, b, c])
+    let t = u("t.jpg")
+    list2.apply([(from: a, to: t), (from: b, to: a), (from: t, to: b)])
+    check(names(list2) == ["b.jpg", "a.jpg", "c.jpg"], "a three step swap: each picture ends under its last name")
+    check(Set(list2.urls).count == 3, "a three step swap has no name twice")
+}
+
+// The strip order after the pictures went and came back is the order at the start, for every
+// order of undo.
+do {
+    var list = ViewerList([a, b, c, d])
+    list.remove(b)
+    list.remove(c)
+    list.rename(d, to: b)
+    list.rename(a, to: c)
+    check(names(list) == ["c.jpg", "b.jpg"], "mixed: names handed on")
+    list.apply(from: c, to: a)
+    list.apply(from: b, to: d)
+    list.apply(from: u("c.jpg", in: trash), to: c)
+    list.apply(from: u("b.jpg", in: trash), to: b)
+    check(names(list) == ["a.jpg", "b.jpg", "c.jpg", "d.jpg"], "mixed: all undone, the start")
+}
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

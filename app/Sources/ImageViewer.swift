@@ -542,36 +542,49 @@ final class ViewerModel: ObservableObject {
     }
 
     private func moveCaches(from old: URL, to new: URL) {
+        // Whatever was cached under the new name belonged to another file.
         cache[new] = cache.removeValue(forKey: old)
+        thumbnails.removeObject(forKey: new as NSURL)
         if let thumb = thumbnails.object(forKey: old as NSURL) { thumbnails.setObject(thumb, forKey: new as NSURL) }
         thumbnails.removeObject(forKey: old as NSURL)
+        revisions[new, default: 0] += 1
     }
 
     /// Edit > Undo or Redo moved files: a picture that came back is in the strip again at its
     /// old place, one that went (Redo) leaves it, one renamed back has its old name. The picture
     /// being looked at stays selected. Nothing reads the folder: only the moves are looked at.
+    /// A name that is in a move may belong to another file now, so nothing cached under it is kept.
     func undone(_ steps: [FileUndo.Step]) {
+        let shownID = list.presentIDs.indices.contains(index) ? list.presentIDs[index] : nil
         let shown = current
+        let shownImage = shown.flatMap { cache[$0] }
+        let shownThumb = shown.flatMap { thumbnails.object(forKey: $0 as NSURL) }
         var next = list
-        for step in steps { next.apply(from: step.from, to: step.to) }
-        let now = next.urls
-        guard now != urls else { list = next; return }
+        next.apply(steps.map { (from: $0.from, to: $0.to) })
+        guard next != list else { return }
         list = next
-        for step in steps {
-            if let shown, step.from == shown, now.contains(step.to) { moveCaches(from: step.from, to: step.to) }
-            else if !now.contains(step.from) { cache[step.from] = nil; thumbnails.removeObject(forKey: step.from as NSURL) }
-            // A file that comes back may be another one than the thumbnail seen before.
-            if now.contains(step.to) { thumbnails.removeObject(forKey: step.to as NSURL) }
+        let touched = Set(steps.flatMap { [$0.from, $0.to] })
+        for url in touched {
+            cache[url] = nil
+            thumbnails.removeObject(forKey: url as NSURL)
+            revisions[url, default: 0] += 1
         }
-        urls = now
-        if now.isEmpty { window?.close(); return }
-        if let shown, let i = now.firstIndex(of: shown) {
+        urls = next.urls
+        if urls.isEmpty { window?.close(); return }
+        if let shownID, let i = next.presentIDs.firstIndex(of: shownID) {
             index = i
-        } else if let shown, let renamed = steps.first(where: { $0.from == shown })?.to, let i = now.firstIndex(of: renamed) {
-            index = i
+            let now = urls[i]
+            if now == shown, !touched.contains(now) { return }
+            if now != shown, let shownImage {
+                // The same file under its other name keeps what was decoded.
+                cache[now] = shownImage
+                if let shownThumb { thumbnails.setObject(shownThumb, forKey: now as NSURL) }
+                return
+            }
+            load()
         } else {
             // The picture on screen went: the one that takes its place is shown.
-            index = min(index, now.count - 1)
+            index = min(index, urls.count - 1)
             renaming = false
             load()
         }
