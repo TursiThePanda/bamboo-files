@@ -88,5 +88,27 @@ try? await Task.sleep(nanoseconds: 3_500_000_000)
 check(FileIcons.cached(path: "/Volumes/Asleep/f0.jpg", modified: nil) != nil, "a late answer is cached by the thread")
 check(FileIcons.stuckCount(place: "/Volumes/Asleep") == 0, "stuck count drains when the threads return (\(FileIcons.stuckCount(place: "/Volumes/Asleep")))")
 
+// A slow but answering place: cancelled running questions keep their place until they answer, so
+// quick scrolling cannot fill the stuck count and starve the cells that are visible afterwards.
+FileIcons.timeout = 10
+FileIcons.loader = { _ in
+    Thread.sleep(forTimeInterval: 1)
+    return NSImage(size: NSSize(width: 8, height: 8))
+}
+for wave in 0..<2 {
+    let batch = (0..<3).map { i in Task { await FileIcons.real(path: "/Volumes/Slow/w\(wave)-\(i).jpg", modified: nil) } }
+    try? await Task.sleep(nanoseconds: 100_000_000)
+    for task in batch { task.cancel() }
+    for task in batch { _ = await task.value }
+}
+let visible = await FileIcons.real(path: "/Volumes/Slow/visible.jpg", modified: nil)
+check(visible != nil, "after quick scrolling a visible cell still gets its icon on a slow place")
+
+// A manual reload forgets real icons and bumps the generation cells watch.
+let gen0 = FileIcons.generation
+check(FileIcons.cached(path: "/Volumes/Slow/visible.jpg", modified: nil) != nil, "icon cached before reload")
+FileIcons.forgetReal()
+check(FileIcons.cached(path: "/Volumes/Slow/visible.jpg", modified: nil) == nil && FileIcons.generation == gen0 + 1, "forgetReal empties the cache and bumps the generation")
+
 print(failures == 0 ? "ALL OK" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

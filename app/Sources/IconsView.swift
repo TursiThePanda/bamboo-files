@@ -409,7 +409,9 @@ private struct IconCell: View {
     @State private var thumbnail: NSImage?
     /// BAM-147: the file's own icon, once loaded off the main thread.
     /// With the modification date it was loaded for; an icon of older content is not shown.
-    @State private var realIcon: (modified: Date?, image: NSImage)?
+    @State private var realIcon: (modified: Date?, generation: Int, image: NSImage)?
+    /// Changes when the real icons are forgotten (manual reload): the cell asks again.
+    @ObservedObject private var refresh = FileIconsRefresh.shared
     @State private var hovering = false
     @Environment(\.colorSchemeContrast) private var contrast
     /// A tag learned from the file joins the list later (BAM-147); the dot shows then.
@@ -418,14 +420,14 @@ private struct IconCell: View {
     /// Never asks the file: the real icon when it is in memory, else the type's.
     private var shownIcon: NSImage {
         guard item.url.isFileURL else { return item.quickIcon }
-        if let realIcon, realIcon.modified == item.modified { return item.themedIcon(realIcon.image) }
+        if let realIcon, realIcon.modified == item.modified, realIcon.generation == refresh.generation { return item.themedIcon(realIcon.image) }
         if let hit = FileIcons.cached(path: item.url.path, modified: item.modified) { return item.themedIcon(hit) }
         return item.quickIcon
     }
 
     fileprivate func loadRealIcon() async {
         guard item.url.isFileURL else { return }
-        if let icon = await FileIcons.real(path: item.url.path, modified: item.modified), !Task.isCancelled { realIcon = (item.modified, icon) }
+        if let icon = await FileIcons.real(path: item.url.path, modified: item.modified), !Task.isCancelled { realIcon = (item.modified, refresh.generation, icon) }
     }
 
     /// Hover uses the same shapes as the selection (a box round the icon, a pill round the
@@ -472,7 +474,7 @@ private struct IconCell: View {
         .accessibilityLabel(item.tags.isEmpty ? item.displayName
             : String(localized: "\(item.displayName), tags: \(item.tags.joined(separator: ", "))", comment: "VoiceOver: a file name, then its tag names"))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") {
+        .task(id: "\(item.url.absoluteString)#\(Thumbnails.bucket(size))#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)#\(refresh.generation)") {
             // A cancelled load (scrolled away, zoomed) must not blank the thumbnail already shown;
             // a finished load that has no thumbnail (nil) must show the icon again.
             let loaded = await Thumbnails.image(for: item.url, size: size, modified: item.modified, byteSize: item.size)
@@ -481,7 +483,7 @@ private struct IconCell: View {
             if !item.isDirectory, FileIcons.asksForRealIcon(isDirectory: false, gotPicture: loaded != nil) { await loadRealIcon() }
         }
         // A folder, app or package has no picture to wait for: its own icon at once.
-        .task(id: "\(item.url.absoluteString)#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)") {
+        .task(id: "\(item.url.absoluteString)#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)#\(refresh.generation)") {
             if item.isDirectory { await loadRealIcon() }
         }
     }

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import UniformTypeIdentifiers
 
 /// BAM-147: icons for files without touching the disk while a view is drawn.
@@ -90,9 +91,11 @@ enum FileIcons {
     nonisolated static func cached(path: String, modified: Date?) -> NSImage? { realCache.object(forKey: key(path, modified)) }
 
     /// The real icon of `path`, loaded off the calling thread, on the line of its place. Nil when
-    /// the caller is cancelled (scrolled away) before or while it waits, when the place does not
-    /// answer within `timeout`, or when it already has `maxStuck` unanswered questions. A question
-    /// that was given up is not cached; the next draw asks again.
+    /// the caller is cancelled (scrolled away), when the place does not answer within `timeout`, or
+    /// when it already has `maxStuck` unanswered questions. A cancelled caller that still waits leaves
+    /// the line; a question already running keeps its place until it answers or times out. A late
+    /// answer is still cached, but nothing asks again by itself: the cell shows the type's icon until
+    /// it is drawn anew (scrolled back) or the icons are forgotten by a manual reload.
     nonisolated static func real(path: String, modified: Date?) async -> NSImage? {
         if let hit = cached(path: path, modified: modified) { return hit }
         let lane = lane(place(of: path))
@@ -100,18 +103,24 @@ enum FileIcons {
             let load = loader
             let boxed: ImageBox? = try await lane.gate.run {
                 if stuck(lane, 0) >= maxStuck { return nil }
-                return try await cancellableJob(timeout: timeout) { (done: @escaping @Sendable (ImageBox?) -> Void) in
-                    _ = stuck(lane, 1)
-                    DispatchQueue.global(qos: .utility).async {
-                        let box = ImageBox(image: load(path))
-                        // Cached here, on the thread, so an answer that arrives after the caller was
-                        // cancelled or timed out is kept for the next draw, not thrown away.
-                        realCache.setObject(box.image, forKey: key(path, modified))
-                        _ = stuck(lane, -1)
-                        done(box)
+                // An unstructured Task does not inherit the caller's cancellation: scrolling away
+                // must not give up the place while the thread still runs, or quick scrolling fills
+                // `stuck` and starves the cells that are visible afterwards. The place is held until
+                // the answer or the timeout.
+                return try await Task {
+                    try await cancellableJob(timeout: timeout) { (done: @escaping @Sendable (ImageBox?) -> Void) in
+                        _ = stuck(lane, 1)
+                        DispatchQueue.global(qos: .utility).async {
+                            let box = ImageBox(image: load(path))
+                            // Cached here, on the thread, so an answer that arrives after the caller was
+                            // cancelled or timed out is kept for the next draw, not thrown away.
+                            realCache.setObject(box.image, forKey: key(path, modified))
+                            _ = stuck(lane, -1)
+                            done(box)
+                        }
+                        return {}   // a blocked file system call cannot be cancelled; its slot is given up instead
                     }
-                    return {}   // a blocked file system call cannot be cancelled; its slot is given up instead
-                }
+                }.value
             }
             guard let boxed else { return nil }
             return Task.isCancelled ? nil : boxed.image
@@ -120,6 +129,24 @@ enum FileIcons {
         }
     }
 
-    /// Forgets the real icons, for example when a folder's icon was changed or a volume came or went.
-    nonisolated static func forgetReal() { realCache.removeAllObjects() }
+    /// Bumped by `forgetReal`; visible cells watch it (via `FileIconsRefresh`) and ask again.
+    nonisolated(unsafe) private static var generationValue = 0
+    nonisolated static var generation: Int { laneLock.lock(); defer { laneLock.unlock() }; return generationValue }
+
+    /// Forgets the real icons and makes visible cells ask again, even when their modification date
+    /// did not change. For a manual reload (⌘R, the header buttons, the menu) or when a volume came
+    /// or went. The automatic reload of a changed folder must not call it, or icons would be fetched
+    /// over and over on a share.
+    nonisolated static func forgetReal() {
+        realCache.removeAllObjects()
+        laneLock.lock(); generationValue += 1; let g = generationValue; laneLock.unlock()
+        if Thread.isMainThread { MainActor.assumeIsolated { FileIconsRefresh.shared.generation = g } }
+        else { DispatchQueue.main.async { FileIconsRefresh.shared.generation = g } }
+    }
+}
+
+/// What views watch to learn that the real icons were forgotten.
+@MainActor final class FileIconsRefresh: ObservableObject {
+    static let shared = FileIconsRefresh()
+    @Published var generation = 0
 }

@@ -43,7 +43,7 @@ struct HeaderMenu: View {
                     .disabled(tab.isVirtual)
                 Button("New Text File") { FileActions.newTextFile(in: tab) }
                     .disabled(tab.isVirtual)
-                Button("Reload") { tab.reload() }
+                Button("Reload") { tab.reloadByUser() }
                 ShareLink(items: tab.selectedURLs) { Text("Share") }
                     .disabled(tab.selectedURLs.isEmpty)
                 Divider()

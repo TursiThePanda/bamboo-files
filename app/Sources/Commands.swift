@@ -407,7 +407,7 @@ private struct ViewCommands: View {
         }
         Button(settings.showHidden ? "Hide Hidden Files" : "Show Hidden Files") { settings.showHidden.toggle() }
             .keyboardShortcut(".", modifiers: [.command, .shift])
-        Button("Reload") { tab?.reload() }
+        Button("Reload") { tab?.reloadByUser() }
             .keyboardShortcut("r")
             .disabled(tab == nil)
         ColumnsMenu(pane: window?.activePaneIndex ?? 0)

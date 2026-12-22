@@ -315,7 +315,7 @@ extension MainView {
                 .buttonStyle(HeaderIconButtonStyle(selected: settings.showHidden))
                 .help(settings.showHidden ? Tips.hiddenOff : Tips.hiddenOn)
         case .reload:
-            Button { tab.reload() } label: { HeaderSymbol(button.symbol, label: button.title) }
+            Button { tab.reloadByUser() } label: { HeaderSymbol(button.symbol, label: button.title) }
                 .accessibilityLabel(button.title)
                 .buttonStyle(HeaderIconButtonStyle())
                 .help(Tips.reload)

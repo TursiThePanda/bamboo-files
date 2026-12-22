@@ -206,7 +206,7 @@ enum FileActions {
         if items.isEmpty {
             list += folderBasics(tab)
             list.append(FileAction(title: String(localized: "Copy Address")) { Clipboard.copyPaths([tab.url]) })
-            list.append(FileAction(title: String(localized: "Reload")) { FileIcons.forgetReal(); tab.reload() })
+            list.append(FileAction(title: String(localized: "Reload")) { tab.reloadByUser() })
             if tab.url.isSFTP {
                 list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
             }
