@@ -20,6 +20,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/thumb-verdict-tests"
 "$OUT/thumb-verdict-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/LazyMenu.swift" "$ROOT/app/Sources/ThumbnailJob.swift" "$ROOT/app/Sources/OffMainBlocking.swift" "$ROOT/app/Tests/LazyMenu/main.swift" \
+    -o "$OUT/lazy-menu-tests"
+"$OUT/lazy-menu-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/EscapeUp.swift" "$ROOT/app/Tests/EscapeUp/main.swift" \
     -o "$OUT/escape-up-tests"
 "$OUT/escape-up-tests"

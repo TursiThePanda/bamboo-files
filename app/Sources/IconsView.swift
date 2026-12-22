@@ -62,9 +62,14 @@ struct IconsView: View {
                             .onTapGesture(count: 2) { tab.open(item) }
                             .simultaneousGesture(TapGesture().onEnded { select(item) })
                             .contextMenu {
-                                ActionMenuContent(actions: FileActions.menu(
-                                    for: tab.selection.contains(item.url) ? tab.selectedItems : [item],
-                                    tab: tab, window: window))
+                                // BAM-147: SwiftUI evaluates this block when it draws the cell, not
+                                // when the menu opens; the items are built in the body of a small
+                                // view, which only a menu that opens evaluates.
+                                LazyMenu {
+                                    ActionMenuContent(actions: FileActions.menu(
+                                        for: tab.selection.contains(item.url) ? tab.selectedItems : [item],
+                                        tab: tab, window: window))
+                                }
                             }
                             // Drags start in IconDragger (AppKit), so they carry the whole selection.
                             .onDrop(of: Self.dropTypes, isTargeted: Binding(get: { false }, set: { over in
@@ -103,7 +108,7 @@ struct IconsView: View {
             .onGeometryChange(for: CGSize.self) { $0.size } action: { gridWidth = $0.width; viewHeight = $0.height }
             .contentShape(Rectangle())
             .onTapGesture { tab.selection = []; focused = true }
-            .contextMenu { ActionMenuContent(actions: FileActions.menu(for: [], tab: tab, window: window)) }
+            .contextMenu { LazyMenu { ActionMenuContent(actions: FileActions.menu(for: [], tab: tab, window: window)) } }
             .onDrop(of: Self.dropTypes, isTargeted: nil) { providers in
                 guard !tab.isVirtual else { return false }
                 return dropped(providers, into: tab.url)
@@ -564,6 +569,10 @@ final class IconDragger: NSObject, ObservableObject, NSDraggingSource {
 @MainActor
 enum Thumbnails {
     private static let cache = NSCache<NSString, NSImage>()
+    /// BAM-147: Quick Look gets a few requests at a time; the others wait here, holding no thread.
+    private static let quickLookSlots = AsyncGate(slots: 4)
+    private static let requestTimeout: TimeInterval = 20
+    private struct RepBox: @unchecked Sendable { let rep: QLThumbnailRepresentation }
 
     /// Thumbnails are made in a few sizes, so zooming does not ask Quick Look at every step.
     static func bucket(_ size: CGFloat) -> CGFloat { [32, 64, 128, 256].first { $0 >= size } ?? 256 }
@@ -590,7 +599,19 @@ enum Thumbnails {
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: side, height: side),
                                                    scale: scale, representationTypes: .thumbnail)
-        guard let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request) else { return nil }
+        // BAM-147: in line behind the others; a row that scrolled away leaves the line, or its
+        // request is cancelled. A request that never answers (a file on a sleeping share) is
+        // cancelled after `requestTimeout`; the slot is freed on every way out (run's defer).
+        let rep: QLThumbnailRepresentation
+        do {
+            guard let box = try await quickLookSlots.run({
+                try await cancellableJob(timeout: requestTimeout) { (done: @escaping @Sendable (RepBox?) -> Void) in
+                    QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in done(rep.map(RepBox.init)) }
+                    return { QLThumbnailGenerator.shared.cancel(request) }
+                }
+            }) else { return nil }
+            rep = box.rep
+        } catch { return nil }
         let image = isPage(type) ? framed(rep.nsImage) : rep.nsImage
         cache.setObject(image, forKey: key)
         return image
