@@ -1,0 +1,131 @@
+import Foundation
+
+/// The pictures the image viewer steps through (BAM-152).
+///
+/// The list is every picture the viewer was opened with, in the order the tab showed them, and it
+/// never loses one: a picture that is trashed or moved out only leaves the strip. When Undo
+/// brings it back it takes its old place again, with no folder read: the list only learns it
+/// from the file moves the undo manager reports.
+///
+/// A place is told from another by its own number, never by its address: a name can belong to one
+/// file now and to another later (delete a.jpg, rename b.jpg to a.jpg), and a name is in the strip
+/// at most once.
+struct ViewerList: Equatable {
+    struct Item: Equatable {
+        let id: Int
+        var url: URL
+        var present: Bool
+        /// When it left the strip (a counter): the one that left last is the first to come back.
+        var gone = 0
+    }
+
+    private(set) var items: [Item]
+    private var leaves = 0
+    /// The place being looked at (its own number). It survives whatever the list does around it:
+    /// when its place goes stale because another place holds its name now, the one that holds the
+    /// name is selected (the file the name stands for stays on screen).
+    private(set) var selected: Int?
+
+    init(_ urls: [URL]) {
+        items = urls.enumerated().map { Item(id: $0.offset, url: $0.element, present: true) }
+    }
+
+    /// The pictures now in the list, in order. No address is in it twice.
+    var urls: [URL] { items.filter(\.present).map(\.url) }
+
+    /// Selects the place at that position of the strip.
+    mutating func select(at index: Int) {
+        let ids = presentIDs
+        selected = ids.indices.contains(index) ? ids[index] : nil
+    }
+
+    /// Where the selected place is in the strip, nil when it has left.
+    var selectedIndex: Int? { selected.flatMap { presentIDs.firstIndex(of: $0) } }
+
+    /// What Undo/Redo does to the strip while the picture at `shownIndex` is on screen: the changed list
+    /// and the position of the picture to show afterwards (taken after the moves, since the selection can
+    /// pass to another place on the way), nil when the shown picture is gone.
+    func afterMoves(_ moves: [(from: URL, to: URL)], shownIndex: Int) -> (list: ViewerList, index: Int?) {
+        var next = self
+        next.select(at: shownIndex)
+        next.apply(moves)
+        return (next, next.selectedIndex)
+    }
+
+    /// A stale place leaves because place `keeper` holds its name.
+    private mutating func leaveStale(_ j: Int, keeper: Int) {
+        if selected == items[j].id { selected = items[keeper].id }
+        leave(j)
+    }
+
+    /// The own numbers of the places in the strip, in order.
+    var presentIDs: [Int] { items.filter(\.present).map(\.id) }
+
+    private func presentIndex(_ url: URL) -> Int? { items.firstIndex { $0.present && $0.url == url } }
+
+    private mutating func leave(_ i: Int) {
+        leaves += 1
+        items[i].present = false
+        items[i].gone = leaves
+    }
+
+    /// The picture is no longer in the folder (trashed, moved away).
+    mutating func remove(_ url: URL) {
+        if let i = presentIndex(url) { leave(i) }
+    }
+
+    /// The picture got another name; it keeps its place.
+    mutating func rename(_ old: URL, to new: URL) {
+        guard let i = presentIndex(old) else { return }
+        items[i].url = new
+        for j in items.indices where j != i && items[j].present && items[j].url == new { leaveStale(j, keeper: i) }
+    }
+
+    /// What one finished move does to the list.
+    mutating func apply(from: URL, to: URL) { apply([(from: from, to: to)]) }
+
+    /// What the moves of one Undo or Redo do to the list. They are done one by one but belong
+    /// together, so each is looked up in the list as it was before the first one: with a -> b and
+    /// b -> a every picture is found by its own old name. A picture of the list that moved within
+    /// its folder was renamed, one that left the folder is gone, and one the list knew before
+    /// that comes back (Undo of a trash, a move or a rename that removed it) is in again, at its
+    /// old place, unless a picture of the strip has that name.
+    mutating func apply(_ moves: [(from: URL, to: URL)]) {
+        var renamed: [Int: URL] = [:]   // index -> new address
+        var left: [Int] = []
+        var back: [URL] = []
+        for move in moves {
+            if let i = presentIndex(move.from) {
+                if renamed[i] != nil || left.contains(i) { continue }
+                if Self.sameFolder(move.from, move.to) { renamed[i] = move.to } else { left.append(i) }
+            } else if let i = renamed.first(where: { $0.value == move.from })?.key {
+                // A step goes on from where an earlier one of the batch left the picture.
+                if Self.sameFolder(move.from, move.to) { renamed[i] = move.to } else { renamed[i] = nil; left.append(i) }
+            } else {
+                back.append(move.to)
+            }
+        }
+        for i in left { leave(i) }
+        for (i, to) in renamed { items[i].url = to }
+        // The file is at that name, so no other place can be: the window of the files may have
+        // trashed or renamed one without telling the strip, and its place has gone stale.
+        for (i, to) in renamed {
+            for j in items.indices where j != i && items[j].present && items[j].url == to && renamed[j] == nil { leaveStale(j, keeper: i) }
+        }
+        for to in back where presentIndex(to) == nil {
+            let candidates = items.indices.filter { !items[$0].present && items[$0].url == to }
+            if let i = candidates.max(by: { items[$0].gone < items[$1].gone }) { items[i].present = true }
+        }
+    }
+
+    private static func sameFolder(_ a: URL, _ b: URL) -> Bool {
+        a.deletingLastPathComponent().standardizedFileURL.path == b.deletingLastPathComponent().standardizedFileURL.path
+    }
+}
+
+/// Removes its observer when the owner goes away.
+final class MoveObservation: @unchecked Sendable {
+    private let token: NSObjectProtocol
+    init(_ token: NSObjectProtocol) { self.token = token }
+    deinit { NotificationCenter.default.removeObserver(token) }
+}

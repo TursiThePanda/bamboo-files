@@ -16,6 +16,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/saved-list-tests"
 "$OUT/saved-list-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/ViewerList.swift" "$ROOT/app/Tests/ViewerList/main.swift" \
+    -o "$OUT/viewer-list-tests"
+"$OUT/viewer-list-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/ThumbVerdict.swift" "$ROOT/app/Tests/ThumbVerdict/main.swift" \
     -o "$OUT/thumb-verdict-tests"
 "$OUT/thumb-verdict-tests"

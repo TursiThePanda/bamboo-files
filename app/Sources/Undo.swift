@@ -68,6 +68,12 @@ enum FileUndo {
         moved(later: Task { Batch(steps: steps, folders: emptied) }, restoring: true, action: action, in: manager)
     }
 
+    /// Tells the windows that show these files (the image viewer's strip) what an undo or redo moved.
+    private static func announce(_ steps: [Step]) {
+        guard !steps.isEmpty else { return }
+        NotificationCenter.default.post(name: .filesMovedByUndo, object: steps)
+    }
+
     /// What one undo or redo works on: the items to move, and the folders that come back with them.
     private struct Batch: Sendable {
         var steps: [Step]
@@ -96,6 +102,7 @@ enum FileUndo {
                         Alerts.error(String(localized: "Some items could not be put back"),
                                      detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
                     }
+                    announce(done)
                     return Batch(steps: done, folders: batch.folders)
                 }
                 // Registered while undoing, this becomes the redo (and the other way round).
@@ -157,6 +164,7 @@ enum FileUndo {
                     Alerts.error(String(localized: "Some items were left where they are"),
                                  detail: String(localized: "Something else has their name now, or new items were put into them since."))
                 }
+                announce(trashed)
                 uncreated(trashed, action: action, in: manager)
             }
         }
@@ -174,6 +182,7 @@ enum FileUndo {
                     Alerts.error(String(localized: "Some items could not be put back"),
                                  detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
                 }
+                announce(back.map { Step(from: $0.to, to: $0.from) })
                 created(back.map(\.from), action: action, in: manager)
             }
         }
@@ -219,6 +228,7 @@ enum FileUndo {
                         Alerts.error(String(localized: "Some items could not be put back"),
                                      detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
                     }
+                    announce(back)
                     return back
                 }
                 renamed(later: back, action: action, in: manager)

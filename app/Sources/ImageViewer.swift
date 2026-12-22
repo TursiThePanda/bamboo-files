@@ -185,7 +185,7 @@ enum ImageViewer {
         model.window = w
         let token = ObserverToken()
         token.value = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
-            MainActor.assumeIsolated { window = nil; self.model = nil; ViewerFocus.shared.model = nil }
+            MainActor.assumeIsolated { self.model?.stopObserving(); window = nil; self.model = nil; ViewerFocus.shared.model = nil }
             if let value = token.value { NotificationCenter.default.removeObserver(value) }
             token.value = nil
         }
@@ -272,11 +272,24 @@ final class ViewerModel: ObservableObject {
 
     struct ZoomCommand: Equatable { enum Kind { case fit, actual, zoomIn, zoomOut }; var kind: Kind; var serial: Int }
 
+    /// Every picture the window was opened with, so one that comes back finds its place (BAM-152).
+    private var list: ViewerList
+    private var moveObservation: MoveObservation?
+
     init(urls: [URL], index: Int) {
         self.urls = urls
+        self.list = ViewerList(urls)
         self.index = index
         load()
+        moveObservation = MoveObservation(NotificationCenter.default.addObserver(
+            forName: .filesMovedByUndo, object: nil, queue: .main) { [weak self] note in
+            guard let steps = note.object as? [FileUndo.Step] else { return }
+            MainActor.assumeIsolated { self?.undone(steps) }
+        })
     }
+
+    /// The window closed: stop listening for Undo and Redo.
+    func stopObserving() { moveObservation = nil }
 
     var current: URL? { urls.indices.contains(index) ? urls[index] : nil }
 
@@ -525,11 +538,58 @@ final class ViewerModel: ObservableObject {
     }
 
     private func replace(_ old: URL, with new: URL) {
-        guard let i = urls.firstIndex(of: old) else { return }
-        urls[i] = new
+        guard urls.contains(old) else { return }
+        list.select(at: index)
+        list.rename(old, to: new)
+        urls = list.urls
+        if let i = list.selectedIndex { index = i }
+        moveCaches(from: old, to: new)
+    }
+
+    private func moveCaches(from old: URL, to new: URL) {
+        // Whatever was cached under the new name belonged to another file.
         cache[new] = cache.removeValue(forKey: old)
+        thumbnails.removeObject(forKey: new as NSURL)
         if let thumb = thumbnails.object(forKey: old as NSURL) { thumbnails.setObject(thumb, forKey: new as NSURL) }
         thumbnails.removeObject(forKey: old as NSURL)
+        revisions[new, default: 0] += 1
+    }
+
+    /// Edit > Undo or Redo moved files: a picture that came back is in the strip again at its
+    /// old place, one that went (Redo) leaves it, one renamed back has its old name. The picture
+    /// being looked at stays selected. Nothing reads the folder: only the moves are looked at.
+    /// A name that is in a move may belong to another file now, so nothing cached under it is kept.
+    func undone(_ steps: [FileUndo.Step]) {
+        let shown = current
+        let shownImage = shown.flatMap { cache[$0] }
+        let (next, shownIndex) = list.afterMoves(steps.map { (from: $0.from, to: $0.to) }, shownIndex: index)
+        // Only the places in the strip count: a move of other files changes nothing here.
+        guard next.urls != list.urls else { return }
+        list = next
+        let touched = Set(steps.flatMap { [$0.from, $0.to] })
+        for url in touched {
+            cache[url] = nil
+            thumbnails.removeObject(forKey: url as NSURL)
+            durations.removeObject(forKey: url as NSURL)
+            revisions[url, default: 0] += 1
+        }
+        // A decode of a neighbour begun before the move may hold the old file under a name that is another file now.
+        loadTask?.cancel()
+        _ = Self.generation.next()
+        urls = next.urls
+        if urls.isEmpty { window?.close(); return }
+        if let i = shownIndex {
+            index = i
+            let now = urls[i]
+            if now == shown, !touched.contains(now) { if shownImage == nil { load() }; return }
+            // A changed name always reloads: what was decoded may belong to a file that is gone.
+            load()
+        } else {
+            // The picture on screen went: the one that takes its place is shown.
+            index = min(index, urls.count - 1)
+            renaming = false
+            load()
+        }
     }
 
     /// Takes a picture that was trashed or moved out of the list; the window closes with the last one.
@@ -537,7 +597,8 @@ final class ViewerModel: ObservableObject {
         guard let i = urls.firstIndex(of: url) else { return }
         cache[url] = nil
         thumbnails.removeObject(forKey: url as NSURL)
-        urls.remove(at: i)
+        list.remove(url)
+        urls = list.urls
         if urls.isEmpty { window?.close(); return }
         if i < index {
             index -= 1

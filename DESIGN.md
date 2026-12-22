@@ -522,7 +522,8 @@ ImageViewer.swift. One window that steps through the pictures of a local folder 
 - Rotate writes the new EXIF orientation into the file with CGImageDestinationCopyImageSource: JPEG, HEIC, PNG, TIFF, PSD keep their pixels byte for byte (tested; JPEG and HEIC keep their file size). GIF, WebP, RAW and others are not rotated (David: "nechceme obrázky převádět"), the buttons are off with the reason in the tooltip. The new file replaces the old one atomically, with every extended attribute copied over (quarantine and tags kept, tested). An atomic replace is a new inode, so a hard link to the picture keeps the old orientation: accepted. Undo and Redo of a rotation are registered on a static target, not the viewer model, so they work after the viewer is closed (the 0.6.0 review found the crash).
 - Rename: a click on the name edits the name only; the extension stays and cannot be changed (no conversion). Return renames, Esc cancels.
 - Trash, move (favourites or a chosen folder), rotate and rename register with the browser window's undo manager, so Edit > Undo works from the viewer.
-- Not yet: server and phone folders (local only), saving other formats rotated, the strip after an undo of trash or rename (the viewer's list is not refreshed).
+- Not yet: server and phone folders (local only), saving other formats rotated.
+- The strip follows Edit > Undo and Redo of trash, move and rename (BAM-152): `FileUndo` posts `.filesMovedByUndo` with the steps it really moved, and the viewer's `ViewerList` (ViewerList.swift) keeps every picture it was opened with in the tab's order, so a picture that comes back is in its old place, a Redo takes it out again, a rename back restores the old name. The picture on screen stays selected. Only the reported moves are looked at; the folder is not read again, so a share costs nothing.
 
 ## Sandboxed decoder service (proposal, BAM-8, 2026-12-11)
 
