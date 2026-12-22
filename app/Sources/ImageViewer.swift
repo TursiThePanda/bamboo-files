@@ -562,9 +562,9 @@ final class ViewerModel: ObservableObject {
     func undone(_ steps: [FileUndo.Step]) {
         let shown = current
         let shownImage = shown.flatMap { cache[$0] }
-        let shownThumb = shown.flatMap { thumbnails.object(forKey: $0 as NSURL) }
         let (next, shownIndex) = list.afterMoves(steps.map { (from: $0.from, to: $0.to) }, shownIndex: index)
-        guard next != list else { return }
+        // Only the places in the strip count: a move of other files changes nothing here.
+        guard next.urls != list.urls else { return }
         list = next
         let touched = Set(steps.flatMap { [$0.from, $0.to] })
         for url in touched {
@@ -582,12 +582,7 @@ final class ViewerModel: ObservableObject {
             index = i
             let now = urls[i]
             if now == shown, !touched.contains(now) { if shownImage == nil { load() }; return }
-            if now != shown, let shownImage {
-                // The same file under its other name keeps what was decoded.
-                cache[now] = shownImage
-                if let shownThumb { thumbnails.setObject(shownThumb, forKey: now as NSURL) }
-                return
-            }
+            // A changed name always reloads: what was decoded may belong to a file that is gone.
             load()
         } else {
             // The picture on screen went: the one that takes its place is shown.

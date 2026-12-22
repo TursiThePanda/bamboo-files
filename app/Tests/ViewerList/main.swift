@@ -176,6 +176,12 @@ do {
     check(list3.selectedIndex.map { list3.urls[$0] } == b, "selected place follows its position when an earlier one leaves")
     list3.remove(b)
     check(list3.selectedIndex == nil, "selected place that left has no index")
+    // A move of files that are not in the strip changes no place in it (the viewer then does nothing).
+    let other = ViewerList([a, b, c])
+    var moved = other.afterMoves([(from: u("p.jpg", in: "/other"), to: u("p.jpg", in: "/elsewhere"))], shownIndex: 1).list
+    check(moved.urls == other.urls, "afterMoves: a move that does not touch the strip leaves the places as they are")
+    moved.select(at: 2)
+    check(moved.urls == other.urls, "afterMoves: a different selection is not a different place")
 }
 
 print(failures == 0 ? "all passed" : "\(failures) failed")
