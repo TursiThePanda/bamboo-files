@@ -539,8 +539,10 @@ final class ViewerModel: ObservableObject {
 
     private func replace(_ old: URL, with new: URL) {
         guard urls.contains(old) else { return }
+        list.select(at: index)
         list.rename(old, to: new)
         urls = list.urls
+        if let i = list.selectedIndex { index = i }
         moveCaches(from: old, to: new)
     }
 
@@ -558,7 +560,8 @@ final class ViewerModel: ObservableObject {
     /// being looked at stays selected. Nothing reads the folder: only the moves are looked at.
     /// A name that is in a move may belong to another file now, so nothing cached under it is kept.
     func undone(_ steps: [FileUndo.Step]) {
-        let shownID = list.presentIDs.indices.contains(index) ? list.presentIDs[index] : nil
+        list.select(at: index)
+        let shownID = list.selected
         let shown = current
         let shownImage = shown.flatMap { cache[$0] }
         let shownThumb = shown.flatMap { thumbnails.object(forKey: $0 as NSURL) }

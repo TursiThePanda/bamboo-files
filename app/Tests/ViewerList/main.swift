@@ -150,5 +150,29 @@ do {
     check(list2.urls.count == 1, "rename onto a name of the strip leaves one place")
 }
 
+// The selected picture survives stale places (the window of the files changed the folder).
+do {
+    // [a, b, c]: a trashed in the window; the viewer shows c and renames it to a.
+    var list = ViewerList([a, b, c])
+    list.select(at: 2)
+    list.rename(c, to: a)
+    check(names(list) == ["b.jpg", "a.jpg"], "rename onto a stale name: no name twice")
+    check(list.selectedIndex.map { list.urls[$0] } == a && list.selectedIndex == 1, "rename onto a stale name: the renamed picture stays selected")
+    // [a, x, b]: viewing a; b trashed and a renamed to b in the window; Undo of that rename (b -> a).
+    let x = u("x.jpg")
+    var list2 = ViewerList([a, x, b])
+    list2.select(at: 0)
+    list2.apply(from: b, to: a)
+    check(names(list2) == ["x.jpg", "a.jpg"], "undo with a stale selected place: the name stays once")
+    check(list2.selectedIndex.map { list2.urls[$0] } == a, "undo with a stale selected place: the name a stays selected")
+    // Selection of another place is not moved by an earlier one leaving.
+    var list3 = ViewerList([a, b, c])
+    list3.select(at: 1)
+    list3.remove(a)
+    check(list3.selectedIndex.map { list3.urls[$0] } == b, "selected place follows its position when an earlier one leaves")
+    list3.remove(b)
+    check(list3.selectedIndex == nil, "selected place that left has no index")
+}
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

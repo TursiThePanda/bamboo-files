@@ -21,6 +21,10 @@ struct ViewerList: Equatable {
 
     private(set) var items: [Item]
     private var leaves = 0
+    /// The place being looked at (its own number). It survives whatever the list does around it:
+    /// when its place goes stale because another place holds its name now, the one that holds the
+    /// name is selected (the file the name stands for stays on screen).
+    private(set) var selected: Int?
 
     init(_ urls: [URL]) {
         items = urls.enumerated().map { Item(id: $0.offset, url: $0.element, present: true) }
@@ -28,6 +32,21 @@ struct ViewerList: Equatable {
 
     /// The pictures now in the list, in order. No address is in it twice.
     var urls: [URL] { items.filter(\.present).map(\.url) }
+
+    /// Selects the place at that position of the strip.
+    mutating func select(at index: Int) {
+        let ids = presentIDs
+        selected = ids.indices.contains(index) ? ids[index] : nil
+    }
+
+    /// Where the selected place is in the strip, nil when it has left.
+    var selectedIndex: Int? { selected.flatMap { presentIDs.firstIndex(of: $0) } }
+
+    /// A stale place leaves because place `keeper` holds its name.
+    private mutating func leaveStale(_ j: Int, keeper: Int) {
+        if selected == items[j].id { selected = items[keeper].id }
+        leave(j)
+    }
 
     /// The own numbers of the places in the strip, in order.
     var presentIDs: [Int] { items.filter(\.present).map(\.id) }
@@ -49,7 +68,7 @@ struct ViewerList: Equatable {
     mutating func rename(_ old: URL, to new: URL) {
         guard let i = presentIndex(old) else { return }
         items[i].url = new
-        for j in items.indices where j != i && items[j].present && items[j].url == new { leave(j) }
+        for j in items.indices where j != i && items[j].present && items[j].url == new { leaveStale(j, keeper: i) }
     }
 
     /// What one finished move does to the list.
@@ -81,7 +100,7 @@ struct ViewerList: Equatable {
         // The file is at that name, so no other place can be: the window of the files may have
         // trashed or renamed one without telling the strip, and its place has gone stale.
         for (i, to) in renamed {
-            for j in items.indices where j != i && items[j].present && items[j].url == to && renamed[j] == nil { leave(j) }
+            for j in items.indices where j != i && items[j].present && items[j].url == to && renamed[j] == nil { leaveStale(j, keeper: i) }
         }
         for to in back where presentIndex(to) == nil {
             let candidates = items.indices.filter { !items[$0].present && items[$0].url == to }
