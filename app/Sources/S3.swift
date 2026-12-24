@@ -207,7 +207,15 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         throw S3Error.service(404, "NoSuchKey", "")
     }
 
-    func exists(_ path: String) -> Bool { (try? stat(path)) != nil }
+    func isPresent(_ path: String) throws -> Bool {
+        do { _ = try stat(path); return true } catch S3Error.service(404, _, _) { return false }
+    }
+
+    /// The object's headers; nil only when the server says that there is no such object. Any other
+    /// error must not make a file look like a folder (#70).
+    private func head(bucket: String, key: String) throws -> HTTPURLResponse? {
+        do { return try send("HEAD", bucket: bucket, key: key).response } catch S3Error.service(404, _, _) { return nil }
+    }
 
     private func exists(prefix: String, bucket: String) throws -> Bool {
         let query = [("list-type", "2"), ("prefix", prefix), ("max-keys", "1")]
@@ -240,7 +248,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         let (bucket, key) = split(path)
         guard let bucket else { return }
         if !key.isEmpty && !key.hasSuffix("/") {
-            if (try? send("HEAD", bucket: bucket, key: key)) != nil {
+            if try head(bucket: bucket, key: key) != nil {
                 _ = try send("DELETE", bucket: bucket, key: key)
                 return
             }
@@ -288,15 +296,18 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         let (fb, fk) = split(from)
         let (tb, tk) = split(to)
         guard let fb, let tb, !fk.isEmpty, !tk.isEmpty else { throw S3Error.unsupported(String(localized: "A bucket cannot be renamed.")) }
-        if !fk.hasSuffix("/"), let head = try? send("HEAD", bucket: fb, key: fk) {
-            let size = Int64(head.response.value(forHTTPHeaderField: "Content-Length") ?? "") ?? 0
-            try copyObject(fb, fk, tb, tk, size: size, sourceStorageClass: head.response.value(forHTTPHeaderField: "x-amz-storage-class"))
+        if !fk.hasSuffix("/"), let head = try head(bucket: fb, key: fk) {
+            let size = Int64(head.value(forHTTPHeaderField: "Content-Length") ?? "") ?? 0
+            try copyObject(fb, fk, tb, tk, size: size, sourceStorageClass: head.value(forHTTPHeaderField: "x-amz-storage-class"))
             _ = try send("DELETE", bucket: fb, key: fk)
             return
         }
         let fromPrefix = fk.hasSuffix("/") ? fk : fk + "/"
         let toPrefix = tk.hasSuffix("/") ? tk : tk + "/"
-        for object in try allObjects(bucket: fb, prefix: fromPrefix) {
+        let objects = try allObjects(bucket: fb, prefix: fromPrefix)
+        // Nothing there: say so, or the caller takes it for a rename that worked.
+        guard !objects.isEmpty else { throw S3Error.service(404, "NoSuchKey", "") }
+        for object in objects {
             try copyObject(fb, object.key, tb, toPrefix + object.key.dropFirst(fromPrefix.count), size: object.size, sourceStorageClass: object.storageClass)
             _ = try send("DELETE", bucket: fb, key: object.key)
         }

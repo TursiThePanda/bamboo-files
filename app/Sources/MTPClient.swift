@@ -242,7 +242,6 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
         return e.attributes
     }
 
-    func exists(_ path: String) -> Bool { (try? stat(path)) != nil }
     func makeDirectory(_ path: String) throws { _ = try request(["mkdir", path]) }
     func createEmptyFile(_ path: String) throws { _ = try request(["touch", path]) }
     func removeRecursively(_ path: String) throws { _ = try request(["rm", path]) }

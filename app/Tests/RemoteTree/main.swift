@@ -59,7 +59,6 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
         if tree[resolve(path)] != nil { a.permissions = 0o040755 } else { a.permissions = 0o100644; a.size = 10 }
         return a
     }
-    func exists(_ path: String) -> Bool { true }
     func realPath(_ path: String) throws -> String {
         if path == failRealPath { throw RemoteError.status(3, "Permission denied") }
         return resolve(path)
@@ -211,6 +210,33 @@ do {
     do { try RemoteTree.download(c, "/d", target, hooks()) } catch { failed = true }
     let names = ((try? FileManager.default.contentsOfDirectory(atPath: target.path)) ?? []).sorted()
     check(failed && names == ["a.txt", "b.txt"], "a download that fails keeps the files that arrived (\(names))")
+}
+
+// MARK: what a move may take away afterwards (#62)
+
+// Report.txt and report.txt are one name on a Mac's disk: the first stays, the second is reported.
+do {
+    let c = FakeClient(["/d": ["Report.txt", "report.txt", "z.txt"]])
+    let out = scratch()
+    defer { try? FileManager.default.removeItem(at: out) }
+    let sensitive = (try? out.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?.volumeSupportsCaseSensitiveNames ?? false
+    let items = try RemoteTree.download(c, "/d", out.appendingPathComponent("d"), hooks())
+    if sensitive {
+        check(items.left.isEmpty, "a disk that tells the names apart takes both")
+    } else {
+        check(items.left == ["/d/report.txt"] && c.downloads == ["/d/Report.txt", "/d/z.txt"], "names that differ only in case: the second is not written over the first (\(items.left))")
+    }
+    check(items.files.contains("/d/Report.txt") && items.folders == ["/d"], "and what arrived is listed")
+}
+
+// A link to a folder: the link is taken away, never what it leads to.
+do {
+    let c = FakeClient(["/d": ["a.txt", "l~"], "/x": ["far.txt"]])
+    c.links = ["/d/l": "/x"]
+    let out = scratch()
+    defer { try? FileManager.default.removeItem(at: out) }
+    let items = try RemoteTree.download(c, "/d", out.appendingPathComponent("d"), hooks())
+    check(items.files == ["/d/a.txt", "/d/l"] && items.folders == ["/d"], "a link to a folder counts as the link alone (\(items.files))")
 }
 
 exit(failures == 0 ? 0 : 1)

@@ -22,7 +22,7 @@ enum FolderMerge {
         /// Puts `src` in place of `dst`, which exists (the old one is kept until the new one is complete).
         var replace: (_ src: URL, _ dst: URL) throws -> Void
         /// A free name beside `url` (for Keep Both).
-        var unique: (URL) -> URL
+        var unique: (URL) throws -> URL
         /// Both names are one and the same item on the disk (a link, a hard link): nothing to merge.
         var same: (_ a: URL, _ b: URL) -> Bool
         /// Something now in the destination that this merge put there (not a folder that was already there).
@@ -33,7 +33,8 @@ enum FolderMerge {
         /// would end as done, without what is in it).
         var list: (_ folder: URL) throws -> [String] = { try FileManager.default.contentsOfDirectory(atPath: $0.path) }
         /// Whether the name is taken (a link that points nowhere has the name too).
-        var exists: (_ url: URL) -> Bool = { FolderMerge.localExists($0) }
+        /// Throws when it cannot be found out: the item is then left alone.
+        var exists: (_ url: URL) throws -> Bool = { FolderMerge.localExists($0) }
         /// A source folder of a move that is now complete: removes it only if nothing is left in it.
         var removeEmpty: (_ folder: URL) -> Void = { rmdir($0.path) }
         /// A source folder of a move was removed (`removeEmpty` took it), as it was when the walk reached it.
@@ -149,20 +150,28 @@ enum FolderMerge {
             let s = src.appendingPathComponent(name)
             let d = dst.appendingPathComponent(name)
 
-            func transfer(to target: URL, replacing: Bool) {
+            func transfer(to place: () throws -> URL, replacing: Bool) {
                 do {
+                    let target = try place()
                     if replacing { try hooks.replace(s, target) } else { try hooks.transfer(s, target) }
                     hooks.placed(s, target)
-                } catch {
-                    if hooks.isCancelled() { result.cancelled = true; return }
-                    result.errors.append("\(name): \(error.localizedDescription)")
-                    hooks.left(s)
-                    complete = false
-                }
+                } catch { failed(error) }
+            }
+            func failed(_ error: Error) {
+                if hooks.isCancelled() { result.cancelled = true; return }
+                result.errors.append("\(name): \(error.localizedDescription)")
+                hooks.left(s)
+                complete = false
             }
 
-            if !hooks.exists(d) {
-                transfer(to: d, replacing: false)
+            let taken: Bool
+            do { taken = try hooks.exists(d) } catch {
+                failed(error)
+                if result.cancelled { return false }
+                continue
+            }
+            if !taken {
+                transfer(to: { d }, replacing: false)
             } else if hooks.same(s, d) {
                 hooks.left(s)
                 complete = false
@@ -172,8 +181,8 @@ enum FolderMerge {
                 switch hooks.decide(s, d) {
                 case .skip: hooks.left(s); complete = false
                 case .cancel: result.cancelled = true
-                case .keepBoth: transfer(to: hooks.unique(d), replacing: false)
-                case .replace: transfer(to: d, replacing: true)
+                case .keepBoth: transfer(to: { try hooks.unique(d) }, replacing: false)
+                case .replace: transfer(to: { d }, replacing: true)
                 }
             }
             if result.cancelled { return false }

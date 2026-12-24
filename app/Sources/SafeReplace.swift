@@ -19,6 +19,24 @@ enum SafeReplace {
         }
     }
 
+    /// The old file was being written over when it failed. The new one is complete under `path`.
+    struct HalfWritten: LocalizedError {
+        let path: String
+        let underlying: Error
+        var errorDescription: String? {
+            String(localized: "The file on the server may be incomplete now (\(underlying.localizedDescription)). Your version is complete beside it, as \(path).",
+                   comment: "First %@ is an error, second a file name on a server")
+        }
+    }
+
+    /// For a file that must stay the same item (another account owns it, or its name is a link):
+    /// `write` puts the new content into it. `temporary` already holds the whole new version, so a
+    /// failure in the middle loses nothing; it goes when the file is written.
+    static func writeInto(using temporary: String, on store: ReplaceStore, write: () throws -> Void) throws {
+        do { try write() } catch { throw HalfWritten(path: temporary, underlying: error) }
+        try? store.removeRecursively(temporary)
+    }
+
     /// Writes the new item with `write` under `temporary`, then replaces `old` with it. Only
     /// when the write succeeded is the old item removed; a failed write removes what it left.
     static func replace(_ old: String, using temporary: String, on store: ReplaceStore, write: () throws -> Void) throws {

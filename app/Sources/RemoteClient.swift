@@ -123,7 +123,10 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func lstat(_ path: String) throws -> RemoteAttributes
     /// The path with every link in it resolved. Where there are no links it is the path itself.
     func realPath(_ path: String) throws -> String
-    func exists(_ path: String) -> Bool
+    /// Whether the name is taken. False only when the server says that there is no such item; a
+    /// connection that dropped or a refusal throws, since "it is not there" would let a transfer
+    /// write over it (#63).
+    func isPresent(_ path: String) throws -> Bool
     func makeDirectory(_ path: String) throws
     func createEmptyFile(_ path: String) throws
     func removeRecursively(_ path: String) throws
@@ -131,6 +134,8 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func removeEmptyDirectory(_ path: String) throws
     func rename(_ from: String, to: String) throws
     func setPermissions(_ path: String, _ mode: UInt32) throws
+    /// Throws where the protocol cannot do it or the account may not.
+    func setOwner(_ path: String, uid: UInt32, gid: UInt32) throws
     /// `progress` gets the bytes done so far and returns false to stop.
     func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws
     func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws
@@ -140,6 +145,10 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
 
 extension RemoteClient {
     func lstat(_ path: String) throws -> RemoteAttributes { try stat(path) }
+    func isPresent(_ path: String) throws -> Bool {
+        do { _ = try lstat(path); return true } catch let error as RemoteError where error.isNoSuchFile { return false }
+    }
+    func setOwner(_ path: String, uid: UInt32, gid: UInt32) throws { throw RemoteError.status(8, "") }
     /// The path with every link in it resolved. Where there are no links it is the path itself.
     func realPath(_ path: String) throws -> String { path }
 }

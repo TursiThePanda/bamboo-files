@@ -267,10 +267,6 @@ final class SFTPClient: @unchecked Sendable {
     func stat(_ path: String) throws -> RemoteAttributes { try attributes(try request(17) { $0.appendString(path) }) }
     func lstat(_ path: String) throws -> RemoteAttributes { try attributes(try request(7) { $0.appendString(path) }) }
 
-    func exists(_ path: String) -> Bool {
-        do { _ = try lstat(path); return true } catch { return false }
-    }
-
     /// `limit`: for a search, which must not read a folder of millions of names into memory.
     func list(_ path: String) throws -> [RemoteEntry] { try list(path, limit: .max) }
 
@@ -339,6 +335,15 @@ final class SFTPClient: @unchecked Sendable {
             $0.appendString(path)
             $0.appendUInt32(0x4)
             $0.appendUInt32(mode)
+        })
+    }
+
+    func setOwner(_ path: String, uid: UInt32, gid: UInt32) throws {
+        try checkStatus(try request(9) {
+            $0.appendString(path)
+            $0.appendUInt32(0x2)
+            $0.appendUInt32(uid)
+            $0.appendUInt32(gid)
         })
     }
 

@@ -140,11 +140,18 @@ final class JobWorker: @unchecked Sendable {
                     throw error
                 }
             }
-            // Only now, with everything copied: copy() throws when a single file failed.
-            if kind == .move { try fm.removeItem(at: src) }
             finishedBytes += size
             currentBytes = 0
             report(force: true)
+            // Only now, with everything copied: copy() throws when a single file failed. Links that a
+            // phone cannot hold were left out: they stay, with the folders they are in (#3).
+            if kind == .move {
+                if skippedLinks && !Self.isLink(src.path) {
+                    try SourceItems.compare(src, with: target).takeAway(from: LocalSource())
+                } else {
+                    try fm.removeItem(at: src)
+                }
+            }
         }
     }
 
@@ -217,6 +224,7 @@ final class JobWorker: @unchecked Sendable {
         var from = src
         copyFailure = nil
         skipLinks = false
+        skippedLinks = false
         unlocked = [:]
         if Phones.contains(dst) {
             flags = copyfile_flags_t(COPYFILE_DATA | COPYFILE_RECURSIVE | COPYFILE_NOFOLLOW_SRC | COPYFILE_EXCL)
@@ -250,6 +258,8 @@ final class JobWorker: @unchecked Sendable {
     private var copyFailure: (code: Int32, path: String?)?
     /// Leave links inside a folder out (copies to a phone).
     private var skipLinks = false
+    /// The copy that ran last left at least one link out.
+    private var skippedLinks = false
     /// Copied folders whose lock was taken off while their contents arrive, with their flags.
     private var unlocked: [String: UInt32] = [:]
 
@@ -289,6 +299,7 @@ final class JobWorker: @unchecked Sendable {
         while job.pauseRequested && !job.cancelRequested { Thread.sleep(forTimeInterval: 0.2) }
         if job.cancelRequested { return COPYFILE_QUIT }
         if skipLinks, what == COPYFILE_RECURSE_FILE, stage == COPYFILE_START, let source, Self.isLink(source) {
+            skippedLinks = true
             return COPYFILE_SKIP
         }
         if what == COPYFILE_COPY_DATA && stage == COPYFILE_PROGRESS, let state {

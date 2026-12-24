@@ -42186,6 +42186,818 @@
           }
         }
       }
+    },
+    "Some items could not be copied, so they were left in the original folder: %@" : {
+      "comment" : "After a move; %@ is a list of file names",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky nešlo zkopírovat, proto zůstaly v původní složce: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte konnten nicht kopiert werden und wurden im ursprünglichen Ordner belassen: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos no se pudieron copiar y se dejaron en la carpeta original: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments n’ont pas pu être copiés et ont été laissés dans le dossier d’origine : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi non sono stati copiati e sono rimasti nella cartella originale: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektórych elementów nie udało się skopiować, dlatego zostały w pierwotnym folderze: %@"
+          }
+        }
+      }
+    },
+    "The items arrived, but the original folder “%@” could not be removed. There may be items in it that Bamboo cannot show." : {
+      "comment" : "After a move; %@ is a folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položky dorazily, ale původní složku „%@“ nešlo odstranit. Mohou v ní být položky, které Bamboo neumí zobrazit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Objekte sind angekommen, aber der ursprüngliche Ordner „%@“ konnte nicht entfernt werden. Er enthält möglicherweise Objekte, die Bamboo nicht anzeigen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los elementos llegaron, pero no se pudo eliminar la carpeta original «%@». Puede contener elementos que Bamboo no puede mostrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les éléments sont arrivés, mais le dossier d’origine « %@ » n’a pas pu être supprimé. Il contient peut-être des éléments que Bamboo ne peut pas afficher."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli elementi sono arrivati, ma non è stato possibile rimuovere la cartella originale “%@”. Potrebbe contenere elementi che Bamboo non può mostrare."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementy dotarły, ale nie udało się usunąć pierwotnego folderu „%@”. Mogą w nim być elementy, których Bamboo nie potrafi pokazać."
+          }
+        }
+      }
+    },
+    "The file on the server may be incomplete now (%@). Your version is complete beside it, as %@." : {
+      "comment" : "First %@ is an error, second a file name on a server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor na serveru teď může být neúplný (%1$@). Vaše verze je celá vedle něj jako %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei auf dem Server ist jetzt möglicherweise unvollständig (%1$@). Ihre Version liegt vollständig daneben als %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que el archivo del servidor esté ahora incompleto (%1$@). Su versión está completa junto a él, como %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier sur le serveur est peut-être incomplet maintenant (%1$@). Votre version est complète à côté, sous le nom %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file sul server ora potrebbe essere incompleto (%1$@). La tua versione è completa accanto, come %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik na serwerze może być teraz niekompletny (%1$@). Twoja wersja jest w całości obok niego jako %2$@."
+          }
+        }
+      }
+    },
+    "Some items could not be copied: %@" : {
+      "comment" : "%@ is a list of file names",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky nešlo zkopírovat: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte konnten nicht kopiert werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos no se pudieron copiar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments n’ont pas pu être copiés : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi non sono stati copiati: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektórych elementów nie udało się skopiować: %@"
+          }
+        }
+      }
+    },
+    "Nothing was copied, because Bamboo could not check whether an item of this name is already there. %@" : {
+      "comment" : "%@ is the reason, a sentence of its own",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic se nezkopírovalo, protože Bamboo nemohlo ověřit, jestli tam už položka s tímto názvem není. %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts kopiert, weil Bamboo nicht prüfen konnte, ob dort schon ein Objekt mit diesem Namen liegt. %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se copió nada, porque Bamboo no pudo comprobar si ya hay un elemento con ese nombre. %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été copié, car Bamboo n’a pas pu vérifier si un élément de ce nom existe déjà. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato copiato nulla, perché Bamboo non ha potuto verificare se esiste già un elemento con questo nome. %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie skopiowano, ponieważ Bamboo nie mogło sprawdzić, czy element o tej nazwie już tam jest. %@"
+          }
+        }
+      }
+    },
+    "Upload your changes to “%@”?" : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrát vaše změny v souboru „%@“?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Änderungen an „%@“ hochladen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Subir sus cambios en «%@»?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer vos modifications de « %@ » ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricare le tue modifiche a “%@”?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysłać zmiany w pliku „%@”?"
+          }
+        }
+      }
+    },
+    "Upload your changes to %lld files?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrát vaše změny do %lld souborů?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Änderungen an %lld Dateien hochladen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Subir sus cambios en %lld archivos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer vos modifications de %lld fichiers ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricare le tue modifiche a %lld file?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysłać zmiany w %lld plikach?"
+          }
+        }
+      }
+    },
+    "The changes were saved on this Mac but did not reach the server. Until they do, your version is kept here." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změny se uložily na tomto Macu, ale na server nedorazily. Dokud tam nebudou, vaše verze zůstává tady."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Änderungen wurden auf diesem Mac gesichert, haben den Server aber nicht erreicht. Bis dahin bleibt Ihre Version hier erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cambios se guardaron en este Mac, pero no llegaron al servidor. Hasta entonces, su versión se conserva aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications ont été enregistrées sur ce Mac, mais ne sont pas arrivées sur le serveur. En attendant, votre version est conservée ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche sono state salvate su questo Mac ma non sono arrivate al server. Fino ad allora la tua versione resta qui."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmiany zapisano na tym Macu, ale nie dotarły na serwer. Do tego czasu Twoja wersja pozostaje tutaj."
+          }
+        }
+      }
+    },
+    "Upload" : {
+      "comment" : "Button: send edited files to the server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrát"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochladen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyślij"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "comment" : "Button: do not upload now",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Později"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più tardi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Później"
+          }
+        }
+      }
+    },
+    "“%@” has changes that are not on the server" : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ má změny, které nejsou na serveru"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ enthält Änderungen, die nicht auf dem Server sind"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» tiene cambios que no están en el servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » contient des modifications absentes du serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ha modifiche che non sono sul server"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” zawiera zmiany, których nie ma na serwerze"
+          }
+        }
+      }
+    },
+    "Open your version and upload it, or open the one on the server? Your version then goes to the Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít vaši verzi a nahrát ji, nebo otevřít tu ze serveru? Vaše verze se pak přesune do koše."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Version öffnen und hochladen oder die auf dem Server öffnen? Ihre Version kommt dann in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Abrir su versión y subirla, o abrir la del servidor? En ese caso, su versión irá a la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir votre version et l’envoyer, ou ouvrir celle du serveur ? Votre version ira alors à la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprire la tua versione e caricarla, o aprire quella sul server? In quel caso la tua versione va nel Cestino."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otworzyć Twoją wersję i ją wysłać, czy otworzyć tę z serwera? Twoja wersja trafi wtedy do Kosza."
+          }
+        }
+      }
+    },
+    "Open your version, or the one on the server? Your version then goes to the Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít vaši verzi, nebo tu ze serveru? Vaše verze se pak přesune do koše."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Version öffnen oder die auf dem Server? Ihre Version kommt dann in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Abrir su versión o la del servidor? En ese caso, su versión irá a la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir votre version ou celle du serveur ? Votre version ira alors à la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprire la tua versione o quella sul server? In quel caso la tua versione va nel Cestino."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otworzyć Twoją wersję czy tę z serwera? Twoja wersja trafi wtedy do Kosza."
+          }
+        }
+      }
+    },
+    "Open Mine" : {
+      "comment" : "Button: open the edited local copy of a server file",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít moji"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la mía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la mienne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la mia"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz moją"
+          }
+        }
+      }
+    },
+    "Open the Server's" : {
+      "comment" : "Button: open the server's version of a file",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít ze serveru"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version vom Server öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la del servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir celle du serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri quella del server"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz z serwera"
+          }
+        }
+      }
+    },
+    "Quit before your changes are on the server?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit dřív, než budou vaše změny na serveru?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden, bevor Ihre Änderungen auf dem Server sind?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Salir antes de que sus cambios estén en el servidor?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter avant que vos modifications soient sur le serveur ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uscire prima che le tue modifiche siano sul server?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończyć, zanim zmiany trafią na serwer?"
+          }
+        }
+      }
+    },
+    "Your version is kept on this Mac, and Bamboo Files offers to upload it at the next start." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše verze zůstane na tomto Macu a Bamboo Files ji při příštím spuštění nabídne k nahrání."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Version bleibt auf diesem Mac, und Bamboo Files bietet beim nächsten Start an, sie hochzuladen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su versión se conserva en este Mac y Bamboo Files ofrecerá subirla la próxima vez que se abra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre version est conservée sur ce Mac et Bamboo Files proposera de l’envoyer au prochain lancement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua versione resta su questo Mac e Bamboo Files proporrà di caricarla al prossimo avvio."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoja wersja pozostaje na tym Macu, a Bamboo Files zaproponuje jej wysłanie przy następnym uruchomieniu."
+          }
+        }
+      }
+    },
+    "Bamboo Files is still working. Quit anyway?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files ještě pracuje. Přesto ukončit?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files arbeitet noch. Trotzdem beenden?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files todavía está trabajando. ¿Salir de todos modos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files est encore en train de travailler. Quitter quand même ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files sta ancora lavorando. Uscire comunque?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files jeszcze pracuje. Zakończyć mimo to?"
+          }
+        }
+      }
+    },
+    "What is not finished stops, and its incomplete copy is removed. The originals stay where they are." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co není hotové, se zastaví a neúplná kopie se odstraní. Originály zůstanou, kde jsou."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was nicht fertig ist, wird angehalten, und die unvollständige Kopie wird entfernt. Die Originale bleiben, wo sie sind."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que no haya terminado se detiene y su copia incompleta se elimina. Los originales se quedan donde están."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui n’est pas terminé s’arrête et la copie incomplète est supprimée. Les originaux restent où ils sont."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che non è finito si ferma e la copia incompleta viene rimossa. Gli originali restano dove sono."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To, co nie jest gotowe, zostanie zatrzymane, a niekompletna kopia usunięta. Oryginały pozostaną na miejscu."
+          }
+        }
+      }
+    },
+    "Quit" : {
+      "comment" : "Button: quit the app although work is going on",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esci"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończ"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

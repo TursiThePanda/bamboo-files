@@ -19,6 +19,7 @@ final class FakeServer: MergeStore {
     /// Names listed by nobody (an unsafe name the client drops): they exist on the server all the same.
     var hidden: Set<String> = []
     var unlistable: Set<String> = []
+    var uncheckable: Set<String> = []
 
     init(_ files: [String: String]) {
         items = files
@@ -34,7 +35,10 @@ final class FakeServer: MergeStore {
         return items.keys.filter { $0.hasPrefix(prefix) && !$0.dropFirst(prefix.count).contains("/") }
             .map { String($0.dropFirst(prefix.count)) }.filter { !hidden.contains($0) }
     }
-    func exists(_ url: URL) -> Bool { items[url.path] != nil }
+    func exists(_ url: URL) throws -> Bool {
+        if uncheckable.contains(url.path) { throw Boom() }
+        return items[url.path] != nil
+    }
     func isMergeableFolder(_ url: URL) -> Bool { items[url.path] == "<dir>" }
     func size(_ url: URL) -> Int64? { items[url.path].flatMap { $0 == "<dir>" ? nil : Int64($0.utf8.count) } }
     func remove(_ url: URL) throws {
@@ -65,6 +69,10 @@ final class Run {
     /// Reports success but writes nothing / writes half.
     var ghostNames: Set<String> = []
     var truncatedNames: Set<String> = []
+    /// Arrives, but something in it stays in the source (a link that was left out).
+    var stayNames: Set<String> = []
+    /// exists() of these paths fails: the connection dropped.
+    var uncheckable: Set<String> { get { server.uncheckable } set { server.uncheckable = newValue } }
     /// A rename on one server: the item moves, the source is gone.
     var renames = false
     var left: [String] = []
@@ -80,23 +88,27 @@ final class Run {
         self.move = move
     }
 
-    func write(_ s: URL, _ d: URL) throws -> Bool {
+    func write(_ s: URL, _ d: URL) throws -> RemoteMerge.Sent {
         let name = s.lastPathComponent
+        let copied = RemoteMerge.Sent.copied { [unowned self] in
+            if stayNames.contains(name) { throw Boom() }
+            try server.remove(s)
+        }
         if failNames.contains(name) { throw Boom() }
-        if ghostNames.contains(name) { return false }
+        if ghostNames.contains(name) { return copied }
         let content = server.items[s.path] ?? ""
-        if truncatedNames.contains(name) { server.items[d.path] = String(content.dropLast()); return false }
+        if truncatedNames.contains(name) { server.items[d.path] = String(content.dropLast()); return copied }
         if renames {
             for key in server.items.keys where key == s.path || key.hasPrefix(s.path + "/") {
                 server.items[d.path + key.dropFirst(s.path.count)] = server.items[key]
                 server.items[key] = nil
             }
-            return true
+            return .moved
         }
         for key in server.items.keys where key == s.path || key.hasPrefix(s.path + "/") {
             server.items[d.path + key.dropFirst(s.path.count)] = server.items[key]
         }
-        return false
+        return copied
     }
 
     func run() -> FolderMerge.Result {
@@ -200,6 +212,25 @@ do {
     check(!result.complete && result.errors.count == 1, "unlistable folder is reported")
     check(r.server.tree("/src/Folder") == ["bad": "<dir>", "bad/x.txt": "X"], "unlistable folder: its items stay in the source")
     check(r.left.contains("bad"), "unlistable folder: reported as left")
+}
+
+// An item that did not leave the source whole is reported, and the folder above it stays.
+do {
+    let r = Run(move: true, src: ["a.txt": "A", "pack/x.txt": "X"], dst: [:])
+    r.stayNames = ["pack"]
+    let result = r.run()
+    check(!result.complete && result.errors.count == 1, "move: an item that partly stayed is reported")
+    check(r.server.tree("/src/Folder") == ["pack": "<dir>", "pack/x.txt": "X"], "move: and it is still in the source")
+}
+
+// It cannot be found out whether the name is taken: nothing is written over, nothing leaves the source (#63).
+for move in [false, true] {
+    let r = Run(move: move, src: ["a.txt": "new", "b.txt": "B"], dst: ["a.txt": "old"])
+    r.uncheckable = ["/dst/Folder/a.txt"]
+    let result = r.run()
+    check(!result.complete && result.errors.count == 1, "a check that failed is an error, not a free name (\(move ? "move" : "copy"))")
+    check(r.server.tree("/dst/Folder") == ["a.txt": "old", "b.txt": "B"], "the item there is untouched, the rest arrives")
+    check(r.server.tree("/src/Folder")["a.txt"] == "new", "and the source item stays")
 }
 
 if failures > 0 { print("\(failures) FAILED"); exit(1) }

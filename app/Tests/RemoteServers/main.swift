@@ -61,6 +61,36 @@ do {
     check(r.threw && deletes(r.requests).isEmpty, "S3: a listing the server refuses deletes nothing")
 }
 
+// Is the name taken? Only a 404 is a no (#63, #70).
+func s3Present(head: Int, listed: [String] = [], listStatus: Int = 200) -> Bool? {
+    let server = s3Server(Log()) { method, _ in
+        method == "HEAD" ? (head, "") : (listStatus == 200 ? listing(listed) : (listStatus, ""))
+    }
+    return try? s3Client(server).isPresent("/bkt/a.txt")
+}
+check(s3Present(head: 200) == true, "S3: an object that is there")
+check(s3Present(head: 404) == false, "S3: 404 and an empty listing: not there")
+check(s3Present(head: 404, listed: ["a.txt/x"]) == true, "S3: a folder of that name")
+check(s3Present(head: 403) == nil, "S3: 403 is not a no")
+check(s3Present(head: 503) == nil, "S3: 503 is not a no")
+check(s3Present(head: 404, listStatus: 503) == nil, "S3: a listing that fails is not a no")
+
+// A HEAD that fails must not turn a file into an empty folder: the rename "worked" then and moved nothing.
+do {
+    let requests = Log()
+    let server = s3Server(requests) { method, _ in method == "HEAD" ? (503, "") : listing([]) }
+    var threw = 0
+    do { try s3Client(server).rename("/bkt/.tmp", to: "/bkt/a.txt") } catch { threw += 1 }
+    do { try s3Client(server).removeRecursively("/bkt/a.txt") } catch { threw += 1 }
+    check(threw == 2 && deletes(requests.all).isEmpty, "S3: rename and delete stop when the server does not answer the HEAD")
+}
+do {
+    let server = s3Server(Log()) { method, _ in method == "HEAD" ? (404, "") : listing([]) }
+    var threw = false
+    do { try s3Client(server).rename("/bkt/.tmp", to: "/bkt/a.txt") } catch { threw = true }
+    check(threw, "S3: a rename of nothing is an error")
+}
+
 // MARK: FTP
 
 /// A fake FTP server: login and FEAT are answered; `rmd` answers RMD. Every command is recorded.
@@ -124,6 +154,31 @@ do {
     check(!commands.all.contains { $0.hasPrefix("DELE") || $0.hasPrefix("RNFR") || $0.hasPrefix("LIST") || $0.hasPrefix("MLSD") },
           "FTP: after 550 the client sends no DELE, rename or listing to get rid of the folder")
     client.close()
+}
+
+// Is the name taken? A server that hides what it means behind 550, one that hangs up.
+do {
+    let server = Loopback { fd in
+        writeAll(fd, "220 canned\r\n")
+        while let line = readLine(fd) {
+            switch line.split(separator: " ").first.map({ $0.uppercased() }) ?? "" {
+            case "USER": writeAll(fd, "331 password please\r\n")
+            case "PASS": writeAll(fd, "230 in\r\n")
+            case "FEAT": writeAll(fd, "211-Features:\r\n UTF8\r\n MLST type*;size*;\r\n211 End\r\n")
+            case "OPTS", "TYPE", "NOOP": writeAll(fd, "200 ok\r\n")
+            case "MLST":
+                if line.hasSuffix("/there.txt") { writeAll(fd, "250-Listing\r\n type=file;size=3; /in/there.txt\r\n250 End\r\n") }
+                else if line.hasSuffix("/hangup.txt") { writeAll(fd, "421 idle too long\r\n"); return }
+                else { writeAll(fd, "550 no\r\n") }
+            case "QUIT": writeAll(fd, "221 bye\r\n"); return
+            default: writeAll(fd, "502 not here\r\n")
+            }
+        }
+    }
+    let client = try ftpClient(server)
+    check((try? client.isPresent("/in/there.txt")) == true, "FTP: a file that is there")
+    check((try? client.isPresent("/in/refused.txt")) == nil, "FTP: 550, and the folder cannot be listed: not a no")
+    check((try? client.isPresent("/in/hangup.txt")) == nil, "FTP: a server that closes the idle connection: not a no")
 }
 
 // MARK: FTP login: the password question (BAM-117)

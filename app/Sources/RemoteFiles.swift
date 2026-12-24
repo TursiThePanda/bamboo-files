@@ -32,7 +32,7 @@ enum RemoteFiles {
                 let client = try RemoteSessions.client(for: folder)
                 // At the top of an S3 server a new folder is a bucket, and bucket names are lowercase without spaces.
                 let isBucket = folder.isS3 && (folder.path.isEmpty || folder.path == "/")
-                let path = uniquePath(client, folder.path.isEmpty ? "/" : folder.path, isBucket ? "new-bucket" : String(localized: "New Folder"))
+                let path = try uniquePath(client, folder.path.isEmpty ? "/" : folder.path, isBucket ? "new-bucket" : String(localized: "New Folder"))
                 try client.makeDirectory(path)
                 let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
                 await MainActor.run {
@@ -51,7 +51,7 @@ enum RemoteFiles {
         Task.detached {
             do {
                 let client = try RemoteSessions.client(for: folder)
-                let path = uniquePath(client, folder.path, String(localized: "New Text File", comment: "Name of a new empty text file, without the .txt extension") + ".txt")
+                let path = try uniquePath(client, folder.path, String(localized: "New Text File", comment: "Name of a new empty text file, without the .txt extension") + ".txt")
                 try client.createEmptyFile(path)
                 let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
                 await MainActor.run {
@@ -73,7 +73,7 @@ enum RemoteFiles {
         let folder = url.deletingLastPathComponent().normalized
         let target = folder.appendingPathComponent(clean).normalized
         perform(String(localized: "Could not rename “\(url.lastPathComponent)”", comment: "%@ is a file name"), in: folder) { client in
-            if client.exists(target.path) { throw RemoteError.status(4, String(localized: "“\(clean)” already exists.", comment: "%@ is a file name")) }
+            if try client.isPresent(target.path) { throw RemoteError.status(4, String(localized: "“\(clean)” already exists.", comment: "%@ is a file name")) }
             try client.rename(url.path, to: target.path)
         }
         return target
@@ -119,15 +119,15 @@ enum RemoteFiles {
         }
     }
 
-    nonisolated static func uniquePath(_ client: RemoteClient, _ folder: String, _ name: String) -> String {
+    nonisolated static func uniquePath(_ client: RemoteClient, _ folder: String, _ name: String) throws -> String {
         let base = folder.hasSuffix("/") ? folder : folder + "/"
-        if !client.exists(base + name) { return base + name }
+        if try !client.isPresent(base + name) { return base + name }
         let ext = (name as NSString).pathExtension
         let stem = (name as NSString).deletingPathExtension
         let separator = name.contains(" ") ? " " : "-"
         for n in 2... {
             let candidate = base + stem + separator + "\(n)" + (ext.isEmpty ? "" : "." + ext)
-            if !client.exists(candidate) { return candidate }
+            if try !client.isPresent(candidate) { return candidate }
         }
         return base + name
     }

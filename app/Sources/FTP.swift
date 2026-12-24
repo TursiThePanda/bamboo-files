@@ -643,7 +643,17 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         return entry.attributes
     }
 
-    func exists(_ path: String) -> Bool { (try? stat(path)) != nil }
+    func isPresent(_ path: String) throws -> Bool {
+        let clean = path.isEmpty ? "/" : path
+        if clean == "/" { return true }
+        if hasMLSD {
+            do { _ = try stat(clean); return true } catch FTPError.reply(500..<600, _) {}
+        }
+        // A 550 says "no such file" and "not allowed" alike, so the listing of the folder decides.
+        let parent = (clean as NSString).deletingLastPathComponent
+        let name = (clean as NSString).lastPathComponent
+        return try list(parent.isEmpty ? "/" : parent).contains { $0.name == name }
+    }
 
     func makeDirectory(_ path: String) throws {
         _ = try lock.withLock { try expect("MKD \(path)", [257, 250]) }

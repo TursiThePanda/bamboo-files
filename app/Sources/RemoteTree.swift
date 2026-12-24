@@ -67,25 +67,42 @@ enum RemoteTree {
         var finish: (URL, RemoteAttributes) -> Void
     }
 
-    /// Copies `remote` (a file or a folder with everything in it) to `local`.
-    static func download(_ client: RemoteClient, _ remote: String, _ local: URL, _ hooks: DownloadHooks) throws {
+    /// Copies `remote` (a file or a folder with everything in it) to `local`, and says what of it
+    /// arrived. Not complete when the walk was cancelled.
+    @discardableResult
+    static func download(_ client: RemoteClient, _ remote: String, _ local: URL, _ hooks: DownloadHooks) throws -> SourceItems {
+        var items = SourceItems()
+        try download(client, remote, local, hooks, isLink: (try? client.lstat(remote))?.isSymlink ?? false, &items)
+        return items
+    }
+
+    private static func download(_ client: RemoteClient, _ remote: String, _ local: URL, _ hooks: DownloadHooks,
+                                 isLink: Bool, _ items: inout SourceItems) throws {
         try checkDepth(remote)
         let fm = FileManager.default
         let attrs = try client.stat(remote)
         if attrs.isDirectory {
             try fm.createDirectory(at: local, withIntermediateDirectories: true)
+            var inside = SourceItems()
             for entry in try client.list(remote) {
                 if hooks.isCancelled() { return }
-                // The clients already drop unsafe names; checked again here, where it matters.
-                guard RemoteName.isSafe(entry.name) else { continue }
+                let path = remote + "/" + entry.name
                 let child = local.appendingPathComponent(entry.name)
-                guard child.isInside(local) else { continue }
-                try download(client, remote + "/" + entry.name, child, hooks)
+                // The clients already drop unsafe names; checked again here, where it matters.
+                // The folder was made by this copy, so a name that is taken is Report.txt beside
+                // report.txt: two files on the server, one on a Mac's disk. The first one stays (#62).
+                guard RemoteName.isSafe(entry.name), child.isInside(local), !SourceItems.isThere(child) else {
+                    inside.leave(path)
+                    continue
+                }
+                try download(client, path, child, hooks, isLink: entry.attributes.isSymlink, &inside)
             }
+            if isLink { items.add(inside, through: remote) } else { items.arrived(folder: remote); items.add(inside) }
         } else {
             try client.download(remote, to: local) { hooks.progress?($0) ?? !hooks.isCancelled() }
             if hooks.isCancelled() { return }
             hooks.fileDone?(Int64(attrs.size ?? 0))
+            items.arrived(file: remote)
         }
         hooks.finish(local, attrs)
     }

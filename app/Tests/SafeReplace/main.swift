@@ -57,4 +57,24 @@ do {
     check(store.files["/b/.tmp"] == "new", "a failed rename keeps the new copy")
 }
 
+// A file that must stay the same item is written into: the temporary copy goes when that worked.
+do {
+    let store = FakeStore(["/b/a.txt": "old", "/b/.tmp": "new"])
+    try SafeReplace.writeInto(using: "/b/.tmp", on: store) { store.files["/b/a.txt"] = "new" }
+    check(store.files == ["/b/a.txt": "new"], "written into: only the file is left")
+}
+
+// Written into, and it failed half way: the whole new version is still there, and the error says where.
+do {
+    let store = FakeStore(["/b/a.txt": "old", "/b/.tmp": "new"])
+    var half: SafeReplace.HalfWritten?
+    do {
+        try SafeReplace.writeInto(using: "/b/.tmp", on: store) {
+            store.files["/b/a.txt"] = "n"
+            throw Boom()
+        }
+    } catch { half = error as? SafeReplace.HalfWritten }
+    check(half?.path == "/b/.tmp" && store.files["/b/.tmp"] == "new", "a half written file: the new version stays beside it")
+}
+
 exit(failures == 0 ? 0 : 1)
