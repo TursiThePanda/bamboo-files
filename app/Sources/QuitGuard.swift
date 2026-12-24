@@ -1,0 +1,43 @@
+import AppKit
+
+/// Quitting while files are being copied or edits wait for a server (#50, #61). Quitting used to cut
+/// a copy off, and the unfinished file stayed under its final name, looking complete.
+@MainActor
+enum QuitGuard {
+    /// How long a cancelled job may take to clean up (a server may not answer) before Bamboo quits anyway.
+    private static let patience: TimeInterval = 20
+
+    static func ask() -> NSApplication.TerminateReply {
+        let jobs = FileQueue.shared.visibleJobs
+        let unsent = RemoteEdits.shared.unsentNames
+        if jobs.isEmpty && unsent.isEmpty { return .terminateNow }
+        let alert = NSAlert()
+        if jobs.isEmpty {
+            alert.messageText = String(localized: "Quit before your changes are on the server?")
+            alert.informativeText = SourceItems.names(unsent) + "\n\n"
+                + String(localized: "Your version is kept on this Mac, and Bamboo Files offers to upload it at the next start.")
+        } else {
+            alert.messageText = String(localized: "Bamboo Files is still working. Quit anyway?")
+            alert.informativeText = jobs.prefix(4).map(\.title).joined(separator: "\n") + (jobs.count > 4 ? "\n…" : "") + "\n\n"
+                + String(localized: "What is not finished stops, and its incomplete copy is removed. The originals stay where they are.")
+        }
+        alert.addButton(withTitle: String(localized: "Quit", comment: "Button: quit the app although work is going on"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        // Return must not cut a copy off.
+        alert.assignKeys(returnButton: nil, cancel: 1)
+        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        FileQueue.shared.cancelAll()
+        guard FileQueue.workerBusy.withLock({ $0 }) else { return .terminateNow }
+        // The run loop is in a mode of its own now, and the main queue may stand still (when the quit
+        // itself came from it), so a timer looks at the worker's own flag.
+        let end = Date().addingTimeInterval(patience)
+        let timer = Timer(timeInterval: 0.1, repeats: true) { timer in
+            guard !FileQueue.workerBusy.withLock({ $0 }) || Date() > end else { return }
+            timer.invalidate()
+            MainActor.assumeIsolated { NSApp.reply(toApplicationShouldTerminate: true) }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        RunLoop.main.add(timer, forMode: .modalPanel)
+        return .terminateLater
+    }
+}

@@ -193,6 +193,7 @@ enum RemoteFiles {
     }
 
     static func open(_ items: [FileItem]) {
+        let items = items.filter { $0.isDirectory || RemoteEdits.shared.settleBeforeOpening(cacheURL(for: $0.url)) }
         withLocalCopies(items) { urls in
             for (item, url) in zip(items.filter { !$0.isDirectory }, urls) {
                 RemoteEdits.shared.watch(url, remote: item.url, serverModified: item.modified)

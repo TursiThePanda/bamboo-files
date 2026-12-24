@@ -22,21 +22,124 @@ final class RemoteEdits {
         /// The last upload failed. It is not retried by itself (an unreachable server would bring
         /// the error back every few seconds); the next save or opening the file again retries it.
         var unsent = false
+        var opened = Date()
+        /// Brought back from an earlier run with changes in it, and not opened since: the person was
+        /// asked about it at the start.
+        var restored = false
     }
 
-    private var watched: [URL: Watched] = [:]
+    /// By the path of the local copy. Every change is saved at once, so that a quit or a crash
+    /// loses no edit (#61).
+    private var watched: [String: Watched] = [:] { didSet { save() } }
+    private var saved: [EditRecord] = []
     private var timer: Timer?
+
+    private init() {
+        saved = EditRecords.load()
+        for record in saved {
+            guard let remote = URL(string: record.remote) else { continue }
+            var entry = Watched(remote: remote, date: record.date, size: record.size, serverModified: record.serverModified, opened: record.opened)
+            let now = Self.stamp(URL(fileURLWithPath: record.local))
+            switch EditRecords.state(record, now: now.map { (date: $0.0, size: $0.1) }) {
+            case .gone: continue
+            case .clean: break
+            case .changed:
+                // Not sent by itself: the person is asked first (`offerUnsent`).
+                if let now { (entry.date, entry.size) = now }
+                entry.unsent = true
+                entry.restored = true
+            }
+            watched[record.local] = entry
+        }
+        save()   // didSet does not run in init
+    }
+
+    private func save() {
+        let records = watched.compactMap { path, entry -> EditRecord? in
+            // The address is put together again without a password.
+            guard let address = RemoteTarget(entry.remote)?.url(path: entry.remote.path).absoluteString else { return nil }
+            return EditRecord(local: path, remote: address, date: entry.date, size: entry.size, serverModified: entry.serverModified,
+                              unsent: entry.unsent || entry.uploading, opened: entry.opened)
+        }.sorted { $0.local < $1.local }
+        guard records != saved else { return }
+        saved = records
+        EditRecords.save(records)
+    }
+
+    /// At the start: goes on watching what was open, and asks about edits that never reached the server.
+    func start() {
+        startTimer()
+        guard Settings.shared.uploadEditedFiles else { return }
+        let waiting = watched.filter(\.value.restored)
+        guard !waiting.isEmpty else { return }
+        let names = waiting.keys.map { ($0 as NSString).lastPathComponent }.sorted()
+        let alert = NSAlert()
+        alert.messageText = names.count == 1
+            ? String(localized: "Upload your changes to “\(names[0])”?", comment: "%@ is a file name")
+            : String(localized: "Upload your changes to \(names.count) files?")
+        alert.informativeText = (names.count == 1 ? "" : SourceItems.names(names) + "\n\n")
+            + String(localized: "The changes were saved on this Mac but did not reach the server. Until they do, your version is kept here.")
+        alert.addButton(withTitle: String(localized: "Upload", comment: "Button: send edited files to the server"))
+        alert.addButton(withTitle: String(localized: "Later", comment: "Button: do not upload now"))
+        alert.assignKeys(returnButton: 0, cancel: 1)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        for path in waiting.keys {
+            watched[path]?.date = .distantPast
+            watched[path]?.opened = Date()
+        }
+    }
+
+    /// Files edited in this run whose changes the server does not have.
+    var unsentNames: [String] {
+        guard Settings.shared.uploadEditedFiles else { return [] }
+        return watched.filter { !$0.value.restored && hasUnsentEdits(URL(fileURLWithPath: $0.key)) }
+            .map { ($0.key as NSString).lastPathComponent }.sorted()
+    }
+
+    /// Opening a file again whose edits will not go to the server by themselves: the person chooses
+    /// between the two versions. False: do not open it. The local copy goes to the Trash when the
+    /// server's version is wanted.
+    func settleBeforeOpening(_ local: URL) -> Bool {
+        guard let entry = watched[local.path], !entry.uploading, hasUnsentEdits(local),
+              entry.unsent || !Settings.shared.uploadEditedFiles else { return true }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "“\(local.lastPathComponent)” has changes that are not on the server", comment: "%@ is a file name")
+        alert.informativeText = Settings.shared.uploadEditedFiles
+            ? String(localized: "Open your version and upload it, or open the one on the server? Your version then goes to the Trash.")
+            : String(localized: "Open your version, or the one on the server? Your version then goes to the Trash.")
+        alert.addButton(withTitle: String(localized: "Open Mine", comment: "Button: open the edited local copy of a server file"))
+        alert.addButton(withTitle: String(localized: "Open the Server's", comment: "Button: open the server's version of a file"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.assignKeys(returnButton: 0, cancel: 2)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return true
+        case .alertSecondButtonReturn:
+            do { try FileManager.default.trashItem(at: local, resultingItemURL: nil) } catch {
+                Alerts.error(String(localized: "Could not move \(local.lastPathComponent) to the Trash", comment: "%@ is a file name"), error)
+                return false
+            }
+            watched[local.path] = nil
+            return true
+        default: return false
+        }
+    }
 
     func watch(_ local: URL, remote: URL, serverModified: Date?) {
         guard let (date, size) = Self.stamp(local) else { return }
         if hasUnsentEdits(local) {
             // Opened again while an edit has not reached the server: keep what was known
             // about the server and send the edit now.
-            watched[local]?.date = .distantPast
+            watched[local.path]?.date = .distantPast
+            watched[local.path]?.opened = Date()
+            watched[local.path]?.restored = false
         } else {
-            watched[local] = Watched(remote: remote, date: date, size: size, serverModified: serverModified)
+            watched[local.path] = Watched(remote: remote, date: date, size: size, serverModified: serverModified)
         }
-        if timer == nil {
+        startTimer()
+    }
+
+    private func startTimer() {
+        if timer == nil, !watched.isEmpty {
             timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
                 MainActor.assumeIsolated { RemoteEdits.shared.check() }
             }
@@ -46,10 +149,14 @@ final class RemoteEdits {
     /// The local copy holds changes the server does not have yet: a failed upload, or a save
     /// not sent yet. Such a copy must not be replaced by a fresh download.
     func hasUnsentEdits(_ local: URL) -> Bool {
-        guard let entry = watched[local] else { return false }
+        guard let entry = watched[local.path] else { return false }
         if entry.unsent || entry.uploading { return true }
         guard let (date, size) = Self.stamp(local) else { return false }
-        return date != entry.date || size != entry.size
+        return Self.differs(date, size, entry)
+    }
+
+    private static func differs(_ date: Date, _ size: Int, _ entry: Watched) -> Bool {
+        abs(date.timeIntervalSince(entry.date)) >= 0.001 || size != entry.size
     }
 
     private static func stamp(_ url: URL) -> (Date, Int)? {
@@ -60,13 +167,14 @@ final class RemoteEdits {
 
     private func check() {
         guard Settings.shared.uploadEditedFiles else { return }
-        for (local, entry) in watched where !entry.uploading {
+        for (path, entry) in watched where !entry.uploading && Date().timeIntervalSince(entry.opened) < EditRecords.watchFor {
+            let local = URL(fileURLWithPath: path)
             // Gone from the cache (cleared, or replaced by a fresh download being written): stop.
-            guard let (date, size) = Self.stamp(local) else { watched[local] = nil; continue }
-            guard date != entry.date || size != entry.size else { continue }
+            guard let (date, size) = Self.stamp(local) else { watched[path] = nil; continue }
+            guard Self.differs(date, size, entry) else { continue }
             // Wait until the app has finished writing.
             guard Date().timeIntervalSince(date) > 0.8 else { continue }
-            watched[local]?.uploading = true
+            watched[path]?.uploading = true
             send(local, entry, date: date, size: size)
         }
         if watched.isEmpty { timer?.invalidate(); timer = nil }
@@ -106,26 +214,27 @@ final class RemoteEdits {
             guard alert.runModal() == .alertFirstButtonReturn else {
                 // Leave it: this save is not sent, the next one asks again. The copy keeps the
                 // edit, so opening the file again does not download over it.
-                watched[local]?.date = date
-                watched[local]?.size = size
-                watched[local]?.uploading = false
-                watched[local]?.unsent = true
+                watched[local.path]?.date = date
+                watched[local.path]?.size = size
+                watched[local.path]?.uploading = false
+                watched[local.path]?.unsent = true
                 return
             }
         }
         let folder = entry.remote.deletingLastPathComponent().normalized
         FileQueue.shared.uploadReplacing(local, toFolder: folder) { ok in
-            guard RemoteEdits.shared.watched[local] != nil else { return }
-            RemoteEdits.shared.watched[local]?.uploading = false
+            guard RemoteEdits.shared.watched[local.path] != nil else { return }
+            RemoteEdits.shared.watched[local.path]?.uploading = false
             // Either way this save is dealt with; a failure is remembered, not retried in a loop.
-            RemoteEdits.shared.watched[local]?.date = date
-            RemoteEdits.shared.watched[local]?.size = size
-            RemoteEdits.shared.watched[local]?.unsent = !ok
+            RemoteEdits.shared.watched[local.path]?.date = date
+            RemoteEdits.shared.watched[local.path]?.size = size
+            RemoteEdits.shared.watched[local.path]?.unsent = !ok
+            if ok { RemoteEdits.shared.watched[local.path]?.restored = false }
             guard ok else { return }
             // The server's new date, so the next save does not take our own upload for someone else's.
             Task.detached {
                 let fresh = try? RemoteSessions.client(for: entry.remote).stat(entry.remote.path).modified
-                await MainActor.run { RemoteEdits.shared.watched[local]?.serverModified = fresh }
+                await MainActor.run { RemoteEdits.shared.watched[local.path]?.serverModified = fresh }
             }
         }
     }

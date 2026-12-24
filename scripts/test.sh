@@ -107,6 +107,9 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/FolderMerge.swift" "$ROOT/app/Sources/RemoteMerge.swift" "$ROOT/app/Tests/RemoteMerge/main.swift" \
     -o "$OUT/remote-merge-tests"
 "$OUT/remote-merge-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/SavedList.swift" "$ROOT/app/Sources/EditRecords.swift" "$ROOT/app/Tests/EditRecords/main.swift" \
+    -o "$OUT/edit-records-tests"
 "$OUT/edit-records-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SourceItems.swift" "$ROOT/app/Tests/SourceItems/main.swift" \

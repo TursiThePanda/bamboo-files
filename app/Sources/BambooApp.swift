@@ -71,6 +71,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated { QuitGuard.ask() }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
             WindowRestore.appWillQuit()
@@ -92,6 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 MainActor.assumeIsolated {
                     FileAccess.offerOnce()
+                    RemoteEdits.shared.start()
                     NetworkBrowser.shared.allowed = true
                     NetworkBrowser.shared.start()
                 }

@@ -117,6 +117,9 @@ final class FileQueue: ObservableObject {
         didSet { MTPHousekeeping.publishBusy() }
     }
     private var running = false
+    /// A worker is on a job, its cleaning up included. Set on the worker's own thread, so it can be
+    /// asked while the main queue stands still (quitting, see `QuitGuard`).
+    nonisolated static let workerBusy = OSAllocatedUnfairLock(initialState: false)
 
     var visibleJobs: [FileJob] { jobs.filter { !$0.isFinished } }
 
@@ -208,14 +211,21 @@ final class FileQueue: ObservableObject {
         }
     }
 
+    /// Bamboo is quitting: the last ones first, so that none of the waiting ones starts.
+    func cancelAll() {
+        for job in visibleJobs.reversed() { cancel(job) }
+    }
+
     private func runNext() {
         guard !running, let job = jobs.first(where: { $0.state == .waiting }) else { return }
         running = true
         job.started = true
         job.state = .running
         let worker = JobWorker(job: job)
+        Self.workerBusy.withLock { $0 = true }
         Thread.detachNewThread {
             let result = worker.run()
+            Self.workerBusy.withLock { $0 = false }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     switch result {
