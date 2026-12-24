@@ -485,8 +485,12 @@ final class ViewerModel: ObservableObject {
     /// (BAM-153). The disk is asked off the main thread, and a share that does not answer is
     /// given up on after a few seconds. When it is not the same, or it cannot be found out, nothing
     /// is done: the picture is loaded again and the message says so.
-    private func confirmShown(_ url: URL) async -> Bool {
-        let verdict = await FileStamp.verdict(of: url, against: stamps[url])
+    ///
+    /// `evenIfLeft`: the person may have stepped to another picture while the disk was asked. The
+    /// action was meant for the picture it was asked for, so it goes on if that file is the same (#39);
+    /// if not, the message names it, since another picture is on screen.
+    private func confirmShown(_ url: URL, stamp: FileStamp?, evenIfLeft: Bool = false) async -> Bool {
+        let verdict = await FileStamp.verdict(of: url, against: stamp)
         if verdict == .gone, urls.contains(url) {
             // Deleted outside Bamboo, for certain: it leaves the strip, and the person is told (BAM-154).
             let last = urls == [url]
@@ -499,7 +503,12 @@ final class ViewerModel: ObservableObject {
             }
             return false
         }
-        guard url == current else { return false }
+        if url != current {
+            guard evenIfLeft else { return false }
+            if verdict == .same { return true }
+            message = String(localized: "“\(url.lastPathComponent)” was not deleted: it was changed outside the viewer, or could not be checked.", comment: "%@ is a file name")
+            return false
+        }
         if verdict == .same { return true }
         load(fresh: true)
         message = verdict == .differs
@@ -519,13 +528,14 @@ final class ViewerModel: ObservableObject {
 
     func trash() {
         guard let url = current, begin(url) else { return }
+        // Taken now: the picture may leave the screen, and the cache with it, while the disk is asked.
+        let stamp = stamps[url]
         Task {
             // Released once, by hand: the loop below runs on after the lock is let go, and a
             // second action on the same picture may hold it by then.
-            guard await confirmShown(url) else { busy.end(url); return }
+            guard await confirmShown(url, stamp: stamp, evenIfLeft: true) else { busy.end(url); return }
             // A share without a Trash asks first (the file may be changed meanwhile: it is looked at
             // again after the answer) and deletes in the background (BAM-154).
-            let stamp = stamps[url]
             // The strip learns of the trash from the undo step (FileUndo.moved announces it).
             FileQueue.trash([url], stillSame: { FileStamp.mayDelete($0, stamp: stamp) })
             // Waiting is not work on the file: another press may go on.
@@ -547,7 +557,7 @@ final class ViewerModel: ObservableObject {
         // To another disk this is a copy: off the main thread. Only this picture waits for it.
         Task {
             defer { busy.end(url) }
-            guard await confirmShown(url) else { return }
+            guard await confirmShown(url, stamp: stamps[url]) else { return }
             do {
                 try await offMain {
                     if FileManager.default.fileExists(atPath: target.path) {
@@ -593,7 +603,7 @@ final class ViewerModel: ObservableObject {
         guard begin(url) else { return }
         Task {
             defer { busy.end(url) }
-            guard await confirmShown(url) else { return }
+            guard await confirmShown(url, stamp: stamps[url]) else { return }
             // A change of case only ("IMG" to "img") is the same file on this disk, not a clash.
             let sameFile = target.path.lowercased() == url.path.lowercased()
             do {

@@ -42145,6 +42145,47 @@
           }
         }
       }
+    },
+    "“%@” was not deleted: it was changed outside the viewer, or could not be checked." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ se nesmazal: změnil se mimo prohlížeč, nebo ho nešlo ověřit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde nicht gelöscht: Die Datei wurde außerhalb der Bildanzeige geändert oder konnte nicht geprüft werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no se ha eliminado: se modificó fuera del visor o no se pudo comprobar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’a pas été supprimé : le fichier a été modifié hors de la visionneuse ou n’a pas pu être vérifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è stato eliminato: è stato modificato fuori dal visualizzatore o non è stato possibile controllarlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie usunięto „%@”: plik zmieniono poza przeglądarką lub nie udało się go sprawdzić."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
