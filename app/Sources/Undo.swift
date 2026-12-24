@@ -79,6 +79,22 @@ enum FileUndo {
         NotificationCenter.default.post(name: .filesMovedByUndo, object: steps)
     }
 
+    /// The newest undo or redo that was started. Every one waits for the one before it: the steps of
+    /// one undo group, and quick presses of ⌘Z and ⇧⌘Z, do their work in the order they were asked
+    /// for. Before this, trashing ran at once while moving back ran in the background, and the two
+    /// met on the same names (#48).
+    private static var newest: Task<Void, Never>?
+
+    private static func inOrder<T: Sendable>(_ work: @escaping @MainActor () async -> T) -> Task<T, Never> {
+        let before = newest
+        let task = Task { @MainActor () -> T in
+            await before?.value
+            return await work()
+        }
+        newest = Task { _ = await task.value }
+        return task
+    }
+
     /// What one undo or redo works on: the items to move, and the folders that come back with them.
     private struct Batch: Sendable {
         var steps: [Step]
@@ -92,7 +108,7 @@ enum FileUndo {
     private static func moved(later batch: Task<Batch, Never>, restoring: Bool, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let back = Task { @MainActor () -> Batch in
+                let back = inOrder { () -> Batch in
                     let batch = await batch.value
                     let done = (try? await offMain { () -> [Step] in
                         // Undo: the folders first (private), then the files, then the folders' properties.
@@ -150,27 +166,46 @@ enum FileUndo {
         record(manager)
         var marks = taken ?? [:]
         for url in urls where marks[url] == nil { marks[url] = mark(url) }
+        let made = Made(urls: urls, marks: marks)
+        created(later: Task { made }, action: action, in: manager)
+    }
+
+    /// New items and what each looked like when it was made.
+    private struct Made: Sendable {
+        var urls: [URL]
+        var marks: [URL: Mark]
+    }
+
+    /// `created` for items that are known only when an earlier redo has finished (see `moved(later:)`).
+    private static func created(later made: Task<Made, Never>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                var trashed: [Step] = []
-                var kept = false
-                for url in urls {
-                    if let mark = marks[url], !fits(url, mark) {
-                        // Gone or renamed is nothing to tell; something else under the name is.
-                        if exists(url) { kept = true }
-                        continue
+                let gone = inOrder { () -> [Step] in
+                    let made = await made.value
+                    let (trashed, kept) = (try? await offMain { () -> ([Step], Bool) in
+                        var trashed: [Step] = []
+                        var kept = false
+                        for url in made.urls {
+                            if let mark = made.marks[url], !fits(url, mark) {
+                                // Gone or renamed is nothing to tell; something else under the name is.
+                                if exists(url) { kept = true }
+                                continue
+                            }
+                            var result: NSURL?
+                            if (try? FileManager.default.trashItem(at: url, resultingItemURL: &result)) != nil, let result {
+                                trashed.append(Step(from: url, to: result as URL))
+                            }
+                        }
+                        return (trashed, kept)
+                    }) ?? ([], false)
+                    if kept {
+                        Alerts.error(String(localized: "Some items were left where they are"),
+                                     detail: String(localized: "Something else has their name now, or new items were put into them since."))
                     }
-                    var result: NSURL?
-                    if (try? FileManager.default.trashItem(at: url, resultingItemURL: &result)) != nil, let result {
-                        trashed.append(Step(from: url, to: result as URL))
-                    }
+                    announce(trashed)
+                    return trashed
                 }
-                if kept {
-                    Alerts.error(String(localized: "Some items were left where they are"),
-                                 detail: String(localized: "Something else has their name now, or new items were put into them since."))
-                }
-                announce(trashed)
-                uncreated(trashed, action: action, in: manager)
+                uncreated(later: gone, action: action, in: manager)
             }
         }
         manager.setActionName(action)
@@ -178,17 +213,23 @@ enum FileUndo {
 
     /// The redo of `created`: takes the items out of the Trash again. They are then created items
     /// once more, so the next undo checks them like the first one did.
-    private static func uncreated(_ steps: [Step], action: String, in manager: UndoManager) {
-        guard !steps.isEmpty else { return }
+    private static func uncreated(later gone: Task<[Step], Never>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let back = steps.filter { move($0.to, to: $0.from) }
-                if back.count < steps.count {
-                    Alerts.error(String(localized: "Some items could not be put back"),
-                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                let back = inOrder { () -> Made in
+                    let steps = await gone.value
+                    let made = (try? await offMain { () -> Made in
+                        let urls = steps.filter { move($0.to, to: $0.from) }.map(\.from)
+                        return Made(urls: urls, marks: Dictionary(urls.map { ($0, mark($0)) }, uniquingKeysWith: { a, _ in a }))
+                    }) ?? Made(urls: [], marks: [:])
+                    if made.urls.count < steps.count {
+                        Alerts.error(String(localized: "Some items could not be put back"),
+                                     detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                    }
+                    announce(steps.filter { made.urls.contains($0.from) }.map { Step(from: $0.to, to: $0.from) })
+                    return made
                 }
-                announce(back.map { Step(from: $0.to, to: $0.from) })
-                created(back.map(\.from), action: action, in: manager)
+                created(later: back, action: action, in: manager)
             }
         }
         manager.setActionName(action)
@@ -200,14 +241,22 @@ enum FileUndo {
                         back: @escaping @MainActor () -> Bool, forth: @escaping @MainActor () -> Bool) {
         guard let manager = given ?? current else { return }
         record(manager)
+        changed(later: Task { true }, action: action, in: manager, back: back, forth: forth)
+    }
+
+    /// `worked`: whether the change this one takes back was made at all (see `moved(later:)`).
+    private static func changed(later worked: Task<Bool, Never>, action: String, in manager: UndoManager,
+                                back: @escaping @MainActor () -> Bool, forth: @escaping @MainActor () -> Bool) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                if back() {
-                    changed(action: action, in: manager, back: forth, forth: back)
-                } else {
+                let done = inOrder { () -> Bool in
+                    guard await worked.value else { return false }
+                    if back() { return true }
                     Alerts.error(String(localized: "The change could not be undone"),
                                  detail: String(localized: "The item was moved or deleted since, or you may not change it."))
+                    return false
                 }
+                changed(later: done, action: action, in: manager, back: forth, forth: back)
             }
         }
         manager.setActionName(action)
@@ -225,7 +274,7 @@ enum FileUndo {
     private static func renamed(later steps: Task<[Step], Never>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let back = Task { @MainActor () -> [Step] in
+                let back = inOrder { () -> [Step] in
                     let steps = await steps.value
                     let result = (try? await offMain { moveAll(steps.map { Step(from: $0.to, to: $0.from) }) }) ?? MoveResult()
                     let back = result.done + result.elsewhere
@@ -324,26 +373,37 @@ enum FileUndo {
     static func replaced(_ url: URL, trashed: URL, action: String, in given: UndoManager? = nil) {
         guard let manager = given ?? current else { return }
         record(manager)
+        replaced(url, later: Task { trashed }, action: action, in: manager)
+    }
+
+    /// `trashed` is known only when an earlier undo or redo has finished (see `moved(later:)`); nil
+    /// when that one failed, and then there is nothing to swap back.
+    private static func replaced(_ url: URL, later trashed: Task<URL?, Never>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                var result: NSURL?
-                guard exists(trashed), (try? FileManager.default.trashItem(at: url, resultingItemURL: &result)) != nil,
-                      let result else {
-                    Alerts.error(String(localized: "Some items could not be put back"),
-                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
-                    return
+                let swapped = inOrder { () -> URL? in
+                    guard let trashed = await trashed.value else { return nil }
+                    let (newer, back) = (try? await offMain { () -> (URL?, Bool) in
+                        var result: NSURL?
+                        guard exists(trashed), (try? FileManager.default.trashItem(at: url, resultingItemURL: &result)) != nil,
+                              let newer = result as URL? else { return (nil, false) }
+                        if move(trashed, to: url) { return (newer, true) }
+                        // Leave the newer file in place rather than an empty name.
+                        _ = move(newer, to: url)
+                        return (newer, false)
+                    }) ?? (nil, false)
+                    if let newer {
+                        // The new file went to the Trash and the old one is back under its name (BAM-153).
+                        announce([Step(from: url, to: newer), Step(from: back ? trashed : newer, to: url)])
+                    }
+                    guard back else {
+                        Alerts.error(String(localized: "Some items could not be put back"),
+                                     detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                        return nil
+                    }
+                    return newer
                 }
-                guard move(trashed, to: url) else {
-                    // Leave the newer file in place rather than an empty name.
-                    _ = move(result as URL, to: url)
-                    announce([Step(from: url, to: result as URL), Step(from: result as URL, to: url)])
-                    Alerts.error(String(localized: "Some items could not be put back"),
-                                 detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
-                    return
-                }
-                // The new file went to the Trash and the old one is back under its name (BAM-153).
-                announce([Step(from: url, to: result as URL), Step(from: trashed, to: url)])
-                replaced(url, trashed: result as URL, action: action, in: manager)
+                replaced(url, later: swapped, action: action, in: manager)
             }
         }
         manager.setActionName(action)
