@@ -29,8 +29,9 @@ enum FolderMerge {
         var placed: (_ src: URL, _ dst: URL) -> Void
         /// An item of the source was left alone (skipped, or it failed).
         var left: (_ src: URL) -> Void
-        /// The names in a folder. A local folder that cannot be read counts as empty; a server's throws.
-        var list: (_ folder: URL) throws -> [String] = { (try? FileManager.default.contentsOfDirectory(atPath: $0.path)) ?? [] }
+        /// The names in a folder; throws when it cannot be read (it must not count as empty: the merge
+        /// would end as done, without what is in it).
+        var list: (_ folder: URL) throws -> [String] = { try FileManager.default.contentsOfDirectory(atPath: $0.path) }
         /// Whether the name is taken (a link that points nowhere has the name too).
         var exists: (_ url: URL) -> Bool = { FolderMerge.localExists($0) }
         /// A source folder of a move that is now complete: removes it only if nothing is left in it.

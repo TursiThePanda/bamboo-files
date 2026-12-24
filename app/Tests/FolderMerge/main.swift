@@ -317,4 +317,16 @@ do {
     check(r.emptied.isEmpty, "a copy removes no source folder")
 }
 
+// A subfolder that is on both sides and cannot be read in the source is an error, not an empty folder (#47).
+for move in [false, true] {
+    let r = try Run("unreadable-\(move)", move: move, src: ["ok.txt": "O", "locked/secret.txt": "S"], dst: ["locked/other.txt": "T"])
+    let locked = r.src.appendingPathComponent("locked").path
+    try fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked)
+    let result = r.run()
+    try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked)
+    check(!result.complete && result.errors.count == 1, "unreadable subfolder (\(move ? "move" : "copy")): reported")
+    check(snapshot(r.src)["locked/secret.txt"] == "S", "unreadable subfolder (\(move ? "move" : "copy")): its content stays in the source")
+    check(snapshot(r.dst)["ok.txt"] == "O", "unreadable subfolder (\(move ? "move" : "copy")): the rest arrives")
+}
+
 exit(failures == 0 ? 0 : 1)
