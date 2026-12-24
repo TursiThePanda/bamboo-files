@@ -26,6 +26,8 @@ final class RemoteEdits {
         /// Brought back from an earlier run with changes in it, and not opened since: the person was
         /// asked about it at the start.
         var restored = false
+        /// Opened in this run: looked at for as long as Bamboo runs.
+        var openedNow = false
     }
 
     /// By the path of the local copy. Every change is saved at once, so that a quit or a crash
@@ -81,12 +83,45 @@ final class RemoteEdits {
             + String(localized: "The changes were saved on this Mac but did not reach the server. Until they do, your version is kept here.")
         alert.addButton(withTitle: String(localized: "Upload", comment: "Button: send edited files to the server"))
         alert.addButton(withTitle: String(localized: "Later", comment: "Button: do not upload now"))
+        // The way out when the file or the server is gone for good.
+        alert.addButton(withTitle: String(localized: "Move to Trash"))
         alert.assignKeys(returnButton: 0, cancel: 1)
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        for path in waiting.keys {
-            watched[path]?.date = .distantPast
-            watched[path]?.opened = Date()
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            for path in waiting.keys {
+                watched[path]?.date = .distantPast
+                watched[path]?.openedNow = true
+            }
+        case .alertThirdButtonReturn: for path in waiting.keys { _ = discard(URL(fileURLWithPath: path)) }
+        default: break
         }
+    }
+
+    /// Gives an edit up: the local copy goes to the Trash.
+    private func discard(_ local: URL) -> Bool {
+        do { try FileManager.default.trashItem(at: local, resultingItemURL: nil) } catch {
+            Alerts.error(String(localized: "Could not move \(local.lastPathComponent) to the Trash", comment: "%@ is a file name"), error)
+            return false
+        }
+        watched[local.path] = nil
+        return true
+    }
+
+    /// A fresh download takes the place of the local copy (nil: it failed). False when there is no
+    /// copy to open. An edit saved while it was on its way stays, and goes to the server as usual.
+    func replaceCopy(_ local: URL, with fresh: URL?, serverModified: Date?) -> Bool {
+        guard let fresh else { return false }
+        if hasUnsentEdits(local) { return true }
+        do {
+            if Self.stamp(local) != nil { try FileManager.default.removeItem(at: local) }
+            try FileManager.default.moveItem(at: fresh, to: local)
+        } catch { return false }
+        // Still open in an app, perhaps: its next save must be seen.
+        if var entry = watched[local.path], let (date, size) = Self.stamp(local) {
+            (entry.date, entry.size, entry.serverModified) = (date, size, serverModified)
+            watched[local.path] = entry
+        }
+        return true
     }
 
     /// Files edited in this run whose changes the server does not have.
@@ -113,13 +148,7 @@ final class RemoteEdits {
         alert.assignKeys(returnButton: 0, cancel: 2)
         switch alert.runModal() {
         case .alertFirstButtonReturn: return true
-        case .alertSecondButtonReturn:
-            do { try FileManager.default.trashItem(at: local, resultingItemURL: nil) } catch {
-                Alerts.error(String(localized: "Could not move \(local.lastPathComponent) to the Trash", comment: "%@ is a file name"), error)
-                return false
-            }
-            watched[local.path] = nil
-            return true
+        case .alertSecondButtonReturn: return discard(local)
         default: return false
         }
     }
@@ -131,9 +160,10 @@ final class RemoteEdits {
             // about the server and send the edit now.
             watched[local.path]?.date = .distantPast
             watched[local.path]?.opened = Date()
+            watched[local.path]?.openedNow = true
             watched[local.path]?.restored = false
         } else {
-            watched[local.path] = Watched(remote: remote, date: date, size: size, serverModified: serverModified)
+            watched[local.path] = Watched(remote: remote, date: date, size: size, serverModified: serverModified, openedNow: true)
         }
         startTimer()
     }
@@ -150,9 +180,9 @@ final class RemoteEdits {
     /// not sent yet. Such a copy must not be replaced by a fresh download.
     func hasUnsentEdits(_ local: URL) -> Bool {
         guard let entry = watched[local.path] else { return false }
-        if entry.unsent || entry.uploading { return true }
+        if entry.uploading { return true }
         guard let (date, size) = Self.stamp(local) else { return false }
-        return Self.differs(date, size, entry)
+        return entry.unsent || Self.differs(date, size, entry)
     }
 
     private static func differs(_ date: Date, _ size: Int, _ entry: Watched) -> Bool {
@@ -169,7 +199,8 @@ final class RemoteEdits {
 
     private func check() {
         guard Settings.shared.uploadEditedFiles else { return }
-        for (path, entry) in watched where !entry.uploading && Date().timeIntervalSince(entry.opened) < EditRecords.watchFor {
+        for (path, entry) in watched where !entry.uploading
+            && (entry.openedNow || Date().timeIntervalSince(entry.opened) < EditRecords.watchFor) {
             let local = URL(fileURLWithPath: path)
             // Gone from the cache (cleared, or replaced by a fresh download being written): stop.
             guard let (date, size) = Self.stamp(local) else { watched[path] = nil; continue }

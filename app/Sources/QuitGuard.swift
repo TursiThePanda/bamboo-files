@@ -19,7 +19,7 @@ enum QuitGuard {
         } else {
             alert.messageText = String(localized: "Bamboo Files is still working. Quit anyway?")
             alert.informativeText = jobs.prefix(4).map(\.title).joined(separator: "\n") + (jobs.count > 4 ? "\n…" : "") + "\n\n"
-                + String(localized: "What is not finished stops, and its incomplete copy is removed. The originals stay where they are.")
+                + String(localized: "What is not finished stops, and its incomplete copy is removed. What was already copied or moved stays so.")
         }
         alert.addButton(withTitle: String(localized: "Quit", comment: "Button: quit the app although work is going on"))
         alert.addButton(withTitle: String(localized: "Cancel"))

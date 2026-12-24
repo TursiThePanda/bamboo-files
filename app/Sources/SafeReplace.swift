@@ -10,31 +10,58 @@ protocol ReplaceStore: AnyObject {
 /// under a temporary name first, so a failed transfer leaves the old one alone.
 enum SafeReplace {
     /// The old item is gone and the new one could not take its name: it is complete under `path`.
+    /// `old`: where the old one is, if it was set aside and could not come back.
     struct Stranded: LocalizedError {
         let path: String
+        var old: String?
         let underlying: Error
         var errorDescription: String? {
-            String(localized: "The new copy is complete, but could not be renamed (\(underlying.localizedDescription)). It was left as \(path).",
+            if let old {
+                return String(localized: "The replacement could not be finished (\(underlying.localizedDescription)). The new version is complete as \(path). If the old one is missing, it is \(old).",
+                              comment: "First %@ is an error, the other two are paths on a server")
+            }
+            return String(localized: "The new copy is complete, but could not be renamed (\(underlying.localizedDescription)). It was left as \(path).",
                    comment: "First %@ is an error, second a file name on a server")
         }
     }
 
     /// The old file was being written over when it failed. The new one is complete under `path`.
+    /// Without a path it is complete on this Mac only.
     struct HalfWritten: LocalizedError {
-        let path: String
+        let path: String?
         let underlying: Error
         var errorDescription: String? {
-            String(localized: "The file on the server may be incomplete now (\(underlying.localizedDescription)). Your version is complete beside it, as \(path).",
+            guard let path else {
+                return String(localized: "The file on the server may be incomplete now (\(underlying.localizedDescription)). Your version is complete on this Mac.",
+                              comment: "%@ is an error")
+            }
+            return String(localized: "The file on the server may be incomplete now (\(underlying.localizedDescription)). Your version is complete beside it, as \(path).",
                    comment: "First %@ is an error, second a file name on a server")
+        }
+    }
+
+    /// A move on one server stopped between the two places. Nothing was removed.
+    struct Divided: LocalizedError {
+        let from: String
+        let to: String
+        let underlying: Error
+        var errorDescription: String? {
+            String(localized: "The move did not finish (\(underlying.localizedDescription)). A part may be in \(to), the rest is in \(from). Nothing was deleted.",
+                   comment: "First %@ is an error, the other two are paths on a server")
         }
     }
 
     /// For a file that must stay the same item (another account owns it, or its name is a link):
     /// `write` puts the new content into it. `temporary` already holds the whole new version, so a
-    /// failure in the middle loses nothing; it goes when the file is written.
-    static func writeInto(using temporary: String, on store: ReplaceStore, write: () throws -> Void) throws {
-        do { try write() } catch { throw HalfWritten(path: temporary, underlying: error) }
-        try? store.removeRecursively(temporary)
+    /// failure in the middle loses nothing; it goes when the file is written. Nil: the folder takes
+    /// no new files. `unchanged` tells after a failure whether the old file is as it was (it could
+    /// not even be opened): then this is an ordinary error.
+    static func writeInto(using temporary: String?, unchanged: () -> Bool = { false }, on store: ReplaceStore, write: () throws -> Void) throws {
+        do { try write() } catch {
+            if unchanged() { throw error }
+            throw HalfWritten(path: temporary, underlying: error)
+        }
+        if let temporary { try? store.removeRecursively(temporary) }
     }
 
     /// Writes the new item with `write` under `temporary`, then replaces `old` with it. Only

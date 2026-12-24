@@ -477,6 +477,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         do {
             try control.write(Data((command + "\r\n").utf8))
             let r = try reply()
+            lastUse = Date()
             // "Idle too long, closing": the answer waited here since the server hung up.
             if r.code == 421 { drop() }
             return r
@@ -485,6 +486,21 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             drop()
             throw error
         }
+    }
+
+    /// A connection that can take a command. The caller may have held this client through a transfer
+    /// that took longer than the server lets a quiet connection live (a folder with a long file in
+    /// it, #63), so after a pause it is asked first, and opened again when it is gone.
+    private func ready() throws {
+        if control != nil, Date().timeIntervalSince(lastUse) > 5 { _ = try? send("NOOP") }
+        if control == nil { try connect() }
+    }
+
+    /// The same as `expect`, for the first command of an operation.
+    @discardableResult
+    private func begin(_ command: String, _ ok: Set<Int>) throws -> Reply {
+        try ready()
+        return try expect(command, ok)
     }
 
     /// A command that must answer with one of `ok`.
@@ -586,7 +602,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     /// answers of an aborted transfer.
     private func withData(_ command: String, _ body: (FTPSocket) throws -> Bool) throws {
         _ = try lock.withLock {
-            if control == nil { try connect() }
+            try ready()
             let data = try openData()
             track(data)
             // Closed here too: when send() fails (after abort() it usually does) the socket is not left open.
@@ -642,7 +658,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         if clean == "/" { return RemoteAttributes(permissions: 0o040755) }
         if hasMLSD {
             let r = try lock.withLock { () -> Reply in
-                if control == nil { try connect() }
+                try ready()
                 return try send("MLST \(clean)")
             }
             if r.code == 250, r.lines.count >= 2, let entry = FTPListing.machine(r.lines[1].trimmingCharacters(in: .whitespaces), isPath: true) {
@@ -662,7 +678,10 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         let clean = path.isEmpty ? "/" : path
         if clean == "/" { return true }
         if hasMLSD {
-            do { _ = try stat(clean); return true } catch FTPError.reply(500..<600, _) {}
+            do { _ = try stat(clean); return true } catch FTPError.reply(500..<600, let text) {
+                // Most servers say so in the words of the system; then no listing is needed.
+                if text.lowercased().contains("no such file") { return false }
+            }
         }
         // A 550 says "no such file" and "not allowed" alike, so the listing of the folder decides.
         let parent = (clean as NSString).deletingLastPathComponent
@@ -671,7 +690,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     }
 
     func makeDirectory(_ path: String) throws {
-        _ = try lock.withLock { try expect("MKD \(path)", [257, 250]) }
+        _ = try lock.withLock { try begin("MKD \(path)", [257, 250]) }
     }
 
     func createEmptyFile(_ path: String) throws {
@@ -683,26 +702,26 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             for entry in try list(path) where entry.name != "." && entry.name != ".." {
                 try removeRecursively((path as NSString).appendingPathComponent(entry.name))
             }
-            _ = try lock.withLock { try expect("RMD \(path)", [250, 257]) }
+            _ = try lock.withLock { try begin("RMD \(path)", [250, 257]) }
         } else {
-            _ = try lock.withLock { try expect("DELE \(path)", [250]) }
+            _ = try lock.withLock { try begin("DELE \(path)", [250]) }
         }
     }
 
     func removeEmptyDirectory(_ path: String) throws {
         // RMD refuses a folder with anything in it.
-        _ = try lock.withLock { try expect("RMD \(path)", [250, 257]) }
+        _ = try lock.withLock { try begin("RMD \(path)", [250, 257]) }
     }
 
     func rename(_ from: String, to: String) throws {
         _ = try lock.withLock {
-            try expect("RNFR \(from)", [350])
+            try begin("RNFR \(from)", [350])
             try expect("RNTO \(to)", [250])
         }
     }
 
     func setPermissions(_ path: String, _ mode: UInt32) throws {
-        _ = try lock.withLock { try expect("SITE CHMOD \(String(mode & 0o7777, radix: 8)) \(path)", [200, 250]) }
+        _ = try lock.withLock { try begin("SITE CHMOD \(String(mode & 0o7777, radix: 8)) \(path)", [200, 250]) }
     }
 
     /// Transfers run on a connection of their own, so browsing goes on while a file copies.

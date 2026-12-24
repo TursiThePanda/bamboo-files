@@ -77,4 +77,22 @@ do {
     check(half?.path == "/b/.tmp" && store.files["/b/.tmp"] == "new", "a half written file: the new version stays beside it")
 }
 
+// The file could not even be opened: nothing happened to it, so nothing is said about half of a file.
+do {
+    let store = FakeStore(["/b/a.txt": "old", "/b/.tmp": "new"])
+    var plain = false
+    do {
+        try SafeReplace.writeInto(using: "/b/.tmp", unchanged: { store.files["/b/a.txt"] == "old" }, on: store) { throw Boom() }
+    } catch { plain = error is Boom }
+    check(plain && store.files["/b/a.txt"] == "old", "a file that cannot be opened: the plain error")
+}
+
+// The folder takes no temporary file: the message then points to this Mac.
+do {
+    let store = FakeStore(["/b/a.txt": "old"])
+    var half: SafeReplace.HalfWritten?
+    do { try SafeReplace.writeInto(using: nil, on: store) { store.files["/b/a.txt"] = "n"; throw Boom() } } catch { half = error as? SafeReplace.HalfWritten }
+    check(half != nil && half?.path == nil, "written straight into the file: no path is named")
+}
+
 exit(failures == 0 ? 0 : 1)

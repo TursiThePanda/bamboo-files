@@ -63,6 +63,50 @@ extension JobWorker {
         var errors: [String] = []
 
         struct Cancelled: Error {}
+        /// Something of the person's lies under another name than expected: said even when the job was cancelled.
+        var mustTell = false
+        func stopped() -> Result { mustTell ? .failed(errors.joined(separator: "\n")) : .cancelled }
+
+        /// What a failed copy left under its final name, as a sentence for the message; nil when nothing is there.
+        func incomplete(_ target: URL) -> String? {
+            // A file that was only to be opened: its unfinished copy is removed right away.
+            if target.isFileURL, target.isInside(RemoteFiles.cacheRoot) { return nil }
+            guard (try? present(target)) == true else { return nil }
+            let place = target.isFileURL ? target.path : target.absoluteString
+            return String(localized: "The copy is incomplete. What arrived is left in \(place)", comment: "%@ is the path of the unfinished copy")
+        }
+
+        /// A move on one server: a rename, no copy. Whatever goes wrong, nothing is removed here: the
+        /// item under the new name may be the only one there is.
+        func moveOnServer(_ src: URL, to target: URL, replacing: Bool, slow: Bool) throws {
+            let landing = replacing ? Self.temporaryName(beside: target) : target
+            func back() -> Bool { (try? client(landing).rename(landing.path, to: src.path)) != nil }
+            do { try client(src).rename(src.path, to: landing.path) } catch {
+                switch (try? present(landing), try? present(src)) {
+                case (false?, _): throw error
+                case (true?, false?): break   // done, only the answer was lost
+                case (let there, _):
+                    // S3 renames object by object, and stopped between two. Under a temporary name
+                    // there is nothing but what this move put there, so it can go back.
+                    if replacing, there == true, back() { throw error }
+                    throw SafeReplace.Divided(from: src.path, to: landing.path, underlying: error)
+                }
+            }
+            guard replacing else { return }
+            do { leftover(try swapIn(landing.path, for: target.path, on: { try client(target) }, slow: slow)) } catch {
+                let stranded = error as? SafeReplace.Stranded
+                if back() {
+                    if let stranded { throw SafeReplace.Stranded(path: src.path, old: stranded.old, underlying: stranded.underlying) }
+                    throw error
+                }
+                throw stranded ?? SafeReplace.Stranded(path: landing.path, old: nil, underlying: error)
+            }
+        }
+        /// The replace worked, but the old item could not be removed under its hidden name.
+        func leftover(_ path: String?) {
+            guard let path, !job.overwrite else { return }
+            errors.append(String(localized: "The replaced item could not be removed completely. What is left of it: \(path)", comment: "%@ is a path on a server"))
+        }
 
         /// Puts one item at `target` (the old item there, if `replacing`, goes when the new one is
         /// complete). Never takes the source away, except that a rename on one server moves it.
@@ -70,6 +114,12 @@ extension JobWorker {
         /// was there before is never removed for a cancel or an error (#1, #2). Throws `Cancelled`
         /// when the job was cancelled.
         func put(_ src: URL, at wanted: URL, replacing: Bool) throws -> RemoteMerge.Sent {
+            do { return try send(src, at: wanted, replacing: replacing) } catch {
+                if error is SafeReplace.Stranded || error is SafeReplace.HalfWritten || error is SafeReplace.Divided { mustTell = true }
+                throw error
+            }
+        }
+        func send(_ src: URL, at wanted: URL, replacing: Bool) throws -> RemoteMerge.Sent {
             var target = wanted
             // An edited file goes back into its place: it keeps its permissions and its owner, and a
             // link to it stays a link.
@@ -85,6 +135,10 @@ extension JobWorker {
             }
             /// S3 and phones: a rename there is a copy, so the old item is removed, not set aside.
             let slowSwap = replacing && !(target.isFileURL || target.isSFTP || target.isFTP)
+            if kind == .move && sameServer(src, target) {
+                try moveOnServer(src, to: target, replacing: replacing, slow: slowSwap)
+                return .moved
+            }
             /// S3 puts a new object in place of the old one only when all of it has arrived, so a file
             /// needs no temporary name there.
             var atomic = false
@@ -97,24 +151,30 @@ extension JobWorker {
                 if atomic { return }
                 if landing.isFileURL { try? fm.removeItem(at: landing) } else { try? client(landing).removeRecursively(landing.path) }
             }
-            do {
-                if kind == .move && sameServer(src, target) {
-                    let server = try client(src)
-                    try server.rename(src.path, to: landing.path)
-                    if replacing {
-                        do { try swapIn(landing.path, for: target.path, on: server, slow: slowSwap) } catch {
-                            // The moved item sits under the temporary name: it goes back where it came from.
-                            let back = (try? server.rename(landing.path, to: src.path)) != nil
-                            if back, let stranded = error as? SafeReplace.Stranded { throw stranded.underlying }
-                            throw error
-                        }
-                    }
-                    return .moved
+            /// Writes an edited file into the one on the server. Not stopped by Cancel: half of the new
+            /// content in the file is what must not happen.
+            func writeInto(_ old: RemoteAttributes, using temporary: String?) throws {
+                let server = try client(target)
+                try SafeReplace.writeInto(using: temporary, unchanged: {
+                    guard let now = try? client(target).stat(target.path), let date = now.modified else { return false }
+                    return now.size == old.size && date == old.modified
+                }, on: server) {
+                    try server.upload(src, to: target.path, mode: (old.permissions ?? 0) & 0o7777) { _ in true }
                 }
+            }
+            do {
                 var items = SourceItems()
                 switch (src.isFileURL, landing.isFileURL) {
                 case (true, false):
-                    try upload(src, client(landing), landing.path, &items)
+                    do { try upload(src, client(landing), landing.path, &items) } catch {
+                        // The folder takes no new files, but the file itself may well be the person's to
+                        // change (one's own config file in a system folder): then straight into it. The
+                        // whole new version is on this Mac.
+                        guard let edited, !edited.isDirectory, !atomic, !job.cancelRequested, Self.isRefusal(error),
+                              (try? present(landing)) == false else { throw error }
+                        try writeInto(edited, using: nil)
+                        return .copied {}
+                    }
                 case (false, true):
                     items = try download(client(src), src.path, landing)
                 case (false, false):
@@ -139,13 +199,9 @@ extension JobWorker {
                     if target.isFileURL {
                         try swapIn(landing, for: target)
                     } else if let edited, try mustStay(edited, landing.path, on: client(landing)) || isLink {
-                        // Not stopped by Cancel: half of the new content in the file is what must not happen.
-                        let server = try client(target)
-                        try SafeReplace.writeInto(using: landing.path, on: server) {
-                            try server.upload(src, to: target.path, mode: (edited.permissions ?? 0) & 0o7777) { _ in true }
-                        }
+                        try writeInto(edited, using: landing.path)
                     } else {
-                        try swapIn(landing.path, for: target.path, on: client(target), slow: slowSwap)
+                        leftover(try swapIn(landing.path, for: target.path, on: { try client(target) }, slow: slowSwap))
                     }
                 }
                 if kind == .copy, !items.left.isEmpty {
@@ -173,7 +229,13 @@ extension JobWorker {
                 move: kind == .move,
                 store: store,
                 transfer: RemoteMerge.Move(
-                    copy: { s, d in try put(s, at: d, replacing: false) },
+                    copy: { s, d in
+                        do { return try put(s, at: d, replacing: false) } catch {
+                            if error is Cancelled || error is SafeReplace.Divided { throw error }
+                            guard let text = incomplete(d) else { throw error }
+                            throw Unfinished(errorDescription: error.localizedDescription + "\n" + text)
+                        }
+                    },
                     replace: { [self] s, d in
                         // The item to be replaced must not hold the one that replaces it.
                         if holds(d, s) {
@@ -205,7 +267,7 @@ extension JobWorker {
         }
 
         for src in sources {
-            if job.cancelRequested { return .cancelled }
+            if job.cancelRequested { return stopped() }
             if !src.isFileURL, !RemoteName.isSafe(src.lastPathComponent) {
                 errors.append(String(localized: "“\(src.lastPathComponent)”: not a name Bamboo will copy", comment: "%@ is a file name on a server"))
                 leftBehind(src)
@@ -238,7 +300,7 @@ extension JobWorker {
                 case .skip:
                     leftBehind(src)
                     continue
-                case .cancel: return .cancelled
+                case .cancel: return stopped()
                 case .keepBoth:
                     do { target = try uniqueTarget(target, client: target.isFileURL ? nil : client(target)) } catch {
                         unchecked(src, error)
@@ -260,7 +322,7 @@ extension JobWorker {
             }
             publish { $0.currentName = src.lastPathComponent }
             if merging {
-                if mergeFolder(src, into: target) { return .cancelled }
+                if mergeFolder(src, into: target) { return stopped() }
                 continue
             }
             var sent = false
@@ -269,15 +331,12 @@ extension JobWorker {
                 sent = true
                 if kind == .move, case .copied(let takeAway) = how { try takeAway() }
             } catch is Cancelled {
-                return .cancelled
+                return stopped()
             } catch {
                 var text = "\(src.lastPathComponent): \(error.localizedDescription)"
                 // A copy that stops halfway leaves what arrived under its final name (a replace takes it
                 // away again): the message must say so, and where it lies.
-                if !replacing, !sent, (try? present(target)) == true {
-                    let place = target.isFileURL ? target.path : target.absoluteString
-                    text += "\n" + String(localized: "The copy is incomplete. What arrived is left in \(place)", comment: "%@ is the path of the unfinished copy")
-                }
+                if !replacing, !sent, !(error is SafeReplace.Divided), let left = incomplete(target) { text += "\n" + left }
                 errors.append(text)
             }
         }
@@ -295,17 +354,44 @@ extension JobWorker {
 
     /// Replace on a server, the last step: the old item steps aside, the new one (complete under
     /// its temporary name) takes its place, then the old one is removed. If the new one cannot
-    /// take the name, the old one gets it back.
-    private func swapIn(_ new: String, for old: String, on server: RemoteClient, slow: Bool) throws {
-        if slow { return try SafeReplace.swapIn(new, for: old, on: server) }
-        let aside = (old as NSString).deletingLastPathComponent + "/.bamboo-replaced-\(UUID().uuidString)"
-        try server.rename(old, to: aside)
-        do { try server.rename(new, to: old) } catch {
-            // Neither has the name: both stay, and the message says where the new one is.
-            do { try server.rename(aside, to: old) } catch { throw SafeReplace.Stranded(path: new, underlying: error) }
+    /// take the name, the old one gets it back. `client` is asked for each step: the connection may
+    /// drop between two of them, and the way back then needs a new one. Returns where the old item
+    /// is when it could not be removed.
+    private func swapIn(_ new: String, for old: String, on client: () throws -> RemoteClient, slow: Bool) throws -> String? {
+        if slow { try SafeReplace.swapIn(new, for: old, on: client()); return nil }
+        let folder = (old as NSString).deletingLastPathComponent
+        let aside = (folder == "/" ? "" : folder) + "/.bamboo-replaced-\(UUID().uuidString)"
+        func isThere(_ path: String) -> Bool? {
+            if let known = try? client().isPresent(path) { return known }
+            return try? client().isPresent(path)
+        }
+        func rename(_ from: String, _ to: String) throws {
+            do { try client().rename(from, to: to) } catch {
+                // Perhaps only the answer was lost.
+                if isThere(from) == false, isThere(to) == true { return }
+                throw error
+            }
+        }
+        do { try rename(old, aside) } catch {
+            // Still under its name: nothing happened. Otherwise the message names both places.
+            if isThere(old) == true { throw error }
+            throw SafeReplace.Stranded(path: new, old: aside, underlying: error)
+        }
+        do { try rename(new, old) } catch {
+            do { try rename(aside, old) } catch { throw SafeReplace.Stranded(path: new, old: aside, underlying: error) }
             throw error
         }
-        try server.removeRecursively(aside)
+        do { try client().removeRecursively(aside) } catch {
+            if isThere(aside) != false, (try? client().removeRecursively(aside)) == nil { return aside }
+        }
+        return nil
+    }
+
+    /// The server answered that this may not be done here (and not that the connection broke or the disk is full).
+    private static func isRefusal(_ error: Error) -> Bool {
+        if case RemoteError.status(3, _) = error { return true }
+        if case FTPError.reply(let code, _) = error { return code == 550 || code == 553 }
+        return false
     }
 
     /// Gives the new version of an edited file (complete under `path`) the owner and the permissions
@@ -320,7 +406,8 @@ extension JobWorker {
             same = sameOwner(try server.stat(path))
         }
         // After the owner: a server takes the set-id bits off when that changes.
-        if let mode = old.permissions { try? server.setPermissions(path, mode & 0o7777) }
+        // No bits at all means that the server did not say (FTP).
+        if let mode = old.permissions, mode & 0o7777 != 0 { try? server.setPermissions(path, mode & 0o7777) }
         return !same
     }
 
@@ -402,6 +489,9 @@ extension JobWorker {
             }))
     }
 }
+
+/// A copy inside a folder merge that stopped halfway: the reason, and where the rest is.
+private struct Unfinished: LocalizedError { let errorDescription: String? }
 
 /// A server, a bucket or a phone that a move takes items from.
 struct ServerSource: SourceStore {

@@ -229,7 +229,8 @@ final class FileQueue: ObservableObject {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     switch result {
-                    case .ok: job.state = job.cancelRequested ? .cancelled : .done
+                    // An edit that is on the server is sent, even if Cancel came while it took its place.
+                    case .ok: job.state = job.cancelRequested && !job.overwrite ? .cancelled : .done
                     case .cancelled: job.state = .cancelled
                     case .failed(let message): job.state = .failed(message); Alerts.error(job.title, detail: message)
                     }

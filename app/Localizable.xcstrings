@@ -42918,46 +42918,6 @@
         }
       }
     },
-    "What is not finished stops, and its incomplete copy is removed. The originals stay where they are." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Co není hotové, se zastaví a neúplná kopie se odstraní. Originály zůstanou, kde jsou."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was nicht fertig ist, wird angehalten, und die unvollständige Kopie wird entfernt. Die Originale bleiben, wo sie sind."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que no haya terminado se detiene y su copia incompleta se elimina. Los originales se quedan donde están."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce qui n’est pas terminé s’arrête et la copie incomplète est supprimée. Les originaux restent où ils sont."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ciò che non è finito si ferma e la copia incompleta viene rimossa. Gli originali restano dove sono."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To, co nie jest gotowe, zostanie zatrzymane, a niekompletna kopia usunięta. Oryginały pozostaną na miejscu."
-          }
-        }
-      }
-    },
     "Quit" : {
       "comment" : "Button: quit the app although work is going on",
       "localizations" : {
@@ -42995,6 +42955,210 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zakończ"
+          }
+        }
+      }
+    },
+    "What is not finished stops, and its incomplete copy is removed. What was already copied or moved stays so." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co není hotové, se zastaví a neúplná kopie se odstraní. Co už se zkopírovalo nebo přesunulo, tak zůstane."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was nicht fertig ist, wird angehalten und die unvollständige Kopie entfernt. Bereits Kopiertes oder Bewegtes bleibt so."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que no ha terminado se detiene y su copia incompleta se elimina. Lo ya copiado o movido se queda así."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui n’est pas terminé s’arrête et sa copie incomplète est supprimée. Ce qui a déjà été copié ou déplacé reste ainsi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che non è finito si interrompe e la copia incompleta viene rimossa. Ciò che è già stato copiato o spostato resta così."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To, co nieukończone, zostanie zatrzymane, a niepełna kopia usunięta. To, co już skopiowano lub przeniesiono, tak zostanie."
+          }
+        }
+      }
+    },
+    "The replacement could not be finished (%@). The new version is complete as %@. If the old one is missing, it is %@." : {
+      "comment" : "First %@ is an error, the other two are paths on a server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrazení se nepodařilo dokončit (%1$@). Nová verze je celá jako %2$@. Pokud stará chybí, je to %3$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Ersetzen konnte nicht abgeschlossen werden (%1$@). Die neue Version liegt vollständig als %2$@ vor. Falls die alte fehlt, ist sie %3$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido terminar la sustitución (%1$@). La versión nueva está completa como %2$@. Si falta la antigua, es %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le remplacement n’a pas pu être terminé (%1$@). La nouvelle version est complète sous le nom %2$@. Si l’ancienne manque, c’est %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sostituzione non è stata completata (%1$@). La nuova versione è completa come %2$@. Se manca quella vecchia, è %3$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się dokończyć zastępowania (%1$@). Nowa wersja jest kompletna jako %2$@. Jeśli brakuje starej, jest to %3$@."
+          }
+        }
+      }
+    },
+    "The file on the server may be incomplete now (%@). Your version is complete on this Mac." : {
+      "comment" : "%@ is an error",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor na serveru teď může být neúplný (%@). Vaše verze je celá na tomto Macu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei auf dem Server ist jetzt möglicherweise unvollständig (%@). Ihre Version liegt vollständig auf diesem Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que el archivo del servidor esté ahora incompleto (%@). Tu versión está completa en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier sur le serveur est peut-être incomplet maintenant (%@). Votre version est complète sur ce Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file sul server ora potrebbe essere incompleto (%@). La tua versione è completa su questo Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik na serwerze może być teraz niepełny (%@). Twoja wersja jest kompletna na tym Macu."
+          }
+        }
+      }
+    },
+    "The move did not finish (%@). A part may be in %@, the rest is in %@. Nothing was deleted." : {
+      "comment" : "First %@ is an error, the other two are paths on a server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přesun se nedokončil (%1$@). Část může být v %2$@, zbytek je v %3$@. Nic se nesmazalo."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bewegen wurde nicht abgeschlossen (%1$@). Ein Teil liegt möglicherweise in %2$@, der Rest in %3$@. Es wurde nichts gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El traslado no ha terminado (%1$@). Una parte puede estar en %2$@ y el resto está en %3$@. No se ha eliminado nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le déplacement ne s’est pas terminé (%1$@). Une partie est peut-être dans %2$@, le reste est dans %3$@. Rien n’a été supprimé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo spostamento non è terminato (%1$@). Una parte potrebbe essere in %2$@, il resto è in %3$@. Non è stato eliminato nulla."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenoszenie nie zostało ukończone (%1$@). Część może być w %2$@, reszta jest w %3$@. Niczego nie usunięto."
+          }
+        }
+      }
+    },
+    "The replaced item could not be removed completely. What is left of it: %@" : {
+      "comment" : "%@ is a path on a server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrazenou položku se nepodařilo úplně odstranit. Zbylo z ní: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ersetzte Objekt konnte nicht vollständig entfernt werden. Übrig ist: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido eliminar por completo el ítem sustituido. Queda: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’élément remplacé n’a pas pu être entièrement supprimé. Il en reste : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile rimuovere del tutto l’elemento sostituito. Ne resta: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się całkowicie usunąć zastąpionego elementu. Pozostało: %@"
           }
         }
       }

@@ -134,6 +134,10 @@ enum RemoteFiles {
 
     // MARK: Opening through the cache
 
+    nonisolated static var cacheRoot: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(AppIdentity.id)
+    }
+
     /// Where a server file is kept while it is open:
     /// ~/Library/Caches/<bundle id>/<scheme>/<server>/<hash of the address>/<name>.
     ///
@@ -142,8 +146,7 @@ enum RemoteFiles {
     /// Report.txt and report.txt (two files on Linux, one on a Mac disk) must not share a copy,
     /// or saving one would upload it over the other.
     static func cacheURL(for url: URL) -> URL {
-        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let root = caches.appendingPathComponent(AppIdentity.id)
+        let root = cacheRoot
         let server = (RemoteTarget(url)?.display ?? "server").replacingOccurrences(of: "/", with: "_")
         let scheme = (url.scheme ?? "sftp").filter(\.isLetter)
         let digest = SHA256.hash(data: Data(url.normalized.absoluteString.utf8))
@@ -172,20 +175,23 @@ enum RemoteFiles {
         let stale = files.filter { !isFresh($0) && !RemoteEdits.shared.hasUnsentEdits(cacheURL(for: $0.url)) }
         let locals = files.map { cacheURL(for: $0.url) }
         if stale.isEmpty { use(locals); return }
-        // One job per file: each file has a cache folder of its own.
+        // One job per file: each file has a cache folder of its own. It is fetched beside the old copy and
+        // takes its place when it is complete: a download that broke off must never lie where edits are
+        // looked for, or it would be sent to the server as one.
         var left = stale.count
         var allOK = true
         for item in stale {
             let local = cacheURL(for: item.url)
-            let folder = local.deletingLastPathComponent()
+            let folder = local.deletingLastPathComponent().appendingPathComponent("new-" + UUID().uuidString.prefix(8))
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try? FileManager.default.removeItem(at: local)
             FileQueue.shared.copy([item.url], to: folder) { ok in
+                let fresh = folder.appendingPathComponent(item.url.lastPathComponent)
                 // Keep the server's date on the copy, so the next open can see it is still fresh.
                 if let date = item.modified {
-                    try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: local.path)
+                    try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: fresh.path)
                 }
-                allOK = allOK && ok
+                allOK = RemoteEdits.shared.replaceCopy(local, with: ok ? fresh : nil, serverModified: item.modified) && allOK
+                try? FileManager.default.removeItem(at: folder)
                 left -= 1
                 if left == 0 && allOK { use(locals) }
             }
