@@ -160,6 +160,8 @@ final class RemoteEdits {
     }
 
     private static func stamp(_ url: URL) -> (Date, Int)? {
+        var url = url
+        url.removeAllCachedResourceValues()
         guard let v = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
               let date = v.contentModificationDate else { return nil }
         return (date, v.fileSize ?? 0)

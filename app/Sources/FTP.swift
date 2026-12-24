@@ -468,8 +468,23 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             throw FTPError.connection(String(localized: "FTP cannot handle a name with a line break in it."))
         }
         lastUse = Date()
-        try control.write(Data((command + "\r\n").utf8))
-        return try reply()
+        // Kept, a connection that is over counted as alive for half a minute more (#63).
+        func drop() {
+            control.close()
+            untrack(control)
+            if self.control === control { self.control = nil }
+        }
+        do {
+            try control.write(Data((command + "\r\n").utf8))
+            let r = try reply()
+            // "Idle too long, closing": the answer waited here since the server hung up.
+            if r.code == 421 { drop() }
+            return r
+        } catch {
+            // The server hung up, or an answer is missing and the next one would be taken for it.
+            drop()
+            throw error
+        }
     }
 
     /// A command that must answer with one of `ok`.
