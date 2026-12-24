@@ -50,6 +50,6 @@ SFTP, FTP e S3 vengono esplorati da Bamboo stesso, quindi le altre app non li ve
 
 L’eliminazione su un server è definitiva; Bamboo chiede prima.
 
-Aprire un file lo scarica prima in una copia locale. Quando lo salvi nell’app in cui l’hai modificato, Bamboo lo rimanda al server. Se nel frattempo qualcuno ha modificato il file sul server, Bamboo chiede se caricare la tua versione. Impostazioni > Server disattiva questa funzione.
+Aprire un file lo scarica prima in una copia locale. Quando lo salvi nell’app in cui l’hai modificato, Bamboo lo rimanda al server. Se nel frattempo qualcuno ha modificato il file sul server, Bamboo chiede se caricare la tua versione. Impostazioni > Server disattiva questa funzione. Se le modifiche non arrivano al server prima che tu esca, la tua versione resta su questo Mac e Bamboo propone di caricarla al prossimo avvio.
 
 I file scaricati da un server ricevono lo stesso contrassegno di quarantena dei download di Safari, quindi macOS controlla un’app o uno script prima che venga eseguito.

@@ -50,6 +50,6 @@ SFTP, FTP a S3 prochází Bamboo sám, takže je ostatní aplikace jako disky ne
 
 Mazání na serveru je trvalé. Bamboo se proto nejdřív zeptá.
 
-Otevřený soubor se nejdřív stáhne do místní kopie. Když ho uložíte v aplikaci, ve které ho upravujete, Bamboo ho pošle zpět na server. Pokud soubor na serveru mezitím někdo změnil, Bamboo se zeptá, jestli máte svou verzi nahrát. Vypnout to můžete v Nastavení > Servery.
+Otevřený soubor se nejdřív stáhne do místní kopie. Když ho uložíte v aplikaci, ve které ho upravujete, Bamboo ho pošle zpět na server. Pokud soubor na serveru mezitím někdo změnil, Bamboo se zeptá, jestli máte svou verzi nahrát. Vypnout to můžete v Nastavení > Servery. Pokud změny na server nedorazí dřív, než Bamboo ukončíte, vaše verze zůstane na tomto Macu a Bamboo ji při příštím spuštění nabídne k nahrání.
 
 Soubory stažené ze serveru dostanou stejný příznak karantény jako soubory stažené v Safari, takže macOS aplikaci nebo skript před spuštěním zkontroluje.

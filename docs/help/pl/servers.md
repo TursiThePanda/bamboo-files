@@ -50,6 +50,6 @@ SFTP, FTP i S3 przegląda sam Bamboo, więc inne aplikacje nie widzą ich jako d
 
 Usuwanie na serwerze jest trwałe. Bamboo najpierw pyta.
 
-Otwarcie pliku najpierw pobiera go do lokalnej kopii. Gdy zachowasz go w aplikacji, w której go edytujesz, Bamboo wyśle go z powrotem na serwer. Jeśli w międzyczasie ktoś zmienił plik na serwerze, Bamboo pyta, czy wysłać Twoją wersję. Można to wyłączyć w Ustawieniach > Serwery.
+Otwarcie pliku najpierw pobiera go do lokalnej kopii. Gdy zachowasz go w aplikacji, w której go edytujesz, Bamboo wyśle go z powrotem na serwer. Jeśli w międzyczasie ktoś zmienił plik na serwerze, Bamboo pyta, czy wysłać Twoją wersję. Można to wyłączyć w Ustawieniach > Serwery. Jeśli zmiany nie dotrą na serwer, zanim zakończysz Bamboo, Twoja wersja zostanie na tym Macu, a Bamboo zaproponuje jej wysłanie przy następnym uruchomieniu.
 
 Pliki pobrane z serwera dostają ten sam znacznik kwarantanny co pliki pobrane w Safari, więc macOS sprawdza aplikację lub skrypt przed uruchomieniem.

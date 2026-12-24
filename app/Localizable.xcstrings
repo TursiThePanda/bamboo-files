@@ -42287,7 +42287,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es posible que el archivo del servidor esté ahora incompleto (%1$@). Su versión está completa junto a él, como %2$@."
+            "value" : "Es posible que el archivo del servidor esté ahora incompleto (%1$@). Tu versión está completa junto a él, como %2$@."
           }
         },
         "fr" : {
@@ -42410,7 +42410,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Subir sus cambios en «%@»?"
+            "value" : "¿Subir tus cambios en «%@»?"
           }
         },
         "fr" : {
@@ -42450,7 +42450,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Subir sus cambios en %lld archivos?"
+            "value" : "¿Subir tus cambios en %lld archivos?"
           }
         },
         "fr" : {
@@ -42490,7 +42490,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los cambios se guardaron en este Mac, pero no llegaron al servidor. Hasta entonces, su versión se conserva aquí."
+            "value" : "Los cambios se guardaron en este Mac, pero no llegaron al servidor. Hasta entonces, tu versión se conserva aquí."
           }
         },
         "fr" : {
@@ -42653,7 +42653,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Abrir su versión y subirla, o abrir la del servidor? En ese caso, su versión irá a la papelera."
+            "value" : "¿Abrir tu versión y subirla, o abrir la del servidor? En ese caso, tu versión irá a la papelera."
           }
         },
         "fr" : {
@@ -42693,7 +42693,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Abrir su versión o la del servidor? En ese caso, su versión irá a la papelera."
+            "value" : "¿Abrir tu versión o la del servidor? En ese caso, tu versión irá a la papelera."
           }
         },
         "fr" : {
@@ -42815,7 +42815,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Salir antes de que sus cambios estén en el servidor?"
+            "value" : "¿Salir antes de que tus cambios estén en el servidor?"
           }
         },
         "fr" : {
@@ -42855,7 +42855,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Su versión se conserva en este Mac y Bamboo Files ofrecerá subirla la próxima vez que se abra."
+            "value" : "Tu versión se conserva en este Mac y Bamboo Files ofrecerá subirla la próxima vez que se abra."
           }
         },
         "fr" : {

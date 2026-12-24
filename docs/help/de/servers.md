@@ -50,6 +50,6 @@ SFTP, FTP und S3 zeigt Bamboo selbst an, deshalb sehen andere Apps sie nicht als
 
 Löschen auf einem Server ist endgültig; Bamboo fragt vorher.
 
-Beim Öffnen wird eine Datei zuerst in eine lokale Kopie geladen. Wenn Sie sie in der App sichern, in der Sie sie bearbeitet haben, sendet Bamboo sie zurück an den Server. Hat jemand die Datei in der Zwischenzeit auf dem Server geändert, fragt Bamboo, ob Ihre Version hochgeladen werden soll. „Einstellungen > Server“ schaltet das aus.
+Beim Öffnen wird eine Datei zuerst in eine lokale Kopie geladen. Wenn Sie sie in der App sichern, in der Sie sie bearbeitet haben, sendet Bamboo sie zurück an den Server. Hat jemand die Datei in der Zwischenzeit auf dem Server geändert, fragt Bamboo, ob Ihre Version hochgeladen werden soll. „Einstellungen > Server“ schaltet das aus. Erreichen die Änderungen den Server nicht, bevor Sie Bamboo beenden, bleibt Ihre Version auf diesem Mac, und Bamboo bietet beim nächsten Start an, sie hochzuladen.
 
 Von einem Server geladene Dateien erhalten dieselbe Quarantäne-Markierung wie Downloads in Safari, sodass macOS eine App oder ein Skript prüft, bevor es ausgeführt wird.
