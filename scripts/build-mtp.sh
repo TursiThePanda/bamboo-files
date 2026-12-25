@@ -59,7 +59,7 @@ SRC=$ROOT/app/MTPHelper
 # ptp.h and the other private headers come from the libmtp source tree (the batched listing
 # calls libmtp's internal ptp_* functions, which is why libmtp is linked statically).
 cc -O2 -Wall -Wextra -Wno-unused-parameter -mmacosx-version-min=$MINOS \
-    -I"$BUILD/libmtp/src" -I"$USB/include/libusb-1.0" \
+    -DHAVE_LIBUSB1 -I"$BUILD/libmtp/src" -I"$BUILD/libmtp" -I"$USB/include/libusb-1.0" \
     -o "$BUILD/bin/mtp-session" "$SRC/mtp-session.c" "$SRC/mtp-batch.c" \
     "$BUILD/libmtp/src/.libs/libmtp.a" "$USB/lib/libusb-1.0.a" -liconv \
     -framework IOKit -framework CoreFoundation -framework Security

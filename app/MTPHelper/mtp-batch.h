@@ -32,6 +32,12 @@ int smtpfs_list_children_batched(LIBMTP_mtpdevice_t *device, uint32_t storage,
 
 void smtpfs_free_entries(smtpfs_entry_t *entries, int count);
 
+/* After a cancelled send. libmtp only tells the phone about the cancel; the next request then reached
+ * a phone that was still reading the file, was swallowed as a part of it, and its answer was waited for
+ * until the timeout, 60 s (#85, measured on a Samsung). This does what libmtp itself does after a
+ * cancelled read: it waits until the phone says that it is ready, and throws away what it still sends. */
+void smtpfs_settle_after_cancel(LIBMTP_mtpdevice_t *device);
+
 #ifdef __cplusplus
 }
 #endif

@@ -317,7 +317,10 @@ final class TabModel: ObservableObject, Identifiable {
         if !keepSelection { folderItems = []; items = [] }
         // Listing runs off the main thread: a slow network share must not freeze the window.
         loadTask = Task { [weak self] in
-            let result = await Task.detached(priority: .userInitiated) { () -> Result<[FileItem], Error> in
+            // On a Dispatch thread, and a listing of a phone gives up its place when the tab goes elsewhere:
+            // each one that waited for a copy to end held a thread of the cooperative pool, until no
+            // folder at all could load (#8).
+            let work: @Sendable (@escaping @Sendable () -> Bool) -> Result<[FileItem], Error> = { cancelled in
                 if let virtual = VirtualLocation(target) {
                     return .success(order.sort(virtual.items(showHidden: showHidden)))
                 }
@@ -330,7 +333,7 @@ final class TabModel: ObservableObject, Identifiable {
                             let rest = String(target.path.dropFirst(2))
                             return .failure(HomeResolved(url: RemoteTarget(target)!.url(path: home + rest)))
                         }
-                        let entries = try client.list(target.path)
+                        let entries = try (client as? MTPClient)?.list(target.path, cancelled: cancelled) ?? client.list(target.path)
                         let items = entries.filter { showHidden || !$0.name.hasPrefix(".") }
                             .map { FileItem(remote: target.appendingPathComponent($0.name), entry: $0) }
                         return .success(order.sort(items))
@@ -347,7 +350,8 @@ final class TabModel: ObservableObject, Identifiable {
                 } catch {
                     return .failure(error)
                 }
-            }.value
+            }
+            guard let result = try? await offMainBlocking(stoppable: work) else { return }
             self?.finishLoad(target, result)
         }
     }
@@ -437,9 +441,7 @@ final class TabModel: ObservableObject, Identifiable {
         let query = serverSearch.query
         let generation = serverSearch.generation
         Task { [weak self] in
-            let entries = await Task.detached(priority: .userInitiated) { () -> [RemoteEntry]? in
-                try? RemoteSessions.client(for: folder).list(path)
-            }.value
+            let entries = try? await offMainBlocking { try RemoteSessions.client(for: folder).list(path) }
             guard let self, let entries else { return }
             let base = path.hasSuffix("/") ? path : path + "/"
             let fresh = entries.filter { RemoteSearch.matches($0.name, query: query) && RemoteName.isSafe($0.name) }
@@ -450,8 +452,10 @@ final class TabModel: ObservableObject, Identifiable {
 
     private func watch() {
         if isVirtual || !url.isFileURL { watcher = nil; return }
-        if watcher?.url == url { return }
-        watcher = DirectoryWatcher(url: url) { [weak self] in self?.reload() }
+        let lost = watcher?.url == url
+        // A folder that was deleted or renamed is watched by nobody any more, whatever has its name now (#32).
+        if lost, watcher?.isDead == false { return }
+        watcher = DirectoryWatcher(url: url, again: lost) { [weak self] in self?.reload() }
     }
 }
 
@@ -599,8 +603,13 @@ final class DirectoryWatcher: @unchecked Sendable {
     private var source: DispatchSourceFileSystemObject?
     private var pending: DispatchWorkItem?
     private var timer: DispatchSourceTimer?
+    /// The folder it was opened on is gone, or lies somewhere else now: this watcher hears nothing more.
+    @MainActor private(set) var isDead = false
 
-    init(url: URL, onChange: @escaping @MainActor @Sendable () -> Void) {
+    /// `again`: the one before it died. What came into the folder between the listing and this
+    /// watcher was told to nobody, so it says "changed" once as soon as it watches.
+    @MainActor
+    init(url: URL, again: Bool = false, onChange: @escaping @MainActor @Sendable () -> Void) {
         self.url = url
         if Phones.contains(url) {
             let path = url.path
@@ -627,6 +636,7 @@ final class DirectoryWatcher: @unchecked Sendable {
             let src = DispatchSource.makeFileSystemObjectSource(
                 fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
             src.setEventHandler { [weak self] in
+                if !src.data.isDisjoint(with: [.delete, .rename]) { MainActor.assumeIsolated { self?.isDead = true } }
                 self?.pending?.cancel()
                 let work = DispatchWorkItem { MainActor.assumeIsolated { onChange() } }
                 self?.pending = work
@@ -636,11 +646,31 @@ final class DirectoryWatcher: @unchecked Sendable {
             src.resume()
             self.source = src
         }
+        openFolder(first: !again, install: install, onChange: onChange)
+    }
+
+    /// Opens the folder, or waits until there is one: a build deletes its folder and makes it again a
+    /// while later. Asked every two seconds, only while the tab shows this place.
+    private func openFolder(first: Bool, install: @escaping @MainActor @Sendable (Int32) -> Void,
+                            onChange: @escaping @MainActor @Sendable () -> Void) {
         let path = url.path
-        DispatchQueue.global(qos: .utility).async {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
             let fd = open(path, O_EVTONLY)
-            guard fd >= 0 else { return }
-            DispatchQueue.main.async { MainActor.assumeIsolated { install(fd) } }
+            let missing = fd < 0 && errno == ENOENT
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if fd >= 0 {
+                        install(fd)
+                        if self != nil, !first { onChange() }
+                    } else if missing {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                            self?.openFolder(first: false, install: install, onChange: onChange)
+                        }
+                    } else {
+                        self?.isDead = true
+                    }
+                }
+            }
         }
     }
 

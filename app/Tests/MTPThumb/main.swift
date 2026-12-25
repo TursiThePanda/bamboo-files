@@ -138,6 +138,32 @@ do {
     c.close()
 }
 
+// A listing whose tab went elsewhere gives up its place in the line at once (#8).
+do {
+    let c = try makeClient()
+    let go = URL(fileURLWithPath: logURL.path + ".go")
+    try? FileManager.default.removeItem(at: go)
+    let done = DispatchGroup()
+    done.enter()
+    DispatchQueue.global().async { _ = try? c.list("/gate"); done.leave() }
+    check(waitFor { started() == ["list /gate"] }, "the helper has the listing, which it holds")
+    let left = Box(false), threw = Box(false), waited = DispatchGroup()
+    waited.enter()
+    DispatchQueue.global().async {
+        do { _ = try c.list("/old", cancelled: { left.get() }) } catch { threw.set(error is CancellationError) }
+        waited.leave()
+    }
+    check(waitFor { c.waitingRequests.foreground == 1 }, "the second listing waits")
+    left.set(true)
+    check(waited.wait(timeout: .now() + 2) == .success && threw.get(), "a cancelled listing ends while the first one still runs")
+    check(c.waitingRequests.foreground == 0, "and nothing of it is left in the line")
+    try Data().write(to: go)
+    done.wait()
+    _ = try c.stat("/s")
+    check(started() == ["list /gate", "stat /s"], "it never reached the phone, and the next request does: \(started())")
+    c.close()
+}
+
 // A thumbnail, waiting or running, does not make the session busy (it would hold the phone
 // against Droidmount); a request the user asked for does, so the idle close leaves it alone.
 do {

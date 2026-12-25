@@ -4,7 +4,7 @@ import os
 /// Who may use the phone's one channel next. Everything the user asked for (listing, copying,
 /// deleting) is foreground and goes before background work, in no promised order among
 /// themselves; background work (thumbnails) starts only when nothing is running and no
-/// foreground request waits, and gives up its place when its caller cancels. A background
+/// foreground request waits. A caller that cancels gives up its place in the line. A background
 /// request that is already running is not interrupted: it is short.
 final class MTPGate: @unchecked Sendable {
     private let cond = NSCondition()
@@ -18,8 +18,8 @@ final class MTPGate: @unchecked Sendable {
         return (foregroundWaiting, backgroundWaiting)
     }
 
-    /// Waits for the channel and takes it. A background caller returns false, without the
-    /// channel, as soon as `cancelled` says so; `holdWhile` keeps it waiting for other reasons
+    /// Waits for the channel and takes it. Returns false, without the channel, as soon as
+    /// `cancelled` says so; `holdWhile` keeps a background caller waiting for other reasons
     /// (a copy for this phone is queued). Both closures are called without the gate's lock,
     /// polled every 50 ms (500 ms while `holdWhile` holds) and checked again once the channel is taken, so they may take any
     /// lock of the caller's; they must not call into the client.
@@ -28,8 +28,19 @@ final class MTPGate: @unchecked Sendable {
             cond.lock()
             defer { cond.unlock() }
             foregroundWaiting += 1
-            while busy { cond.wait() }
-            foregroundWaiting -= 1
+            defer { foregroundWaiting -= 1 }
+            while true {
+                cond.unlock()
+                let gone = cancelled()
+                cond.lock()
+                if gone {
+                    // Background work may have waited for this caller only.
+                    cond.broadcast()
+                    return false
+                }
+                if !busy { break }
+                cond.wait(until: Date().addingTimeInterval(0.1))
+            }
             busy = true
             return true
         }
@@ -90,6 +101,11 @@ struct MTPNoThumbnail: Error {}
 /// The phone cannot send this part of a file: it has no partial read, or only a 32 bit one and
 /// the part starts at 4 GiB or later. The connection is fine; the file keeps its icon.
 struct MTPNoPartial: Error {}
+
+/// The phone does not move this item to another folder; it is where it was. Copying it works.
+struct MTPCannotMove: LocalizedError {
+    var errorDescription: String? { String(localized: "The phone refused the request.") }
+}
 
 /// One phone through mtp-session. Requests are sent one at a time, foreground ones first.
 final class MTPClient: @unchecked Sendable, RemoteClient {
@@ -222,8 +238,13 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
 
     // MARK: RemoteClient
 
-    func list(_ path: String) throws -> [RemoteEntry] {
-        let lines = try request(["list", path])
+    func list(_ path: String) throws -> [RemoteEntry] { try list(path, cancelled: { false }) }
+
+    /// `cancelled`: the folder is not wanted any more. A listing that still waits for the channel (a
+    /// copy is running) then throws CancellationError instead of holding its thread until the end of
+    /// the copy (#8); one that has started runs to its end.
+    func list(_ path: String, cancelled: () -> Bool) throws -> [RemoteEntry] {
+        let lines = try request(["list", path], cancelled: cancelled)
         let entries = lines.compactMap(Self.entry)
         if path == "/" && entries.isEmpty {
             throw RemoteError.connection(String(localized: """
@@ -265,7 +286,7 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
 
     /// Sends one request and returns its "e", "s" and "t" lines ("t" with its tag). A cancelled
     /// transfer returns normally: the job sees its own cancel flag, as with the other protocols.
-    /// A background request waits behind foreground ones and throws CancellationError if
+    /// A background request waits behind foreground ones. Any request throws CancellationError if
     /// `cancelled` turns true while it waits.
     private func request(_ fields: [String], progress: ((Int64) -> Bool)? = nil,
                          priority: MTPPriority = .foreground, cancelled: () -> Bool = { false },
@@ -362,7 +383,12 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
                 No phone in File transfer mode was found. Unlock the phone and choose File transfer \
                 in its USB notification.
                 """))
-        case "gone": return RemoteError.connection(String(localized: "The phone is no longer connected."))
+        case "gone":
+            let lost = String(localized: "The phone is no longer connected.")
+            guard reply.count > 3 else { return RemoteError.connection(lost) }
+            return RemoteError.connection(lost + " " + leftAs(reply[3]))
+        case "nomove": return MTPCannotMove()
+        case "left": return RemoteError.status(4, leftAs(message))
         case "exist": return RemoteError.status(4, String(localized: "An item with this name already exists on the phone."))
         case "case": return RemoteError.status(4, String(localized: "“\(message)” is already there. A phone does not tell upper and lower case apart, so it would be replaced.", comment: "%@ is the name of a file on the phone"))
         case "isdir": return RemoteError.status(4, String(localized: "A folder with this name already exists on the phone."))
@@ -371,6 +397,10 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
         default:
             return RemoteError.status(4, message.isEmpty ? String(localized: "The phone refused the request.") : message)
         }
+    }
+
+    private static func leftAs(_ name: String) -> String {
+        String(localized: "The change stopped halfway: the item may now be called “\(name)”, in its old folder or in the new one.", comment: "Phone; %@ is a file or folder name")
     }
 
     private static func escape(_ s: String) -> String {

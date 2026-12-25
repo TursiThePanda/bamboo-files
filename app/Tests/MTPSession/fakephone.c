@@ -3,7 +3,11 @@
  * what was there without a word. Like a Samsung, it keeps a second, empty entry after a rename that
  * changes only the case. FAKEPHONE_NORENAME=<name>: a rename to that name fails.
  * FAKEPHONE_GROW=<name>: that file is listed with 0 bytes the first time, like a picture that the phone
- * is still writing. Like libmtp, it keeps saying so until the object is taken out of its cache. */
+ * is still writing. Like libmtp, it keeps saying so until the object is taken out of its cache; the
+ * name is remembered the same way. A move into a folder that has the name is refused, and so is a new
+ * folder with the parent 0 (the top of the storage is 0xFFFFFFFF, but 0 for a move and in libmtp's send).
+ * FAKEPHONE_NOMOVE=1: every move is refused. FAKEPHONE_DROP=<name>: the cable is pulled when an object
+ * is to get that name. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,9 +20,10 @@
 #include "mtp-batch.h"
 
 #define TOP 0u
-typedef struct { uint32_t id, parent; int folder, used, listed; char name[256]; char data[256]; uint64_t size; } obj_t;
+typedef struct { uint32_t id, parent; int folder, used, listed; char name[256]; char seen[256]; char data[256]; uint64_t size; } obj_t;
 static obj_t o[64];
 static uint32_t next_id = 10;
+static int gone;
 static LIBMTP_devicestorage_t storage = { .id = 1, .StorageDescription = "Internal", .FreeSpaceInBytes = 1 << 30, .MaxCapacity = 1 << 30 };
 static LIBMTP_mtpdevice_t device;
 
@@ -49,9 +54,9 @@ LIBMTP_mtpdevice_t *LIBMTP_Open_Raw_Device_Uncached(LIBMTP_raw_device_t *d) { (v
 void LIBMTP_Release_Device(LIBMTP_mtpdevice_t *d) { (void) d; }
 char *LIBMTP_Get_Modelname(LIBMTP_mtpdevice_t *d) { (void) d; return strdup("Fake"); }
 char *LIBMTP_Get_Serialnumber(LIBMTP_mtpdevice_t *d) { (void) d; return strdup("1"); }
-int LIBMTP_Get_Storage(LIBMTP_mtpdevice_t *d, int s) { (void) d; (void) s; return 0; }
+int LIBMTP_Get_Storage(LIBMTP_mtpdevice_t *d, int s) { (void) d; (void) s; return gone ? -1 : 0; }
 void LIBMTP_Clear_Errorstack(LIBMTP_mtpdevice_t *d) { (void) d; }
-LIBMTP_error_t *LIBMTP_Get_Errorstack(LIBMTP_mtpdevice_t *d) { (void) d; return NULL; }
+LIBMTP_error_t *LIBMTP_Get_Errorstack(LIBMTP_mtpdevice_t *d) { (void) d; static LIBMTP_error_t e; return gone ? &e : NULL; }
 LIBMTP_file_t *LIBMTP_new_file_t(void) { return calloc(1, sizeof(LIBMTP_file_t)); }
 void LIBMTP_destroy_file_t(LIBMTP_file_t *f) { free(f->filename); free(f); }
 
@@ -60,10 +65,12 @@ LIBMTP_file_t *LIBMTP_Get_Files_And_Folders(LIBMTP_mtpdevice_t *d, uint32_t cons
     (void) d; (void) s;
     const char *grow = getenv("FAKEPHONE_GROW");
     LIBMTP_file_t *list = NULL;
+    if (gone) return NULL;
     for (int i = 0; i < 64; i++) if (o[i].used && o[i].parent == (parent == LIBMTP_FILES_AND_FOLDERS_ROOT ? TOP : parent)) {
         LIBMTP_file_t *f = LIBMTP_new_file_t();
         f->item_id = o[i].id;
-        f->filename = strdup(o[i].name);
+        if (!*o[i].seen) snprintf(o[i].seen, sizeof o[i].seen, "%s", o[i].name);
+        f->filename = strdup(o[i].seen);
         f->filesize = grow && !strcmp(grow, o[i].name) && !o[i].listed ? 0 : o[i].size;
         f->filetype = o[i].folder ? LIBMTP_FILETYPE_FOLDER : LIBMTP_FILETYPE_UNKNOWN;
         f->next = list;
@@ -72,9 +79,10 @@ LIBMTP_file_t *LIBMTP_Get_Files_And_Folders(LIBMTP_mtpdevice_t *d, uint32_t cons
     return list;
 }
 int smtpfs_list_children_batched(LIBMTP_mtpdevice_t *d, uint32_t s, uint32_t p, smtpfs_entry_t **e, int *n) { (void) d; (void) s; (void) p; (void) e; (void) n; return -1; }
+void smtpfs_settle_after_cancel(LIBMTP_mtpdevice_t *d) { (void) d; }
 void smtpfs_free_entries(smtpfs_entry_t *e, int n) { for (int i = 0; i < n; i++) free(e[i].name); free(e); }
 
-uint32_t LIBMTP_Create_Folder(LIBMTP_mtpdevice_t *d, char *name, uint32_t parent, uint32_t s) { (void) d; (void) s; return add(parent, name, 1, "")->id; }
+uint32_t LIBMTP_Create_Folder(LIBMTP_mtpdevice_t *d, char *name, uint32_t parent, uint32_t s) { (void) d; (void) s; return parent == 0 ? 0 : add(parent == 0xFFFFFFFFu ? TOP : parent, name, 1, "")->id; }
 int LIBMTP_Delete_Object(LIBMTP_mtpdevice_t *d, uint32_t id) { (void) d; obj_t *x = get(id); if (!x) return -1; x->used = 0; return 0; }
 static void replace_at(obj_t *x, uint32_t parent, const char *name)
 {
@@ -85,7 +93,9 @@ int LIBMTP_Set_Object_String(LIBMTP_mtpdevice_t *d, uint32_t const id, LIBMTP_pr
 {
     (void) d; (void) p;
     obj_t *x = get(id);
-    if (!x) return -1;
+    if (!x || gone) return -1;
+    const char *drop = getenv("FAKEPHONE_DROP");
+    if (drop && !strcmp(drop, v)) { gone = 1; return -1; }
     const char *no = getenv("FAKEPHONE_NORENAME");
     if (no && !strcmp(no, v)) return -1;
     replace_at(x, x->parent, v);
@@ -97,8 +107,8 @@ int LIBMTP_Move_Object(LIBMTP_mtpdevice_t *d, uint32_t id, uint32_t s, uint32_t 
 {
     (void) d; (void) s;
     obj_t *x = get(id);
-    if (!x) return -1;
-    replace_at(x, parent, x->name);
+    if (!x || gone || getenv("FAKEPHONE_NOMOVE")) return -1;
+    for (int i = 0; i < 64; i++) if (o[i].used && o[i].parent == parent && !strcasecmp(o[i].name, x->name)) return -1;
     x->parent = parent;
     return 0;
 }
@@ -121,5 +131,5 @@ int LIBMTP_Get_File_To_File(LIBMTP_mtpdevice_t *d, uint32_t const id, char const
     return n == (ssize_t) x->size ? 0 : -1;
 }
 int LIBMTP_GetPartialObject(LIBMTP_mtpdevice_t *d, uint32_t const id, uint64_t off, uint32_t n, unsigned char **data, unsigned int *size) { (void) d; (void) id; (void) off; (void) n; (void) data; (void) size; return -1; }
-uint16_t ptp_remove_object_from_cache(PTPParams *p, uint32_t h) { (void) p; obj_t *x = get(h); if (x) x->listed = 1; return PTP_RC_OK; }
+uint16_t ptp_remove_object_from_cache(PTPParams *p, uint32_t h) { (void) p; obj_t *x = get(h); if (x) { x->listed = 1; *x->seen = 0; } return PTP_RC_OK; }
 uint16_t ptp_getthumb(PTPParams *p, uint32_t h, unsigned char **data, unsigned int *len) { (void) p; (void) h; (void) data; (void) len; return PTP_RC_NoThumbnailPresent; }

@@ -31,6 +31,21 @@ check "so may a folder" "Café.txt SUB empty.txt foto.jpg new.jpg " "$(names "mv
 export FAKEPHONE_NORENAME=FOTO.jpg
 check "when that breaks off half way, the old name is back" "$ALL" "$(names "mv\t$D/foto.jpg\t$D/FOTO.jpg")"
 unset FAKEPHONE_NORENAME
+export FAKEPHONE_DROP=FOTO.jpg
+check "when the cable is pulled there, the answer says which name it has now" "err	gone	The phone is no longer connected.	foto.bamboo-rename-0.jpg" "$(ask "mv\t$D/foto.jpg\t$D/FOTO.jpg" | tail -1)"
+unset FAKEPHONE_DROP
+S=/Internal/DCIM/Sub; P="put\t$T/new\t$S/foto.jpg\n"
+check "a file moves to another folder" "ok old picture" "$(ask "mv\t$D/foto.jpg\t$S/foto.jpg" | tail -1) $(got "mv\t$D/foto.jpg\t$S/foto.jpg" $S/foto.jpg)"
+check "under a new name, beside a file with the old one (#9)" "ok old picture" "$(ask "${P}mv\t$D/foto.jpg\t$S/foto 2.jpg" | tail -1) $(got "${P}mv\t$D/foto.jpg\t$S/foto 2.jpg" "$S/foto 2.jpg")"
+check "the one that was there stays" "new picture" "$(got "${P}mv\t$D/foto.jpg\t$S/foto 2.jpg" $S/foto.jpg)"
+export FAKEPHONE_NORENAME="foto 2.jpg"
+check "when its last step fails, it goes back" "err	io	Could not move it. $ALL" "$(ask "${P}mv\t$D/foto.jpg\t$S/foto 2.jpg" | tail -1) $(names "${P}mv\t$D/foto.jpg\t$S/foto 2.jpg")"
+unset FAKEPHONE_NORENAME; export FAKEPHONE_NOMOVE=1
+check "a phone that moves nothing says so" "err	nomove	The phone does not move it." "$(ask "mv\t$D/foto.jpg\t$S/foto.jpg" | tail -1)"
+check "and the item keeps its place and name" "err	nomove	The phone does not move it. $ALL" "$(ask "${P}mv\t$D/foto.jpg\t$S/x.jpg" | tail -1) $(names "${P}mv\t$D/foto.jpg\t$S/x.jpg")"
+unset FAKEPHONE_NOMOVE
+check "a folder at the top of the storage (#87)" "ok" "$(ask "mkdir\t/Internal/New" | tail -1)"
+check "renamed there, the old name is gone" "New2" "$(ask "mkdir\t/Internal/New\nlist\t/Internal\nmv\t/Internal/New\t/Internal/New2\nlist\t/Internal" | tail -4 | grep New | cut -f2)"
 check "a file of the very same name is replaced" "new picture" "$(got "put\t$T/new\t$D/foto.jpg" $D/foto.jpg)"
 check "a new name is sent" "new picture" "$(got "put\t$T/new\t$D/other.jpg" $D/other.jpg)"
 check "a delete goes by the exact name" "$ALL" "$(names "rm\t$D/FOTO.JPG")"

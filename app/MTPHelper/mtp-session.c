@@ -37,11 +37,14 @@
  *
  * Errors: "err <code> <message>"; codes noent, exist, isdir, notdir, inval, io, cancel, case (mkdir,
  * touch, mv, put: an item whose name differs only in upper and lower case is there; the message is its name),
+ * nomove (mv: the phone does not move this object; it is where it was, under its old name, and can be
+ * copied instead), left (mv: it broke off in between; the message is the name the item has now),
  * nothumb (the phone answered that it has no thumbnail for this object), nopartial, nooffset64
  * (range only, see above). Any other failure of
  * a thumb request is io: it may pass, so it must not be remembered as "has none".
  * At start the helper prints "ready <product> <serial>" or "err <code> <message>" and exits.
- * If the phone is gone it prints "err gone ..." and exits with status 3.
+ * If the phone is gone it prints "err gone <message>" and exits with status 3; a third field is the
+ * name an item was left under in the middle of a mv.
  * SIGUSR1 cancels the running get or put.
  */
 #include <errno.h>
@@ -369,7 +372,7 @@ static void check_alive(void)
 
 static void fail(const char *code, const char *msg)
 {
-    if (!strcmp(code, "io")) check_alive();
+    if (!strcmp(code, "io") || !strcmp(code, "nomove")) check_alive();
     err(code, msg);
 }
 
@@ -435,8 +438,9 @@ static void do_mkdir(const char *path)
     if (p.exists) { err("exist", path); return; }
     if (taken_in_other_case(&p, 0)) return;
     char *name = strdup(p.name);
-    uint32_t parent = p.parent == ROOT ? 0 : p.parent;
-    uint32_t id = LIBMTP_Create_Folder(g_dev, name, parent, p.storage);
+    /* The top of a storage is 0xFFFFFFFF here, as for a file; libmtp turns 0 into that only for files (#87). */
+    LIBMTP_Clear_Errorstack(g_dev);
+    uint32_t id = LIBMTP_Create_Folder(g_dev, name, p.parent, p.storage);
     free(name);
     cache_drop(p.storage, p.parent);
     if (id == 0) { fail("io", "Could not create the folder."); return; }
@@ -532,31 +536,89 @@ static int same_but_case(const char *a, const char *b)
     return same;
 }
 
-/* Android answers a rename that changes only the case of a name with OK, but keeps a second, empty
- * entry beside the item, and deleting that entry deletes the item (seen on a Samsung, 2026-12-25).
- * Through a name of its own in between there is no second entry. 0 when done; else the item has its
- * old name again, or `between` says under which one it is. */
-static int rename_case(const place_t *b, uint32_t handle, const char *old, char *between, size_t size)
+/* libmtp remembers what it read about an object and gives that for the folders it lists one object at
+ * a time (the top of a storage): after a rename the old name would stay, and the next request would
+ * take the wrong object for it. So every change of a name or a place goes through these two. */
+static int set_name(uint32_t handle, const char *name)
 {
-    const char *dot = strrchr(old, '.');
-    folder_t *f = children(b->storage, b->parent, 1);
-    if (!f) return -1;
-    for (unsigned n = 0;; n++) {
-        snprintf(between, size, "bamboo-rename-%u-%u%s", handle, n, dot && dot != old && strlen(dot) < 16 ? dot : "");
-        if (!find_other_case(f, between, 0)) break;
-    }
-    int r = LIBMTP_Set_Object_String(g_dev, handle, LIBMTP_PROPERTY_ObjectFileName, between);
-    cache_drop(b->storage, b->parent);
-    if (r != 0) { *between = 0; return -1; }
-    /* The phone may have given it a new number. */
-    f = children(b->storage, b->parent, 1);
-    smtpfs_entry_t *e = f ? find(f, between) : NULL;
-    if (e) handle = e->handle;
     LIBMTP_Clear_Errorstack(g_dev);
-    r = LIBMTP_Set_Object_String(g_dev, handle, LIBMTP_PROPERTY_ObjectFileName, b->name);
-    if (r != 0 && LIBMTP_Set_Object_String(g_dev, handle, LIBMTP_PROPERTY_ObjectFileName, old) == 0) *between = 0;
-    cache_drop(b->storage, b->parent);
+    int r = LIBMTP_Set_Object_String(g_dev, handle, LIBMTP_PROPERTY_ObjectFileName, name);
+    ptp_remove_object_from_cache((PTPParams *) g_dev->params, handle);
     return r;
+}
+
+static int set_place(uint32_t handle, uint32_t storage, uint32_t parent)
+{
+    LIBMTP_Clear_Errorstack(g_dev);
+    int r = LIBMTP_Move_Object(g_dev, handle, storage, parent == ROOT ? 0 : parent);
+    ptp_remove_object_from_cache((PTPParams *) g_dev->params, handle);
+    return r;
+}
+
+/* An object on its way through a mv: where it is and what it is called now. */
+typedef struct {
+    uint32_t handle, storage, parent;
+    char name[600];
+} item_t;
+
+/* Renames it (to a name nothing in the folder has) and looks whether it has the name: the phone's
+ * answer alone is not enough to go on with the next step. The phone may give it a new number. */
+static int give_name(item_t *it, const char *name)
+{
+    int r = set_name(it->handle, name);
+    folder_t *f = children(it->storage, it->parent, 1);
+    smtpfs_entry_t *e = f ? find(f, name) : NULL;
+    int done = e && (r == 0 || e->handle == it->handle);
+    if (done) it->handle = e->handle;
+    if (done || (!f && r == 0)) snprintf(it->name, sizeof it->name, "%s", name);
+    return done ? 0 : -1;
+}
+
+/* The same for a move into another folder, where nothing has its name. */
+static int give_place(item_t *it, uint32_t storage, uint32_t parent)
+{
+    int r = set_place(it->handle, storage, parent);
+    cache_drop(it->storage, it->parent);
+    folder_t *f = children(storage, parent, 1);
+    smtpfs_entry_t *e = f ? find(f, it->name) : NULL;
+    int done = e && (r == 0 || e->handle == it->handle);
+    if (done) it->handle = e->handle;
+    if (done || (!f && r == 0)) { it->storage = storage; it->parent = parent; }
+    return done ? 0 : -1;
+}
+
+/* A name that is free in both folders and from which a person can still tell what the item was:
+ * "photo.bamboo-rename-0.jpg". -1 when a folder cannot be read. */
+static int name_between(const place_t *a, const place_t *b, char *out, size_t size)
+{
+    const char *dot = a->folder ? NULL : strrchr(a->name, '.');
+    if (!dot || dot == a->name || strlen(dot) >= 16) dot = "";
+    size_t stem = strlen(a->name) - strlen(dot);
+    if (stem > 200) {   /* a name may have 255 bytes; never cut a letter in half */
+        stem = 200;
+        while (stem && ((unsigned char) a->name[stem] & 0xC0) == 0x80) stem--;
+    }
+    for (unsigned n = 0;; n++) {
+        snprintf(out, size, "%.*s.bamboo-rename-%u%s", (int) stem, a->name, n, dot);
+        folder_t *f = children(a->storage, a->parent, 0);
+        if (!f) return -1;
+        if (find_other_case(f, out, 0)) continue;
+        f = children(b->storage, b->parent, 0);
+        if (!f) return -1;
+        if (!find_other_case(f, out, 0)) return 0;
+    }
+}
+
+/* It broke off in the middle: says under which name the item is, also when the phone is gone. */
+static void left_as(const char *name)
+{
+    LIBMTP_Clear_Errorstack(g_dev);
+    if (LIBMTP_Get_Storage(g_dev, LIBMTP_STORAGE_SORTBY_NOTSORTED) < 0) {
+        reply("err", 3, "gone", "The phone is no longer connected.", name);
+        exit(3);
+    }
+    LIBMTP_Clear_Errorstack(g_dev);
+    err("left", name);
 }
 
 static void do_mv(const char *from, const char *to)
@@ -570,31 +632,45 @@ static void do_mv(const char *from, const char *to)
     if (b.storage_index < 0) { err("inval", to); return; }
     if (taken_in_other_case(&b, a.handle)) return;
 
-    if (b.parent != a.parent || b.storage != a.storage) {
-        LIBMTP_Clear_Errorstack(g_dev);
-        if (LIBMTP_Move_Object(g_dev, a.handle, b.storage, b.parent == ROOT ? 0 : b.parent) != 0) {
+    int moving = b.parent != a.parent || b.storage != a.storage;
+    int renaming = strcmp(a.name, b.name) != 0;
+    item_t it = { .handle = a.handle, .storage = a.storage, .parent = a.parent };
+    snprintf(it.name, sizeof it.name, "%s", a.name);
+
+    if (!moving) {
+        if (!renaming) { ok(); return; }
+        if (!same_but_case(a.name, b.name)) {
+            int r = set_name(a.handle, b.name);
             cache_drop(a.storage, a.parent);
-            fail("io", "Could not move it.");
+            if (r) fail("io", "Could not rename it."); else ok();
             return;
         }
-        cache_drop(a.storage, a.parent);
-        cache_drop(b.storage, b.parent);
+        /* Android answers a rename that changes only the case of a name with OK, but keeps a second,
+         * empty entry beside the item, and deleting that entry deletes the item (seen on a Samsung,
+         * 2026-12-25). Through a name of its own in between there is no second entry. */
+    } else if (!renaming) {
+        if (give_place(&it, b.storage, b.parent) == 0) { ok(); return; }
+        if (it.parent == b.parent && it.storage == b.storage) { left_as(it.name); return; }
+        fail("nomove", "The phone does not move it.");
+        return;
     }
-    if (strcmp(a.name, b.name) != 0) {
-        char between[64] = "";
-        LIBMTP_Clear_Errorstack(g_dev);
-        int r = same_but_case(a.name, b.name) ? rename_case(&b, a.handle, a.name, between, sizeof between)
-                                              : LIBMTP_Set_Object_String(g_dev, a.handle, LIBMTP_PROPERTY_ObjectFileName, b.name);
-        if (r != 0) {
-            cache_drop(b.storage, b.parent);
-            char text[160];
-            snprintf(text, sizeof text, *between ? "Could not rename it. It is now called %s." : "Could not rename it.", between);
-            fail("io", text);
-            return;
-        }
-        cache_drop(b.storage, b.parent);
-    }
-    ok();
+
+    /* A new folder and a new name: the phone refuses a move into a folder that has the old name (#9),
+     * so the item goes there under a name that neither folder has. */
+    char between[300];
+    if (name_between(&a, &b, between, sizeof between)) { fail("io", "Could not read the folder."); return; }
+    int moved = 1;
+    if (give_name(&it, between) == 0
+        && (!moving || (moved = give_place(&it, b.storage, b.parent) == 0))
+        && give_name(&it, b.name) == 0) { ok(); return; }
+
+    /* Back to where it was. */
+    int back = it.parent == a.parent && it.storage == a.storage;
+    if (!back) back = give_place(&it, a.storage, a.parent) == 0;
+    if (back && strcmp(it.name, a.name) != 0) back = give_name(&it, a.name) == 0;
+    if (!back) { left_as(it.name); return; }
+    if (!moved) { fail("nomove", "The phone does not move it."); return; }
+    fail("io", moving ? "Could not move it." : "Could not rename it.");
 }
 
 static void do_get(const char *path, const char *local)
@@ -774,6 +850,7 @@ static void do_put(const char *local, const char *path)
     if (!id) {
         if (g_cancel) {
             LIBMTP_Clear_Errorstack(g_dev);
+            smtpfs_settle_after_cancel(g_dev);
             /* A cancelled send can leave a partial object under the temporary name. */
             place_t t;
             char tpath[4700];
@@ -798,7 +875,7 @@ static void do_put(const char *local, const char *path)
         fail("io", "Could not replace the old file.");
         return;
     }
-    if (LIBMTP_Set_Object_String(g_dev, id, LIBMTP_PROPERTY_ObjectFileName, p.name) != 0) {
+    if (set_name(id, p.name) != 0) {
         LIBMTP_Clear_Errorstack(g_dev);
         char msg[800];
         snprintf(msg, sizeof msg, "The file is on the phone, but under the name %s.", tmp);

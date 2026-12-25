@@ -25,6 +25,19 @@ func offMainBlocking<T: Sendable>(qos: DispatchQoS.QoSClass = .userInitiated, _ 
     } onCancel: { cancelled.set() }
 }
 
+/// The same for work that can stop early: it is given a question whether the caller was cancelled.
+func offMainBlocking<T: Sendable>(qos: DispatchQoS.QoSClass = .userInitiated, stoppable work: @escaping @Sendable (_ cancelled: @escaping @Sendable () -> Bool) throws -> T) async throws -> T {
+    let cancelled = Cancelled()
+    return try await withTaskCancellationHandler {
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<T, Error>) in
+            DispatchQueue.global(qos: qos).async {
+                if cancelled.value { c.resume(throwing: CancellationError()); return }
+                c.resume(with: Result { try work { cancelled.value } })
+            }
+        }
+    } onCancel: { cancelled.set() }
+}
+
 /// BAM-134: an async semaphore. A waiter holds no thread (a blocking semaphore wait would hold one
 /// per row, and a folder of pictures has more rows than the cooperative pool or Dispatch's global
 /// queues have threads). A waiter that is cancelled leaves the line at once.

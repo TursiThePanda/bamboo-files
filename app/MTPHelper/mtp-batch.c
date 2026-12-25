@@ -3,7 +3,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+#include <libusb.h>
 #include "ptp.h"
+#include "libusb-glue.h"
 #include "mtp-batch.h"
 
 static int cmp_entry(const void *a, const void *b)
@@ -139,4 +142,31 @@ void smtpfs_free_entries(smtpfs_entry_t *entries, int count)
     for (int i = 0; i < count; i++)
         free(entries[i].name);
     free(entries);
+}
+
+void smtpfs_settle_after_cancel(LIBMTP_mtpdevice_t *device)
+{
+    PTP_USB *usb = (PTP_USB *) device->usbinfo;
+    /* Get Device Status (PIMA 15740, D.5.2.4): length, code, then the endpoints that stopped. */
+    for (int i = 0; i < 50; i++) {
+        unsigned char s[32] = { 0 };
+        int n = libusb_control_transfer(usb->handle,
+            LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_CLASS | LIBUSB_RECIPIENT_INTERFACE,
+            0x67, 0, usb->interface, s, sizeof s, 5000);
+        if (n < 4) break;   /* the phone does not know the request, or it is gone */
+        int code = s[2] | s[3] << 8;
+        if (code == PTP_RC_TransactionCanceled) {
+            libusb_clear_halt(usb->handle, (unsigned char) usb->inep);
+            libusb_clear_halt(usb->handle, (unsigned char) usb->outep);
+        } else if (code != PTP_RC_DeviceBusy) {
+            break;
+        }
+        usleep(100000);
+    }
+    /* The answer to the cancelled request, if the phone sends one. */
+    for (int i = 0; i < 64; i++) {
+        unsigned char b[1024];
+        int n = 0;
+        if (libusb_bulk_transfer(usb->handle, (unsigned char) usb->inep, b, sizeof b, &n, 300) != 0) break;
+    }
 }
