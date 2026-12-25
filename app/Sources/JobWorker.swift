@@ -659,7 +659,44 @@ final class JobWorker: @unchecked Sendable {
         return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
     }
 
+    /// Items with the same name from different folders (search results, a tag): an archive holds
+    /// each name once, and extracting a second one would overwrite the first (#52). Every one after the first
+    /// is copied (a clone on APFS) into a hidden folder beside the archive as "report 2.pdf". Names that
+    /// differ only in case count as the same, as they do on most disks.
+    private func numberDuplicates() throws -> (items: [URL], staging: URL?) {
+        func key(_ name: String) -> String { name.precomposedStringWithCanonicalMapping.lowercased() }
+        var used = Set(sources.map { key($0.lastPathComponent) })
+        guard used.count < sources.count else { return (sources, nil) }
+        let fm = FileManager.default
+        let staging = destination.appendingPathComponent(".bamboo-zip-\(UUID().uuidString)")
+        do {
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            var seen: Set<String> = []
+            let items = try sources.map { src -> URL in
+                let name = src.lastPathComponent
+                if job.cancelRequested || seen.insert(key(name)).inserted { return src }
+                let isFolder = (try? src.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true && !RemoteMerge.isPackageName(name)
+                let ext = isFolder ? "" : (name as NSString).pathExtension
+                let stem = ext.isEmpty ? name : (name as NSString).deletingPathExtension
+                var n = 2
+                var free: String { "\(stem) \(n)" + (ext.isEmpty ? "" : "." + ext) }
+                while !used.insert(key(free)).inserted { n += 1 }
+                let copy = staging.appendingPathComponent(free)
+                try fm.copyItem(at: src, to: copy)
+                return copy
+            }
+            return (items, staging)
+        } catch {
+            try? fm.removeItem(at: staging)
+            throw error
+        }
+    }
+
     private func compress() -> Result {
+        let sources: [URL], duplicates: URL?
+        do { (sources, duplicates) = try numberDuplicates() } catch { return .failed(error.localizedDescription) }
+        defer { if let duplicates { try? FileManager.default.removeItem(at: duplicates) } }
+        if job.cancelRequested { return .cancelled }
         let name = sources.count == 1 ? sources[0].lastPathComponent : String(localized: "Archive", comment: "Name of a new archive made from several items")
         if format == .sevenZip || password != nil || split != .none {
             guard let tool = SevenZip.path else { return .failed(String(localized: "7-Zip is missing from the app.")) }
