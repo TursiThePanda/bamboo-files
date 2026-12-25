@@ -54,7 +54,14 @@ final class RemoteEdits {
                 // The second copy could not be put back (a full disk): it stays the person's edit,
                 // and is tried again every second.
                 guard copies.exists(local) else { continue }
-                if let kept = copies.place(of: local).flatMap(Self.stamp) { (entry.date, entry.size) = kept }
+                if let kept = copies.place(of: local).flatMap(Self.stamp) {
+                    if !record.unsent, !Self.differs(kept.0, kept.1, entry) {
+                        // The server has this one: Bamboo quit before the second copy was dropped.
+                        copies.drop(local)
+                        continue
+                    }
+                    (entry.date, entry.size) = kept
+                }
                 entry.unsent = true
                 entry.restored = true
             case .clean: break
@@ -151,7 +158,7 @@ final class RemoteEdits {
     /// between the two versions. False: do not open it. The local copy goes to the Trash when the
     /// server's version is wanted.
     func settleBeforeOpening(_ local: URL) -> Bool {
-        if watched[local.path] != nil, Self.stamp(local) == nil, copies.exists(local), !copies.restore(local) {
+        if !bringBack(local) {
             // Nothing to open, and a download would take the place of the edit.
             Alerts.error(String(localized: "“\(local.lastPathComponent)” has changes that are not on the server", comment: "%@ is a file name"),
                          CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: local.path]))
@@ -196,6 +203,12 @@ final class RemoteEdits {
                 MainActor.assumeIsolated { RemoteEdits.shared.check() }
             }
         }
+    }
+
+    /// Puts an edit back whose local copy is gone. False: there is one, and it could not be put back.
+    func bringBack(_ local: URL) -> Bool {
+        guard watched[local.path] != nil, Self.stamp(local) == nil, copies.exists(local) else { return true }
+        return copies.restore(local)
     }
 
     /// The local copy holds changes the server does not have yet: a failed upload, or a save

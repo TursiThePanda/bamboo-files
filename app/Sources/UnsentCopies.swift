@@ -60,7 +60,10 @@ struct UnsentCopies {
         guard let place = place(of: local), !fm.fileExists(atPath: local.path), fm.fileExists(atPath: place.path) else { return false }
         let folder = local.deletingLastPathComponent(), fresh = folder.appendingPathComponent(".back-" + UUID().uuidString)
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        guard (try? fm.copyItem(at: place, to: fresh)) != nil, renamex_np(fresh.path, local.path, UInt32(RENAME_EXCL)) == 0 else {
+        // moveItem never writes over a file, either; it is for disks that do not know the exclusive rename.
+        guard (try? fm.copyItem(at: place, to: fresh)) != nil,
+              renamex_np(fresh.path, local.path, UInt32(RENAME_EXCL)) == 0
+                || ([ENOTSUP, EINVAL].contains(errno) && (try? fm.moveItem(at: fresh, to: local)) != nil) else {
             try? fm.removeItem(at: fresh)
             return false
         }

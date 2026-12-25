@@ -174,6 +174,7 @@ enum RemoteFiles {
         guard !files.isEmpty else { return }
         // A copy with edits that never reached the server is kept as it is: downloading over
         // it would throw the edits away. RemoteEdits sends it again when it is opened.
+        for file in files { _ = RemoteEdits.shared.bringBack(cacheURL(for: file.url)) }
         let stale = files.filter { !isFresh($0) && !RemoteEdits.shared.hasUnsentEdits(cacheURL(for: $0.url)) }
         let locals = files.map { cacheURL(for: $0.url) }
         if stale.isEmpty { use(locals); return }

@@ -669,19 +669,8 @@ final class JobWorker: @unchecked Sendable {
         var used = Set(sources.map { key($0.lastPathComponent) })
         guard used.count < sources.count else { return (sources, nil) }
         let fm = FileManager.default
-        // Never inside a folder that is being packed: it would be copied into itself.
-        let staging: URL
-        if let own = try? fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destination, create: true) {
-            staging = own
-        } else {
-            staging = fm.temporaryDirectory.appendingPathComponent("bamboo-zip-\(UUID().uuidString)")
-        }
+        let staging = try stagingFolder(for: sources)
         do {
-            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
-            let real = staging.resolvingSymlinksInPath().path + "/"
-            guard !sources.contains(where: { real.hasPrefix($0.resolvingSymlinksInPath().path + "/") }) else {
-                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: destination.path])
-            }
             var seen: Set<String> = []
             let items = try sources.map { src -> URL in
                 let name = src.lastPathComponent
@@ -702,6 +691,21 @@ final class JobWorker: @unchecked Sendable {
             try? fm.removeItem(at: staging)
             throw error
         }
+    }
+
+    /// A new empty folder on the disk of the archive for what is put together before packing. Never
+    /// inside a folder that is being packed: that one would be copied into itself.
+    private func stagingFolder(for sources: [URL]) throws -> URL {
+        let fm = FileManager.default
+        let folder = (try? fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destination, create: true))
+            ?? fm.temporaryDirectory.appendingPathComponent("bamboo-zip-\(UUID().uuidString)")
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let real = folder.resolvingSymlinksInPath().path + "/"
+        guard !sources.contains(where: { real.hasPrefix($0.resolvingSymlinksInPath().path + "/") }) else {
+            try? fm.removeItem(at: folder)
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: destination.path])
+        }
+        return folder
     }
 
     private func compress() -> Result {
@@ -770,10 +774,11 @@ final class JobWorker: @unchecked Sendable {
         if sources.count == 1 {
             args = ["-c", "-k", "--sequesterRsrc", "--keepParent", sources[0].path, zip.path]
         } else {
-            // ditto takes one source: stage copies of the items in a hidden folder next to the
-            // archive. Links would not do: ditto stores a link as a link, so the archive held
+            // ditto takes one source: stage copies of the items in a temporary folder on the archive's
+            // disk. Links would not do: ditto stores a link as a link, so the archive held
             // nothing but links. On APFS the copies are clones, instant and taking no space.
-            let tmp = destination.appendingPathComponent(".bamboo-zip-\(UUID().uuidString)")
+            let tmp: URL
+            do { tmp = try stagingFolder(for: sources) } catch { return .failed(error.localizedDescription) }
             staging = tmp
             // The folder's name is the one the archive holds its items in.
             let stage = tmp.appendingPathComponent(name)
