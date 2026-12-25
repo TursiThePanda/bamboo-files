@@ -28,7 +28,7 @@ Kliknutím položku vyberete. Kliknutí s ⇧ vybere všechno až po ni, kliknut
 
 ## Přejmenování více souborů najednou
 
-Vyberte několik položek a stiskněte F2 (Soubor > Přejmenovat 3 položky…). ⇧F2 otevře stejný list i pro jedinou položku. V listu jsou vlevo kroky a vpravo všechny staré a nové názvy. Část názvu, která se mění, je barevně vyznačená.
+Vyberte několik položek a stiskněte F2 (Soubor > Přejmenovat 3 položky…). ⇧F2 otevře stejný list i pro jedinou položku. V listu jsou nahoře kroky a pod nimi tabulka všech starých a nových názvů. Část názvu, která se mění, je barevně vyznačená.
 
 Kroků přidejte, kolik potřebujete. Provádějí se odshora a můžete je posouvat výš a níž:
 
@@ -54,7 +54,7 @@ Pravým kliknutím na jeden nebo více obrázků > Převést obrázek… otevře
 
 ## Koš
 
-⌘⌫ přesune výběr do koše, odkud ho můžete vrátit zpět. Na síťové sdílené složce, která koš nemá, se Bamboo nejdřív zeptá, protože soubory by se smazaly natrvalo. Kde smazání nejde vzít zpět, je ve výchozí volbě dotazu Zrušit: Return tam nedělá nic a Esc ruší.
+⌘⌫ přesune výběr do koše, odkud ho můžete vrátit zpět. Na síťové sdílené složce, která koš nemá, se Bamboo nejdřív zeptá, protože soubory by se smazaly natrvalo. Kde smazání nejde vzít zpět, je výchozí volbou dotazu Zrušit, takže Return i Esc mazání zruší.
 
 Koš otevřete kliknutím na Koš v postranním panelu. macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku, a proto Bamboo zobrazí tlačítko, které otevře správnou stránku Nastavení systému. Tam Bamboo Files zapněte a koš otevřete znovu. Příkaz Vysypat koš se před smazáním čehokoli zeptá. Vysype i koše ostatních připojených disků a v dotazu to uvede.
 

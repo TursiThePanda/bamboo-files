@@ -147,7 +147,18 @@ struct IconsView: View {
             }
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
                 guard renaming == nil else { return .ignored }
+                // ⌘↓ opens and ⌘↑ goes up, as in the list and in Finder.
+                if press.modifiers.contains(.command) {
+                    if press.key == .downArrow { tab.openSelection() } else if press.key == .upArrow { tab.goUp() } else { return .ignored }
+                    return .handled
+                }
                 moveSelection(press.key, extend: press.modifiers.contains(.shift), proxy: proxy)
+                return .handled
+            }
+            // Plain Tab switches panes; Shift-Tab goes on through the window's controls.
+            .onKeyPress(keys: [.tab], phases: .down) { press in
+                guard renaming == nil, window.dualPane, !press.modifiers.contains(.shift) else { return .ignored }
+                window.switchPane()
                 return .handled
             }
             // ⇧F2 opens the batch rename sheet, for one item too, as in the list (DetailsView's
@@ -584,7 +595,7 @@ final class IconDragger: NSObject, ObservableObject, NSDraggingSource {
             // A small stack under the pointer.
             let step = CGFloat(min(index, 4)) * 6
             drag.setDraggingFrame(NSRect(x: point.x - side / 2 + step, y: point.y - side / 2 - step, width: side, height: side),
-                                  contents: file.icon)
+                                  contents: file.shownIcon)
             return drag
         }
         view.beginDraggingSession(with: dragging, event: event, source: self)

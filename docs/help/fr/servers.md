@@ -2,7 +2,7 @@
 
 ## Se connecter
 
-Fichier > Se connecter à un dossier réseau… (⌘K), ou le + de la section Distant de la barre latérale, ouvre la fenêtre de connexion. Choisissez le protocole, renseignez le serveur et le reste, puis cliquez sur Se connecter. Si « Enregistrer dans Serveurs dans la barre latérale » est coché, le serveur reste dans la barre latérale et un clic le reconnecte. Cliquez avec le bouton droit sur un serveur enregistré pour le modifier, le renommer dans la barre latérale ou le supprimer.
+Fichier > Se connecter au serveur… (⌘K), ou le + de la section Distant de la barre latérale, ouvre la fenêtre de connexion. Choisissez le protocole, renseignez le serveur et le reste, puis cliquez sur Se connecter. Si « Enregistrer dans Serveurs dans la barre latérale » est coché, le serveur reste dans la barre latérale et un clic le reconnecte. Cliquez avec le bouton droit sur un serveur enregistré pour le modifier, le renommer dans la barre latérale ou le supprimer.
 
 Les mots de passe sont conservés dans votre trousseau de session, jamais dans un fichier.
 

@@ -6,7 +6,6 @@ extension Notification.Name {
     /// Get Info (⌘I) while the inspector is already shown: the pane flashes.
     static let revealInspector = Notification.Name("BambooRevealInspector")
     static let editPath = Notification.Name("BambooEditPath")
-    static let connectAddress = Notification.Name("BambooConnectAddress")
     /// Tags of files changed (object: Set<URL> of their folders); tabs showing them reload.
     static let tagsChanged = Notification.Name("BambooTagsChanged")
     /// Puts the keyboard in the search field of a tab (object: the TabModel).

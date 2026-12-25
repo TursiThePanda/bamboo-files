@@ -2,7 +2,7 @@
 
 ## Připojení
 
-Soubor > Připojit síťovou složku… (⌘K) nebo tlačítko + v sekci Vzdálené v postranním panelu otevře dialog pro připojení. Zvolte protokol, vyplňte server a další údaje a klikněte na Připojit. Když je zaškrtnutá volba „Uložit mezi servery v postranním panelu“, server v postranním panelu zůstane a kliknutím na něj se znovu připojíte. Uložený server můžete po kliknutí pravým tlačítkem upravit, přejmenovat v postranním panelu nebo odstranit.
+Soubor > Připojit k serveru… (⌘K) nebo tlačítko + v sekci Vzdálené v postranním panelu otevře dialog pro připojení. Zvolte protokol, vyplňte server a další údaje a klikněte na Připojit. Když je zaškrtnutá volba „Uložit mezi servery v postranním panelu“, server v postranním panelu zůstane a kliknutím na něj se znovu připojíte. Uložený server můžete po kliknutí pravým tlačítkem upravit, přejmenovat v postranním panelu nebo odstranit.
 
 Hesla se ukládají do vaší přihlašovací klíčenky, nikdy do souboru.
 

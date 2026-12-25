@@ -28,7 +28,7 @@ Haz clic en un ítem para seleccionarlo. ⇧-clic selecciona todo hasta ese íte
 
 ## Renombrar muchos archivos a la vez
 
-Selecciona varios ítems y pulsa F2 (Archivo > Renombrar 3 ítems…). ⇧F2 abre la misma hoja también para un solo ítem. Se abre una hoja con los pasos a la izquierda y todos los nombres antiguos y nuevos a la derecha. La parte del nombre que cambia aparece en color.
+Selecciona varios ítems y pulsa F2 (Archivo > Renombrar 3 ítems…). ⇧F2 abre la misma hoja también para un solo ítem. Se abre una hoja con los pasos arriba y, debajo, una tabla con todos los nombres antiguos y nuevos. La parte del nombre que cambia aparece en color.
 
 Añade tantos pasos como necesites. Se ejecutan desde arriba y puedes subirlos y bajarlos:
 
@@ -54,7 +54,7 @@ Clic derecho en una o varias imágenes > Convertir imagen… abre una ventana co
 
 ## La Papelera
 
-⌘⌫ traslada la selección a la Papelera, desde donde se puede devolver a su sitio. En un recurso compartido de red sin Papelera, Bamboo pregunta antes, porque los archivos se eliminarían definitivamente. Donde una eliminación no se puede deshacer, la opción predeterminada de la pregunta es Cancelar: Retorno no hace nada y Esc cancela.
+⌘⌫ traslada la selección a la Papelera, desde donde se puede devolver a su sitio. En un recurso compartido de red sin Papelera, Bamboo pregunta antes, porque los archivos se eliminarían definitivamente. Donde una eliminación no se puede deshacer, la opción predeterminada de la pregunta es Cancelar: tanto Retorno como Esc cancelan.
 
 La Papelera de la barra lateral la abre. macOS solo deja mirar dentro de la Papelera a las apps con Acceso total al disco, así que Bamboo muestra un botón que abre la página correcta de Ajustes del Sistema. Activa Bamboo Files allí y vuelve a abrir la Papelera. Vaciar Papelera pregunta antes de eliminar nada. También vacía la Papelera de los demás discos conectados, y lo dice en la pregunta.
 

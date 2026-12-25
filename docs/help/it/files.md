@@ -28,7 +28,7 @@ Fai clic su un elemento per selezionarlo. ⇧-clic seleziona tutto fino a quell�
 
 ## Rinominare molti file insieme
 
-Seleziona più elementi e premi F2 (File > Rinomina 3 elementi…). ⇧F2 apre la stessa finestra anche per un solo elemento. Si apre una finestra con i passaggi a sinistra e, a destra, ogni nome vecchio e nuovo. La parte del nome che cambia è colorata.
+Seleziona più elementi e premi F2 (File > Rinomina 3 elementi…). ⇧F2 apre la stessa finestra anche per un solo elemento. Si apre una finestra con i passaggi in alto e, sotto, una tabella con ogni nome vecchio e nuovo. La parte del nome che cambia è colorata.
 
 Aggiungi tutti i passaggi che ti servono. Vengono eseguiti dall’alto e puoi spostarli su e giù:
 
@@ -54,7 +54,7 @@ Clic destro su una o più immagini > Converti immagine… apre una finestra con 
 
 ## Il Cestino
 
-⌘⌫ sposta la selezione nel Cestino, da cui può essere ripristinata. Su una condivisione di rete senza Cestino, Bamboo prima chiede, perché i file verrebbero eliminati definitivamente. Dove un’eliminazione non si può annullare, la domanda ha Annulla come scelta predefinita: Invio non fa nulla e Esc annulla.
+⌘⌫ sposta la selezione nel Cestino, da cui può essere ripristinata. Su una condivisione di rete senza Cestino, Bamboo prima chiede, perché i file verrebbero eliminati definitivamente. Dove un’eliminazione non si può annullare, la domanda ha Annulla come scelta predefinita: sia Invio sia Esc annullano.
 
 Il Cestino nella barra laterale lo apre. macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco, quindi Bamboo mostra un pulsante che apre la pagina giusta di Impostazioni di Sistema. Attiva lì Bamboo Files e riapri il Cestino. Svuota il Cestino chiede conferma prima di eliminare qualsiasi cosa. Svuota anche il Cestino degli altri dischi collegati, e lo dice nella domanda.
 

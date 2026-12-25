@@ -71,9 +71,9 @@ final class ArchiverSession: @unchecked Sendable {
     private func markDead() { lock.lock(); dead = true; lock.unlock() }
 
     /// Hands the archive (all parts of a split set) to the service.
-    func prepare(_ archive: URL) -> Bool {
+    func prepare(_ archive: URL, cancelled: (() -> Bool)? = nil) -> Bool {
         guard let (names, files) = Self.handles(for: archive) else { lastError = "cannot open \(archive.path): errno \(errno)"; return false }
-        let error: String? = call { p, done in p.prepare(session: id, names: names, parts: files) { done($0) } }
+        let error: String? = call(cancelled: cancelled) { p, done in p.prepare(session: id, names: names, parts: files) { done($0) } }
         withExtendedLifetime(files) {}
         lastError = error ?? "the archive service did not answer"
         return error == ""

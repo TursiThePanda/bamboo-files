@@ -28,7 +28,7 @@ Kliknij rzecz, aby ją zaznaczyć. Kliknięcie z ⇧ zaznacza wszystko aż do ni
 
 ## Zmiana nazw wielu plików naraz
 
-Zaznacz kilka rzeczy i naciśnij F2 (Plik > Zmień nazwy 3 elementów…). ⇧F2 otwiera ten sam arkusz także dla jednej rzeczy. Otworzy się arkusz z krokami po lewej oraz wszystkimi starymi i nowymi nazwami po prawej. Część nazwy, która się zmienia, jest wyróżniona kolorem.
+Zaznacz kilka rzeczy i naciśnij F2 (Plik > Zmień nazwy 3 elementów…). ⇧F2 otwiera ten sam arkusz także dla jednej rzeczy. Otworzy się arkusz z krokami u góry i tabelą wszystkich starych i nowych nazw pod nimi. Część nazwy, która się zmienia, jest wyróżniona kolorem.
 
 Dodaj tyle kroków, ile potrzebujesz. Są wykonywane od góry i można je przesuwać w górę i w dół:
 
@@ -54,7 +54,7 @@ Kliknięcie prawym przyciskiem jednego lub kilku obrazów > Konwertuj obraz… o
 
 ## Kosz
 
-⌘⌫ przenosi zaznaczenie do Kosza, skąd można je odłożyć z powrotem. Na udziale sieciowym bez Kosza Bamboo najpierw pyta, bo pliki zostałyby usunięte na dobre. Tam, gdzie usunięcia nie da się cofnąć, domyślnym wyborem pytania jest Anuluj: Return nic tam nie robi, a Esc anuluje.
+⌘⌫ przenosi zaznaczenie do Kosza, skąd można je odłożyć z powrotem. Na udziale sieciowym bez Kosza Bamboo najpierw pyta, bo pliki zostałyby usunięte na dobre. Tam, gdzie usunięcia nie da się cofnąć, domyślnym wyborem pytania jest Anuluj: zarówno Return, jak i Esc anulują.
 
 Kosz na pasku bocznym otwiera Kosz. macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku, dlatego Bamboo pokazuje przycisk, który otwiera właściwą stronę Ustawień systemowych. Włącz tam Bamboo Files i otwórz Kosz ponownie. Opróżnij Kosz pyta, zanim cokolwiek usunie. Opróżnia też Kosz na pozostałych podłączonych dyskach i informuje o tym w pytaniu.
 

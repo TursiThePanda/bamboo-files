@@ -28,7 +28,7 @@ Click an item to select it. ⇧-click selects everything up to it, ⌘-click add
 
 ## Rename many files at once
 
-Select several items and press F2 (File > Rename 3 Items…). ⇧F2 opens the same sheet for a single item too. A sheet opens with the steps on the left and every old and new name on the right. The part of a name that changes is coloured.
+Select several items and press F2 (File > Rename 3 Items…). ⇧F2 opens the same sheet for a single item too. A sheet opens with the steps at the top and every old and new name in a table below them. The part of a name that changes is coloured.
 
 Add as many steps as you need. They run from the top and you can move them up and down:
 
@@ -54,7 +54,7 @@ Right-click one or more pictures > Convert Image… opens a window with the form
 
 ## The Trash
 
-⌘⌫ moves the selection to the Trash, where it can be put back. On a network share without a Trash, Bamboo asks first, because the files would be deleted for good. Where a delete cannot be taken back, the question has Cancel as its default: Return does nothing there, and Esc cancels.
+⌘⌫ moves the selection to the Trash, where it can be put back. On a network share without a Trash, Bamboo asks first, because the files would be deleted for good. Where a delete cannot be taken back, the question has Cancel as its default, so both Return and Esc cancel.
 
 The Trash in the sidebar opens it. macOS lets only apps with Full Disk Access look inside the Trash, so Bamboo shows a button that opens the right page of System Settings. Turn Bamboo Files on there and open the Trash again. Empty Trash asks before it deletes anything. It also empties the Trash of the other disks that are connected, and says so in the question.
 

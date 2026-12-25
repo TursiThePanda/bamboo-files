@@ -4,6 +4,7 @@ import SwiftUI
 /// Breadcrumbs that turn into a text field on click or ⌘L, like the Windows Explorer address bar.
 struct PathBar: View {
     @ObservedObject var tab: TabModel
+    let window: WindowModel
     /// Redraws the crumbs when a server is renamed.
     @ObservedObject private var servers = ServerStore.shared
     /// BAM-151: redraws the crumbs (and a search's title) when a folder's real name arrives.
@@ -176,7 +177,7 @@ struct PathBar: View {
         if let url = URL(string: raw), url.scheme?.lowercased() == "ftps" {
             // ftps:// is not an address Bamboo browses: the dialog makes it an FTP server with TLS.
             editing = false
-            ConnectRequest.open(address: raw)
+            window.connect(to: raw)
             return
         }
         if let url = URL(string: raw), url.isS3 || url.isFTP, let target = RemoteTarget(url) {
@@ -186,7 +187,7 @@ struct PathBar: View {
             if url.password == nil, ServerStore.shared.servers.contains(where: { $0.remoteTarget?.key == target.key }) {
                 tab.go(to: url.path.isEmpty ? target.url(path: "/") : url)
             } else {
-                ConnectRequest.open(address: raw)
+                window.connect(to: raw)
             }
             return
         }
@@ -200,7 +201,7 @@ struct PathBar: View {
         if let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
            ["smb", "nfs", "https", "http", "webdav", "davs"].contains(scheme) {
             editing = false
-            ConnectRequest.open(address: raw)
+            window.connect(to: raw)
             return
         }
         let path = (raw as NSString).expandingTildeInPath

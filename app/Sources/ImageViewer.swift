@@ -154,6 +154,9 @@ enum ImageViewer {
         let start = urls.firstIndex(of: item.url) ?? 0
         let model = ViewerModel(urls: urls.isEmpty ? [item.url] : urls, index: start)
         if let window {
+            // A move that the one before still has under way must not close the window that is not its own any more (#37).
+            self.model?.stopObserving()
+            self.model?.window = nil
             self.model = model
             model.window = window
             window.model = model
@@ -356,6 +359,10 @@ final class ViewerModel: ObservableObject {
         let generation = Self.generation.next()
         let limit = Self.screenPixels
         let wanted = [index, index + 1, index - 1].filter(urls.indices.contains).map { urls[$0] }
+        // Now, not only when all is loaded: stepping on before that left every picture passed in memory (#34).
+        let keep = Set(wanted)
+        cache = cache.filter { keep.contains($0.key) }
+        stamps = stamps.filter { keep.contains($0.key) }
         loadTask = Task {
             for target in wanted where cache[target] == nil {
                 let decoded: NSImage?
@@ -389,9 +396,6 @@ final class ViewerModel: ObservableObject {
                     command(.fit)
                 }
             }
-            let keep = Set(wanted)
-            cache = cache.filter { keep.contains($0.key) }
-            stamps = stamps.filter { keep.contains($0.key) }
         }
         animation = nil
         animationTask?.cancel()
@@ -668,7 +672,9 @@ final class ViewerModel: ObservableObject {
         // again even when no name changed, since another file may be under it now.
         guard proceed else { return }
         list = next
-        let touched = Set(moves.flatMap { [$0.from, $0.to] })
+        // Only names of the strip: a batch may have moved thousands of other files (#38).
+        let strip = Set(urls).union(next.urls)
+        let touched = Set(moves.flatMap { [$0.from, $0.to] }).intersection(strip)
         for url in touched {
             cache[url] = nil
             stamps[url] = nil

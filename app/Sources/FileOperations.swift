@@ -61,6 +61,9 @@ final class FileJob: ObservableObject, Identifiable {
         get { flags.pause }
         set { flags.pause = newValue }
     }
+    /// Pause works on copies and moves, and holds back any job that has not started. The tools that
+    /// pack, unpack and convert go on to their end, so those have no Pause button (#57).
+    var canPause: Bool { kind == .copy || kind == .move || !started }
     /// A worker has picked the job up. Until then pausing only holds it back in the queue.
     var started = false
 
@@ -191,6 +194,7 @@ final class FileQueue: ObservableObject {
     /// Pause or resume from the queue window. A job that has not started yet goes back to
     /// waiting when resumed; marking it running would leave it with no worker for ever.
     func setPaused(_ job: FileJob, _ paused: Bool) {
+        guard job.canPause else { return }
         job.pauseRequested = paused
         if paused {
             job.state = .paused

@@ -101,34 +101,45 @@ struct ViewerList: Equatable {
     /// that comes back (Undo of a trash, a move or a rename that removed it) is in again, at its
     /// old place, unless a picture of the strip has that name.
     mutating func apply(_ moves: [(from: URL, to: URL)]) {
+        // Looked up by address: walking the strip for each of thousands of moves froze the app (#38).
+        var places: [URL: Int] = [:]
+        for i in items.indices where items[i].present && places[items[i].url] == nil { places[items[i].url] = i }
         var renamed: [Int: URL] = [:]   // index -> new address
-        var left: [Int] = []
+        var holder: [URL: Int] = [:]    // new address -> index
+        var left: Set<Int> = []
         var back: [URL] = []
         var arrived: [URL] = []
         for move in moves {
             // A file that is under that name again at once (a copy that replaced the picture, BAM-154):
             // the picture that left in the same batch comes back below.
             if move.from == move.to { arrived.append(move.to); continue }
-            if let i = presentIndex(move.from) {
+            if let i = places[move.from] {
                 if renamed[i] != nil || left.contains(i) { continue }
-                if Self.sameFolder(move.from, move.to) { renamed[i] = move.to } else { left.append(i) }
-            } else if let i = renamed.first(where: { $0.value == move.from })?.key {
+                if Self.sameFolder(move.from, move.to) { renamed[i] = move.to; holder[move.to] = i } else { left.insert(i) }
+            } else if let i = holder[move.from], renamed[i] == move.from {
                 // A step goes on from where an earlier one of the batch left the picture.
-                if Self.sameFolder(move.from, move.to) { renamed[i] = move.to } else { renamed[i] = nil; left.append(i) }
+                holder[move.from] = nil
+                if Self.sameFolder(move.from, move.to) { renamed[i] = move.to; holder[move.to] = i } else { renamed[i] = nil; left.insert(i) }
             } else {
                 back.append(move.to)
             }
         }
-        for i in left { leave(i) }
+        for i in left.sorted() { leave(i) }
         for (i, to) in renamed { items[i].url = to }
+        let given = Set(renamed.values)
+        var same: [URL: [Int]] = [:]
+        for j in items.indices where items[j].present && renamed[j] == nil && given.contains(items[j].url) { same[items[j].url, default: []].append(j) }
         // The file is at that name, so no other place can be: the window of the files may have
         // trashed or renamed one without telling the strip, and its place has gone stale.
         for (i, to) in renamed {
-            for j in items.indices where j != i && items[j].present && items[j].url == to && renamed[j] == nil { leaveStale(j, keeper: i) }
+            for j in same[to] ?? [] where items[j].present { leaveStale(j, keeper: i) }
         }
-        for to in back + arrived where presentIndex(to) == nil {
-            let candidates = items.indices.filter { !items[$0].present && items[$0].url == to }
-            if let i = candidates.max(by: { items[$0].gone < items[$1].gone }) { items[i].present = true }
+        var shown: Set<URL> = [], away: [URL: Int] = [:]   // away: the one that left last under that address
+        for i in items.indices {
+            if items[i].present { shown.insert(items[i].url) } else if let j = away[items[i].url], items[j].gone >= items[i].gone { continue } else { away[items[i].url] = i }
+        }
+        for to in back + arrived where !shown.contains(to) {
+            if let i = away[to] { items[i].present = true; shown.insert(to) }
         }
     }
 

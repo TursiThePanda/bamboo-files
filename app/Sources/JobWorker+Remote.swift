@@ -81,12 +81,21 @@ extension JobWorker {
         func moveOnServer(_ src: URL, to target: URL, replacing: Bool, slow: Bool) throws {
             let landing = replacing ? Self.temporaryName(beside: target) : target
             func back() -> Bool { (try? client(landing).rename(landing.path, to: src.path)) != nil }
-            do { try client(src).rename(src.path, to: landing.path) } catch {
+            do {
+                let server = try client(src)
+                if let s3 = server as? S3Client {
+                    try s3.rename(src.path, to: landing.path, cancelled: { [job] in job.cancelRequested })
+                } else {
+                    try server.rename(src.path, to: landing.path)
+                }
+            } catch {
                 switch (try? present(landing), try? present(src)) {
-                case (false?, _): throw error
+                case (false?, _):
+                    if error is CancellationError { throw Cancelled() }
+                    throw error
                 case (true?, false?): break   // done, only the answer was lost
                 case (let there, _):
-                    // S3 renames object by object, and stopped between two. Under a temporary name
+                    // S3 copies object by object and then deletes, and something of it did not work. Under a temporary name
                     // there is nothing but what this move put there, so it can go back.
                     if replacing, there == true, back() { throw error }
                     throw SafeReplace.Divided(from: src.path, to: landing.path, underlying: error)
@@ -539,6 +548,7 @@ final class ServerMergeStore: MergeStore {
     }
 
     func size(_ url: URL) -> Int64? {
+        if let size = (try? client(url) as? FTPClient)?.quickSize(url.path) { return size }
         guard let attrs = try? client(url).stat(url.path), !attrs.isDirectory else { return nil }
         return attrs.size.map(Int64.init)
     }

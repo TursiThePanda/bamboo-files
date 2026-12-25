@@ -307,7 +307,17 @@ final class TabModel: ObservableObject, Identifiable {
     /// cells ask again. `reload()` stays for the watcher; it must not make icons load again and again.
     func reloadByUser() { FileIcons.forgetReal(); LocalNames.shared.forget(); reload() }
 
+    /// The folder changed while its listing runs: it is listed once more afterwards. A new listing for
+    /// every change piled them up on a slow share, and none of them ever got to show (#33).
+    private var changedWhileLoading = false
+
+    /// For the watcher. (⌘R and the app's own operations start anew: the listing may hang.)
+    private func reloadAfterChange() {
+        if isLoading { changedWhileLoading = true } else { reload() }
+    }
+
     private func load(keepSelection: Bool = false) {
+        changedWhileLoading = false
         loadTask?.cancel()
         let target = url
         let showHidden = Settings.shared.showHidden
@@ -352,14 +362,14 @@ final class TabModel: ObservableObject, Identifiable {
                 }
             }
             guard let result = try? await offMainBlocking(stoppable: work) else { return }
-            self?.finishLoad(target, result)
+            self?.finishLoad(target, result, order: order)
         }
     }
 
     /// Not an error: the address had ~ in it, and this is where it really is.
     private struct HomeResolved: Error { let url: URL }
 
-    private func finishLoad(_ target: URL, _ result: Result<[FileItem], Error>) {
+    private func finishLoad(_ target: URL, _ result: Result<[FileItem], Error>, order: SortOrder) {
         guard url == target, !Task.isCancelled else { return }
         if case .failure(let home as HomeResolved) = result {
             url = home.url.normalized
@@ -369,14 +379,24 @@ final class TabModel: ObservableObject, Identifiable {
         isLoading = false
         switch result {
         case .success(let list):
-            folderItems = list
-            rebuildShown()   // load() has sorted the folder already
+            // load() has sorted it, by the order at its start: a click on a column since then counts (#36).
+            folderItems = order == sortOrder ? list : sortOrder.sort(list)
+            rebuildShown()
         case .failure(let err):
             folderItems = []
             items = []
             error = err.localizedDescription
         }
         watch()
+        if changedWhileLoading {
+            changedWhileLoading = false
+            // Not at once: a folder that changes all the time would be listed without a pause.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, self.url == target else { return }
+                self.reloadAfterChange()
+            }
+        }
     }
 
     /// A batch of finds redraws the list at most five times a second, and the last one always shows:
@@ -455,7 +475,7 @@ final class TabModel: ObservableObject, Identifiable {
         let lost = watcher?.url == url
         // A folder that was deleted or renamed is watched by nobody any more, whatever has its name now (#32).
         if lost, watcher?.isDead == false { return }
-        watcher = DirectoryWatcher(url: url, again: lost) { [weak self] in self?.reload() }
+        watcher = DirectoryWatcher(url: url, again: lost) { [weak self] in self?.reloadAfterChange() }
     }
 }
 
@@ -521,6 +541,15 @@ final class WindowModel: ObservableObject {
     @Published var showConnectSheet = false
     @Published var batchRename: BatchRenameRequest?
     @Published var editingServer: Server?
+    /// The address the connect dialog opens with (typed into this window's path bar).
+    @Published var connectAddress: String?
+
+    /// The dialog for a new server, empty or with an address. It clears both when it closes.
+    func connect(to address: String? = nil) {
+        editingServer = nil
+        connectAddress = address
+        showConnectSheet = true
+    }
 
     private var paneObservers: [AnyCancellable] = []
 
@@ -602,6 +631,8 @@ final class DirectoryWatcher: @unchecked Sendable {
     let url: URL
     private var source: DispatchSourceFileSystemObject?
     private var pending: DispatchWorkItem?
+    /// The first change that has not been told yet.
+    private var waitingSince: Date?
     private var timer: DispatchSourceTimer?
     /// The folder it was opened on is gone, or lies somewhere else now: this watcher hears nothing more.
     @MainActor private(set) var isDead = false
@@ -637,10 +668,18 @@ final class DirectoryWatcher: @unchecked Sendable {
                 fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
             src.setEventHandler { [weak self] in
                 if !src.data.isDisjoint(with: [.delete, .rename]) { MainActor.assumeIsolated { self?.isDead = true } }
-                self?.pending?.cancel()
-                let work = DispatchWorkItem { MainActor.assumeIsolated { onChange() } }
-                self?.pending = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+                guard let self else { return }
+                // A quarter of a second after the last change, but a second after the first at the
+                // latest: a folder that is written to all the time never refreshed (#33).
+                let since = self.waitingSince ?? Date()
+                self.waitingSince = since
+                self.pending?.cancel()
+                let work = DispatchWorkItem { [weak self] in
+                    self?.waitingSince = nil
+                    MainActor.assumeIsolated { onChange() }
+                }
+                self.pending = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + max(0, min(0.25, 1 + since.timeIntervalSinceNow)), execute: work)
             }
             src.setCancelHandler { close(fd) }
             src.resume()

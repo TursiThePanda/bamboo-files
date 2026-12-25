@@ -277,6 +277,8 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
 
     func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws {
         _ = try withoutActuallyEscaping(progress) { try request(["get", remote, local.path], progress: $0) }
+        // libmtp makes it 0740: a program for the owner, as far as Finder can tell (#12).
+        chmod(local.path, 0o644)
     }
 
     func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws {

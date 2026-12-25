@@ -230,10 +230,3 @@ struct ConnectSheet: View {
         }
     }
 }
-
-/// Opens the connect dialog with an address typed into the path bar.
-enum ConnectRequest {
-    static func open(address: String) {
-        NotificationCenter.default.post(name: .connectAddress, object: address)
-    }
-}

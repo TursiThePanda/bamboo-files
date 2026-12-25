@@ -47,10 +47,10 @@ enum Sessions {
     static func remove(_ id: String) {
         lock.lock(); let s = all.removeValue(forKey: id); lock.unlock()
         s?.cancel()
-        if let s { try? FileManager.default.removeItem(at: s.root) }
+        if let s { ReadOnlyTree.remove(s.root) }
     }
     /// Leftovers of a service that was killed.
-    static func sweep() { try? FileManager.default.removeItem(at: base) }
+    static func sweep() { ReadOnlyTree.remove(base) }
 }
 
 enum Clone {
@@ -60,8 +60,8 @@ enum Clone {
     }
 
     /// Copies the file behind `fd` into `dir/name`: an APFS clone when possible, else a plain copy.
-    /// nil when it worked, else the failing step and errno.
-    static func into(_ dir: URL, name: String, from fd: Int32) -> String? {
+    /// nil when it worked, else the failing step and errno. A plain copy stops when `cancelled` says so.
+    static func into(_ dir: URL, name: String, from fd: Int32, cancelled: () -> Bool) -> String? {
         func fail(_ step: String) -> String { "\(step): errno \(errno) (\(String(cString: strerror(errno))))" }
         guard safe(name) else { return "unsafe file name" }
         var st = stat()
@@ -72,12 +72,16 @@ enum Clone {
         defer { Darwin.close(dirFD) }
         if fclonefileat(fd, dirFD, name, 0) == 0 { return nil }
         let cloneError = fail("fclonefileat")
+        // From another disk: a copy, which must not fill this one before it fails.
+        var disk = statfs()
+        if fstatfs(dirFD, &disk) == 0, UInt64(max(0, st.st_size)) > UInt64(disk.f_bavail) * UInt64(disk.f_bsize) { return ArchiverStatus.noSpace }
         let out = openat(dirFD, name, O_WRONLY | O_CREAT | O_EXCL, 0o600)
         guard out >= 0 else { return cloneError + "; copy: " + fail("openat") }
         defer { Darwin.close(out) }
         var buffer = [UInt8](repeating: 0, count: 1 << 20)
         var offset: off_t = 0
         while true {
+            if cancelled() { return "cancelled" }
             let n = pread(fd, &buffer, buffer.count, offset)
             if n < 0 { return cloneError + "; copy: " + fail("pread") }
             if n == 0 { return nil }
@@ -111,16 +115,19 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
         }
         guard let s = Sessions.create(id) else { reply("cannot create the session folder in \(Sessions.base.path)"); return }
         mine.lock(); ids.insert(id); mine.unlock()
-        for (name, part) in zip(names, parts) {
-            if let error = Clone.into(s.input, name: name, from: part.fileDescriptor) {
-                Sessions.remove(id); reply(error); return
+        // Not on the connection's queue: a copy from a slow disk takes minutes, and `cancel` must get through (#11).
+        DispatchQueue.global().async {
+            for (name, part) in zip(names, parts) {
+                if let error = Clone.into(s.input, name: name, from: part.fileDescriptor, cancelled: { s.wasCancelled }) {
+                    Sessions.remove(id); reply(error); return
+                }
             }
+            s.archive = s.input.appendingPathComponent(names[0])
+            reply("")
         }
-        s.archive = s.input.appendingPathComponent(names[0])
-        reply("")
     }
 
-    // Both calls answer from a background queue: the connection delivers calls one at a time, and
+    // These two answer from a background queue: the connection delivers calls one at a time, and
     // `cancel` must get through while an extraction runs.
     func isEncrypted(session id: String, reply: @escaping @Sendable (Bool) -> Void) {
         guard let s = Sessions.get(id), let archive = s.archive else { reply(false); return }
@@ -136,7 +143,7 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
         DispatchQueue.global().async {
             // A retry with another password starts from an empty folder: a wrong one can leave broken files.
             for item in (try? FileManager.default.contentsOfDirectory(at: s.output, includingPropertiesForKeys: nil)) ?? [] {
-                try? FileManager.default.removeItem(at: item)
+                ReadOnlyTree.remove(item)
             }
             let r: (status: Int32, text: String)
             switch tool {

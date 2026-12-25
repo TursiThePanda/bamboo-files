@@ -194,7 +194,7 @@ struct PaneAddress: View {
                     // The bar gives way, also while it is a text field: it never covers the arrows.
                     .layoutPriority(1)
             }
-            PathBar(tab: tab, inToolbar: true)
+            PathBar(tab: tab, window: window, inToolbar: true)
                 // A new bar for another tab: its typed path or search text is that tab's own.
                 .id(tab.id)
                 .addressBarWidth()
@@ -350,6 +350,7 @@ struct HeaderViewControls: View {
 /// buttons leave the header from the right, then the sort / new tab / view capsule. Everything
 /// that leaves is still in the ≡ menu, which always stays.
 struct HeaderBar<Actions: View>: View {
+    let window: WindowModel
     @ObservedObject var tab: TabModel
     var newTab: (() -> Void)?
     /// How many buttons the actions can show at most.
@@ -404,7 +405,7 @@ struct HeaderBar<Actions: View>: View {
                 .headerCapsule()
                 // The bar gives way, also while it is a text field: it never covers the arrows.
                 .layoutPriority(1)
-            PathBar(tab: tab, inToolbar: true)
+            PathBar(tab: tab, window: window, inToolbar: true)
                 // A new bar for another tab: the search field kept the first tab's text when
                 // two tabs were both searching.
                 .id(tab.id)

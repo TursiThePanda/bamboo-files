@@ -93,8 +93,7 @@ final class JobWorker: @unchecked Sendable {
             }
             do {
                 try place(src, at: target, replacing: replacing, volume: destVolume)
-                job.transfers.append(FileUndo.Step(from: src, to: target))
-                if kind == .copy { job.marks[target] = FileUndo.mark(target) }
+                placed(src, target, errors: &errors)
             } catch is JobCancelled {
                 return .cancelled
             } catch {
@@ -105,6 +104,19 @@ final class JobWorker: @unchecked Sendable {
     }
 
     private struct JobCancelled: Error {}
+    /// Moves whose copy is whole but whose original could not be removed completely, by the target.
+    /// The copy counts: it is there for Undo, and the message is about the original (#56).
+    private var originalStays: [URL: String] = [:]
+
+    /// The Undo step of an item that arrived; says so when its original could not be removed.
+    private func placed(_ src: URL, _ target: URL, errors: inout [String]) {
+        let stays = originalStays.removeValue(forKey: target)
+        job.transfers.append(FileUndo.Step(from: src, to: target, partOfItStays: stays != nil))
+        if kind == .copy { job.marks[target] = FileUndo.mark(target) }
+        if let stays {
+            errors.append("\(src.lastPathComponent): " + String(localized: "Everything was copied, but the original could not be removed completely. \(stays)", comment: "After a move to another disk; %@ is the reason, a sentence of its own"))
+        }
+    }
 
     /// Puts one item at `target`, copying it or (a move on one disk) renaming it, and for a move
     /// taking it from `src` only once it has arrived whole. Replace: the new item is written under
@@ -149,7 +161,7 @@ final class JobWorker: @unchecked Sendable {
                 if skippedLinks && !Self.isLink(src.path) {
                     try SourceItems.compare(src, with: target).takeAway(from: LocalSource())
                 } else {
-                    try fm.removeItem(at: src)
+                    do { try fm.removeItem(at: src) } catch { originalStays[target] = error.localizedDescription }
                 }
             }
         }
@@ -161,6 +173,7 @@ final class JobWorker: @unchecked Sendable {
     /// exactly what happened. An existing folder is not recorded: Undo leaves it. Returns true
     /// when the job was cancelled.
     private func mergeFolder(_ src: URL, into target: URL, volume destVolume: URL?, errors: inout [String]) -> Bool {
+        var stays: [String] = []
         let hooks = FolderMerge.Hooks(
             isCancelled: { [job] in job.cancelRequested },
             isMergeable: { FolderMerge.isMergeableFolder($0) },
@@ -184,10 +197,7 @@ final class JobWorker: @unchecked Sendable {
             },
             unique: { FileQueue.uniqueURL($0) },
             same: { FileIdentity.same($0, $1) },
-            placed: { [self] s, d in
-                job.transfers.append(FileUndo.Step(from: s, to: d))
-                if kind == .copy { job.marks[d] = FileUndo.mark(d) }
-            },
+            placed: { [self] s, d in placed(s, d, errors: &stays) },
             left: { [self] s in
                 // What stays behind will not be transferred: the bar must still be able to reach its end.
                 let size = Self.size(of: s, isCancelled: { [job] in job.cancelRequested })
@@ -195,7 +205,7 @@ final class JobWorker: @unchecked Sendable {
             },
             emptied: { [job] in job.emptied.append($0) })
         let result = FolderMerge.merge(src, into: target, move: kind == .move, hooks: hooks)
-        errors += result.errors
+        errors += result.errors + stays
         return result.cancelled
     }
 
@@ -514,15 +524,17 @@ final class JobWorker: @unchecked Sendable {
         let work = destination.appendingPathComponent(".bamboo-extract-\(UUID().uuidString)")
         do { try fm.createDirectory(at: work, withIntermediateDirectories: true) } catch { return .failed(error.localizedDescription) }
         publish { $0.currentName = archive.lastPathComponent }
-        let cleanup: () -> Void = { try? fm.removeItem(at: work) }
+        let cleanup: () -> Void = { ReadOnlyTree.remove(work) }
         let ext = archive.pathExtension.lowercased()
         var result: Result = .ok
         // Every archive is parsed in the sandboxed archive service (BAM-29), never in this process:
         // 7-Zip for its formats and encrypted zips, ditto for other zips, tar for the rest.
         let session = ArchiverSession()
         defer { session.close() }
-        guard session.prepare(archive) else {
+        guard session.prepare(archive, cancelled: { self.job.cancelRequested }) else {
             cleanup()
+            if job.cancelRequested { return .cancelled }
+            if session.lastError == ArchiverStatus.noSpace { return .failed(CocoaError(.fileWriteOutOfSpace).localizedDescription) }
             return .failed(String(localized: "The archive could not be opened."))
         }
         let sevenZipFormat = SevenZip.preferred.contains(ext)
@@ -554,7 +566,7 @@ final class JobWorker: @unchecked Sendable {
         do {
             if items.count == 1 {
                 let target = FileQueue.uniqueURL(destination.appendingPathComponent(items[0].lastPathComponent))
-                try fm.moveItem(at: items[0], to: target)
+                try ReadOnlyTree.move(items[0], to: target)
                 cleanup()
             } else {
                 try? fm.removeItem(at: work.appendingPathComponent("__MACOSX"))
@@ -581,7 +593,13 @@ final class JobWorker: @unchecked Sendable {
             }
             do {
                 try fm.removeItem(at: work)
-                try fm.moveItem(at: output, to: work)
+                if FileIdentity(output)?.device == FileIdentity(work.deletingLastPathComponent())?.device {
+                    try fm.moveItem(at: output, to: work)
+                } else {
+                    // To another disk a move is a copy, and it fails at the end when a read-only folder
+                    // cannot be emptied (#55). The service deletes its own folder.
+                    try fm.copyItem(at: output, to: work)
+                }
                 return .ok
             } catch { return .failed(error.localizedDescription) }
         case .cancelled: return .cancelled

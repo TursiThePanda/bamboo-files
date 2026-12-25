@@ -276,15 +276,19 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         try allObjects(bucket: bucket, prefix: prefix).map(\.key)
     }
 
-    private func allObjects(bucket: String, prefix: String) throws -> [(key: String, size: Int64, storageClass: String?)] {
-        var objects: [(key: String, size: Int64, storageClass: String?)] = []
+    /// `version`: tells one content of an object from another.
+    private struct Object { let key: String, size: Int64, storageClass: String?, version: String }
+
+    private func allObjects(bucket: String, prefix: String) throws -> [Object] {
+        var objects: [Object] = []
         var token: String?
         repeat {
             var query = [("list-type", "2"), ("prefix", prefix), ("max-keys", "1000")]
             if let token { query.append(("continuation-token", token)) }
             let xml = try XMLTree(try send("GET", bucket: bucket, key: "", query: query).data)
             objects += xml.all("Contents").compactMap { c in
-                c.child("Key")?.text.map { (key: $0, size: Int64(c.child("Size")?.text ?? "") ?? 0, storageClass: c.child("StorageClass")?.text) }
+                c.child("Key")?.text.map { Object(key: $0, size: Int64(c.child("Size")?.text ?? "") ?? 0, storageClass: c.child("StorageClass")?.text,
+                                                   version: (c.child("ETag")?.text ?? "") + " " + (c.child("LastModified")?.text ?? "")) }
             }
             token = xml.first("IsTruncated")?.text == "true" ? xml.first("NextContinuationToken")?.text : nil
         } while token != nil
@@ -292,7 +296,12 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     }
 
     /// S3 cannot rename: copy on the server, then delete. A folder is every object under it.
-    func rename(_ from: String, to: String) throws {
+    func rename(_ from: String, to: String) throws { try rename(from, to: to, cancelled: { false }) }
+
+    /// Everything is copied before anything is deleted, so a folder is never divided between two places
+    /// (#78). A copy that fails or is cancelled is taken away again and nothing has moved. `cancelled` is
+    /// asked between two objects, and no more once the deleting has begun.
+    func rename(_ from: String, to: String, cancelled: () -> Bool) throws {
         let (fb, fk) = split(from)
         let (tb, tk) = split(to)
         guard let fb, let tb, !fk.isEmpty, !tk.isEmpty else { throw S3Error.unsupported(String(localized: "A bucket cannot be renamed.")) }
@@ -304,13 +313,41 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         }
         let fromPrefix = fk.hasSuffix("/") ? fk : fk + "/"
         let toPrefix = tk.hasSuffix("/") ? tk : tk + "/"
-        let objects = try allObjects(bucket: fb, prefix: fromPrefix)
+        var objects = try allObjects(bucket: fb, prefix: fromPrefix)
         // Nothing there: say so, or the caller takes it for a rename that worked.
         guard !objects.isEmpty else { throw S3Error.service(404, "NoSuchKey", "") }
-        for object in objects {
-            try copyObject(fb, object.key, tb, toPrefix + object.key.dropFirst(fromPrefix.count), size: object.size, sourceStorageClass: object.storageClass)
-            _ = try send("DELETE", bucket: fb, key: object.key)
+        // On the way back of a move the place may hold the originals: then nothing is cleaned up there.
+        let wasFree = try allObjects(bucket: tb, prefix: toPrefix).isEmpty
+        var copied: [String: String] = [:]   // key -> the version that was copied
+        do {
+            // An object that somebody changes or adds meanwhile is copied once more, or the delete below
+            // would take the newer content away.
+            var rounds = 0
+            while true {
+                let open = objects.filter { copied[$0.key] != $0.version }
+                if open.isEmpty { break }
+                rounds += 1
+                if rounds > 5 { throw S3Error.unsupported(String(localized: "The folder kept changing, so it was not moved.")) }
+                for object in open {
+                    if cancelled() { throw CancellationError() }
+                    try copyObject(fb, object.key, tb, toPrefix + object.key.dropFirst(fromPrefix.count), size: object.size, sourceStorageClass: object.storageClass)
+                    copied[object.key] = object.version
+                }
+                objects = try allObjects(bucket: fb, prefix: fromPrefix)
+            }
+        } catch {
+            // The one that failed too: its answer may have been lost.
+            if wasFree { for object in objects { _ = try? send("DELETE", bucket: tb, key: toPrefix + object.key.dropFirst(fromPrefix.count)) } }
+            throw error
         }
+        var failed: Error?
+        for object in objects {
+            do { _ = try send("DELETE", bucket: fb, key: object.key) } catch { failed = failed ?? error }
+        }
+        // One deleted by somebody else in between must not come back under the new name.
+        let still = Set(objects.map(\.key))
+        for key in copied.keys where !still.contains(key) { _ = try? send("DELETE", bucket: tb, key: toPrefix + key.dropFirst(fromPrefix.count)) }
+        if let failed { throw failed }
     }
 
     /// One request up to 5 GB; bigger objects in parts (see S3ServerCopy).

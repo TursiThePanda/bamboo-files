@@ -96,6 +96,12 @@ struct FileItem: Identifiable, Hashable {
     /// is safe while a view is drawn. `FileIcons.real` gives the file's own icon afterwards.
     @MainActor var quickIcon: NSImage { themedIcon(FileIcons.quick(name: name, isDirectory: isDirectory, isPackage: isPackage)) }
 
+    /// What a list shows at once: the real icon from memory, else the type's. No disk question.
+    @MainActor var shownIcon: NSImage {
+        if url.isFileURL, let hit = FileIcons.cached(path: url.path, modified: modified) { return themedIcon(hit) }
+        return quickIcon
+    }
+
     /// Folders get Bamboo's highlight colour; apps, packages and files are as they are.
     @MainActor func themedIcon(_ image: NSImage) -> NSImage { isBrowsable ? FolderIcon.themed(image) : image }
 

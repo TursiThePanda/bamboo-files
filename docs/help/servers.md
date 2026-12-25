@@ -2,7 +2,7 @@
 
 ## Connecting
 
-File > Connect to Network Folder… (⌘K), or the + in the Remote section of the sidebar, opens the connect dialog. Choose the protocol, fill in the server and the rest, and click Connect. With "Save to Servers in the sidebar" ticked, the server stays in the sidebar and a click connects it again. Right-click a saved server to edit it, rename it in the sidebar or remove it.
+File > Connect to Server… (⌘K), or the + in the Remote section of the sidebar, opens the connect dialog. Choose the protocol, fill in the server and the rest, and click Connect. With "Save to Servers in the sidebar" ticked, the server stays in the sidebar and a click connects it again. Right-click a saved server to edit it, rename it in the sidebar or remove it.
 
 Passwords are kept in your login Keychain, never in a file.
 

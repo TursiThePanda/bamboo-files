@@ -201,7 +201,7 @@ struct Sidebar: View {
                 HStack {
                     Text("Remote")
                     Spacer()
-                    Button { window.editingServer = nil; window.showConnectSheet = true } label: {
+                    Button { window.connect() } label: {
                         Image(systemName: "plus").font(.caption.weight(.semibold))
                             .accessibilityLabel(String(localized: "Add Server"))
                     }

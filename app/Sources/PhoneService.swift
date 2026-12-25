@@ -95,8 +95,7 @@ final class PhoneService: ObservableObject {
         guard enabled else { return }
         // An agent started before an update still runs the old program: start the new one.
         if let running = NSRunningApplication.runningApplications(withBundleIdentifier: Self.agentID).first {
-            let built = (try? agentProgram.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-            guard let launched = running.launchDate, let built, built > launched else { return }
+            guard Self.isOlder(process: running.processIdentifier, than: agentProgram) else { return }
             running.terminate()
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.openAgent() }
             return
@@ -105,6 +104,16 @@ final class PhoneService: ObservableObject {
         configuration.activates = false
         configuration.addsToRecentItems = false
         NSWorkspace.shared.openApplication(at: agentURL, configuration: configuration)
+    }
+
+    /// The process was started before the program was put where it is now. Asked of the system:
+    /// NSRunningApplication has no date for an agent that launchd started. Not the program's own date,
+    /// which is the day it was built, but the one the disk sets when an update puts it there (#10).
+    nonisolated static func isOlder(process: pid_t, than program: URL) -> Bool {
+        var info = proc_bsdinfo(), file = stat()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(process, PROC_PIDTBSDINFO, 0, &info, size) == size, stat(program.path, &file) == 0 else { return false }
+        return Int64(info.pbi_start_tvsec) < Int64(file.st_ctimespec.tv_sec)
     }
 
     /// When Bamboo Files quits: phones stay open only if they should while it is closed.

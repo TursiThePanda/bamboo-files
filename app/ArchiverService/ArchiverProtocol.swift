@@ -41,4 +41,40 @@ enum ArchiverTool {
 
 enum ArchiverStatus {
     static let done = 0, password = 1, cancelled = 2, failed = 3
+    /// What `prepare` answers when the archive does not fit on the disk it is copied to.
+    static let noSpace = "no space"
+}
+
+/// Folders an archive stored without write permission (0555): nothing can be taken out of such a
+/// folder, and it cannot be moved itself, since a move changes its "..".
+enum ReadOnlyTree {
+    private static func mode(_ url: URL) -> mode_t? {
+        var info = stat()
+        guard lstat(url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR else { return nil }
+        return info.st_mode & 0o7777
+    }
+
+    /// Moves an item under a free name; a read-only folder keeps its permissions.
+    static func move(_ item: URL, to target: URL) throws {
+        guard let mode = mode(item), mode & S_IWUSR == 0 else { return try FileManager.default.moveItem(at: item, to: target) }
+        guard lchmod(item.path, mode | S_IRWXU) == 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+        do { try FileManager.default.moveItem(at: item, to: target) } catch { lchmod(item.path, mode); throw error }
+        lchmod(target.path, mode)
+    }
+
+    /// Removes a folder of Bamboo's own with everything in it.
+    static func remove(_ url: URL) {
+        if (try? FileManager.default.removeItem(at: url)) != nil { return }
+        unlock(url, depth: 0)
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    private static func unlock(_ folder: URL, depth: Int) {
+        // Never through a link: `mode` answers for real folders only.
+        guard depth < 500, let mode = mode(folder) else { return }
+        if mode & S_IRWXU != S_IRWXU { lchmod(folder.path, mode | S_IRWXU) }
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] {
+            unlock(folder.appendingPathComponent(name), depth: depth + 1)
+        }
+    }
 }

@@ -28,7 +28,7 @@ Cliquez sur un élément pour le sélectionner. Un ⇧-clic sélectionne tout ju
 
 ## Renommer plusieurs fichiers à la fois
 
-Sélectionnez plusieurs éléments et appuyez sur F2 (Fichier > Renommer 3 éléments…). ⇧F2 ouvre aussi la même feuille pour un seul élément. Une feuille s’ouvre, avec les étapes à gauche et tous les anciens et nouveaux noms à droite. La partie du nom qui change est en couleur.
+Sélectionnez plusieurs éléments et appuyez sur F2 (Fichier > Renommer 3 éléments…). ⇧F2 ouvre aussi la même feuille pour un seul élément. Une feuille s’ouvre, avec les étapes en haut et, en dessous, un tableau de tous les anciens et nouveaux noms. La partie du nom qui change est en couleur.
 
 Ajoutez autant d’étapes que nécessaire. Elles s’appliquent de haut en bas et vous pouvez les monter et les descendre :
 
@@ -54,7 +54,7 @@ Clic droit sur une ou plusieurs images > Convertir l’image… ouvre une fenêt
 
 ## La corbeille
 
-⌘⌫ place la sélection dans la corbeille, d’où elle peut être remise en place. Sur un partage réseau sans corbeille, Bamboo demande d’abord, car les fichiers seraient supprimés définitivement. Là où une suppression est irréversible, la question a Annuler pour choix par défaut : Retour n’y fait rien et Échap annule.
+⌘⌫ place la sélection dans la corbeille, d’où elle peut être remise en place. Sur un partage réseau sans corbeille, Bamboo demande d’abord, car les fichiers seraient supprimés définitivement. Là où une suppression est irréversible, la question a Annuler pour choix par défaut : Retour et Échap annulent tous les deux.
 
 La corbeille de la barre latérale l’ouvre. macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Bamboo affiche donc un bouton qui ouvre la bonne page de Réglages Système. Activez-y Bamboo Files et rouvrez la corbeille. Vider la corbeille demande confirmation avant de supprimer quoi que ce soit. La commande vide aussi la corbeille des autres disques connectés, et la question le précise.
 

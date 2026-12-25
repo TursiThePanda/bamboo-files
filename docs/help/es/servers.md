@@ -2,7 +2,7 @@
 
 ## Conectarse
 
-Archivo > Conectarse a una carpeta de red… (⌘K), o el botón + de la sección Remoto de la barra lateral, abre el cuadro de diálogo de conexión. Elige el protocolo, rellena el servidor y lo demás, y haz clic en Conectar. Con "Guardar en Servidores en la barra lateral" marcado, el servidor se queda en la barra lateral y un clic lo vuelve a conectar. Haz clic con el botón derecho en un servidor guardado para editarlo, renombrarlo en la barra lateral o eliminarlo.
+Archivo > Conectarse al servidor… (⌘K), o el botón + de la sección Remoto de la barra lateral, abre el cuadro de diálogo de conexión. Elige el protocolo, rellena el servidor y lo demás, y haz clic en Conectar. Con "Guardar en Servidores en la barra lateral" marcado, el servidor se queda en la barra lateral y un clic lo vuelve a conectar. Haz clic con el botón derecho en un servidor guardado para editarlo, renombrarlo en la barra lateral o eliminarlo.
 
 Las contraseñas se guardan en tu llavero de inicio de sesión, nunca en un archivo.
 

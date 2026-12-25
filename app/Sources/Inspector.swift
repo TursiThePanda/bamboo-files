@@ -8,6 +8,8 @@ struct InspectorView: View {
     let reload: () -> Void
     @State private var details: DetailGroup?
     @State private var flags = Flags()
+    /// The item `flags` were read from.
+    @State private var flagsFor: URL?
     @State private var error: String?
     @State private var folderSize: FolderSize?
     @State private var lastOpened: Date?
@@ -69,7 +71,12 @@ struct InspectorView: View {
                 origin = nil
                 detailsFor = item.url
             }
-            flags = readFlags()
+            // Off the main thread: a disk that sleeps would hold the window (#35).
+            let item = item
+            let read = try? await offMainBlocking { Self.readFlags(item.url) }
+            guard !Task.isCancelled else { return }
+            flags = read ?? Flags()
+            flagsFor = item.url
             let url = item.url, isPackage = item.isPackage
             // Spotlight can take a moment; it is asked off the main thread, not while drawing.
             let opened = url.isFileURL ? (try? await offMain { Spotlight.lastUsed(url.path) }) ?? nil : nil
@@ -180,14 +187,16 @@ struct InspectorView: View {
         }
     }
 
-    private func readFlags() -> Flags {
-        guard item.url.isFileURL else { return Flags() }
+    private nonisolated static func readFlags(_ url: URL) -> Flags {
+        guard url.isFileURL else { return Flags() }
         // A new URL: resource values are cached per URL, and after Undo they must be read again.
-        let v = try? URL(fileURLWithPath: item.url.path).resourceValues(forKeys: [.isHiddenKey, .hasHiddenExtensionKey])
+        let v = try? URL(fileURLWithPath: url.path).resourceValues(forKeys: [.isHiddenKey, .hasHiddenExtensionKey])
         return Flags(hidden: v?.isHidden ?? false, extensionHidden: v?.hasHiddenExtension ?? false)
     }
 
     private func setFlag(_ key: WritableKeyPath<Flags, Bool>, _ on: Bool) {
+        // Still those of the file selected before.
+        guard flagsFor == item.url else { return }
         let hidden = key == \Flags.hidden
         let url = item.url, reload = reload, refresh = refresh
         let write: @MainActor (Bool) -> Bool = { value in
@@ -204,7 +213,7 @@ struct InspectorView: View {
             flags[keyPath: key] = on
             error = nil
             reload()
-            FileUndo.changed(action: hidden ? String(localized: "Hidden", comment: "Undo action name (Edit > Undo Hidden)")
+            FileUndo.changed(url, action: hidden ? String(localized: "Hidden", comment: "Undo action name (Edit > Undo Hidden)")
                                             : String(localized: "Hide Extension", comment: "Undo action name (Edit > Undo Hide Extension)"),
                              // The item does not carry these flags, so a reload alone would leave
                              // the checkbox as it was before Undo.
@@ -320,6 +329,8 @@ struct PermissionsEditor: View {
     @State private var octal = ""
     @State private var group = ""
     @State private var locked = false
+    /// The item that the four above were read from. Until then a click changes nothing.
+    @State private var stateFor: URL?
     @State private var error: String?
     /// The undo manager of the window this editor sits in: Get Info's own window keeps its own
     /// steps, and Edit > Undo in the browser does not undo a change made in Get Info.
@@ -420,12 +431,28 @@ struct PermissionsEditor: View {
         // Also after Undo and Redo: in Get Info the item never changes, and the lock is not part
         // of the item, so the boxes would keep the undone state and the next click write it back.
         .task(id: StateKey(item: item, revision: refresh.revision)) {
-            mode = Self.currentMode(item)
-            octal = String(mode, radix: 8)
-            group = Self.currentGroup(item)
+            // First what the listing knows, then what the disk says now, off the main thread (#35).
+            if stateFor != item.url {
+                mode = Self.bits(item.permissions)
+                octal = String(mode, radix: 8)
+                group = item.group
+                locked = false
+            }
             error = nil
-            // A new URL: resource values are cached per URL.
-            locked = isLocal && ((try? URL(fileURLWithPath: item.url.path).resourceValues(forKeys: [.isUserImmutableKey]))?.isUserImmutable ?? false)
+            let item = item
+            let now = isLocal ? (try? await offMainBlocking { Self.onDisk(item.url) }) ?? nil : nil
+            guard !Task.isCancelled else { return }
+            if let now {
+                mode = now.mode
+                octal = String(mode, radix: 8)
+                group = getgrgid(now.group).map { String(cString: $0.pointee.gr_name) } ?? item.group
+                locked = now.locked
+            } else {
+                mode = Self.bits(item.permissions)
+                octal = String(mode, radix: 8)
+                group = item.group
+            }
+            stateFor = item.url
         }
     }
 
@@ -491,20 +518,11 @@ struct PermissionsEditor: View {
         return mode
     }
 
-    /// A local item's mode as it is on disk now (of a link itself, not what it points to).
-    private static func currentMode(_ item: FileItem) -> UInt32 {
-        guard item.url.isFileURL else { return bits(item.permissions) }
+    /// An item on this Mac as it is on the disk now (a link itself, not what it points to).
+    private nonisolated static func onDisk(_ url: URL) -> (mode: UInt32, group: gid_t, locked: Bool)? {
         var info = stat()
-        guard lstat(item.url.path, &info) == 0 else { return bits(item.permissions) }
-        return UInt32(info.st_mode) & 0o7777
-    }
-
-    /// A local item's group as it is on disk now; the item's own text for a server file.
-    private static func currentGroup(_ item: FileItem) -> String {
-        guard item.url.isFileURL else { return item.group }
-        var info = stat()
-        guard lstat(item.url.path, &info) == 0, let g = getgrgid(info.st_gid) else { return item.group }
-        return String(cString: g.pointee.gr_name)
+        guard lstat(url.path, &info) == 0 else { return nil }
+        return (UInt32(info.st_mode) & 0o7777, info.st_gid, info.st_flags & UInt32(UF_IMMUTABLE) != 0)
     }
 
     private func applyOctal() {
@@ -523,7 +541,7 @@ struct PermissionsEditor: View {
 
     private func setMode(_ new: UInt32, typed: Bool = false) {
         let old = mode
-        guard new != old else { return }
+        guard new != old, stateFor == item.url else { return }
         // A field that is being edited does not take a new text, so the number stayed the old
         // one when a box was ticked with the cursor in it.
         if !typed, let window = NSApp.keyWindow, window.firstResponder is NSTextView { window.makeFirstResponder(nil) }
@@ -534,7 +552,7 @@ struct PermissionsEditor: View {
             let url = item.url, onChange = onChange, refresh = refresh
             if Self.write(new, to: url) {
                 onChange()
-                FileUndo.changed(action: String(localized: "Permissions", comment: "Undo action name (Edit > Undo Permissions)"), in: undoManager,
+                FileUndo.changed(url, action: String(localized: "Permissions", comment: "Undo action name (Edit > Undo Permissions)"), in: undoManager,
                                  back: { defer { onChange(); refresh.revision += 1 }; return Self.write(old, to: url) },
                                  forth: { defer { onChange(); refresh.revision += 1 }; return Self.write(new, to: url) })
             } else {
@@ -568,14 +586,14 @@ struct PermissionsEditor: View {
 
     private func setGroup(_ name: String) {
         let old = group
-        guard name != old else { return }
+        guard name != old, stateFor == item.url else { return }
         let url = item.url, onChange = onChange, refresh = refresh
         let code = Self.chgrp(name, url)
         if code == 0 {
             group = name
             error = nil
             onChange()
-            FileUndo.changed(action: String(localized: "Group", comment: "Undo action name (Edit > Undo Group)"), in: undoManager,
+            FileUndo.changed(url, action: String(localized: "Group", comment: "Undo action name (Edit > Undo Group)"), in: undoManager,
                              back: { defer { onChange(); refresh.revision += 1 }; return Self.write(group: old, to: url) },
                              forth: { defer { onChange(); refresh.revision += 1 }; return Self.write(group: name, to: url) })
         } else {
@@ -592,6 +610,7 @@ struct PermissionsEditor: View {
     }
 
     private func setLocked(_ on: Bool) {
+        guard stateFor == item.url else { return }
         let url = item.url, onChange = onChange, refresh = refresh
         var values = URLResourceValues()
         values.isUserImmutable = on
@@ -601,7 +620,7 @@ struct PermissionsEditor: View {
             locked = on
             error = nil
             onChange()
-            FileUndo.changed(action: String(localized: "Locked", comment: "Undo action name (Edit > Undo Locked)"), in: undoManager,
+            FileUndo.changed(url, action: String(localized: "Locked", comment: "Undo action name (Edit > Undo Locked)"), in: undoManager,
                              back: { defer { onChange(); refresh.revision += 1 }; return Self.write(locked: !on, to: url) },
                              forth: { defer { onChange(); refresh.revision += 1 }; return Self.write(locked: on, to: url) })
         } catch {

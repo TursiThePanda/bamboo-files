@@ -98,13 +98,13 @@ struct BambooCommands: Commands {
             // Everything the context menus offer is in the menu bar too (Apple's guidelines).
             FileCommands(window: window, tab: window?.activeTab, state: state)
             Divider()
-            Button { window?.editingServer = nil; window?.showConnectSheet = true } label: { Label("Connect to Server…", systemImage: "network") }
+            Button { window?.connect() } label: { Label("Connect to Server…", systemImage: "network") }
                 .keyboardShortcut("k")
                 .disabled(window == nil)
             Button { openInTerminal() } label: { Label("Open in Terminal", systemImage: "terminal") }
                 // ⇧⌘T: ⌥⌘T is the system's Show/Hide Toolbar shortcut.
                 .keyboardShortcut("t", modifiers: [.command, .shift])
-                .disabled(window == nil)
+                .disabled(terminalFolder == nil)
             Button {
                 if let url = window?.activeTab.url { openWindow(id: "space-map", value: url) }
             } label: { Label("Show Space Map", systemImage: "square.grid.3x3.fill") }
@@ -204,12 +204,16 @@ struct BambooCommands: Commands {
         }
     }
 
-    private func openInTerminal() {
-        guard let tab = window?.activeTab else { return }
-        // The selected folder if there is exactly one, else the folder shown.
+    /// The selected folder if there is exactly one, else the folder shown. Nil on FTP, S3 and a phone, which have no shell.
+    private var terminalFolder: URL? {
+        guard let tab = window?.activeTab else { return nil }
         let selected = tab.selectedItems
         let url = selected.count == 1 && selected[0].isBrowsable ? selected[0].url : tab.url
-        if Terminals.canOpen(url) { Terminals.open(url) } else { NSSound.beep() }
+        return Terminals.canOpen(url) ? url : nil
+    }
+
+    private func openInTerminal() {
+        if let url = terminalFolder { Terminals.open(url) } else { NSSound.beep() }
     }
 }
 

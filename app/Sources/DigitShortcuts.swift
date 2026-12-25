@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 
 /// Keeps ⌘1 and ⌘2 of the View menu as the digits, the way Finder's are.
 ///
@@ -21,7 +22,33 @@ final class DigitShortcuts: NSObject {
         for name in [NSMenu.didAddItemNotification, NSMenu.didChangeItemNotification] {
             center.addObserver(self, selector: #selector(menuChanged(_:)), name: name, object: nil)
         }
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(layoutChanged),
+            name: Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil)
+        layoutChanged()
+    }
+
+    /// The "+" of ⌘+ (Bigger Icons, Zoom In). On layouts that type "+" on a digit key (Czech, Slovak) that
+    /// key is ⌘1 already, so there the key is "=", which such layouts type without Shift (#17).
+    private(set) var plus = "+"
+
+    @objc private func layoutChanged() {
+        plus = Self.typesPlusOnDigitKey() ? "=" : "+"
         if let main = NSApp.mainMenu { fix(main) }
+    }
+
+    /// Whether the keyboard layout in use types "+" on a key of the number row, without Shift.
+    static func typesPlusOnDigitKey(_ source: TISInputSource? = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue()) -> Bool {
+        guard let source, let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return false }
+        let data = Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue() as Data
+        return data.withUnsafeBytes { bytes -> Bool in
+            guard let layout = bytes.bindMemory(to: UCKeyboardLayout.self).baseAddress else { return false }
+            return [18, 19, 20, 21, 23, 22, 26, 28, 25, 29].contains { (key: UInt16) in
+                var dead: UInt32 = 0, length = 0, text = [UniChar](repeating: 0, count: 4)
+                let status = UCKeyTranslate(layout, key, UInt16(kUCKeyActionDown), 0, UInt32(LMGetKbdType()),
+                                            OptionBits(kUCKeyTranslateNoDeadKeysMask), &dead, 4, &length, &text)
+                return status == noErr && length == 1 && text[0] == 0x2B
+            }
+        }
     }
 
     @objc private func menuChanged(_ note: Notification) {
@@ -34,21 +61,24 @@ final class DigitShortcuts: NSObject {
         fix(main)
     }
 
-    /// The menu items to pin, by their (localised) title.
-    private var pinned: [(title: String, digit: String)] {
-        [(ViewMode.icons.title, "1"), (ViewMode.details.title, "2")]
+    /// The menu items to pin, by their (localised) title: those of the View menu and of the Picture menu.
+    private var pinned: [[(title: String, key: String)]] {
+        [[(ViewMode.icons.title, "1"), (ViewMode.details.title, "2"), (String(localized: "Bigger Icons"), plus)],
+         [(String(localized: "Actual Size"), "1"), (String(localized: "Zoom In"), plus)]]
     }
 
-    /// Looks only at the direct items of the menu-bar submenu that holds both view items, i.e. the View menu.
-    private func fix(_ main: NSMenu) {
-        for top in main.items {
-            guard let sub = top.submenu,
-                  pinned.allSatisfy({ pin in sub.items.contains { $0.title == pin.title } }) else { continue }
-            for item in sub.items {
-                guard let pin = pinned.first(where: { $0.title == item.title }),
-                      item.keyEquivalent != pin.digit || item.keyEquivalentModifierMask != .command else { continue }
-                item.keyEquivalent = pin.digit
-                item.keyEquivalentModifierMask = .command
+    /// Looks only at the direct items of the menu-bar submenu that holds all items of a group.
+    func fix(_ main: NSMenu) {
+        for group in pinned {
+            for top in main.items {
+                guard let sub = top.submenu,
+                      group.allSatisfy({ pin in sub.items.contains { $0.title == pin.title } }) else { continue }
+                for item in sub.items {
+                    guard let pin = group.first(where: { $0.title == item.title }),
+                          item.keyEquivalent != pin.key || item.keyEquivalentModifierMask != .command else { continue }
+                    item.keyEquivalent = pin.key
+                    item.keyEquivalentModifierMask = .command
+                }
             }
         }
     }

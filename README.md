@@ -82,7 +82,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Create ZIP, 7z, tar.gz and tar.xz, with a password and split into parts
 
 **Other**
-- Can stand in for Finder: folders and "Show in Finder" from other apps open in Bamboo Files
+- Can stand in for Finder: "Show in Finder" in other apps opens Bamboo Files (folders themselves still open in Finder)
 - Android phones over USB (MTP), built in. With macFUSE installed they can also open as a disk that other apps see, through [Droidmount](https://github.com/TursiThePanda/droidmount)'s helpers
 - One theme colour for icons, folders and highlights, from System Settings or your own choice
 - iCloud Drive, Google Drive, Dropbox, OneDrive and other cloud drives in the sidebar

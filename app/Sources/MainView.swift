@@ -66,7 +66,6 @@ struct MainView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var iconTint = IconTint.shared
-    @State private var connectAddress: String?
     @AppStorage("showPreview") private var showPreview = false
     /// The preview pane's width, kept between launches.
     @AppStorage("previewWidth") private var previewWidth: Double = 320
@@ -190,7 +189,7 @@ struct MainView: View {
                         }
                     } else {
                         let pane = window.activePane
-                        HeaderBar(tab: window.activeTab,
+                        HeaderBar(window: window, tab: window.activeTab,
                                   newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) },
                                   buttonCount: settings.headerButtons.count, width: headerWidth) { shown in
                             actionButtons(shown: shown)
@@ -202,17 +201,11 @@ struct MainView: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
-        .sheet(isPresented: $window.showConnectSheet) {
-            ConnectSheet(window: window, address: connectAddress)
+        .sheet(isPresented: $window.showConnectSheet, onDismiss: { window.connectAddress = nil; window.editingServer = nil }) {
+            ConnectSheet(window: window, address: window.connectAddress)
         }
         .sheet(item: $window.batchRename) { request in
             BatchRenameSheet(request: request) { window.batchRename = nil }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .connectAddress)) { note in
-            guard let address = note.object as? String else { return }
-            window.editingServer = nil
-            connectAddress = address
-            window.showConnectSheet = true
         }
         .onReceive(NotificationCenter.default.publisher(for: .togglePreview)) { _ in showPreview.toggle() }
         .onReceive(NotificationCenter.default.publisher(for: .externalOpen)) { _ in takeExternalOpens() }
@@ -335,9 +328,7 @@ extension MainView {
     }
 
     func openConnect() {
-        window.editingServer = nil
-        connectAddress = nil
-        window.showConnectSheet = true
+        window.connect()
     }
 }
 

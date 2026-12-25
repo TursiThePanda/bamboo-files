@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import os
 
 // FTP and FTPS through Bamboo's own small client: a control connection for commands, a passive
 // data connection (EPSV, else PASV) for each listing or transfer. TLS can be explicit (AUTH TLS on
@@ -315,6 +316,10 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     private var features: Set<String> = []
     private var protectedData = false
     private let lock = NSRecursiveLock()
+    /// The names of folders listed for `isPresent`, for a short while: a merge asks for each of its
+    /// files, and one whole listing for each of thousands took hours (#79).
+    private let known = OSAllocatedUnfairLock(initialState: [String: (names: Set<String>, until: Date)]())
+    private let refusesDashA = OSAllocatedUnfairLock(initialState: false)
     private var lastUse = Date()
     /// The open sockets, kept apart from `lock` so that `abort()` can close them while a call that
     /// holds `lock` waits on one of them.
@@ -647,8 +652,13 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             return text.split(whereSeparator: \.isNewline).compactMap { FTPListing.machine(String($0)) }
         }
         // -a shows hidden files on Unix servers; some servers take it for a file name and refuse.
-        let raw: Data
-        do { raw = try readAll("LIST -a \(dir)", limit: limit) } catch FTPError.reply { raw = try readAll("LIST \(dir)", limit: limit) }
+        var raw = Data()
+        var plain = refusesDashA.withLock { $0 }
+        if !plain { do { raw = try readAll("LIST -a \(dir)", limit: limit) } catch FTPError.reply { plain = true } }
+        if plain {
+            raw = try readAll("LIST \(dir)", limit: limit)
+            refusesDashA.withLock { $0 = true }
+        }
         let text = String(decoding: raw, as: UTF8.self)
         return text.split(whereSeparator: \.isNewline).compactMap { FTPListing.unix(String($0)) }
     }
@@ -674,6 +684,32 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         return entry.attributes
     }
 
+    /// The size of a file where `stat` would have to list the whole folder: a merge checks each file that
+    /// arrived (#79). Nil when the server does not say it, and for a folder.
+    func quickSize(_ path: String) -> Int64? {
+        guard !hasMLSD else { return nil }
+        return try? lock.withLock { () -> Int64? in
+            try ready()
+            let r = try send("SIZE \(path)")
+            guard r.code == 213, let n = r.text.split(separator: " ").last.flatMap({ Int64($0) }) else { return nil }
+            return try (200..<300).contains(send("CWD \(path)").code) ? nil : n
+        }
+    }
+
+    private static func place(_ path: String) -> (folder: String, name: String) {
+        let folder = (path as NSString).deletingLastPathComponent
+        return (folder.isEmpty ? "/" : folder, (path as NSString).lastPathComponent)
+    }
+    /// Something is under this name since a moment ago. It may be half there only, which counts too.
+    private func nowThere(_ path: String) {
+        let (folder, name) = Self.place(path)
+        known.withLock { _ = $0[folder]?.names.insert(name) }
+    }
+    /// Something went, or it is not known what an operation did: asked anew next time.
+    private func forget(_ paths: String...) {
+        known.withLock { for path in paths { $0[Self.place(path).folder] = nil; $0[path] = nil } }
+    }
+
     func isPresent(_ path: String) throws -> Bool {
         let clean = path.isEmpty ? "/" : path
         if clean == "/" { return true }
@@ -682,22 +718,41 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
                 // Most servers say so in the words of the system; then no listing is needed.
                 if text.lowercased().contains("no such file") { return false }
             }
+        } else {
+            // A yes to either of these is certain, a no is not.
+            for command in ["SIZE \(clean)", "CWD \(clean)"] {
+                let r = try lock.withLock { () -> Reply in try ready(); return try send(command) }
+                if (200..<300).contains(r.code) { return true }
+            }
         }
         // A 550 says "no such file" and "not allowed" alike, so the listing of the folder decides.
-        let parent = (clean as NSString).deletingLastPathComponent
-        let name = (clean as NSString).lastPathComponent
-        return try list(parent.isEmpty ? "/" : parent).contains { $0.name == name }
+        // One that was read a moment ago will do: the server has just been asked for the name itself,
+        // and what this connection put there since is in it.
+        let (parent, name) = Self.place(clean)
+        if let hit = known.withLock({ $0[parent] }), Date() < hit.until { return hit.names.contains(name) }
+        let began = Date()
+        let names = Set(try list(parent).map(\.name))
+        // Worth ten times what the listing took, and never long.
+        let keep = min(30, max(2, Date().timeIntervalSince(began) * 10))
+        known.withLock {
+            $0 = $0.filter { $0.value.until > Date() }
+            $0[parent] = (names, Date().addingTimeInterval(keep))
+        }
+        return names.contains(name)
     }
 
     func makeDirectory(_ path: String) throws {
+        nowThere(path)
         _ = try lock.withLock { try begin("MKD \(path)", [257, 250]) }
     }
 
     func createEmptyFile(_ path: String) throws {
+        nowThere(path)
         try withData("STOR \(path)") { _ in true }
     }
 
     func removeRecursively(_ path: String) throws {
+        defer { forget(path) }
         if try stat(path).isDirectory {
             for entry in try list(path) where entry.name != "." && entry.name != ".." {
                 try removeRecursively((path as NSString).appendingPathComponent(entry.name))
@@ -710,10 +765,12 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
     func removeEmptyDirectory(_ path: String) throws {
         // RMD refuses a folder with anything in it.
+        defer { forget(path) }
         _ = try lock.withLock { try begin("RMD \(path)", [250, 257]) }
     }
 
     func rename(_ from: String, to: String) throws {
+        defer { forget(from, to) }
         _ = try lock.withLock {
             try begin("RNFR \(from)", [350])
             try expect("RNTO \(to)", [250])
@@ -760,6 +817,9 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     }
 
     func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws {
+        nowThere(remote)
+        var whole = false
+        defer { if !whole { forget(remote) } }
         let c = try transferClient()
         defer { c.close() }
         let handle = try FileHandle(forReadingFrom: local)
@@ -774,6 +834,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
             return true
         }
         _ = progress(done)
+        whole = true
         // Keep the permissions where the server allows it; many do not, which is fine.
         if mode != 0 { _ = try? c.lock.withLock { try c.send("SITE CHMOD \(String(mode & 0o777, radix: 8)) \(remote)") } }
     }

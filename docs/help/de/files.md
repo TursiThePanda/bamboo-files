@@ -28,7 +28,7 @@ Klicken Sie auf ein Objekt, um es auszuwählen. Ein ⇧-Klick wählt alles bis d
 
 ## Viele Dateien auf einmal umbenennen
 
-Wählen Sie mehrere Objekte aus und drücken Sie F2 („Ablage > 3 Objekte umbenennen…“). ⇧F2 öffnet dasselbe Dialogfenster auch für ein einzelnes Objekt. Es zeigt links die Schritte und rechts jeden alten und neuen Namen. Der Teil eines Namens, der sich ändert, ist farbig.
+Wählen Sie mehrere Objekte aus und drücken Sie F2 („Ablage > 3 Objekte umbenennen…“). ⇧F2 öffnet dasselbe Dialogfenster auch für ein einzelnes Objekt. Es zeigt oben die Schritte und darunter eine Tabelle mit jedem alten und neuen Namen. Der Teil eines Namens, der sich ändert, ist farbig.
 
 Fügen Sie so viele Schritte hinzu, wie Sie brauchen. Sie laufen von oben nach unten ab, und Sie können sie nach oben und unten bewegen:
 
@@ -54,7 +54,7 @@ Rechtsklick auf ein oder mehrere Bilder > Bild umwandeln … öffnet ein Fenster
 
 ## Der Papierkorb
 
-⌘⌫ legt die Auswahl in den Papierkorb, aus dem sie zurückgelegt werden kann. Auf einer Netzwerkfreigabe ohne Papierkorb fragt Bamboo vorher, weil die Dateien endgültig gelöscht würden. Wo sich ein Löschen nicht widerrufen lässt, ist in der Rückfrage „Abbrechen“ die Standardwahl: Der Zeilenschalter tut dort nichts, Esc bricht ab.
+⌘⌫ legt die Auswahl in den Papierkorb, aus dem sie zurückgelegt werden kann. Auf einer Netzwerkfreigabe ohne Papierkorb fragt Bamboo vorher, weil die Dateien endgültig gelöscht würden. Wo sich ein Löschen nicht widerrufen lässt, ist in der Rückfrage „Abbrechen“ die Standardwahl: Der Zeilenschalter und Esc brechen beide ab.
 
 Der Papierkorb in der Seitenleiste öffnet ihn. macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen, deshalb zeigt Bamboo eine Taste, die die richtige Seite der Systemeinstellungen öffnet. Aktivieren Sie dort Bamboo Files und öffnen Sie den Papierkorb erneut. „Papierkorb entleeren“ fragt nach, bevor etwas gelöscht wird. Dabei wird auch der Papierkorb der anderen verbundenen Volumes entleert, und die Frage sagt das.
 

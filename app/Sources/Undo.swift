@@ -13,7 +13,12 @@ import AppKit
 /// when another app or another window is in front by then.
 @MainActor
 enum FileUndo {
-    struct Step: Sendable { let from: URL; let to: URL }
+    struct Step: Sendable {
+        let from: URL; let to: URL
+        /// A move to another disk that could not remove all of the original: `to` is whole and `from`
+        /// still holds a part. Undo puts that part in the Trash to make room for the whole.
+        var partOfItStays = false
+    }
 
     private final class Target {}
     private static let target = Target()
@@ -70,7 +75,8 @@ enum FileUndo {
         announce(steps + arrived.filter(\.isFileURL).map { Step(from: $0, to: $0) })
         guard !steps.isEmpty || !emptied.isEmpty, let manager = given ?? current else { return }
         record(manager)
-        moved(later: Task { Batch(steps: steps, folders: emptied) }, restoring: true, action: action, in: manager)
+        moved(later: Task { Batch(steps: steps, folders: emptied) }, on: disks(steps.flatMap { [$0.from, $0.to] } + emptied.map(\.url)),
+              restoring: true, action: action, in: manager)
     }
 
     /// Tells the windows that show these files (the image viewer's strip) what an undo or redo moved.
@@ -83,16 +89,27 @@ enum FileUndo {
     /// one undo group, and quick presses of ⌘Z and ⇧⌘Z, do their work in the order they were asked
     /// for. Before this, trashing ran at once while moving back ran in the background, and the two
     /// met on the same names (#48).
-    private static var newest: Task<Void, Never>?
+    ///
+    /// One line for each disk: a share that does not answer holds up only what touches it (#81).
+    private static var newest: [String: Task<Void, Never>] = [:]
 
-    private static func inOrder<T: Sendable>(_ work: @escaping @MainActor () async -> T) -> Task<T, Never> {
-        let before = newest
+    private static func inOrder<T: Sendable>(on disks: Set<String>, _ work: @escaping @MainActor () async -> T) -> Task<T, Never> {
+        let before = disks.compactMap { newest[$0] }
         let task = Task { @MainActor () -> T in
-            await before?.value
+            for one in before { await one.value }
             return await work()
         }
-        newest = Task { _ = await task.value }
+        let ended = Task { _ = await task.value }
+        for disk in disks { newest[disk] = ended }
         return task
+    }
+
+    /// The mount points the items are on, from the mount table: a disk that sleeps is not asked.
+    private static func disks(_ urls: [URL]) -> Set<String> {
+        let mounts = MountTable.entries().keys.filter { $0 != "/" }
+        return Set(Set(urls.map { $0.deletingLastPathComponent().path }).map { folder in
+            mounts.filter { folder == $0 || folder.hasPrefix($0 + "/") }.max { $0.count < $1.count } ?? "/"
+        })
     }
 
     /// What one undo or redo works on: the items to move, and the folders that come back with them.
@@ -105,16 +122,16 @@ enum FileUndo {
     /// back runs off the main thread (across volumes or on a share it is a copy that takes a
     /// while), so the step that undoes it is registered at once and waits for that result.
     /// `restoring`: this one is an undo, which makes the emptied folders again; a redo removes them.
-    private static func moved(later batch: Task<Batch, Never>, restoring: Bool, action: String, in manager: UndoManager) {
+    private static func moved(later batch: Task<Batch, Never>, on disks: Set<String>, restoring: Bool, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let back = inOrder { () -> Batch in
+                let back = inOrder(on: disks) { () -> Batch in
                     let batch = await batch.value
                     let done = (try? await offMain { () -> [Step] in
                         // Undo: the folders first (private), then the files, then the folders' properties.
                         let made = restoring ? FolderMerge.EmptiedFolder.prepare(batch.folders) : []
                         let done = batch.steps.compactMap { step -> Step? in
-                            move(step.to, to: step.from) ? Step(from: step.to, to: step.from) : nil
+                            move(step.to, to: step.from, inPlaceOfPart: step.partOfItStays) ? Step(from: step.to, to: step.from) : nil
                         }
                         if restoring { FolderMerge.EmptiedFolder.finish(made) } else { FolderMerge.EmptiedFolder.remove(batch.folders) }
                         return done
@@ -127,7 +144,7 @@ enum FileUndo {
                     return Batch(steps: done, folders: batch.folders)
                 }
                 // Registered while undoing, this becomes the redo (and the other way round).
-                moved(later: back, restoring: !restoring, action: action, in: manager)
+                moved(later: back, on: disks, restoring: !restoring, action: action, in: manager)
             }
         }
         manager.setActionName(action)
@@ -167,7 +184,7 @@ enum FileUndo {
         var marks = taken ?? [:]
         for url in urls where marks[url] == nil { marks[url] = mark(url) }
         let made = Made(urls: urls, marks: marks)
-        created(later: Task { made }, action: action, in: manager)
+        created(later: Task { made }, on: disks(made.urls), action: action, in: manager)
     }
 
     /// New items and what each looked like when it was made.
@@ -177,10 +194,10 @@ enum FileUndo {
     }
 
     /// `created` for items that are known only when an earlier redo has finished (see `moved(later:)`).
-    private static func created(later made: Task<Made, Never>, action: String, in manager: UndoManager) {
+    private static func created(later made: Task<Made, Never>, on disks: Set<String>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let gone = inOrder { () -> [Step] in
+                let gone = inOrder(on: disks) { () -> [Step] in
                     let made = await made.value
                     let (trashed, kept, noTrash, failed) = (try? await offMain { () -> ([Step], Bool, [URL], [(url: URL, error: Error)]) in
                         var trashed: [Step] = []
@@ -219,7 +236,7 @@ enum FileUndo {
                     announce(trashed)
                     return trashed
                 }
-                uncreated(later: gone, action: action, in: manager)
+                uncreated(later: gone, on: disks, action: action, in: manager)
             }
         }
         manager.setActionName(action)
@@ -227,10 +244,10 @@ enum FileUndo {
 
     /// The redo of `created`: takes the items out of the Trash again. They are then created items
     /// once more, so the next undo checks them like the first one did.
-    private static func uncreated(later gone: Task<[Step], Never>, action: String, in manager: UndoManager) {
+    private static func uncreated(later gone: Task<[Step], Never>, on disks: Set<String>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let back = inOrder { () -> Made in
+                let back = inOrder(on: disks) { () -> Made in
                     let steps = await gone.value
                     let made = (try? await offMain { () -> Made in
                         let urls = steps.filter { move($0.to, to: $0.from) }.map(\.from)
@@ -243,7 +260,7 @@ enum FileUndo {
                     announce(steps.filter { made.urls.contains($0.from) }.map { Step(from: $0.to, to: $0.from) })
                     return made
                 }
-                created(later: back, action: action, in: manager)
+                created(later: back, on: disks, action: action, in: manager)
             }
         }
         manager.setActionName(action)
@@ -251,26 +268,26 @@ enum FileUndo {
 
     /// A change made in place (permissions, a flag). `back` undoes it and `forth` does it again;
     /// each returns whether it worked.
-    static func changed(action: String, in given: UndoManager? = nil,
+    static func changed(_ url: URL, action: String, in given: UndoManager? = nil,
                         back: @escaping @MainActor () -> Bool, forth: @escaping @MainActor () -> Bool) {
         guard let manager = given ?? current else { return }
         record(manager)
-        changed(later: Task { true }, action: action, in: manager, back: back, forth: forth)
+        changed(later: Task { true }, on: disks([url]), action: action, in: manager, back: back, forth: forth)
     }
 
     /// `worked`: whether the change this one takes back was made at all (see `moved(later:)`).
-    private static func changed(later worked: Task<Bool, Never>, action: String, in manager: UndoManager,
+    private static func changed(later worked: Task<Bool, Never>, on disks: Set<String>, action: String, in manager: UndoManager,
                                 back: @escaping @MainActor () -> Bool, forth: @escaping @MainActor () -> Bool) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let done = inOrder { () -> Bool in
+                let done = inOrder(on: disks) { () -> Bool in
                     guard await worked.value else { return false }
                     if back() { return true }
                     Alerts.error(String(localized: "The change could not be undone"),
                                  detail: String(localized: "The item was moved or deleted since, or you may not change it."))
                     return false
                 }
-                changed(later: done, action: action, in: manager, back: forth, forth: back)
+                changed(later: done, on: disks, action: action, in: manager, back: forth, forth: back)
             }
         }
         manager.setActionName(action)
@@ -281,14 +298,14 @@ enum FileUndo {
         announce(steps.filter { $0.from.isFileURL && $0.to.isFileURL })
         guard !steps.isEmpty, let manager = given ?? current else { return }
         record(manager)
-        renamed(later: Task { steps }, action: action, in: manager)
+        renamed(later: Task { steps }, on: disks(steps.flatMap { [$0.from, $0.to] }), action: action, in: manager)
     }
 
     /// As `moved(later:)`: a long batch on a share is put back off the main thread.
-    private static func renamed(later steps: Task<[Step], Never>, action: String, in manager: UndoManager) {
+    private static func renamed(later steps: Task<[Step], Never>, on disks: Set<String>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let back = inOrder { () -> [Step] in
+                let back = inOrder(on: disks) { () -> [Step] in
                     let steps = await steps.value
                     let result = (try? await offMain { moveAll(steps.map { Step(from: $0.to, to: $0.from) }) }) ?? MoveResult()
                     let back = result.done + result.elsewhere
@@ -300,7 +317,7 @@ enum FileUndo {
                     announce(back)
                     return back
                 }
-                renamed(later: back, action: action, in: manager)
+                renamed(later: back, on: disks, action: action, in: manager)
             }
         }
         manager.setActionName(action)
@@ -387,15 +404,15 @@ enum FileUndo {
     static func replaced(_ url: URL, trashed: URL, action: String, in given: UndoManager? = nil) {
         guard let manager = given ?? current else { return }
         record(manager)
-        replaced(url, later: Task { trashed }, action: action, in: manager)
+        replaced(url, later: Task { trashed }, on: disks([url, trashed]), action: action, in: manager)
     }
 
     /// `trashed` is known only when an earlier undo or redo has finished (see `moved(later:)`); nil
     /// when that one failed, and then there is nothing to swap back.
-    private static func replaced(_ url: URL, later trashed: Task<URL?, Never>, action: String, in manager: UndoManager) {
+    private static func replaced(_ url: URL, later trashed: Task<URL?, Never>, on disks: Set<String>, action: String, in manager: UndoManager) {
         manager.registerUndo(withTarget: target) { _ in
             MainActor.assumeIsolated {
-                let swapped = inOrder { () -> URL? in
+                let swapped = inOrder(on: disks) { () -> URL? in
                     guard let trashed = await trashed.value else { return nil }
                     let (newer, back) = (try? await offMain { () -> (URL?, Bool) in
                         var result: NSURL?
@@ -417,16 +434,39 @@ enum FileUndo {
                     }
                     return newer
                 }
-                replaced(url, later: swapped, action: action, in: manager)
+                replaced(url, later: swapped, on: disks, action: action, in: manager)
             }
         }
         manager.setActionName(action)
     }
 
-    private nonisolated static func move(_ source: URL, to target: URL) -> Bool {
+    private nonisolated static func unlock(_ item: URL) {
+        let inside = FileManager.default.enumerator(at: item, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        for url in [item] + inside {
+            var info = stat()
+            if lstat(url.path, &info) == 0, info.st_flags & UInt32(UF_IMMUTABLE) != 0 { lchflags(url.path, info.st_flags & ~UInt32(UF_IMMUTABLE)) }
+        }
+    }
+
+    private nonisolated static func move(_ source: URL, to target: URL, inPlaceOfPart: Bool = false) -> Bool {
         let fm = FileManager.default
         // Not fileExists, which follows links: a link that points nowhere is an item too.
-        guard exists(source), !exists(target) else { return false }
+        guard exists(source) else { return false }
+        if inPlaceOfPart, exists(target) {
+            var trashed: NSURL?
+            guard (try? fm.trashItem(at: target, resultingItemURL: &trashed)) != nil else { return false }
+            // Copied and not moved: what kept the original from going (a locked file) was copied along with
+            // it, and a move fails as a whole when it cannot remove its source.
+            do { try fm.copyItem(at: source, to: target) } catch {
+                try? fm.removeItem(at: target)
+                if let trashed = trashed as URL?, !exists(target) { try? fm.moveItem(at: trashed, to: target) }
+                return false
+            }
+            // Bamboo's own copy, whole at home again.
+            if (try? fm.removeItem(at: source)) == nil { unlock(source); try? fm.removeItem(at: source) }
+            return true
+        }
+        guard !exists(target) else { return false }
         do {
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try fm.moveItem(at: source, to: target)

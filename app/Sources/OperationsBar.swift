@@ -36,11 +36,13 @@ private struct JobRow: View {
             }
             Spacer()
             if !job.isFinished {
-                Button { FileQueue.shared.setPaused(job, job.state != .paused) } label: {
-                    Image(systemName: job.state == .paused ? "play.fill" : "pause.fill")
-                        .accessibilityLabel(job.state == .paused ? String(localized: "Resume") : String(localized: "Pause"))
+                if job.canPause {
+                    Button { FileQueue.shared.setPaused(job, job.state != .paused) } label: {
+                        Image(systemName: job.state == .paused ? "play.fill" : "pause.fill")
+                            .accessibilityLabel(job.state == .paused ? String(localized: "Resume") : String(localized: "Pause"))
+                    }
+                        .help(job.state == .paused ? "Resume" : "Pause")
                 }
-                    .help(job.state == .paused ? "Resume" : "Pause")
                 Button { FileQueue.shared.cancel(job) } label: {
                     Image(systemName: "xmark.circle.fill").accessibilityLabel(String(localized: "Cancel"))
                 }

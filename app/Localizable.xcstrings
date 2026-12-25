@@ -15141,6 +15141,47 @@
         }
       }
     },
+    "Everything was copied, but the original could not be removed completely. %@" : {
+      "comment" : "After a move to another disk; %@ is the reason, a sentence of its own",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechno se zkopírovalo, ale původní položku se nepodařilo úplně odstranit. %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles wurde kopiert, aber das Original konnte nicht vollständig entfernt werden. %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se copió todo, pero no se pudo eliminar por completo el original. %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout a été copié, mais l’original n’a pas pu être entièrement supprimé. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto è stato copiato, ma non è stato possibile rimuovere completamente l’originale. %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystko zostało skopiowane, ale oryginału nie udało się całkowicie usunąć. %@"
+          }
+        }
+      }
+    },
     "Execute" : {
       "localizations" : {
         "cs" : {
@@ -35664,6 +35705,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "folder jest zbyt duży, aby odczytać go w całości"
+          }
+        }
+      }
+    },
+    "The folder kept changing, so it was not moved." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka se stále měnila, proto se nepřesunula."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner änderte sich ständig, deshalb wurde er nicht bewegt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta no dejaba de cambiar, así que no se movió."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier changeait sans cesse, il n’a donc pas été déplacé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cartella continuava a cambiare, quindi non è stata spostata."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder ciągle się zmieniał, więc nie został przeniesiony."
           }
         }
       }

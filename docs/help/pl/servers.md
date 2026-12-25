@@ -2,7 +2,7 @@
 
 ## Łączenie
 
-Plik > Połącz z folderem sieciowym… (⌘K) lub przycisk + w sekcji Zdalne na pasku bocznym otwiera okno łączenia. Wybierz protokół, podaj serwer i pozostałe dane, a potem kliknij Połącz. Gdy zaznaczona jest opcja „Zachowaj wśród serwerów na pasku bocznym”, serwer zostaje na pasku bocznym, a kliknięcie go łączy ponownie. Kliknij zachowany serwer prawym przyciskiem, aby go edytować, zmienić jego nazwę na pasku bocznym lub go usunąć.
+Plik > Połącz z serwerem… (⌘K) lub przycisk + w sekcji Zdalne na pasku bocznym otwiera okno łączenia. Wybierz protokół, podaj serwer i pozostałe dane, a potem kliknij Połącz. Gdy zaznaczona jest opcja „Zachowaj wśród serwerów na pasku bocznym”, serwer zostaje na pasku bocznym, a kliknięcie go łączy ponownie. Kliknij zachowany serwer prawym przyciskiem, aby go edytować, zmienić jego nazwę na pasku bocznym lub go usunąć.
 
 Hasła są przechowywane w pęku kluczy login, nigdy w pliku.
 

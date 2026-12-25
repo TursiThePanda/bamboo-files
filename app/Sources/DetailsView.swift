@@ -445,12 +445,6 @@ struct DetailsView: NSViewRepresentable {
             applySelection(tab.selection)
         }
 
-        /// The icon a row shows at once: the real one from memory, else the type's. No disk question.
-        private func shownIcon(_ item: FileItem) -> NSImage {
-            if item.url.isFileURL, let hit = FileIcons.cached(path: item.url.path, modified: item.modified) { return item.themedIcon(hit) }
-            return item.quickIcon
-        }
-
         /// The picture (from 32 points, like Finder's list) and the file's own icon of a name cell, off
         /// the main thread. A row that scrolls away or a cell used for another file cancels it (the
         /// phone or the share is not asked); an answer that still arrives is written only when the cell
@@ -516,7 +510,7 @@ struct DetailsView: NSViewRepresentable {
                 let size = Settings.shared.listIconSize
                 // BAM-148: never asks the file while the row is drawn: the real icon when it is in
                 // memory, else the type's; the real one follows from `loadIcons`.
-                cell.imageView?.image = shownIcon(item)
+                cell.imageView?.image = item.shownIcon
                 for c in cell.imageView?.constraints ?? [] where c.firstAttribute == .width || c.firstAttribute == .height { c.constant = size }
                 loadIcons(cell: cell, row: row, item: item, tableView: tableView, column: id)
                 if tab.isVirtual { cell.toolTip = item.url.deletingLastPathComponent().displayPath }

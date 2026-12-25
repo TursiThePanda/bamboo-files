@@ -2,7 +2,7 @@
 
 ## Verbinden
 
-„Ablage > Mit Netzwerkordner verbinden …“ (⌘K) oder das + im Abschnitt „Remote“ der Seitenleiste öffnet den Verbindungsdialog. Wählen Sie das Protokoll, geben Sie den Server und die übrigen Angaben ein und klicken Sie auf „Verbinden“. Ist „Unter ‚Server‘ in der Seitenleiste sichern“ markiert, bleibt der Server in der Seitenleiste, und ein Klick verbindet ihn erneut. Klicken Sie einen gesicherten Server mit der rechten Maustaste an, um ihn zu bearbeiten, in der Seitenleiste umzubenennen oder zu entfernen.
+„Ablage > Mit Server verbinden …“ (⌘K) oder das + im Abschnitt „Remote“ der Seitenleiste öffnet den Verbindungsdialog. Wählen Sie das Protokoll, geben Sie den Server und die übrigen Angaben ein und klicken Sie auf „Verbinden“. Ist „Unter ‚Server‘ in der Seitenleiste sichern“ markiert, bleibt der Server in der Seitenleiste, und ein Klick verbindet ihn erneut. Klicken Sie einen gesicherten Server mit der rechten Maustaste an, um ihn zu bearbeiten, in der Seitenleiste umzubenennen oder zu entfernen.
 
 Passwörter werden in Ihrem Schlüsselbund „Anmeldung“ aufbewahrt, nie in einer Datei.
 

@@ -2,7 +2,7 @@
 
 ## Connettersi
 
-File > Connessione a una cartella di rete… (⌘K), o il pulsante + nella sezione Remoti della barra laterale, apre la finestra di connessione. Scegli il protocollo, compila il server e il resto, e fai clic su Connetti. Con "Salva in Server nella barra laterale" selezionato, il server resta nella barra laterale e un clic lo riconnette. Fai clic con il tasto destro su un server salvato per modificarlo, rinominarlo nella barra laterale o rimuoverlo.
+File > Connessione al server… (⌘K), o il pulsante + nella sezione Remoti della barra laterale, apre la finestra di connessione. Scegli il protocollo, compila il server e il resto, e fai clic su Connetti. Con "Salva in Server nella barra laterale" selezionato, il server resta nella barra laterale e un clic lo riconnette. Fai clic con il tasto destro su un server salvato per modificarlo, rinominarlo nella barra laterale o rimuoverlo.
 
 Le password vengono conservate nel tuo portachiavi login, mai in un file.
 

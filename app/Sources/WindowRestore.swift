@@ -18,10 +18,11 @@ struct WindowState: Codable {
     }
 
     /// The tab's address again, or nil when it is a local folder that is gone (an unplugged
-    /// disk, a deleted folder). Server addresses are kept: they connect when the tab opens.
+    /// disk, a deleted folder). Server addresses are kept: they connect when the tab opens. So is a
+    /// folder on a mounted disk, which is not asked: one that sleeps would hold up the start (#35).
     static func url(from address: String) -> URL? {
         guard let url = URL(string: address) else { return nil }
-        if url.isFileURL && !FileManager.default.fileExists(atPath: url.path) { return nil }
+        if url.isFileURL && !MountTable.isAvailable(url.path) { return nil }
         return url
     }
 }

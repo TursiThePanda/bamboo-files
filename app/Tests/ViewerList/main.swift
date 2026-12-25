@@ -253,5 +253,17 @@ do {
     check(names(other) == ["a.jpg", "c.jpg"], "a new file that was never in the strip is not added")
 }
 
+// #38: a batch of thousands of renames, looked at once for each picture and not once for each pair.
+do {
+    let n = 20_000
+    let before = (0..<n).map { u("p\($0).jpg") }
+    var list = ViewerList(before)
+    let start = Date()
+    list.apply((0..<n).map { (from: u("p\($0).jpg"), to: u("q\($0).jpg")) })
+    list.apply((0..<n).reversed().map { (from: u("q\($0).jpg"), to: u("p\($0).jpg")) })
+    check(list.urls == before, "20,000 renames and back: the same strip")
+    check(Date().timeIntervalSince(start) < 5, "20,000 renames take seconds, not minutes")
+}
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
