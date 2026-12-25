@@ -64,6 +64,14 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/put-back-tests"
 "$OUT/put-back-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/AppIdentity.swift" "$ROOT/app/Sources/UnfinishedCopies.swift" "$ROOT/app/Tests/UnfinishedCopies/main.swift" \
+    -o "$OUT/unfinished-copies-tests"
+"$OUT/unfinished-copies-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/ServerFileCache.swift" "$ROOT/app/Tests/ServerFileCache/main.swift" \
+    -o "$OUT/server-file-cache-tests"
+"$OUT/server-file-cache-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/SafeReplace/main.swift" \
     -o "$OUT/safe-replace-tests"
 "$OUT/safe-replace-tests"

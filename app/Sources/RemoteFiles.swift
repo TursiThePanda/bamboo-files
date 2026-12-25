@@ -188,6 +188,12 @@ enum RemoteFiles {
         return sameSize && sameDate
     }
 
+    /// Removes the copies used longest ago when all of them together are too large (#13).
+    static func trimCache() {
+        let root = cacheRoot, keep = RemoteEdits.shared.copiesInUse
+        Task.detached(priority: .utility) { ServerFileCache.trim(root, keep: keep) }
+    }
+
     /// Makes local copies of the items (downloading what is missing or old) and hands them over.
     static func withLocalCopies(_ items: [FileItem], _ use: @escaping @MainActor ([URL]) -> Void) {
         let files = items.filter { !$0.isDirectory }
@@ -197,6 +203,7 @@ enum RemoteFiles {
         for file in files { _ = RemoteEdits.shared.bringBack(cacheURL(for: file.url)) }
         let stale = files.filter { !isFresh($0) && !RemoteEdits.shared.hasUnsentEdits(cacheURL(for: $0.url)) }
         let locals = files.map { cacheURL(for: $0.url) }
+        locals.forEach(ServerFileCache.touch)
         if stale.isEmpty { use(locals); return }
         // One job per file: each file has a cache folder of its own. It is fetched beside the old copy and
         // takes its place when it is complete: a download that broke off must never lie where edits are
@@ -207,7 +214,7 @@ enum RemoteFiles {
             let local = cacheURL(for: item.url)
             let folder = local.deletingLastPathComponent().appendingPathComponent("new-" + UUID().uuidString.prefix(8))
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            FileQueue.shared.copy([item.url], to: folder) { ok in
+            FileQueue.shared.fetch(item.url, to: folder) { ok in
                 let fresh = folder.appendingPathComponent(item.url.lastPathComponent)
                 // Keep the server's date on the copy, so the next open can see it is still fresh.
                 if let date = item.modified {
@@ -217,6 +224,7 @@ enum RemoteFiles {
                 try? FileManager.default.removeItem(at: folder)
                 left -= 1
                 if left == 0 && allOK { use(locals) }
+                if left == 0 { trimCache() }
             }
         }
     }

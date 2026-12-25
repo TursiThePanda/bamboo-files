@@ -35,7 +35,17 @@ final class JobWorker: @unchecked Sendable {
         self.convert = MainActor.assumeIsolated { job.convert }
     }
 
+    /// Temporary names on this Mac's disks for what is not complete yet.
+    let parts = UnfinishedCopies()
+
+    /// Takes an unfinished copy away. When that does not work it is said, also after Cancel.
+    func removePart(_ part: URL) {
+        if UnfinishedCopies.remove(part) { return }
+        job.notices.append(String(localized: "The unfinished copy could not be removed: \(part.path)", comment: "%@ is a path"))
+    }
+
     func run() -> Result {
+        defer { parts.finished() }
         if kind == .compress { return compress() }
         if kind == .extract { return extract() }
         if kind == .convert { return convertImages() }
@@ -56,14 +66,16 @@ final class JobWorker: @unchecked Sendable {
         for src in sources {
             if job.cancelRequested { return .cancelled }
             let name = src.lastPathComponent
-            if let id = FileIdentity(src), above.contains(id) {
+            if !job.duplicates, let id = FileIdentity(src), above.contains(id) {
                 errors.append("\(name): " + String(localized: "A folder cannot be copied or moved into itself."))
                 continue
             }
-            var target = destination.appendingPathComponent(name)
+            var target = job.duplicates ? Self.duplicateName(src) : destination.appendingPathComponent(name)
             var replacing = false
             var merging = false
-            if target.standardizedFileURL == src.standardizedFileURL || FileIdentity.same(target, src) {
+            if job.duplicates {
+                // The name is free already.
+            } else if target.standardizedFileURL == src.standardizedFileURL || FileIdentity.same(target, src) {
                 // Copy onto itself (same folder, by whatever path): make a copy next to it, like Finder.
                 if kind == .move { continue }
                 target = FileQueue.uniqueURL(target)
@@ -103,6 +115,14 @@ final class JobWorker: @unchecked Sendable {
         return errors.isEmpty ? .ok : .failed(errors.joined(separator: "\n"))
     }
 
+    /// "photo copy.jpg" beside "photo.jpg"; a number when that is taken, too.
+    private static func duplicateName(_ src: URL) -> URL {
+        let isFolder = (try? src.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        let (original, ext) = NumberedName.split(src.lastPathComponent, isFolder: isFolder)
+        let base = String(localized: "\(original) copy", comment: "Name of a duplicated file; %@ is the original name without its extension")
+        return FileQueue.uniqueURL(src.deletingLastPathComponent().appendingPathComponent(base + (ext.isEmpty ? "" : "." + ext)), isFolder: isFolder)
+    }
+
     private struct JobCancelled: Error {}
     /// Moves whose copy is whole but whose original could not be removed completely, by the target.
     /// The copy counts: it is there for Undo, and the message is about the original (#56).
@@ -124,8 +144,10 @@ final class JobWorker: @unchecked Sendable {
     /// complete. A failed or cancelled copy loses nothing. Throws `JobCancelled` on cancel.
     private func place(_ src: URL, at target: URL, replacing: Bool, volume destVolume: URL?) throws {
         let fm = FileManager.default
-        let landing = replacing ? Self.temporaryName(beside: target) : target
         if kind == .move && src.volumeURL == destVolume {
+            // On one disk nothing is copied: the item only changes its name, twice for a Replace. Never one of
+            // `parts`: that is the item itself, and what those leave behind is deleted after a crash.
+            let landing = replacing ? Self.temporaryName(beside: target) : target
             try fm.moveItem(at: src, to: landing)
             if replacing {
                 do { try swapIn(landing, for: target) } catch {
@@ -135,21 +157,29 @@ final class JobWorker: @unchecked Sendable {
             }
         } else {
             let size = Self.size(of: src)
-            do { try copy(src, to: landing) } catch {
-                // What arrived so far must not stay under the final name, looking complete.
-                // (If the name was taken meanwhile, the item there is not ours to remove.)
-                let nsError = error as NSError
-                if !(nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(EEXIST)) { try? fm.removeItem(at: landing) }
-                throw error
-            }
-            if job.cancelRequested {
-                try? fm.removeItem(at: landing)
-                throw JobCancelled()
-            }
-            if replacing {
-                do { try swapIn(landing, for: target) } catch {
-                    try? fm.removeItem(at: landing)
+            // Under its own name only when all of it is there, so that nothing unfinished looks complete,
+            // not even after a crash (#59). A rename on a phone may be a copy: there it gets its name at once.
+            let direct = !replacing && Phones.contains(target)
+            let landing = direct ? target : parts.name(beside: target)
+            do {
+                do { try copy(src, to: landing) } catch {
+                    // The name on the phone was taken meanwhile: that item is not ours to remove.
+                    let nsError = error as NSError
+                    if direct, nsError.domain == NSPOSIXErrorDomain, nsError.code == Int(EEXIST) { throw error }
+                    removePart(landing)
                     throw error
+                }
+                if job.cancelRequested {
+                    removePart(landing)
+                    throw JobCancelled()
+                }
+                if !direct {
+                    do {
+                        if replacing { try swapIn(landing, for: target) } else { try UnfinishedCopies.rename(landing, to: target) }
+                    } catch {
+                        removePart(landing)
+                        throw error
+                    }
                 }
             }
             finishedBytes += size
@@ -270,8 +300,8 @@ final class JobWorker: @unchecked Sendable {
     private var skipLinks = false
     /// The copy that ran last left at least one link out.
     private var skippedLinks = false
-    /// Copied folders whose lock was taken off while their contents arrive, with their flags.
-    private var unlocked: [String: UInt32] = [:]
+    /// Copied folders whose lock was taken off, or that were made writable, while their contents arrive, with what they had.
+    private var unlocked: [String: (flags: UInt32, mode: mode_t)] = [:]
 
     private static func isLink(_ path: UnsafePointer<CChar>) -> Bool {
         var info = stat()
@@ -284,15 +314,19 @@ final class JobWorker: @unchecked Sendable {
         // A locked folder: copyfile locks the new folder as soon as it has made it, and then
         // nothing can be put into it. The lock comes off until the folder is full. (copyfile
         // sets it again on the way out of the folder; the line below is for when it does not.)
+        // The same for a folder that is read-only.
         if stage == COPYFILE_FINISH, let target {
             if what == COPYFILE_RECURSE_DIR {
                 var info = stat()
                 let locks = UInt32(UF_IMMUTABLE | UF_APPEND)
-                if lstat(target, &info) == 0, info.st_flags & locks != 0, chflags(target, info.st_flags & ~locks) == 0 {
-                    unlocked[String(cString: target)] = info.st_flags
+                if lstat(target, &info) == 0, info.st_flags & locks != 0 || info.st_mode & S_IRWXU != S_IRWXU {
+                    if info.st_flags & locks != 0 { chflags(target, info.st_flags & ~locks) }
+                    if info.st_mode & S_IRWXU != S_IRWXU { chmod(target, info.st_mode & 0o7777 | S_IRWXU) }
+                    unlocked[String(cString: target)] = (info.st_flags, info.st_mode & 0o7777)
                 }
-            } else if what == COPYFILE_RECURSE_DIR_CLEANUP, let flags = unlocked.removeValue(forKey: String(cString: target)) {
-                chflags(target, flags)
+            } else if what == COPYFILE_RECURSE_DIR_CLEANUP, let had = unlocked.removeValue(forKey: String(cString: target)) {
+                chmod(target, had.mode)
+                chflags(target, had.flags)
             }
         }
         if stage == COPYFILE_ERR {
@@ -472,7 +506,7 @@ final class JobWorker: @unchecked Sendable {
         let fm = FileManager.default
         let trashedBefore = job.replaced.count
         try removeForReplace(old)
-        do { try fm.moveItem(at: new, to: old); job.arrived.append(old) } catch {
+        do { try UnfinishedCopies.rename(new, to: old); job.arrived.append(old) } catch {
             if job.replaced.count > trashedBefore, let step = job.replaced.last,
                (try? fm.moveItem(at: step.to, to: step.from)) != nil {
                 job.replaced.removeLast()
@@ -524,7 +558,7 @@ final class JobWorker: @unchecked Sendable {
         let archive = sources[0]
         let fm = FileManager.default
         // Unpack into a hidden folder first, then decide where the result goes.
-        let work = destination.appendingPathComponent(".bamboo-extract-\(UUID().uuidString)")
+        let work = parts.name(beside: destination.appendingPathComponent("x"))
         do { try fm.createDirectory(at: work, withIntermediateDirectories: true) } catch { return .failed(error.localizedDescription) }
         publish { $0.currentName = archive.lastPathComponent }
         let cleanup: () -> Void = { ReadOnlyTree.remove(work) }
@@ -661,7 +695,7 @@ final class JobWorker: @unchecked Sendable {
             let name = src.lastPathComponent
             publish { $0.currentName = name; $0.doneBytes = Int64(index) }
             let folder = src.deletingLastPathComponent()
-            let temporary = Self.temporaryName(beside: src)
+            let temporary = parts.name(beside: src)
             let code = DecoderClient.convertImage(src, to: temporary, format: options.format.type, quality: options.quality,
                                                   maxPixels: options.maxPixels, stripMetadata: options.stripMetadata)
             if code != 0 {

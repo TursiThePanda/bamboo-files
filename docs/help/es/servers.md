@@ -50,6 +50,6 @@ SFTP, FTP y S3 los explora el propio Bamboo, así que otras apps no los ven como
 
 Eliminar en un servidor es permanente; Bamboo pregunta antes.
 
-Al abrir un archivo, primero se descarga a una copia local. Cuando lo guardas en la app en la que lo has editado, Bamboo lo devuelve al servidor. Si alguien ha modificado el archivo en el servidor mientras tanto, Bamboo pregunta si quieres subir tu versión. Ajustes > Servidores desactiva esto. Si los cambios no llegan al servidor antes de que salgas, tu versión se queda en este Mac y Bamboo ofrece subirla la próxima vez que se abra.
+Al abrir un archivo, primero se descarga a una copia local. Cuando lo guardas en la app en la que lo has editado, Bamboo lo devuelve al servidor. Si alguien ha modificado el archivo en el servidor mientras tanto, Bamboo pregunta si quieres subir tu versión. Ajustes > Servidores desactiva esto. Si los cambios no llegan al servidor antes de que salgas, tu versión se queda en este Mac y Bamboo ofrece subirla la próxima vez que se abra. Bamboo guarda hasta 1 GB aproximadamente de estas copias y elimina las que llevan más tiempo sin usarse, nunca una con cambios que no estén en el servidor.
 
 Los archivos descargados de un servidor reciben la misma marca de cuarentena que las descargas de Safari, así que macOS comprueba una app o un script antes de que se ejecute.

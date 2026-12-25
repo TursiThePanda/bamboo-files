@@ -26,6 +26,10 @@ final class FileJob: ObservableObject, Identifiable {
     var convert: ConvertOptions?
     /// Write over an item of the same name without asking (an edited server file going back).
     nonisolated(unsafe) var overwrite = false
+    /// Duplicate: each source is copied beside itself, not into `destination`.
+    nonisolated(unsafe) var duplicates = false
+    /// Opening or saving one server file: it does not wait for a large copy (#72).
+    var quick = false
     /// What to tell when the job is done although it did all it should (#80). Written by the worker only.
     nonisolated(unsafe) var notices: [String] = []
     @Published var state: State = .waiting
@@ -81,6 +85,7 @@ final class FileJob: ObservableObject, Identifiable {
         if sources.count == 1 {
             let name = sources[0].lastPathComponent
             switch kind {
+            case .copy where duplicates: return String(localized: "Duplicating “\(name)”", comment: "Progress line; %@ is a file name")
             case .copy: return String(localized: "Copying “\(name)” to \(folder)", comment: "Progress line; first %@ is a file name, second the destination folder")
             case .move: return String(localized: "Moving “\(name)” to \(folder)", comment: "Progress line; first %@ is a file name, second the destination folder")
             case .compress:
@@ -93,6 +98,7 @@ final class FileJob: ObservableObject, Identifiable {
         }
         let count = sources.count
         switch kind {
+        case .copy where duplicates: return String(localized: "Duplicating \(count) items", comment: "Progress line")
         case .copy: return String(localized: "Copying \(count) items to \(folder)", comment: "Progress line; %@ is the destination folder")
         case .move: return String(localized: "Moving \(count) items to \(folder)", comment: "Progress line; %@ is the destination folder")
         case .compress:
@@ -113,7 +119,7 @@ final class FileJob: ObservableObject, Identifiable {
     }
 }
 
-/// Runs jobs one at a time on a background thread.
+/// Runs jobs on background threads: one at a time, and beside it one that opens or saves a server file (#72).
 @MainActor
 final class FileQueue: ObservableObject {
     static let shared = FileQueue()
@@ -121,10 +127,13 @@ final class FileQueue: ObservableObject {
         // A copy to or from a phone stops its thumbnails at once, not at the next housekeeping tick.
         didSet { MTPHousekeeping.publishBusy() }
     }
-    private var running = false
-    /// A worker is on a job, its cleaning up included. Set on the worker's own thread, so it can be
+    /// The job of each lane.
+    private var running: FileJob?
+    private var runningQuick: FileJob?
+    /// How many workers are on a job, their cleaning up included. Set on the worker's own thread, so it can be
     /// asked while the main queue stands still (quitting, see `QuitGuard`).
-    nonisolated static let workerBusy = OSAllocatedUnfairLock(initialState: false)
+    nonisolated static let busyWorkers = OSAllocatedUnfairLock(initialState: 0)
+    nonisolated static var isWorking: Bool { busyWorkers.withLock { $0 > 0 } }
 
     var visibleJobs: [FileJob] { jobs.filter { !$0.isFinished } }
 
@@ -134,7 +143,11 @@ final class FileQueue: ObservableObject {
     /// Sends an edited local copy back over the server file of the same name, without the
     /// conflict dialog.
     func uploadReplacing(_ local: URL, toFolder folder: URL, then: (@MainActor (Bool) -> Void)? = nil) {
-        enqueue(.copy, [local], folder, then, overwrite: true)
+        enqueue(.copy, [local], folder, then, overwrite: true, quick: true)
+    }
+    /// Fetches one server file into Bamboo's cache, to be opened or previewed.
+    func fetch(_ remote: URL, to folder: URL, then: @escaping @MainActor (Bool) -> Void) {
+        enqueue(.copy, [remote], folder, then, quick: true)
     }
     func compress(_ urls: [URL], in folder: URL, format: ArchiveFormat? = nil, password: String? = nil,
                   split: ArchiveSplit = .none) {
@@ -167,9 +180,9 @@ final class FileQueue: ObservableObject {
 
     private func enqueue(_ kind: FileJob.Kind, _ urls: [URL], _ folder: URL, _ then: (@MainActor (Bool) -> Void)?,
                          format: ArchiveFormat = .zip, password: String? = nil, split: ArchiveSplit = .none,
-                         overwrite: Bool = false, convert: ConvertOptions? = nil) {
+                         overwrite: Bool = false, convert: ConvertOptions? = nil, duplicates: Bool = false, quick: Bool = false) {
         let dest = folder.normalized
-        let sources = urls.filter { src in
+        let sources = duplicates ? urls : urls.filter { src in
             // Never copy a folder into itself (also on a server: same address prefix). This
             // sees the plain case; the worker checks again by file identity, off the main
             // thread, for a destination reached through a link or typed in other letter case.
@@ -181,6 +194,8 @@ final class FileQueue: ObservableObject {
         job.password = password
         job.split = split
         job.overwrite = overwrite
+        job.duplicates = duplicates
+        job.quick = quick
         job.convert = convert
         job.encryptNames = Settings.shared.encryptArchiveNames
         job.onFinish = then
@@ -223,15 +238,52 @@ final class FileQueue: ObservableObject {
     }
 
     private func runNext() {
-        guard !running, let job = jobs.first(where: { $0.state == .waiting }) else { return }
-        running = true
+        if running == nil, let job = jobs.first(where: { $0.state == .waiting && !isQuick($0) }),
+           runningQuick.map({ Self.mayRunTogether(job, $0) }) ?? true {
+            running = job
+            start(job)
+        }
+        if runningQuick == nil, let job = jobs.first(where: { $0.state == .waiting && isQuick($0) }),
+           running.map({ Self.mayRunTogether($0, job) }) ?? true {
+            runningQuick = job
+            start(job)
+        }
+    }
+
+    /// A phone does one thing at a time, so its files wait in line.
+    private func isQuick(_ job: FileJob) -> Bool { job.quick && !(job.sources + [job.destination]).contains(where: \.isMTP) }
+
+    /// Whether a server file may be opened or saved while `large` runs. Not beside a move that takes
+    /// anything from a server or a share: an edit saved into a folder that is on its way elsewhere would be
+    /// deleted with the original. And not when both touch the same place.
+    private static func mayRunTogether(_ large: FileJob, _ quick: FileJob) -> Bool {
+        if large.kind == .move {
+            let mounts = MountTable.entries()
+            let onDisks = large.sources.allSatisfy { src in
+                guard src.isFileURL else { return false }
+                let mount = mounts.keys.filter { $0 == "/" || src.path.hasPrefix($0 + "/") }.max { $0.count < $1.count }
+                return mount.flatMap { mounts[$0] }?.from.hasPrefix("/dev/") == true
+            }
+            if !onDisks { return false }
+        }
+        func places(_ job: FileJob) -> [URL] {
+            (job.sources + job.sources.map { job.destination.appendingPathComponent($0.lastPathComponent) }).filter { !$0.isFileURL }.map(\.normalized)
+        }
+        return !places(large).contains { a in
+            places(quick).contains { b in
+                a.host == b.host && (a.path == b.path || a.path.hasPrefix(b.path + "/") || b.path.hasPrefix(a.path + "/"))
+            }
+        }
+    }
+
+    private func start(_ job: FileJob) {
         job.started = true
         job.state = .running
         let worker = JobWorker(job: job)
-        Self.workerBusy.withLock { $0 = true }
+        Self.busyWorkers.withLock { $0 += 1 }
         Thread.detachNewThread {
             let result = worker.run()
-            Self.workerBusy.withLock { $0 = false }
+            Self.busyWorkers.withLock { $0 -= 1 }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     switch result {
@@ -253,13 +305,15 @@ final class FileQueue: ObservableObject {
                     // The new file is under the name of the replaced one: the viewer is told in the same message.
                     if !job.overwrite { FileUndo.moved(job.replaced, arrived: job.arrived, action: job.kind == .move ? String(localized: "Move", comment: "Undo action name (Edit > Undo Move)") : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager) }
                     if job.kind == .copy && !job.overwrite {
-                        FileUndo.created(job.transfers.map(\.to), action: String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager, marks: job.marks)
+                        FileUndo.created(job.transfers.map(\.to), action: job.duplicates ? String(localized: "Duplicate", comment: "Undo action name (Edit > Undo Duplicate)")
+                                            : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager, marks: job.marks)
                     } else if job.kind == .move {
                         FileUndo.moved(job.transfers, emptied: job.emptied, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"), in: job.undoManager)
                     }
                     job.onFinish?(job.state == .done)
                     job.onFinish = nil
-                    FileQueue.shared.running = false
+                    if FileQueue.shared.running === job { FileQueue.shared.running = nil }
+                    if FileQueue.shared.runningQuick === job { FileQueue.shared.runningQuick = nil }
                     FileQueue.shared.runNext()
                     // Finished jobs leave the list after a moment.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
@@ -443,37 +497,10 @@ final class FileQueue: ObservableObject {
         }
     }
 
-    /// Copies off the main thread: instant on APFS (a clone), but minutes for a large file on a
-    /// share, a phone or an exFAT stick.
+    /// A copy job like any other, with progress and Cancel (#60); each copy lands beside its original.
     static func duplicate(_ urls: [URL]) {
-        Task.detached(priority: .userInitiated) {
-            var made: [URL] = []
-            var marks: [URL: FileUndo.Mark] = [:]
-            var failed: [(url: URL, error: Error)] = []
-            for url in urls {
-                let original = url.deletingPathExtension().lastPathComponent
-                let base = String(localized: "\(original) copy", comment: "Name of a duplicated file; %@ is the original name without its extension")
-                var target = url.deletingLastPathComponent().appendingPathComponent(base)
-                if !url.pathExtension.isEmpty { target.appendPathExtension(url.pathExtension) }
-                target = uniqueURL(target)
-                do {
-                    try FileManager.default.copyItem(at: url, to: target)
-                    made.append(target)
-                    marks[target] = FileUndo.mark(target)
-                } catch {
-                    failed.append((url, error))
-                }
-            }
-            await MainActor.run { [made, marks, failed] in
-                FileUndo.created(made, action: String(localized: "Duplicate", comment: "Undo action name (Edit > Undo Duplicate)"), marks: marks)
-                // One alert for all of them.
-                if failed.count == 1 {
-                    Alerts.error(String(localized: "Could not duplicate \(failed[0].url.lastPathComponent)", comment: "%@ is a file name"), failed[0].error)
-                } else if !failed.isEmpty {
-                    Alerts.error(String(localized: "Some items could not be duplicated"), detail: failureList(failed))
-                }
-            }
-        }
+        guard let first = urls.first else { return }
+        shared.enqueue(.copy, urls, first.deletingLastPathComponent(), nil, duplicates: true)
     }
 
     /// "name.txt" -> "name 2.txt" until the name is free. `isFolder`: nil asks the item that has the name.

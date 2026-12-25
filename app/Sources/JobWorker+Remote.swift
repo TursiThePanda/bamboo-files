@@ -160,14 +160,18 @@ extension JobWorker {
             /// S3 puts a new object in place of the old one only when all of it has arrived, so a file
             /// needs no temporary name there.
             var atomic = false
-            if replacing, target.isS3, src.isFileURL {
+            if replacing, target.isS3 {
                 var isDir: ObjCBool = false
-                atomic = try fm.fileExists(atPath: src.path, isDirectory: &isDir) && !isDir.boolValue && !client(target).stat(target.path).isDirectory
+                let isFile = try src.isFileURL ? fm.fileExists(atPath: src.path, isDirectory: &isDir) && !isDir.boolValue : !client(src).stat(src.path).isDirectory
+                atomic = try isFile && !client(target).stat(target.path).isDirectory
             }
-            let landing = replacing && !atomic ? Self.temporaryName(beside: target) : target
+            // What comes to this Mac gets its name when it is complete (#59), except on a phone, where a
+            // rename may be a copy.
+            let isPart = target.isFileURL && (replacing || !Phones.contains(target))
+            let landing = isPart ? parts.name(beside: target) : replacing && !atomic ? Self.temporaryName(beside: target) : target
             func removeLanding() {
                 if atomic { return }
-                if landing.isFileURL { try? fm.removeItem(at: landing) } else { try? client(landing).removeRecursively(landing.path) }
+                if landing.isFileURL { removePart(landing) } else { try? client(landing).removeRecursively(landing.path) }
             }
             /// Writes an edited file into the one on the server. Not stopped by Cancel: half of the new
             /// content in the file is what must not happen.
@@ -205,6 +209,10 @@ extension JobWorker {
                     defer { try? fm.removeItem(at: tmp) }
                     let local = tmp.appendingPathComponent(src.lastPathComponent)
                     items = try download(client(src), src.path, local, counting: false)
+                    // Straight over the old object: only with the whole new one in hand.
+                    if atomic, !items.reasons.isEmpty {
+                        throw RemoteError.status(4, String(localized: "Some items could not be copied: \(SourceItems.names(items.left, items.reasons))", comment: "%@ is a list of file names"))
+                    }
                     if !job.cancelRequested {
                         var second = SourceItems()
                         try upload(local, client(landing), landing.path, &second)
@@ -229,6 +237,7 @@ extension JobWorker {
                         leftover(try swapIn(landing.path, for: target.path, on: { try client(target) }, slow: slowSwap))
                     }
                 }
+                if isPart, !replacing { try UnfinishedCopies.rename(landing, to: target) }
                 if kind == .copy, !items.left.isEmpty {
                     errors.append("\(src.lastPathComponent): " + String(localized: "Some items could not be copied: \(SourceItems.names(items.left, items.reasons))", comment: "%@ is a list of file names"))
                 }
@@ -241,7 +250,12 @@ extension JobWorker {
                 // or was writing into it, keeps the new one: it is the only whole copy there.
                 let cancelled = error is Cancelled || job.cancelRequested
                 if error is SafeReplace.Stranded || error is SafeReplace.HalfWritten { throw error }
-                if cancelled || replacing { removeLanding() }
+                if cancelled || replacing { removeLanding() } else if isPart {
+                    // Half a file is of no use. A folder is: it gets its name, and the message says that it is incomplete.
+                    var isDir: ObjCBool = false
+                    let isFolder = fm.fileExists(atPath: landing.path, isDirectory: &isDir) && isDir.boolValue
+                    if !isFolder || (try? UnfinishedCopies.rename(landing, to: target)) == nil { removeLanding() }
+                }
                 if cancelled { throw Cancelled() }
                 throw error
             }

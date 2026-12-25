@@ -50,6 +50,6 @@ SFTP, FTP et S3 sont parcourus par Bamboo lui-même, les autres apps ne les voie
 
 La suppression sur un serveur est définitive ; Bamboo demande d’abord.
 
-Ouvrir un fichier le télécharge d’abord dans une copie locale. Quand vous l’enregistrez dans l’app où vous l’avez modifié, Bamboo le renvoie au serveur. Si quelqu’un a modifié le fichier sur le serveur entre-temps, Bamboo demande s’il faut envoyer votre version. Réglages > Serveurs désactive ce comportement. Si les modifications n’arrivent pas sur le serveur avant que vous quittiez, votre version reste sur ce Mac et Bamboo propose de l’envoyer au prochain lancement.
+Ouvrir un fichier le télécharge d’abord dans une copie locale. Quand vous l’enregistrez dans l’app où vous l’avez modifié, Bamboo le renvoie au serveur. Si quelqu’un a modifié le fichier sur le serveur entre-temps, Bamboo demande s’il faut envoyer votre version. Réglages > Serveurs désactive ce comportement. Si les modifications n’arrivent pas sur le serveur avant que vous quittiez, votre version reste sur ce Mac et Bamboo propose de l’envoyer au prochain lancement. Bamboo garde jusqu’à 1 Go environ de ces copies et supprime les plus anciennement utilisées, jamais une copie dont les modifications ne sont pas sur le serveur.
 
 Les fichiers téléchargés depuis un serveur reçoivent la même marque de quarantaine que les téléchargements de Safari, pour que macOS vérifie une app ou un script avant son exécution.

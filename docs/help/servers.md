@@ -50,6 +50,6 @@ SFTP, FTP and S3 are browsed by Bamboo itself, so other apps do not see them as 
 
 Deleting on a server is permanent; Bamboo asks first.
 
-Opening a file downloads it to a local copy first. When you save it in the app you edited it in, Bamboo sends it back to the server. If someone changed the file on the server in the meantime, Bamboo asks whether to upload your version. Settings > Servers turns this off. If the changes do not reach the server before you quit, your version stays on this Mac and Bamboo offers to upload it at the next start.
+Opening a file downloads it to a local copy first. When you save it in the app you edited it in, Bamboo sends it back to the server. If someone changed the file on the server in the meantime, Bamboo asks whether to upload your version. Settings > Servers turns this off. If the changes do not reach the server before you quit, your version stays on this Mac and Bamboo offers to upload it at the next start. Bamboo keeps up to about 1 GB of these copies and removes the ones used longest ago, never one with changes that are not on the server.
 
 Files downloaded from a server get the same quarantine mark as downloads in Safari, so macOS checks an app or a script before it runs.

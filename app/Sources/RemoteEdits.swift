@@ -147,6 +147,13 @@ final class RemoteEdits {
         return true
     }
 
+    /// Local copies with changes, or that an app may still have open.
+    var copiesInUse: Set<String> {
+        Set(watched.filter { path, entry in
+            entry.openedNow || Date().timeIntervalSince(entry.opened) < EditRecords.watchFor || hasUnsentEdits(URL(fileURLWithPath: path))
+        }.keys)
+    }
+
     /// Files edited in this run whose changes the server does not have.
     var unsentNames: [String] {
         guard Settings.shared.uploadEditedFiles else { return [] }

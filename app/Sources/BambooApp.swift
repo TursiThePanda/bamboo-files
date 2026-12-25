@@ -84,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
+            UnfinishedCopies.cleanAfterCrash()
             _ = VolumesStore.shared
             Quarantine.clearOwnBundle()
             _ = Updater.shared
@@ -97,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated {
                     FileAccess.offerOnce()
                     RemoteEdits.shared.start()
+                    RemoteFiles.trimCache()
                     NetworkBrowser.shared.allowed = true
                     NetworkBrowser.shared.start()
                 }
