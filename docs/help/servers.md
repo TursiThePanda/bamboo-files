@@ -20,7 +20,7 @@ In the connect dialog, **Icon** picks a symbol and a colour for the server; “D
 
 These are mounted the way Finder's Connect to Server does it: the share appears under /Volumes and every app can use it.
 
-"Connect when Bamboo starts and reconnect after sleep or a network change" keeps the share mounted while Bamboo Files is open. After the Mac wakes up or changes network, Bamboo waits for the network and mounts the share again. The sidebar shows whether a server is connected, connecting or unreachable.
+"Connect when Bamboo starts and reconnect after sleep or a network change" keeps the share mounted while Bamboo Files is open. After the Mac wakes up or changes network, Bamboo waits for the network and mounts the share again. The sidebar shows whether a server is connected, connecting or unreachable. When the server refuses the name or password, Bamboo does not try again by itself, because many servers lock an account after several wrong logins. Connect by hand or edit the server, and it goes on.
 
 WebDAV goes over HTTPS. For a home NAS or a test server on the local network that cannot do HTTPS, turn on "Plain HTTP, without TLS (test servers on the LAN only)" in the connect dialog, or type an address that starts with `http://` or `webdav://` in the path bar (`https://` and `davs://` keep it off). Over plain HTTP the files travel unencrypted, and so does the password if the server signs in with Basic: use it only on a network you trust. The switch is off by default and is not carried over when you change the protocol. If the server needs no login, leave the user name empty: Bamboo then connects as a guest. A server that does need a login says so, and you enter the user name and password.
 
@@ -42,7 +42,7 @@ At the first connection Bamboo Files shows the certificate's SHA-256 fingerprint
 
 Amazon S3 and compatible servers: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi and others. Enter the endpoint as the server (`s3.amazonaws.com` for Amazon), the access key and the secret key, and the region if your provider needs one. Leave the bucket empty to see all buckets.
 
-At the top level, New Folder makes a bucket. Large files go up in parts; Settings > Servers sets the part size and the storage class.
+At the top level, New Folder makes a bucket. Bamboo asks for its name first, because S3 cannot rename a bucket. Large files go up in parts; Settings > Servers sets the part size and the storage class.
 
 ## Working with server files
 

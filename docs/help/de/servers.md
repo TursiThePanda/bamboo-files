@@ -20,7 +20,7 @@ Im Verbindungsdialog wählen Sie unter „Symbol“ ein Symbol und eine Farbe f�
 
 Diese werden so aktiviert wie mit „Mit Server verbinden“ im Finder: Die Freigabe erscheint unter /Volumes, und jede App kann sie nutzen.
 
-„Beim Start von Bamboo verbinden und nach Ruhezustand oder Netzwerkwechsel neu verbinden“ hält die Freigabe aktiviert, solange Bamboo Files geöffnet ist. Wenn der Mac aufwacht oder das Netzwerk wechselt, wartet Bamboo auf das Netzwerk und aktiviert die Freigabe erneut. Die Seitenleiste zeigt, ob ein Server verbunden ist, gerade verbunden wird oder nicht erreichbar ist.
+„Beim Start von Bamboo verbinden und nach Ruhezustand oder Netzwerkwechsel neu verbinden“ hält die Freigabe aktiviert, solange Bamboo Files geöffnet ist. Wenn der Mac aufwacht oder das Netzwerk wechselt, wartet Bamboo auf das Netzwerk und aktiviert die Freigabe erneut. Die Seitenleiste zeigt, ob ein Server verbunden ist, gerade verbunden wird oder nicht erreichbar ist. Wenn der Server Name oder Passwort ablehnt, versucht Bamboo es nicht von selbst erneut, weil viele Server ein Konto nach mehreren falschen Anmeldungen sperren. Verbinden Sie von Hand oder bearbeiten Sie den Server, dann geht es weiter.
 
 WebDAV läuft über HTTPS. Für ein NAS zu Hause oder einen Testserver im lokalen Netzwerk ohne HTTPS schalten Sie im Verbindungsdialog „Reines HTTP ohne TLS (nur Testserver im LAN)“ ein oder geben in der Pfadleiste eine Adresse mit `http://` oder `webdav://` ein (`https://` und `davs://` lassen es aus). Über reines HTTP werden Dateien unverschlüsselt übertragen, bei der Anmeldung mit Basic auch das Passwort: Nutzen Sie es nur in einem Netzwerk, dem Sie vertrauen. Der Schalter ist standardmäßig aus und wird beim Wechsel des Protokolls nicht übernommen. Verlangt der Server keine Anmeldung, lassen Sie den Benutzernamen leer: Bamboo verbindet sich dann als Gast. Ein Server, der eine Anmeldung verlangt, meldet das, und Sie geben Benutzernamen und Passwort ein.
 
@@ -42,7 +42,7 @@ Bei der ersten Verbindung zeigt Bamboo Files den SHA-256-Fingerabdruck des Zerti
 
 Amazon S3 und kompatible Server: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi und andere. Geben Sie als Server den Endpunkt ein (`s3.amazonaws.com` für Amazon), dazu den Zugriffsschlüssel und den geheimen Schlüssel sowie die Region, falls Ihr Anbieter eine verlangt. Lassen Sie den Bucket leer, um alle Buckets zu sehen.
 
-Auf der obersten Ebene erzeugt „Neuer Ordner“ einen Bucket. Große Dateien werden in Teilen hochgeladen; „Einstellungen > Server“ legt die Teilgröße und die Speicherklasse fest.
+Auf der obersten Ebene erzeugt „Neuer Ordner“ einen Bucket. Bamboo fragt zuerst nach dem Namen, denn S3 kann einen Bucket nicht umbenennen. Große Dateien werden in Teilen hochgeladen; „Einstellungen > Server“ legt die Teilgröße und die Speicherklasse fest.
 
 ## Mit Serverdateien arbeiten
 

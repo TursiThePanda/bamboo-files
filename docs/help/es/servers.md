@@ -20,7 +20,7 @@ En el cuadro de conexión, **Icono** elige un símbolo y un color para el servid
 
 Se montan igual que con Conectarse al servidor del Finder: el recurso compartido aparece en /Volumes y todas las apps pueden usarlo.
 
-"Conectar al iniciar Bamboo y volver a conectar tras el reposo o un cambio de red" mantiene montado el recurso compartido mientras Bamboo Files está abierto. Cuando el Mac sale del reposo o cambia de red, Bamboo espera a la red y vuelve a montar el recurso compartido. La barra lateral muestra si un servidor está conectado, conectándose o inaccesible.
+"Conectar al iniciar Bamboo y volver a conectar tras el reposo o un cambio de red" mantiene montado el recurso compartido mientras Bamboo Files está abierto. Cuando el Mac sale del reposo o cambia de red, Bamboo espera a la red y vuelve a montar el recurso compartido. La barra lateral muestra si un servidor está conectado, conectándose o inaccesible. Si el servidor rechaza el nombre o la contraseña, Bamboo no vuelve a intentarlo por sí solo, porque muchos servidores bloquean una cuenta tras varios inicios de sesión fallidos. Conecta a mano o edita el servidor y todo sigue.
 
 WebDAV usa HTTPS. Para un NAS doméstico o un servidor de prueba en la red local que no admite HTTPS, active «HTTP sin TLS (solo servidores de prueba en la red local)» en el diálogo de conexión, o escriba en la barra de ruta una dirección que empiece por `http://` o `webdav://` (`https://` y `davs://` lo dejan desactivado). Con HTTP simple los archivos viajan sin cifrar, y con el inicio de sesión Basic también la contraseña: úselo solo en una red de confianza. El interruptor está desactivado por defecto y no se mantiene al cambiar de protocolo. Si el servidor no necesita inicio de sesión, deje vacío el nombre de usuario: Bamboo se conecta como invitado. Un servidor que sí lo necesita lo indica y usted introduce el usuario y la contraseña.
 
@@ -42,7 +42,7 @@ En la primera conexión, Bamboo Files muestra la huella SHA-256 del certificado.
 
 Amazon S3 y servidores compatibles: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi y otros. Introduce el endpoint como servidor (`s3.amazonaws.com` para Amazon), la clave de acceso y la clave secreta, y la región si tu proveedor la necesita. Deja el bucket vacío para ver todos los buckets.
 
-En el nivel superior, Carpeta nueva crea un bucket. Los archivos grandes se suben por partes; Ajustes > Servidores establece el tamaño de las partes y la clase de almacenamiento.
+En el nivel superior, Carpeta nueva crea un bucket. Bamboo pregunta primero su nombre, porque S3 no puede cambiar el nombre de un bucket. Los archivos grandes se suben por partes; Ajustes > Servidores establece el tamaño de las partes y la clase de almacenamiento.
 
 ## Trabajar con archivos del servidor
 

@@ -96,7 +96,7 @@ check("sentinel untouched", text(outside.appendingPathComponent("secret.txt")) =
 
 // The sandbox itself (test build of the service only): no read of the sentinel, no write beside it.
 do {
-    let c = NSXPCConnection(serviceName: "cz.red-panda.bamboo.archiver")
+    let c = NSXPCConnection(serviceName: AppIdentity.sub("archiver"))
     c.remoteObjectInterface = NSXPCInterface(with: ArchiverProtocol.self)
     c.resume()
     let sem = DispatchSemaphore(value: 0)

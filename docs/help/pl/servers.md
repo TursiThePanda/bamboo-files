@@ -20,7 +20,7 @@ W oknie łączenia **Ikona** wybiera symbol i kolor serwera; „Domyślna wedłu
 
 Te serwery są montowane tak samo jak przez polecenie Połącz z serwerem w Finderze: udział pojawia się w /Volumes i może go używać każda aplikacja.
 
-Opcja „Łącz przy uruchomieniu Bamboo i ponownie po uśpieniu lub zmianie sieci” utrzymuje udział zamontowany, dopóki Bamboo Files jest otwarty. Gdy Mac się obudzi lub zmieni sieć, Bamboo czeka na sieć i montuje udział ponownie. Pasek boczny pokazuje, czy serwer jest połączony, łączy się, czy jest nieosiągalny.
+Opcja „Łącz przy uruchomieniu Bamboo i ponownie po uśpieniu lub zmianie sieci” utrzymuje udział zamontowany, dopóki Bamboo Files jest otwarty. Gdy Mac się obudzi lub zmieni sieć, Bamboo czeka na sieć i montuje udział ponownie. Pasek boczny pokazuje, czy serwer jest połączony, łączy się, czy jest nieosiągalny. Gdy serwer odrzuci nazwę lub hasło, Bamboo nie próbuje ponownie sam, bo wiele serwerów blokuje konto po kilku błędnych logowaniach. Połącz się ręcznie lub zmień ustawienia serwera, a wszystko ruszy dalej.
 
 WebDAV działa przez HTTPS. Dla domowego NAS-a lub serwera testowego w sieci lokalnej, który nie obsługuje HTTPS, włącz w oknie połączenia „Zwykłe HTTP bez TLS (tylko serwery testowe w sieci lokalnej)” albo wpisz w pasku ścieżki adres zaczynający się od `http://` lub `webdav://` (`https://` i `davs://` zostawiają to wyłączone). Przez zwykłe HTTP pliki są przesyłane bez szyfrowania, a przy logowaniu metodą Basic także hasło: używaj tego tylko w zaufanej sieci. Przełącznik jest domyślnie wyłączony i nie jest przenoszony przy zmianie protokołu. Jeśli serwer nie wymaga logowania, zostaw pustą nazwę użytkownika: Bamboo połączy się jako gość. Serwer, który wymaga logowania, to zgłosi, a ty wpiszesz nazwę użytkownika i hasło.
 
@@ -42,7 +42,7 @@ Przy pierwszym połączeniu Bamboo Files pokazuje odcisk SHA-256 certyfikatu. Po
 
 Amazon S3 i zgodne serwery: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi i inne. Jako serwer podaj punkt końcowy (`s3.amazonaws.com` dla Amazona), klucz dostępu i tajny klucz, a także region, jeśli Twój dostawca go wymaga. Zostaw zasobnik pusty, aby zobaczyć wszystkie zasobniki.
 
-Na najwyższym poziomie Nowy folder tworzy zasobnik. Duże pliki są wysyłane w częściach. Wielkość części i klasę pamięci ustawisz w Ustawieniach > Serwery.
+Na najwyższym poziomie Nowy folder tworzy zasobnik. Bamboo najpierw pyta o jego nazwę, bo S3 nie potrafi zmienić nazwy zasobnika. Duże pliki są wysyłane w częściach. Wielkość części i klasę pamięci ustawisz w Ustawieniach > Serwery.
 
 ## Praca z plikami na serwerze
 

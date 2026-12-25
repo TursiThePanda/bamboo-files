@@ -4,7 +4,7 @@
 
 Haz clic con el botón derecho en un archivo comprimido > Extraer aquí, o Extraer en el otro panel con dos paneles. Con "Al hacer doble clic en un archivo comprimido, se extrae" activado en Ajustes > Archivos comprimidos, un doble clic hace lo mismo.
 
-Bamboo extrae ZIP, tar (gz, bz2, xz), 7z, RAR, xar y cpio, también archivos cifrados y divididos. En un archivo dividido, abre la primera parte (`name.7z.001`); Bamboo lee el conjunto completo. Un archivo con un solo ítem dentro se extrae como ese ítem; varios ítems van a una carpeta con el nombre del archivo.
+Bamboo extrae ZIP, tar (gz, bz2, xz), 7z, RAR, xar y cpio, también archivos cifrados y divididos. Un solo archivo comprimido (`log.txt.gz`, también bz2 y xz) se extrae como ese archivo. En un archivo dividido, abre la primera parte (`name.7z.001`); Bamboo lee el conjunto completo. Un archivo con un solo ítem dentro se extrae como ese ítem; varios ítems van a una carpeta con el nombre del archivo.
 
 En un archivo cifrado, Bamboo pide la contraseña, y vuelve a pedirla si era incorrecta.
 
@@ -15,6 +15,7 @@ Clic derecho > Comprimir crea un archivo comprimido en el formato elegido en Aju
 - ZIP conserva los detalles de macOS, como las etiquetas, y se abre en cualquier sitio.
 - 7z y tar.xz crean los archivos más pequeños.
 - Una contraseña cifra ZIP y 7z con AES-256. En 7z, Ajustes > Archivos comprimidos decide si los nombres de archivo también se ocultan.
+- Los enlaces se guardan como enlaces en todos los formatos, no como los archivos a los que apuntan.
 - La división (7z y ZIP) corta el archivo comprimido en partes de un tamaño dado o en un número de partes.
 
 Bamboo no puede crear archivos RAR. Para eso hace falta la herramienta de pago de RARLAB.

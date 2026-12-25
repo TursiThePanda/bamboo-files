@@ -20,7 +20,7 @@ V dialogu pro připojení vyberete u **Ikona** symbol a barvu serveru; „Výcho
 
 Tyto servery se připojují stejně jako příkazem Připojit k serveru ve Finderu: sdílená složka se objeví ve /Volumes a může ji používat každá aplikace.
 
-Volba „Připojit při spuštění Bamboo a znovu připojit po spánku nebo změně sítě“ udržuje sdílenou složku připojenou, dokud je Bamboo Files otevřený. Když se Mac probudí nebo přejde do jiné sítě, Bamboo počká na síť a sdílenou složku připojí znovu. V postranním panelu vidíte, jestli je server připojený, připojuje se, nebo je nedostupný.
+Volba „Připojit při spuštění Bamboo a znovu připojit po spánku nebo změně sítě“ udržuje sdílenou složku připojenou, dokud je Bamboo Files otevřený. Když se Mac probudí nebo přejde do jiné sítě, Bamboo počká na síť a sdílenou složku připojí znovu. V postranním panelu vidíte, jestli je server připojený, připojuje se, nebo je nedostupný. Když server odmítne jméno nebo heslo, Bamboo to samo znovu nezkouší, protože mnoho serverů po několika chybných přihlášeních účet zamkne. Připojte se ručně nebo server upravte a bude to pokračovat.
 
 WebDAV jde přes HTTPS. Pro domácí NAS nebo testovací server v místní síti, který HTTPS neumí, zapněte v dialogu pro připojení „Prosté HTTP bez TLS (jen testovací servery v místní síti)“, nebo do řádku cesty zadejte adresu začínající `http://` nebo `webdav://` (`https://` a `davs://` ho nechají vypnuté). Přes prosté HTTP jdou soubory nešifrovaně, a pokud se server přihlašuje metodou Basic, také heslo: používejte to jen v síti, které věříte. Přepínač je ve výchozím stavu vypnutý a při změně protokolu se nepřenáší. Pokud server přihlášení nevyžaduje, nechte uživatelské jméno prázdné: Bamboo se připojí jako host. Server, který přihlášení vyžaduje, to oznámí a vy zadáte jméno a heslo.
 
@@ -42,7 +42,7 @@ Při prvním připojení Bamboo Files ukáže otisk certifikátu SHA-256. Porovn
 
 Amazon S3 a kompatibilní servery: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi a další. Jako server zadejte koncový bod (pro Amazon `s3.amazonaws.com`), dále přístupový klíč, tajný klíč a region, pokud ho váš poskytovatel vyžaduje. Když necháte bucket prázdný, uvidíte všechny buckety.
 
-Na nejvyšší úrovni vytvoří Nová složka bucket. Velké soubory se nahrávají po částech. Velikost části a třídu úložiště nastavíte v Nastavení > Servery.
+Na nejvyšší úrovni vytvoří Nová složka bucket. Bamboo se nejdřív zeptá na jeho název, protože S3 neumí bucket přejmenovat. Velké soubory se nahrávají po částech. Velikost části a třídu úložiště nastavíte v Nastavení > Servery.
 
 ## Práce se soubory na serveru
 

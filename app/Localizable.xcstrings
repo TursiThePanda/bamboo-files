@@ -749,7 +749,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nazwa bucketu ma od 3 do 63 znaków: małe litery a–z, cyfry, łączniki i kropki. Zaczyna się i kończy literą lub cyfrą."
+            "value" : "Nazwa zasobnika ma od 3 do 63 znaków: małe litery a–z, cyfry, łączniki i kropki. Zaczyna się i kończy literą lub cyfrą."
           }
         }
       }
@@ -829,7 +829,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie udało się utworzyć bucketu"
+            "value" : "Nie udało się utworzyć zasobnika"
           }
         }
       }
@@ -910,7 +910,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nazwa nowego bucketu (później nie można jej zmienić)"
+            "value" : "Nazwa nowego zasobnika (później nie można jej zmienić)"
           }
         }
       }
