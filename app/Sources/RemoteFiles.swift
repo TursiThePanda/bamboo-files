@@ -13,12 +13,14 @@ enum RemoteFiles {
     /// Runs `work` on the server off the main thread, then reloads `folder` and reports errors.
     static func perform(_ title: String, in folder: URL, then: (@MainActor @Sendable () -> Void)? = nil,
                         _ work: @escaping @Sendable (RemoteClient) throws -> Void) {
-        Task.detached {
-            let failure: Error?
-            do { try work(try RemoteSessions.client(for: folder)); failure = nil } catch { failure = error }
-            await MainActor.run {
+        Task {
+            do {
+                try await offMainBlocking { try work(try RemoteSessions.client(for: folder)) }
                 changed(folder)
-                if let failure { Alerts.error(title, failure) } else { then?() }
+                then?()
+            } catch {
+                changed(folder)
+                Alerts.error(title, error)
             }
         }
     }
@@ -27,41 +29,60 @@ enum RemoteFiles {
 
     static func newFolder(in tab: TabModel) {
         let folder = tab.url
-        Task.detached {
+        // At the top of an S3 server a new folder is a bucket, which cannot be renamed: its name first (#69).
+        if folder.isS3 && (folder.path.isEmpty || folder.path == "/") { newBucket(in: tab); return }
+        make(in: tab, failed: String(localized: "Could not create a folder")) { client in
+            let path = try uniquePath(client, folder.path.isEmpty ? "/" : folder.path, String(localized: "New Folder"))
+            try client.makeDirectory(path)
+            return path
+        }
+    }
+
+    /// Asks for the name until it is one that S3 takes, then makes the bucket.
+    private static func newBucket(in tab: TabModel) {
+        let title = String(localized: "Could not create the bucket")
+        var name = ""
+        while true {
+            guard let typed = Alerts.ask(String(localized: "Name of the new bucket (it cannot be changed later)"), value: name,
+                                         button: String(localized: "Create", comment: "Button: make the bucket")) else { return }
+            name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+            if S3BucketName.isValid(name) { break }
+            Alerts.error(title, detail: String(localized: "A bucket name has 3 to 63 characters: lowercase letters a–z, digits, hyphens and dots. It begins and ends with a letter or a digit."))
+        }
+        let bucket = name
+        make(in: tab, rename: false, failed: title) { client in
+            guard try !client.isPresent("/" + bucket) else {
+                throw RemoteError.status(4, String(localized: "“\(bucket)” already exists.", comment: "%@ is a file name"))
+            }
+            try client.makeDirectory("/" + bucket)
+            return "/" + bucket
+        }
+    }
+
+    /// Makes something in the folder of `tab`, off the main thread, then selects it (`work` returns its
+    /// path) and starts its rename.
+    private static func make(in tab: TabModel, rename: Bool = true, failed title: String,
+                             _ work: @escaping @Sendable (RemoteClient) throws -> String) {
+        let folder = tab.url
+        Task {
             do {
-                let client = try RemoteSessions.client(for: folder)
-                // At the top of an S3 server a new folder is a bucket, and bucket names are lowercase without spaces.
-                let isBucket = folder.isS3 && (folder.path.isEmpty || folder.path == "/")
-                let path = try uniquePath(client, folder.path.isEmpty ? "/" : folder.path, isBucket ? "new-bucket" : String(localized: "New Folder"))
-                try client.makeDirectory(path)
+                let path = try await offMainBlocking { try work(try RemoteSessions.client(for: folder)) }
                 let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
-                await MainActor.run {
-                    changed(folder)
-                    tab.selection = [url]
-                    tab.renameRequest = url
-                }
+                changed(folder)
+                tab.selection = [url]
+                if rename { tab.renameRequest = url }
             } catch {
-                await MainActor.run { Alerts.error(String(localized: "Could not create a folder"), error) }
+                Alerts.error(title, error)
             }
         }
     }
 
     static func newTextFile(in tab: TabModel) {
         let folder = tab.url
-        Task.detached {
-            do {
-                let client = try RemoteSessions.client(for: folder)
-                let path = try uniquePath(client, folder.path, String(localized: "New Text File", comment: "Name of a new empty text file, without the .txt extension") + ".txt")
-                try client.createEmptyFile(path)
-                let url = folder.appendingPathComponent((path as NSString).lastPathComponent).normalized
-                await MainActor.run {
-                    changed(folder)
-                    tab.selection = [url]
-                    tab.renameRequest = url
-                }
-            } catch {
-                await MainActor.run { Alerts.error(String(localized: "Could not create a file"), error) }
-            }
+        make(in: tab, failed: String(localized: "Could not create a file")) { client in
+            let path = try uniquePath(client, folder.path, String(localized: "New Text File", comment: "Name of a new empty text file, without the .txt extension") + ".txt")
+            try client.createEmptyFile(path)
+            return path
         }
     }
 

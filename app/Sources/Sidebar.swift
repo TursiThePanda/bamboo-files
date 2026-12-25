@@ -467,12 +467,13 @@ struct Sidebar: View {
         if let server = servers.servers.first(where: { $0.remoteTarget == target }) {
             return await servers.connect(server) != nil
         }
-        let failure: Error? = await Task.detached {
-            do { _ = try RemoteSessions.client(for: url).stat(url.path.isEmpty ? "/" : url.path); return nil } catch { return error }
-        }.value
-        guard let failure else { return true }
-        Alerts.error(String(localized: "Could not connect to \(target.display)", comment: "%@ is a server name"), failure)
-        return false
+        do {
+            _ = try await offMainBlocking { try RemoteSessions.client(for: url).stat(url.path.isEmpty ? "/" : url.path).permissions }
+            return true
+        } catch {
+            Alerts.error(String(localized: "Could not connect to \(target.display)", comment: "%@ is a server name"), error)
+            return false
+        }
     }
 
     private func searchTooltip(_ search: SavedSearch) -> String {

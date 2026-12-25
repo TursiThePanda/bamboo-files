@@ -546,12 +546,12 @@ struct PermissionsEditor: View {
             return
         }
         let url = item.url
-        Task.detached {
+        Task { @MainActor in
             do {
-                try RemoteSessions.client(for: url).setPermissions(url.path, new)
-                await MainActor.run { RemoteFiles.changed(url.deletingLastPathComponent().normalized) }
+                try await offMainBlocking { try RemoteSessions.client(for: url).setPermissions(url.path, new) }
+                RemoteFiles.changed(url.deletingLastPathComponent().normalized)
             } catch {
-                await MainActor.run { mode = old; octal = String(old, radix: 8); self.error = error.localizedDescription }
+                mode = old; octal = String(old, radix: 8); self.error = error.localizedDescription
             }
         }
     }

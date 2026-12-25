@@ -136,8 +136,15 @@ extension JobWorker {
             /// S3 and phones: a rename there is a copy, so the old item is removed, not set aside.
             let slowSwap = replacing && !(target.isFileURL || target.isSFTP || target.isFTP)
             if kind == .move && sameServer(src, target) {
-                try moveOnServer(src, to: target, replacing: replacing, slow: slowSwap)
-                return .moved
+                do {
+                    try moveOnServer(src, to: target, replacing: replacing, slow: slowSwap)
+                    return .moved
+                } catch is MTPCannotMove {
+                    // This phone does not move items: through this Mac then, like between two servers.
+                    // The source goes only when everything has arrived (#86).
+                    let size = sizeOf(src, isCancelled: { [job] in job.cancelRequested })
+                    publish { $0.totalBytes += size }
+                }
             }
             /// S3 puts a new object in place of the old one only when all of it has arrived, so a file
             /// needs no temporary name there.
@@ -191,13 +198,17 @@ extension JobWorker {
                         var second = SourceItems()
                         try upload(local, client(landing), landing.path, &second)
                         // Nothing may be missing between the two halves.
-                        for path in second.left + second.links { items.leave(path) }
+                        for path in second.left + second.links { items.leave(path, because: second.reasons[path]) }
                     }
                 default:
                     try copy(src, to: landing)
                     items.arrived(file: src.path)
                 }
                 if job.cancelRequested { throw Cancelled() }
+                // The old item goes only for a whole new one: not for one that lacks what the server refused.
+                if replacing, !items.reasons.isEmpty {
+                    throw RemoteError.status(4, String(localized: "Some items could not be copied: \(SourceItems.names(items.left, items.reasons))", comment: "%@ is a list of file names"))
+                }
                 if replacing && !atomic {
                     if target.isFileURL {
                         try swapIn(landing, for: target)
@@ -208,7 +219,7 @@ extension JobWorker {
                     }
                 }
                 if kind == .copy, !items.left.isEmpty {
-                    errors.append("\(src.lastPathComponent): " + String(localized: "Some items could not be copied: \(SourceItems.names(items.left))", comment: "%@ is a list of file names"))
+                    errors.append("\(src.lastPathComponent): " + String(localized: "Some items could not be copied: \(SourceItems.names(items.left, items.reasons))", comment: "%@ is a list of file names"))
                 }
                 return .copied { [items] in
                     try items.takeAway(from: src.isFileURL ? LocalSource() : ServerSource(client: try client(src)))
@@ -249,7 +260,7 @@ extension JobWorker {
                 isCancelled: { [job] in job.cancelRequested },
                 decide: { [self] s, d in
                     // Folder against file (either way) is asked like any conflict; Merge is not offered.
-                    switch resolveConflict(d, incoming: { side(s, deep: $0) }, existing: { side(d, deep: $0) }, noTrash: !d.isFileURL) {
+                    switch resolveConflict(d, incoming: { side(s, deep: $0) }, existing: { side(d, deep: $0) }, noTrash: !d.isFileURL, inMerge: true) {
                     case .replace, .merge: return .replace
                     case .keepBoth: return .keepBoth
                     case .skip: return .skip

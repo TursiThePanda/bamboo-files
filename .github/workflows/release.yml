@@ -81,6 +81,10 @@ jobs:
       - name: Build
         run: scripts/build.sh --dmg
 
+      # macFUSE is installed here, so a signature that keeps them from starting shows.
+      - name: The programs that use macFUSE start
+        run: scripts/check-fuse-helpers.sh "build/Bamboo Files.app"
+
       - name: Checksum
         id: checksum
         run: |
@@ -167,6 +171,7 @@ jobs:
           ditto "$mnt/Bamboo Files.app" "build/Bamboo Files.app"
           hdiutil detach "$mnt" >/dev/null
           BAMBOO_SIGN_IDENTITY="$ident" BAMBOO_SIGN_KEYCHAIN="$kc" sh scripts/sign.sh "build/Bamboo Files.app"
+          sh scripts/check-fuse-helpers.sh "build/Bamboo Files.app"
           # self-signed: codesign writes the certificate as "root" (the leaf is its own root)
           want=$(printf '%s' "$ident" | tr 'A-F' 'a-f')
           codesign -d -r- "build/Bamboo Files.app" 2>&1 | grep -Eq "certificate (leaf|root) = H\"$want\"" \

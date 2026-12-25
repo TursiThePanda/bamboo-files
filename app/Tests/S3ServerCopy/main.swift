@@ -120,4 +120,11 @@ do {
     check(c.wholeClass == nil, "STANDARD is left to the default")
 }
 
+for name in ["abc", "my-bucket", "a.b.c", "1bucket9", String(repeating: "a", count: 63)] {
+    check(S3BucketName.isValid(name), "bucket name: \(name.prefix(12)) is taken")
+}
+for name in ["", "ab", "New Folder", "my_bucket", "-abc", "abc-", "a..b", "čau", "Abc", "a/bc", String(repeating: "a", count: 64)] {
+    check(!S3BucketName.isValid(name), "bucket name: \(name.prefix(12)) is refused")
+}
+
 exit(failures == 0 ? 0 : 1)

@@ -166,7 +166,7 @@ final class JobWorker: @unchecked Sendable {
             isMergeable: { FolderMerge.isMergeableFolder($0) },
             decide: { [self] s, d in
                 // Folder against file (either way) is asked like any conflict; Merge is not offered.
-                switch resolveConflict(d, incoming: { localSide(s, deep: $0) }, existing: { localSide(d, deep: $0) }) {
+                switch resolveConflict(d, incoming: { localSide(s, deep: $0) }, existing: { localSide(d, deep: $0) }, inMerge: true) {
                 case .replace, .merge: return .replace
                 case .keepBoth: return .keepBoth
                 case .skip: return .skip
@@ -343,7 +343,7 @@ final class JobWorker: @unchecked Sendable {
     /// file without a dialog, and merges folders so that it reaches the files inside. What it
     /// cannot decide is asked. `incoming` and `existing` give the item as the dialog shows it; with
     /// `false` a folder is not walked for its size.
-    func resolveConflict(_ target: URL, incoming: (_ deep: Bool) -> ConflictSide, existing: (_ deep: Bool) -> ConflictSide, merge: Bool = false, noTrash: Bool = false) -> ConflictChoice {
+    func resolveConflict(_ target: URL, incoming: (_ deep: Bool) -> ConflictSide, existing: (_ deep: Bool) -> ConflictSide, merge: Bool = false, noTrash: Bool = false, inMerge: Bool = false) -> ConflictChoice {
         if let rule = conflictRule {
             if merge { return .merge }
             let a = incoming(false), b = existing(false)
@@ -368,7 +368,8 @@ final class JobWorker: @unchecked Sendable {
         var all = false
         var picked: ConflictRule?
         var pickedAny = false
-        let several = sources.count > 1
+        // More items may follow, also inside the one folder that is being merged (#53).
+        let several = sources.count > 1 || inMerge
         let incomingTitle = kind == .move ? String(localized: "Moved", comment: "Copy conflict: the item being moved")
             : String(localized: "Copied", comment: "Copy conflict: the item being copied")
         DispatchQueue.main.sync {
@@ -535,6 +536,14 @@ final class JobWorker: @unchecked Sendable {
             let tool = ext == "zip" ? ArchiverTool.ditto : ArchiverTool.tar
             result = moveOut(session.extract(tool: tool, password: nil, cancelled: { self.job.cancelRequested }), to: work)
                 ?? .failed(String(localized: "The archive is encrypted."))
+            // A .gz, .bz2, .xz or .lzma without a tar in it is one file, which 7-Zip unpacks (#54). (Of an
+            // empty one tar makes nothing and says that all is well.)
+            if ArchiveFormat.mayBeSingleFile(archive) {
+                var nothing = false
+                if case .failed = result { nothing = true }
+                if case .ok = result { nothing = (try? fm.contentsOfDirectory(atPath: work.path))?.isEmpty == true }
+                if nothing { result = extractWith7Zip(session, archive, encrypted: false, into: work) }
+            }
         }
         guard case .ok = result else { cleanup(); return result }
         // An archive from the internet passes its quarantine on, so an app inside it still gets
@@ -662,9 +671,8 @@ final class JobWorker: @unchecked Sendable {
     /// Items with the same name from different folders (search results, a tag): an archive holds
     /// each name once, and extracting a second one would overwrite the first (#52). Every one after the first
     /// is copied (a clone on APFS) into a temporary folder on the archive's disk as "report 2.pdf". Names that
-    /// differ only in case count as the same, as they do on most disks. `followLinks`: 7-Zip packs what a
-    /// link points to, and a relative link points nowhere from the temporary folder.
-    private func numberDuplicates(followLinks: Bool) throws -> (items: [URL], staging: URL?) {
+    /// differ only in case count as the same, as they do on most disks. Links stay links.
+    private func numberDuplicates() throws -> (items: [URL], staging: URL?) {
         func key(_ name: String) -> String { name.precomposedStringWithCanonicalMapping.lowercased() }
         var used = Set(sources.map { key($0.lastPathComponent) })
         guard used.count < sources.count else { return (sources, nil) }
@@ -682,8 +690,7 @@ final class JobWorker: @unchecked Sendable {
                 var free: String { "\(stem) \(n)" + (ext.isEmpty ? "" : "." + ext) }
                 while !used.insert(key(free)).inserted { n += 1 }
                 let copy = staging.appendingPathComponent(free)
-                let target = src.resolvingSymlinksInPath()
-                try fm.copyItem(at: followLinks && fm.fileExists(atPath: target.path) ? target : src, to: copy)
+                try fm.copyItem(at: src, to: copy)
                 return copy
             }
             return (items, staging)
@@ -710,7 +717,7 @@ final class JobWorker: @unchecked Sendable {
 
     private func compress() -> Result {
         let sources: [URL], duplicates: URL?
-        do { (sources, duplicates) = try numberDuplicates(followLinks: format == .sevenZip || password != nil || split != .none) } catch { return .failed(error.localizedDescription) }
+        do { (sources, duplicates) = try numberDuplicates() } catch { return .failed(error.localizedDescription) }
         defer { if let duplicates { try? FileManager.default.removeItem(at: duplicates) } }
         if job.cancelRequested { return .cancelled }
         let name = sources.count == 1 ? sources[0].lastPathComponent : String(localized: "Archive", comment: "Name of a new archive made from several items")
@@ -736,6 +743,9 @@ final class JobWorker: @unchecked Sendable {
             }
             publish { [out] in $0.currentName = out.lastPathComponent }
             var args = ["a", kind == .zip ? "-tzip" : "-t7z", "-bso0", "-bsp0", "-xr!.DS_Store"]
+            // Links as links, like in the other formats. Without it the archive got whatever they
+            // point to, also from outside of what was chosen, and one broken link failed all of it (#51).
+            args.append("-snl")
             if password != nil {
                 args.append("-p")
                 if kind == .zip { args.append("-mem=AES256") } else if encryptNames { args.append("-mhe=on") }

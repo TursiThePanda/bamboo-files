@@ -72,11 +72,18 @@ extension NetProtocol {
     static func volumeMatches(proto: NetProtocol, mine: URL?, share: String, remote: URL?) -> Bool {
         guard let remote, let mine, remote.scheme?.lowercased() == mine.scheme,
               remote.host?.lowercased() == mine.host?.lowercased() else { return false }
-        if proto == .webdav { return remote.path.lowercased().hasPrefix(mine.path.lowercased()) }
-        let first = share.split(separator: "/").first.map { $0.lowercased() } ?? ""
-        let theirs = remote.path.split(separator: "/").first.map { $0.lowercased() } ?? ""
-        return proto == .nfs ? remote.path.lowercased().hasPrefix("/" + share.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/")))
-                             : first == theirs
+        // Whole folder names: "/volume1/photo" is not "/volume1/photo-raw" (#68). WebDAV mounts
+        // the very folder that was asked for; of an SMB address only the share is mounted.
+        func parts(_ path: String) -> [String] { path.split(separator: "/").map { $0.lowercased() } }
+        if proto == .webdav { return parts(remote.path) == parts(mine.path) }
+        // (What macOS says of an NFS mount was not tried, so a folder below the share counts there too.)
+        return proto == .nfs ? parts(remote.path).starts(with: parts(share)) : parts(remote.path).first == parts(share).first
+    }
+
+    /// NetFS says that the server was reached and does not take the login (wrong name or password, an
+    /// account that is locked or may not in, a password that has to be changed first).
+    static func isLoginRefusal(_ code: Int32) -> Bool {
+        [EAUTH, EACCES, EPERM, -5045, -5046, -5999, -6600].contains(code)
     }
 
     /// True for the folder that is the "main folder" of a server, which is called by the server's name:

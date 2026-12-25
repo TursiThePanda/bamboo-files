@@ -714,6 +714,248 @@
         }
       }
     },
+    "A bucket name has 3 to 63 characters: lowercase letters a–z, digits, hyphens and dots. It begins and ends with a letter or a digit." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Název bucketu má 3 až 63 znaků: malá písmena a–z, číslice, pomlčky a tečky. Začíná a končí písmenem nebo číslicí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Bucket-Name hat 3 bis 63 Zeichen: Kleinbuchstaben a–z, Ziffern, Bindestriche und Punkte. Er beginnt und endet mit einem Buchstaben oder einer Ziffer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nombre de un bucket tiene de 3 a 63 caracteres: letras minúsculas a–z, cifras, guiones y puntos. Empieza y termina con una letra o una cifra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom d’un bucket compte de 3 à 63 caractères : lettres minuscules a–z, chiffres, traits d’union et points. Il commence et se termine par une lettre ou un chiffre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome di un bucket ha da 3 a 63 caratteri: lettere minuscole a–z, cifre, trattini e punti. Inizia e finisce con una lettera o una cifra."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa bucketu ma od 3 do 63 znaków: małe litery a–z, cyfry, łączniki i kropki. Zaczyna się i kończy literą lub cyfrą."
+          }
+        }
+      }
+    },
+    "Bamboo will not try again by itself until you connect or edit the server." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo to samo znovu nezkusí, dokud se k serveru nepřipojíte ručně nebo ho neupravíte."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo versucht es nicht von selbst erneut, bis Sie den Server verbinden oder bearbeiten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo no volverá a intentarlo por sí solo hasta que conecte o edite el servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo ne réessaiera pas de lui-même tant que vous n’aurez pas connecté ou modifié le serveur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo non riproverà da solo finché non colleghi o modifichi il server."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo nie spróbuje ponownie sam, dopóki nie połączysz się z serwerem lub go nie zmienisz."
+          }
+        }
+      }
+    },
+    "Could not create the bucket" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bucket se nepodařilo vytvořit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bucket konnte nicht erstellt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear el bucket"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le bucket"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile creare il bucket"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się utworzyć bucketu"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "comment" : "Button: make the bucket",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvořit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz"
+          }
+        }
+      }
+    },
+    "Name of the new bucket (it cannot be changed later)" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Název nového bucketu (později ho nelze změnit)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name des neuen Buckets (kann später nicht geändert werden)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del nuevo bucket (no se puede cambiar después)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du nouveau bucket (il ne pourra pas être modifié ensuite)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome del nuovo bucket (non si può cambiare in seguito)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa nowego bucketu (później nie można jej zmienić)"
+          }
+        }
+      }
+    },
+    "The change stopped halfway: the item may now be called “%@”, in its old folder or in the new one." : {
+      "comment" : "Phone; %@ is a file or folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změna se zastavila v půlce: položka se teď může jmenovat „%@“, ve staré nebo v nové složce."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Änderung brach auf halbem Weg ab: Das Objekt heißt jetzt vielleicht „%@“, im alten oder im neuen Ordner."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cambio se detuvo a medias: puede que el elemento se llame ahora «%@», en su carpeta anterior o en la nueva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La modification s’est arrêtée à mi-chemin : l’élément s’appelle peut-être maintenant « %@ », dans son ancien dossier ou dans le nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La modifica si è interrotta a metà: ora l’elemento potrebbe chiamarsi “%@”, nella vecchia cartella o in quella nuova."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmiana zatrzymała się w połowie: element może się teraz nazywać „%@”, w starym folderze lub w nowym."
+          }
+        }
+      }
+    },
     "The viewer could not check the file on disk. Nothing was done; the picture is loaded again." : {
       "localizations" : {
         "cs" : {

@@ -47,6 +47,12 @@ enum ArchiveFormat: String, CaseIterable, Identifiable {
         "lzma", "jar", "001",
     ]
 
+    /// "log.txt.gz": one compressed file, perhaps without a tar inside. ("photos.tar.gz" and "photos.tgz" say what they are.)
+    static func mayBeSingleFile(_ url: URL) -> Bool {
+        ["gz", "bz2", "xz", "lzma"].contains(url.pathExtension.lowercased())
+            && url.deletingPathExtension().pathExtension.lowercased() != "tar"
+    }
+
     /// All parts of a split archive (name.7z.001, .002…), or just the archive.
     static func parts(of url: URL) -> [URL] {
         guard url.pathExtension == "001" else { return [url] }

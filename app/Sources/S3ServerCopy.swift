@@ -82,3 +82,13 @@ enum S3ServerCopy {
         }
     }
 }
+
+/// The names S3 takes for a bucket.
+enum S3BucketName {
+    static func isValid(_ name: String) -> Bool {
+        let letters = Set("abcdefghijklmnopqrstuvwxyz0123456789"), marks = Set("-.")
+        guard (3...63).contains(name.count), let first = name.first, let last = name.last else { return false }
+        return letters.contains(first) && letters.contains(last)
+            && name.allSatisfy { letters.contains($0) || marks.contains($0) } && !name.contains("..")
+    }
+}

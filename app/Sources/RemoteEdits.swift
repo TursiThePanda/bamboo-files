@@ -273,11 +273,11 @@ final class RemoteEdits {
 
     private func send(_ local: URL, _ entry: Watched, date: Date, size: Int) {
         let remote = entry.remote
-        Task.detached {
+        Task {
             // Has someone else changed the file on the server since it was opened here?
             var now: Date?
             var checked = true
-            do { now = try RemoteSessions.client(for: remote).stat(remote.path).modified } catch { checked = false }
+            do { now = try await offMainBlocking { try RemoteSessions.client(for: remote).stat(remote.path).modified } } catch { checked = false }
             await MainActor.run { [now, checked] in
                 RemoteEdits.shared.upload(local, entry, serverNow: now, checked: checked, date: date, size: size)
             }
@@ -323,8 +323,8 @@ final class RemoteEdits {
             if ok { RemoteEdits.shared.watched[local.path]?.restored = false }
             guard ok else { return }
             // The server's new date, so the next save does not take our own upload for someone else's.
-            Task.detached {
-                let fresh = try? RemoteSessions.client(for: entry.remote).stat(entry.remote.path).modified
+            Task {
+                let fresh = try? await offMainBlocking { try RemoteSessions.client(for: entry.remote).stat(entry.remote.path).modified }
                 await MainActor.run { RemoteEdits.shared.watched[local.path]?.serverModified = fresh }
             }
         }

@@ -86,7 +86,7 @@ final class NetworkBrowser: ObservableObject {
         case .success(let mounted):
             VolumesStore.shared.refresh()
             return mounted
-        case .failure(let message):
+        case .failure(let message, _):
             Alerts.error(String(localized: "Could not connect to \(host.name)", comment: "%@ is a server name"), detail: message)
             return nil
         case .cancelled:

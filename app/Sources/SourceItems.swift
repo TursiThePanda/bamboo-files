@@ -20,10 +20,15 @@ struct SourceItems {
     private(set) var left: [String] = []
     /// Links inside a folder, which are never followed or copied to a server or a phone.
     private(set) var links: [String] = []
+    /// Why an item of `left` did not arrive, where the server gave a reason.
+    private(set) var reasons: [String: String] = [:]
 
     mutating func arrived(file: String) { files.append(file) }
     mutating func arrived(folder: String) { folders.append(folder) }
-    mutating func leave(_ path: String) { left.append(path) }
+    mutating func leave(_ path: String, because reason: String? = nil) {
+        left.append(path)
+        reasons[path] = reason
+    }
     mutating func skip(link: String) { links.append(link) }
 
     mutating func add(_ other: SourceItems) {
@@ -31,6 +36,7 @@ struct SourceItems {
         folders += other.folders
         left += other.left
         links += other.links
+        reasons.merge(other.reasons) { $1 }
     }
 
     /// What was copied through `link`, a link to a folder. Only the link lies in the source; the
@@ -39,6 +45,7 @@ struct SourceItems {
         if inside.left.isEmpty && inside.links.isEmpty { files.append(link) }
         left += inside.left
         links += inside.links
+        reasons.merge(inside.reasons) { $1 }
     }
 
     /// The end of a move. Throws `Stayed` when something is still in the source.
@@ -48,13 +55,15 @@ struct SourceItems {
         for folder in folders.reversed() {
             do { try store.removeEmptyDirectory(folder) } catch { full.append(folder) }
         }
-        if !left.isEmpty || !links.isEmpty { throw Stayed(names: Self.names(left + links)) }
+        if !left.isEmpty || !links.isEmpty { throw Stayed(names: Self.names(left + links, reasons)) }
         if let top = full.last { throw NotEmptied(folder: (top as NSString).lastPathComponent) }
     }
 
     /// The names for a message: the first few, then "…".
-    static func names(_ paths: [String]) -> String {
-        let shown = paths.prefix(8).map { ($0 as NSString).lastPathComponent }
+    static func names(_ paths: [String], _ reasons: [String: String] = [:]) -> String {
+        let shown = paths.prefix(8).map { path in
+            (path as NSString).lastPathComponent + (reasons[path].map { " (\($0))" } ?? "")
+        }
         return (shown + (paths.count > shown.count ? ["…"] : [])).joined(separator: ", ")
     }
 

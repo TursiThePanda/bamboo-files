@@ -142,12 +142,35 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
             switch tool {
             case ArchiverTool.ditto: r = self.run(s, "/usr/bin/ditto", ["-x", "-k", archive.path, s.output.path], input: nil)
             case ArchiverTool.tar: r = self.run(s, "/usr/bin/tar", ["-x", "-f", archive.path, "-C", s.output.path], input: nil)
-            default: r = self.run(s, Archiver.sevenZip, ["x", "-y", "-bso0", "-bsp0", "-o" + s.output.path, "--", archive.path], input: password)
+            default: r = self.run(s, Archiver.sevenZip, ["x", "-y", "-bso0", "-bsp0", "-snld20", "-o" + s.output.path, "--", archive.path], input: password)
             }
+            // -snld20: links as they were stored, also those that lead out of the archive, as tar and
+            // ditto do it. Without it 7-Zip leaves an empty file in place of such a link and calls the
+            // whole archive broken (#51). It makes the links last, so nothing is written through them.
+            if tool == ArchiverTool.sevenZip, r.status == 0 { Archiver.restoreAbsoluteLinks(in: s.output) }
             if s.wasCancelled { reply(ArchiverStatus.cancelled, "", ""); return }
             if r.status == 0 { reply(ArchiverStatus.done, "", s.output.path); return }
             if r.text.localizedCaseInsensitiveContains("wrong password") { reply(ArchiverStatus.password, r.text, ""); return }
             reply(ArchiverStatus.failed, r.text.isEmpty ? "extraction failed (\(r.status))" : r.text, "")
+        }
+    }
+
+    /// 7-Zip puts the folder it unpacks into before the target of an absolute link: "/etc/hosts" came
+    /// out as a link into this container, which is deleted a moment later. The stored target again.
+    static func restoreAbsoluteLinks(in folder: URL) {
+        let fm = FileManager.default
+        let tops = Set([folder.path, folder.resolvingSymlinksInPath().path, folder.path.withCString { p -> String in
+            guard let real = realpath(p, nil) else { return folder.path }
+            defer { free(real) }
+            return String(cString: real)
+        }])
+        guard let walk = fm.enumerator(at: folder, includingPropertiesForKeys: [.isSymbolicLinkKey]) else { return }
+        for case let item as URL in walk {
+            guard (try? item.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true,
+                  let target = try? fm.destinationOfSymbolicLink(atPath: item.path),
+                  let top = tops.first(where: { target.hasPrefix($0 + "/") }) else { continue }
+            guard (try? fm.removeItem(at: item)) != nil else { continue }
+            try? fm.createSymbolicLink(atPath: item.path, withDestinationPath: String(target.dropFirst(top.count)))
         }
     }
 

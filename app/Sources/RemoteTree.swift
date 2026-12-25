@@ -19,6 +19,17 @@ enum RemoteTree {
         }
     }
 
+    /// The server answered that this one item cannot be had (a link that points nowhere, no right to
+    /// read it). A broken connection, a full disk and anything unknown are not that: the walk ends.
+    static func isOfOneItem(_ error: Error) -> Bool {
+        switch error {
+        case RemoteError.status(let code, _): return ![6, 7].contains(code)   // no connection, connection lost
+        case FTPError.reply(let code, _): return (500...599).contains(code) && code != 530
+        case S3Error.service(let status, _, _): return (400...499).contains(status)
+        default: return false
+        }
+    }
+
     /// The walk was cancelled by the user: not an error of the item.
     struct Cancelled: Error {}
 
@@ -51,7 +62,10 @@ enum RemoteTree {
             // A real folder lies where its parent does; only a link has to be asked where it leads.
             let real = entry.attributes.isSymlink ? try realPath(client, child) : ((inside.last ?? "") == "/" ? "" : (inside.last ?? "")) + "/" + entry.name
             if inside.contains(real) { throw LinkLoop(link: child) }
-            total += try size(client, child, inside: inside + [real], isCancelled: isCancelled)
+            do { total += try size(client, child, inside: inside + [real], isCancelled: isCancelled) } catch {
+                // A folder inside that cannot be read: the copy leaves it out and says so (#66).
+                guard isOfOneItem(error) else { throw error }
+            }
         }
         return total
     }
@@ -95,7 +109,16 @@ enum RemoteTree {
                     inside.leave(path)
                     continue
                 }
-                try download(client, path, child, hooks, isLink: entry.attributes.isSymlink, &inside)
+                do { try download(client, path, child, hooks, isLink: entry.attributes.isSymlink, &inside) } catch {
+                    // One dangling link must not stop the rest of the folder (#66). It is reported at the
+                    // end, and a move leaves it in the source with the folders it is in.
+                    guard isOfOneItem(error) else { throw error }
+                    if hooks.isCancelled() { return }
+                    // Half of a file under its final name would look complete. (Of a folder only the empty one goes.)
+                    if unlink(child.path) != 0 { rmdir(child.path) }
+                    hooks.fileDone?(Int64(entry.attributes.isDirectory ? 0 : entry.attributes.size ?? 0))
+                    inside.leave(path, because: error.localizedDescription)
+                }
             }
             if isLink { items.add(inside, through: remote) } else { items.arrived(folder: remote); items.add(inside) }
         } else {

@@ -182,9 +182,10 @@ enum FileUndo {
             MainActor.assumeIsolated {
                 let gone = inOrder { () -> [Step] in
                     let made = await made.value
-                    let (trashed, kept) = (try? await offMain { () -> ([Step], Bool) in
+                    let (trashed, kept, noTrash, failed) = (try? await offMain { () -> ([Step], Bool, [URL], [(url: URL, error: Error)]) in
                         var trashed: [Step] = []
                         var kept = false
+                        var noTrash: [URL] = [], failed: [(url: URL, error: Error)] = []
                         for url in made.urls {
                             if let mark = made.marks[url], !fits(url, mark) {
                                 // Gone or renamed is nothing to tell; something else under the name is.
@@ -192,15 +193,26 @@ enum FileUndo {
                                 continue
                             }
                             var result: NSURL?
-                            if (try? FileManager.default.trashItem(at: url, resultingItemURL: &result)) != nil, let result {
-                                trashed.append(Step(from: url, to: result as URL))
+                            do {
+                                try FileManager.default.trashItem(at: url, resultingItemURL: &result)
+                                if let result { trashed.append(Step(from: url, to: result as URL)) }
+                            } catch let error as CocoaError where error.code == .featureUnsupported {
+                                noTrash.append(url)
+                            } catch {
+                                failed.append((url, error))
                             }
                         }
-                        return (trashed, kept)
-                    }) ?? ([], false)
+                        return (trashed, kept, noTrash, failed)
+                    }) ?? ([], false, [], [])
                     if kept {
                         Alerts.error(String(localized: "Some items were left where they are"),
                                      detail: String(localized: "Something else has their name now, or new items were put into them since."))
+                    }
+                    // Said, not dropped: the items are still there although Undo was chosen (#49).
+                    FileQueue.reportNotTrashed(failed)
+                    if !noTrash.isEmpty {
+                        let marks = made.marks
+                        await FileQueue.offerDelete(noTrash, stillSame: { url in marks[url].map { fits(url, $0) } ?? true })
                     }
                     announce(trashed)
                     return trashed

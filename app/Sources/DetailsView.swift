@@ -96,6 +96,10 @@ struct DetailsView: NSViewRepresentable {
         private var bag: [AnyCancellable] = []
         private var syncingSelection = false
         private var renaming: URL?
+        /// The folder the rename began in, and whether the list changed since: it is shown when the
+        /// typing ends, because reloading the table ends it and takes a half-typed name for the new one (#31).
+        private var renamingIn: URL?
+        private var changedWhileRenaming = false
 
         /// 0: the left (or only) pane, 1: the right pane.
         private var side: Int { window.panes.firstIndex { $0 === pane } == 1 ? 1 : 0 }
@@ -127,6 +131,7 @@ struct DetailsView: NSViewRepresentable {
             IconTint.shared.$color.combineLatest(IconTint.shared.$folderColor).dropFirst()
                 .receive(on: RunLoop.main).sink { [weak self] _ in
                     guard let self, let table = self.table else { return }
+                    if self.renaming != nil { self.changedWhileRenaming = true; return }
                     table.enumerateAvailableRowViews { row, _ in row.needsDisplay = true }
                     // Folder icons are drawn in the colour too (FolderIcon).
                     table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<table.numberOfRows),
@@ -142,7 +147,10 @@ struct DetailsView: NSViewRepresentable {
             }.store(in: &bag)
             // A manual reload forgot the real icons (BAM-148): the visible rows ask again.
             FileIconsRefresh.shared.$generation.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in self?.reloadVisibleIcons() }.store(in: &bag)
-            Settings.shared.$relativeDates.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in self?.table?.reloadData() }.store(in: &bag)
+            Settings.shared.$relativeDates.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in
+                guard let self else { return }
+                if self.renaming != nil { self.changedWhileRenaming = true } else { self.table?.reloadData() }
+            }.store(in: &bag)
             Settings.shared.$listIconSize.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] size in self?.resizeIcons(size) }.store(in: &bag)
             if let clip = table.enclosingScrollView?.contentView {
                 NotificationCenter.default.publisher(for: NSView.frameDidChangeNotification, object: clip)
@@ -370,6 +378,13 @@ struct DetailsView: NSViewRepresentable {
         }
 
         private func reload(_ list: [FileItem]) {
+            if renaming != nil {
+                if tab.url == renamingIn { changedWhileRenaming = true; return }
+                // The tab shows another folder now: what was typed belongs to none of its items.
+                renaming = nil
+                table?.window?.makeFirstResponder(table)
+            }
+            changedWhileRenaming = false
             items = list
             guard let table else { return }
             // Recents shows when each file was last opened; real folders do not have that column.
@@ -381,6 +396,7 @@ struct DetailsView: NSViewRepresentable {
 
         private func applySelection(_ selection: Set<URL>) {
             guard let table, !syncingSelection else { return }
+            if renaming != nil { changedWhileRenaming = true; return }
             let rows = IndexSet(items.indices.filter { selection.contains(items[$0].url) })
             if rows != table.selectedRowIndexes {
                 syncingSelection = true
@@ -655,6 +671,7 @@ struct DetailsView: NSViewRepresentable {
             guard let cell = table.view(atColumn: column, row: row, makeIfNecessary: true) as? NSTableCellView,
                   let field = cell.textField else { return }
             renaming = url
+            renamingIn = tab.url
             // Edit the bare name: the tag dots in front are not part of it.
             field.stringValue = url.lastPathComponent
             field.isEditable = true
@@ -680,6 +697,12 @@ struct DetailsView: NSViewRepresentable {
                 showName(in: field, of: url)
             }
             table?.window?.makeFirstResponder(table)
+            guard changedWhileRenaming else { return }
+            // Not from here: the field that ends its editing is one of the table's own cells.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.renaming == nil, self.changedWhileRenaming else { return }
+                self.reload(self.tab.items)
+            }
         }
 
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {

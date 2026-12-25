@@ -299,14 +299,25 @@ final class FileQueue: ObservableObject {
         FileUndo.moved(trashed, action: String(localized: "Move to Trash", comment: "Undo action name (Edit > Undo Move to Trash)"))
         // The Trash of another disk does not report changes the way the home one does.
         TrashStore.shared.refresh()
-        // One alert for all of them: 200 locked files must not be 200 alerts.
+        reportNotTrashed(failed)
+        let removed = trashed.map(\.from)
+        guard !noTrash.isEmpty else { done?(removed); return }
+        Task { done?(removed + (await offerDelete(noTrash, stillSame: stillSame))) }
+    }
+
+    /// One alert for all of them: 200 locked files must not be 200 alerts.
+    @MainActor
+    static func reportNotTrashed(_ failed: [(url: URL, error: Error)]) {
         if failed.count == 1 {
             Alerts.error(String(localized: "Could not move \(failed[0].url.lastPathComponent) to the Trash", comment: "%@ is a file name"), failed[0].error)
         } else if !failed.isEmpty {
             Alerts.error(String(localized: "Some items could not be moved to the Trash"), detail: failureList(failed))
         }
-        let removed = trashed.map(\.from)
-        guard !noTrash.isEmpty else { done?(removed); return }
+    }
+
+    /// For items on a disk without a Trash: asks, then deletes them for good. Returns what is gone.
+    @MainActor @discardableResult
+    static func offerDelete(_ noTrash: [URL], stillSame: (@Sendable (URL) -> Bool)?) async -> [URL] {
         let alert = NSAlert()
         alert.alertStyle = .critical
         alert.messageText = noTrash.count == 1
@@ -317,21 +328,16 @@ final class FileQueue: ObservableObject {
         alert.addButton(withTitle: String(localized: "Cancel"))
         // Return must not delete what cannot be taken back; Escape cancels; one question at a time.
         // The person asked for the Trash, not for this: the delete is marked as destructive.
-        guard DestructiveAsk.confirm(alert) else { done?(removed); return }
+        guard DestructiveAsk.confirm(alert) else { return [] }
         // Usually on a network share: off the main thread, so the window does not wait for it.
-        Task.detached(priority: .userInitiated) {
-            let (deleted, kept, failed) = FileStamp.removeChecked(noTrash, stillSame: stillSame)
-            await MainActor.run { [failed, deleted, kept] in
-                done?(removed + deleted)
-                reportKept(kept)
-                if failed.isEmpty { return }
-                if failed.count == 1 {
-                    Alerts.error(String(localized: "Could not delete \(failed[0].url.lastPathComponent)", comment: "%@ is a file name"), failed[0].error)
-                } else {
-                    Alerts.error(String(localized: "Some items could not be deleted"), detail: failureList(failed))
-                }
-            }
+        guard let (deleted, kept, failed) = try? await offMainBlocking({ FileStamp.removeChecked(noTrash, stillSame: stillSame) }) else { return [] }
+        reportKept(kept)
+        if failed.count == 1 {
+            Alerts.error(String(localized: "Could not delete \(failed[0].url.lastPathComponent)", comment: "%@ is a file name"), failed[0].error)
+        } else if !failed.isEmpty {
+            Alerts.error(String(localized: "Some items could not be deleted"), detail: failureList(failed))
         }
+        return deleted
     }
 
     /// Tells which items a delete for good left alone because they could not be vouched for (BAM-155).

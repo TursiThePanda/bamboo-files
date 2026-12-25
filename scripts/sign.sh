@@ -40,6 +40,11 @@ fi
 xattr -cr "$APP"
 [ -f "$APP/Contents/MacOS/7zz" ] && codesign "$@" "$APP/Contents/MacOS/7zz" >/dev/null
 codesign "$@" --options runtime "$APP/Contents/Helpers/"* >/dev/null
+# These two load macFUSE's library, which has another signer: see app/FuseHelper.entitlements.
+for tool in simple-mtpfs fskit-probe; do
+    [ -f "$APP/Contents/Helpers/$tool" ] || continue
+    codesign "$@" --options runtime --entitlements "$ROOT/app/FuseHelper.entitlements" "$APP/Contents/Helpers/$tool" >/dev/null
+done
 if [ -d "$AGENT" ]; then
     # A login item, like the app, needs an identity that stays the same across updates.
     if [ $ADHOC = 1 ]; then

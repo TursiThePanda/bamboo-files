@@ -98,6 +98,9 @@ final class ServerStore: ObservableObject {
     @Published private(set) var states: [UUID: ServerState] = [:]
     /// Servers the user disconnected in Bamboo: the keeper leaves them alone until the next manual connect.
     private var paused: Set<UUID> = []
+    /// Servers that refused the login: not tried again by the keeper, since many servers lock the
+    /// account or block the address after a few wrong passwords (#67). Until they are connected by hand or edited.
+    private var refused: Set<UUID> = []
 
     private let writer: SavedList.Writer<Server>
 
@@ -138,6 +141,7 @@ final class ServerStore: ObservableObject {
             }
             keepConnection = old.sameConnection(as: server) && password?.isEmpty != false
             servers[i] = server
+            refused.remove(server.id)
         } else {
             servers.append(server)
         }
@@ -221,6 +225,7 @@ final class ServerStore: ObservableObject {
         if server.remoteTarget != nil { disconnect(server) }
         servers.removeAll { $0.id == server.id }
         states[server.id] = nil
+        refused.remove(server.id)
         Keychain.delete(server.id)
         Keychain.delete(Askpass.pendingID(for: server.id))
     }
@@ -228,7 +233,10 @@ final class ServerStore: ObservableObject {
     /// Called whenever the set of mounted network volumes changes.
     func volumesChanged(_ volumes: [VolumesStore.Volume]) {
         for server in servers where server.proto.isMounted {
-            if let vol = volumes.first(where: { server.matches($0.remoteURL) }) {
+            // The share itself before one of a folder inside it.
+            let mine = volumes.filter { server.matches($0.remoteURL) }
+            if let vol = mine.min(by: { ($0.remoteURL?.path.count ?? 0) < ($1.remoteURL?.path.count ?? 0) }) {
+                refused.remove(server.id)
                 states[server.id] = .mounted(vol.url)
             } else if case .mounted = state(server) {
                 states[server.id] = .disconnected
@@ -239,7 +247,7 @@ final class ServerStore: ObservableObject {
     /// Mounts a server (or returns where it already is). `quiet` hides error dialogs (used by the keeper).
     @discardableResult
     func connect(_ server: Server, password: String? = nil, quiet: Bool = false) async -> URL? {
-        if !quiet { paused.remove(server.id) }
+        if !quiet { paused.remove(server.id); refused.remove(server.id) }
         if server.proto.isBrowsed { return await connectRemote(server, password: password, quiet: quiet) }
         // The mount table, not the mount point itself: a share whose server sleeps would block.
         if let url = state(server).mountURL, MountTable.isMountPoint(url.path) { return url }
@@ -258,7 +266,11 @@ final class ServerStore: ObservableObject {
             states[server.id] = .mounted(mountURL)
             VolumesStore.shared.refresh()
             return mountURL
-        case .failure(let message):
+        case .failure(var message, let loginRefused):
+            if loginRefused, server.autoMount {
+                refused.insert(server.id)
+                message += " " + String(localized: "Bamboo will not try again by itself until you connect or edit the server.")
+            }
             states[server.id] = .failed(message)
             if !quiet { Alerts.error(String(localized: "Could not connect to \(server.name)", comment: "%@ is a server name"), detail: message) }
             return nil
@@ -288,7 +300,7 @@ final class ServerStore: ObservableObject {
         registerRemote(server, reset: password?.isEmpty == false)
         FTPSessions.shared.allowPasswordQuestion(target)
         states[server.id] = .connecting
-        let result: Result<URL, Error> = await Task.detached {
+        let result: Result<URL, Error>? = try? await offMainBlocking {
             do {
                 let client = try RemoteSessions.client(for: url)
                 var path = url.path.isEmpty ? "/" : url.path
@@ -298,7 +310,7 @@ final class ServerStore: ObservableObject {
             } catch {
                 return .failure(error)
             }
-        }.value
+        }
         // Only while the entry is still the typed one: a question during the connect may have saved another.
         if let typed = oneTimePassword.removeValue(forKey: server.id) {
             Askpass.endLoan(of: server.id)
@@ -314,6 +326,9 @@ final class ServerStore: ObservableObject {
         case .failure(let error):
             states[server.id] = .failed(error.localizedDescription)
             if !quiet { Alerts.error(String(localized: "Could not connect to \(server.name)", comment: "%@ is a server name"), error) }
+            return nil
+        case nil:
+            states[server.id] = .disconnected
             return nil
         }
     }
@@ -338,7 +353,7 @@ final class ServerStore: ObservableObject {
 
     /// Mounts every auto-mount server that is not mounted. Used at launch, after wake and network changes.
     func mountMissing() {
-        for server in servers where server.autoMount && !paused.contains(server.id) && server.proto.isMounted {
+        for server in servers where server.autoMount && !paused.contains(server.id) && !refused.contains(server.id) && server.proto.isMounted {
             switch state(server) {
             case .mounted, .connecting: continue
             default: Task { await connect(server, quiet: true) }
@@ -355,7 +370,8 @@ final class ServerStore: ObservableObject {
 
 enum MountResult {
     case success(URL)
-    case failure(String)
+    /// `loginRefused`: the server was reached and does not take this name and password.
+    case failure(String, loginRefused: Bool = false)
     /// The person cancelled the login or the share picker: nothing to report.
     case cancelled
 }
@@ -368,10 +384,10 @@ enum NetMount {
         if case .retryAsGuest = first {
             let second = await mountOnce(url, user: user, password: password, soft: soft, allowUI: allowUI, proto: proto, guest: true)
             if case .done(let r) = second { return r }
-            return .failure(describe(-6600))
+            return .failure(describe(-6600), loginRefused: true)
         }
         if case .done(let r) = first { return r }
-        return .failure(describe(-6600))
+        return .failure(describe(-6600), loginRefused: true)
     }
 
     /// One NetFS call: its result, or the wish to try again as a guest.
@@ -417,9 +433,9 @@ enum NetMount {
     private static func result(_ code: Int32, guestWebDAV: Bool = false) -> MountResult {
         if isCancel(code) { return .cancelled }
         if NetProtocol.guestNeedsLogin(.webdav, guest: guestWebDAV, code: code) {
-            return .failure(String(localized: "This server asks for a user name and password. Enter them and connect again. (\(code))", comment: "The number is an error code"))
+            return .failure(String(localized: "This server asks for a user name and password. Enter them and connect again. (\(code))", comment: "The number is an error code"), loginRefused: true)
         }
-        return .failure(describe(code))
+        return .failure(describe(code), loginRefused: NetProtocol.isLoginRefusal(code))
     }
 
     /// userCanceledErr and the NetFS "cancelled by user" code.

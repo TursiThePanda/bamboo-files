@@ -19,6 +19,10 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
     private(set) var downloads: [String] = []
     /// download() of this path fails.
     var failDownload: String?
+    /// download() of these paths leaves half a file and the server's refusal.
+    var refuse: Set<String> = []
+    /// Folders that exist and cannot be listed.
+    var locked: Set<String> = []
     /// realPath() of this path fails.
     var failRealPath: String?
     /// Past this many listings the walk is called runaway.
@@ -56,7 +60,7 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
     }
     func stat(_ path: String) throws -> RemoteAttributes {
         var a = RemoteAttributes()
-        if tree[resolve(path)] != nil { a.permissions = 0o040755 } else { a.permissions = 0o100644; a.size = 10 }
+        if tree[resolve(path)] != nil || locked.contains(path) { a.permissions = 0o040755 } else { a.permissions = 0o100644; a.size = 10 }
         return a
     }
     func realPath(_ path: String) throws -> String {
@@ -71,6 +75,10 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
     func setPermissions(_ path: String, _ mode: UInt32) throws {}
     func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws {
         if remote == failDownload { throw RemoteError.connection("connection lost") }
+        if refuse.contains(remote) {
+            try Data("half".utf8).write(to: local)
+            throw RemoteError.status(2, "No such file")
+        }
         downloads.append(remote)
         try Data("x".utf8).write(to: local)
     }
@@ -211,6 +219,33 @@ do {
     let names = ((try? FileManager.default.contentsOfDirectory(atPath: target.path)) ?? []).sorted()
     check(failed && names == ["a.txt", "b.txt"], "a download that fails keeps the files that arrived (\(names))")
 }
+
+// One item the server refuses (a link that points nowhere): the rest is copied, it is named (#66).
+do {
+    let c = FakeClient(["/d": ["a.txt", "dead.txt", "locked/", "sub/", "z.txt"], "/d/sub": ["dead2.txt", "y.txt"]])
+    c.refuse = ["/d/dead.txt", "/d/sub/dead2.txt"]
+    c.locked = ["/d/locked"]
+    check((try? RemoteTree.size(c, "/d")) == 50, "the look counts what it can read")
+    let out = scratch()
+    defer { try? FileManager.default.removeItem(at: out) }
+    let target = out.appendingPathComponent("d")
+    let items = try RemoteTree.download(c, "/d", target, hooks())
+    let names = ((try? FileManager.default.subpathsOfDirectory(atPath: target.path)) ?? []).sorted()
+    check(names == ["a.txt", "sub", "sub/y.txt", "z.txt"], "the rest arrived and no half file stays (\(names))")
+    check(items.left.sorted() == ["/d/dead.txt", "/d/locked", "/d/sub/dead2.txt"], "the refused ones are reported (\(items.left))")
+    check(items.reasons["/d/dead.txt"]?.isEmpty == false, "with the reason")
+    check(!items.files.contains("/d/dead.txt"), "and a move does not take them away")
+}
+// Chosen on its own, a refused item is an error as before; so is a lost connection inside a folder.
+do {
+    let c = FakeClient(["/d": ["a.txt"]])
+    c.refuse = ["/x.txt"]
+    let out = scratch()
+    defer { try? FileManager.default.removeItem(at: out) }
+    check((try? RemoteTree.download(c, "/x.txt", out.appendingPathComponent("x.txt"), hooks())) == nil, "a refused item chosen on its own is an error")
+}
+check(!RemoteTree.isOfOneItem(RemoteError.connection("x")) && !RemoteTree.isOfOneItem(RemoteError.status(7, "")) && !RemoteTree.isOfOneItem(CocoaError(.fileWriteOutOfSpace)),
+      "a lost connection and a full disk end the walk")
 
 // MARK: what a move may take away afterwards (#62)
 
