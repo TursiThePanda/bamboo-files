@@ -265,7 +265,7 @@ extension URL {
 
     /// The same place written one way: file paths standardized, no trailing "/" on server paths.
     var normalized: URL {
-        if isFileURL { return standardizedFileURL }
+        if isFileURL { return plainURL }
         guard isRemote, let target = RemoteTarget(self) else { return self }
         var p = path
         while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
@@ -273,23 +273,6 @@ extension URL {
     }
 
     var volumeURL: URL? { try? resourceValues(forKeys: [.volumeURLKey]).volume }
-
-    /// The path written one way ("." and ".." taken out, /tmp for /private/tmp), worked out from the text alone.
-    /// `standardizedFileURL` gives the same for an existing path, but it asks the disk, and so do
-    /// `URL(fileURLWithPath:)` and `appendingPathComponent` without `isDirectory`. A share that has stopped
-    /// answering holds such a call for as long as it stays silent, so nothing a view runs while it is drawn
-    /// may use them on a path that can be on a share (#101).
-    var plainPath: String {
-        guard isFileURL else { return path }
-        var p = standardized.path
-        for root in ["/private/tmp", "/private/var", "/private/etc"] where p == root || p.hasPrefix(root + "/") {
-            p.removeFirst("/private".count)
-        }
-        return p
-    }
-
-    /// The folder at `plainPath`, without asking the disk whether it is one.
-    var plainFolder: URL { URL(fileURLWithPath: plainPath, isDirectory: true) }
 }
 
 /// Unix permissions and owners, the way `ls -l` shows them.

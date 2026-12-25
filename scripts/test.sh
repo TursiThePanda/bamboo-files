@@ -16,9 +16,13 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/saved-list-tests"
 "$OUT/saved-list-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
-    "$ROOT/app/Sources/ViewerList.swift" "$ROOT/app/Tests/ViewerList/main.swift" \
+    "$ROOT/app/Sources/ViewerList.swift" "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Tests/ViewerList/main.swift" \
     -o "$OUT/viewer-list-tests"
 "$OUT/viewer-list-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Tests/PlainPath/main.swift" \
+    -o "$OUT/plain-path-tests"
+"$OUT/plain-path-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/FileStamp.swift" "$ROOT/app/Tests/FileStamp/main.swift" \
     -o "$OUT/file-stamp-tests"

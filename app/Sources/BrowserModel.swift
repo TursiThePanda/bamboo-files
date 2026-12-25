@@ -241,8 +241,7 @@ final class TabModel: ObservableObject, Identifiable {
     // MARK: Navigation
 
     func go(to newURL: URL, recordHistory: Bool = true, keepSearch: Bool = false) {
-        // A tab shows a folder: no need to ask the disk whether the address is one (see URL.plainPath).
-        let target = newURL.isFileURL ? newURL.plainFolder : newURL.normalized
+        let target = newURL.normalized
         // Going anywhere else from the search field ends the search.
         if !keepSearch, searchText != nil, VirtualLocation(target).map({ if case .search = $0 { return false }; return true }) ?? true {
             searchText = nil

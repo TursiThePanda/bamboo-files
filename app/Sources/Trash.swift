@@ -33,7 +33,7 @@ final class TrashStore: ObservableObject {
         let path = folder.plainPath
         if (path + "/").hasPrefix(url.plainPath + "/") { return true }
         // "/.Trashes/501/…" on the start-up disk, "/Volumes/Name/.Trashes/501/…" on another.
-        let parts = folder.plainFolder.pathComponents
+        let parts = folder.plainURL.pathComponents
         guard let i = parts.firstIndex(of: ".Trashes"), i + 1 < parts.count, parts[i + 1] == String(getuid()) else { return false }
         return i == 1 || (i == 3 && parts[1] == "Volumes")
     }

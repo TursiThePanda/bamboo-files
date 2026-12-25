@@ -256,10 +256,10 @@ struct PathBar: View {
         // Local folders: worked out once per folder. This runs on every redraw of the bar (each
         // step of a drag selection), and every folder on the way up is asked for its disk and
         // its localized name, which waits on a slow share.
-        let key = url.plainFolder
+        let key = url.plainURL
         if let known = Self.localParts[key] { return known }
-        let home = FileManager.default.homeDirectoryForCurrentUser.plainFolder
-        let trash = TrashStore.shared.url.plainFolder
+        let home = FileManager.default.homeDirectoryForCurrentUser.plainURL
+        let trash = TrashStore.shared.url.plainURL
         var list: [CrumbPart] = []
         var current = key
         while true {
