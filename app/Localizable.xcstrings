@@ -42187,6 +42187,88 @@
         }
       }
     },
+    "“%@” was not moved: it was changed outside the viewer, or could not be checked." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ se nepřesunul: změnil se mimo prohlížeč, nebo ho nešlo ověřit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde nicht bewegt: Die Datei wurde außerhalb der Bildanzeige geändert oder konnte nicht geprüft werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no se ha movido: se modificó fuera del visor o no se pudo comprobar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’a pas été déplacé : le fichier a été modifié hors de la visionneuse ou n’a pas pu être vérifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è stato spostato: è stato modificato fuori dal visualizzatore o non è stato possibile controllarlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie przeniesiono „%@”: plik zmieniono poza przeglądarką lub nie udało się go sprawdzić."
+          }
+        }
+      }
+    },
+    "“%@” was not renamed: it was changed outside the viewer, or could not be checked." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ se nepřejmenoval: změnil se mimo prohlížeč, nebo ho nešlo ověřit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde nicht umbenannt: Die Datei wurde außerhalb der Bildanzeige geändert oder konnte nicht geprüft werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no se ha renombrado: se modificó fuera del visor o no se pudo comprobar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’a pas été renommé : le fichier a été modifié hors de la visionneuse ou n’a pas pu être vérifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è stato rinominato: è stato modificato fuori dal visualizzatore o non è stato possibile controllarlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie zmieniono nazwy „%@”: plik zmieniono poza przeglądarką lub nie udało się go sprawdzić."
+          }
+        }
+      }
+    },
     "Some items could not be copied, so they were left in the original folder: %@" : {
       "comment" : "After a move; %@ is a list of file names",
       "localizations" : {
