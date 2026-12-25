@@ -198,6 +198,8 @@ enum FileUndo {
                                 if let result { trashed.append(Step(from: url, to: result as URL)) }
                             } catch let error as CocoaError where error.code == .featureUnsupported {
                                 noTrash.append(url)
+                            } catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {
+                                // Gone already: what Undo wanted.
                             } catch {
                                 failed.append((url, error))
                             }
