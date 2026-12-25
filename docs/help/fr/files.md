@@ -56,7 +56,7 @@ Clic droit sur une ou plusieurs images > Convertir l’image… ouvre une fenêt
 
 ⌘⌫ place la sélection dans la corbeille, d’où elle peut être remise en place. Sur un partage réseau sans corbeille, Bamboo demande d’abord, car les fichiers seraient supprimés définitivement. Là où une suppression est irréversible, la question a Annuler pour choix par défaut : Retour et Échap annulent tous les deux.
 
-La corbeille de la barre latérale l’ouvre. macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Bamboo affiche donc un bouton qui ouvre la bonne page de Réglages Système. Activez-y Bamboo Files et rouvrez la corbeille. Vider la corbeille demande confirmation avant de supprimer quoi que ce soit. La commande vide aussi la corbeille des autres disques connectés, et la question le précise.
+La corbeille de la barre latérale l’ouvre. macOS ne permet qu’aux apps disposant de l’accès complet au disque de voir le contenu de la corbeille. Bamboo affiche donc un bouton qui ouvre la bonne page de Réglages Système. Activez-y Bamboo Files et rouvrez la corbeille. Vider la corbeille demande confirmation avant de supprimer quoi que ce soit. La commande vide aussi la corbeille des autres disques connectés, et la question le précise. Un disque qui met plus de deux secondes à répondre, par exemple parce qu’il doit démarrer, est laissé de côté ; videz à nouveau la corbeille une fois qu’il est prêt.
 
 Les fichiers sur les serveurs SFTP, FTP et S3 n’ont pas de corbeille : leur suppression est définitive, et Bamboo le signale avant de supprimer.
 

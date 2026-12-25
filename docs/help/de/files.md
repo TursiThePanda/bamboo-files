@@ -56,7 +56,7 @@ Rechtsklick auf ein oder mehrere Bilder > Bild umwandeln … öffnet ein Fenster
 
 ⌘⌫ legt die Auswahl in den Papierkorb, aus dem sie zurückgelegt werden kann. Auf einer Netzwerkfreigabe ohne Papierkorb fragt Bamboo vorher, weil die Dateien endgültig gelöscht würden. Wo sich ein Löschen nicht widerrufen lässt, ist in der Rückfrage „Abbrechen“ die Standardwahl: Der Zeilenschalter und Esc brechen beide ab.
 
-Der Papierkorb in der Seitenleiste öffnet ihn. macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen, deshalb zeigt Bamboo eine Taste, die die richtige Seite der Systemeinstellungen öffnet. Aktivieren Sie dort Bamboo Files und öffnen Sie den Papierkorb erneut. „Papierkorb entleeren“ fragt nach, bevor etwas gelöscht wird. Dabei wird auch der Papierkorb der anderen verbundenen Volumes entleert, und die Frage sagt das.
+Der Papierkorb in der Seitenleiste öffnet ihn. macOS erlaubt nur Apps mit Festplattenvollzugriff, in den Papierkorb zu sehen, deshalb zeigt Bamboo eine Taste, die die richtige Seite der Systemeinstellungen öffnet. Aktivieren Sie dort Bamboo Files und öffnen Sie den Papierkorb erneut. „Papierkorb entleeren“ fragt nach, bevor etwas gelöscht wird. Dabei wird auch der Papierkorb der anderen verbundenen Volumes entleert, und die Frage sagt das. Ein Volume, das länger als zwei Sekunden für die Antwort braucht, etwa weil die Festplatte erst anlaufen muss, wird ausgelassen; entleeren Sie den Papierkorb erneut, sobald es bereit ist.
 
 Dateien auf SFTP-, FTP- und S3-Servern haben keinen Papierkorb: Sie werden endgültig gelöscht, und Bamboo sagt das vor dem Löschen.
 

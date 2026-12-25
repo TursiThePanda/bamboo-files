@@ -56,7 +56,7 @@ Clic destro su una o più immagini > Converti immagine… apre una finestra con 
 
 ⌘⌫ sposta la selezione nel Cestino, da cui può essere ripristinata. Su una condivisione di rete senza Cestino, Bamboo prima chiede, perché i file verrebbero eliminati definitivamente. Dove un’eliminazione non si può annullare, la domanda ha Annulla come scelta predefinita: sia Invio sia Esc annullano.
 
-Il Cestino nella barra laterale lo apre. macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco, quindi Bamboo mostra un pulsante che apre la pagina giusta di Impostazioni di Sistema. Attiva lì Bamboo Files e riapri il Cestino. Svuota il Cestino chiede conferma prima di eliminare qualsiasi cosa. Svuota anche il Cestino degli altri dischi collegati, e lo dice nella domanda.
+Il Cestino nella barra laterale lo apre. macOS consente di guardare nel Cestino solo alle app con Accesso completo al disco, quindi Bamboo mostra un pulsante che apre la pagina giusta di Impostazioni di Sistema. Attiva lì Bamboo Files e riapri il Cestino. Svuota il Cestino chiede conferma prima di eliminare qualsiasi cosa. Svuota anche il Cestino degli altri dischi collegati, e lo dice nella domanda. Un disco che impiega più di due secondi a rispondere, per esempio perché deve avviarsi, viene saltato; svuota di nuovo il Cestino quando è pronto.
 
 I file sui server SFTP, FTP e S3 non hanno un Cestino: eliminarli è definitivo, e Bamboo lo dice prima di eliminarli.
 

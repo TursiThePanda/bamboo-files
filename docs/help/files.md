@@ -56,7 +56,7 @@ Right-click one or more pictures > Convert Image… opens a window with the form
 
 ⌘⌫ moves the selection to the Trash, where it can be put back. On a network share without a Trash, Bamboo asks first, because the files would be deleted for good. Where a delete cannot be taken back, the question has Cancel as its default, so both Return and Esc cancel.
 
-The Trash in the sidebar opens it. macOS lets only apps with Full Disk Access look inside the Trash, so Bamboo shows a button that opens the right page of System Settings. Turn Bamboo Files on there and open the Trash again. Empty Trash asks before it deletes anything. It also empties the Trash of the other disks that are connected, and says so in the question.
+The Trash in the sidebar opens it. macOS lets only apps with Full Disk Access look inside the Trash, so Bamboo shows a button that opens the right page of System Settings. Turn Bamboo Files on there and open the Trash again. Empty Trash asks before it deletes anything. It also empties the Trash of the other disks that are connected, and says so in the question. A disk that takes more than two seconds to answer, such as one that has to spin up, is left out; empty the Trash again once it is awake.
 
 Files on SFTP, FTP and S3 servers have no Trash: deleting them is permanent, and Bamboo says so before it deletes.
 

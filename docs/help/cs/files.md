@@ -56,7 +56,7 @@ Pravým kliknutím na jeden nebo více obrázků > Převést obrázek… otevře
 
 ⌘⌫ přesune výběr do koše, odkud ho můžete vrátit zpět. Na síťové sdílené složce, která koš nemá, se Bamboo nejdřív zeptá, protože soubory by se smazaly natrvalo. Kde smazání nejde vzít zpět, je výchozí volbou dotazu Zrušit, takže Return i Esc mazání zruší.
 
-Koš otevřete kliknutím na Koš v postranním panelu. macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku, a proto Bamboo zobrazí tlačítko, které otevře správnou stránku Nastavení systému. Tam Bamboo Files zapněte a koš otevřete znovu. Příkaz Vysypat koš se před smazáním čehokoli zeptá. Vysype i koše ostatních připojených disků a v dotazu to uvede.
+Koš otevřete kliknutím na Koš v postranním panelu. macOS dovolí nahlížet do koše jen aplikacím s plným přístupem k disku, a proto Bamboo zobrazí tlačítko, které otevře správnou stránku Nastavení systému. Tam Bamboo Files zapněte a koš otevřete znovu. Příkaz Vysypat koš se před smazáním čehokoli zeptá. Vysype i koše ostatních připojených disků a v dotazu to uvede. Disk, který neodpoví do dvou sekund (například se teprve roztáčí), se vynechá; až se probudí, vysypte koš znovu.
 
 Soubory na serverech SFTP, FTP a S3 koš nemají. Jejich smazání je trvalé a Bamboo vás na to před smazáním upozorní.
 

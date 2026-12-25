@@ -56,7 +56,7 @@ Clic derecho en una o varias imágenes > Convertir imagen… abre una ventana co
 
 ⌘⌫ traslada la selección a la Papelera, desde donde se puede devolver a su sitio. En un recurso compartido de red sin Papelera, Bamboo pregunta antes, porque los archivos se eliminarían definitivamente. Donde una eliminación no se puede deshacer, la opción predeterminada de la pregunta es Cancelar: tanto Retorno como Esc cancelan.
 
-La Papelera de la barra lateral la abre. macOS solo deja mirar dentro de la Papelera a las apps con Acceso total al disco, así que Bamboo muestra un botón que abre la página correcta de Ajustes del Sistema. Activa Bamboo Files allí y vuelve a abrir la Papelera. Vaciar Papelera pregunta antes de eliminar nada. También vacía la Papelera de los demás discos conectados, y lo dice en la pregunta.
+La Papelera de la barra lateral la abre. macOS solo deja mirar dentro de la Papelera a las apps con Acceso total al disco, así que Bamboo muestra un botón que abre la página correcta de Ajustes del Sistema. Activa Bamboo Files allí y vuelve a abrir la Papelera. Vaciar Papelera pregunta antes de eliminar nada. También vacía la Papelera de los demás discos conectados, y lo dice en la pregunta. Un disco que tarda más de dos segundos en responder, por ejemplo porque tiene que arrancar, queda fuera; vuelve a vaciar la Papelera cuando esté listo.
 
 Los archivos de servidores SFTP, FTP y S3 no tienen Papelera: eliminarlos es permanente, y Bamboo lo avisa antes de eliminarlos.
 

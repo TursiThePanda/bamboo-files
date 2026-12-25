@@ -56,7 +56,7 @@ Kliknięcie prawym przyciskiem jednego lub kilku obrazów > Konwertuj obraz… o
 
 ⌘⌫ przenosi zaznaczenie do Kosza, skąd można je odłożyć z powrotem. Na udziale sieciowym bez Kosza Bamboo najpierw pyta, bo pliki zostałyby usunięte na dobre. Tam, gdzie usunięcia nie da się cofnąć, domyślnym wyborem pytania jest Anuluj: zarówno Return, jak i Esc anulują.
 
-Kosz na pasku bocznym otwiera Kosz. macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku, dlatego Bamboo pokazuje przycisk, który otwiera właściwą stronę Ustawień systemowych. Włącz tam Bamboo Files i otwórz Kosz ponownie. Opróżnij Kosz pyta, zanim cokolwiek usunie. Opróżnia też Kosz na pozostałych podłączonych dyskach i informuje o tym w pytaniu.
+Kosz na pasku bocznym otwiera Kosz. macOS pozwala zaglądać do Kosza tylko aplikacjom z Pełnym dostępem do dysku, dlatego Bamboo pokazuje przycisk, który otwiera właściwą stronę Ustawień systemowych. Włącz tam Bamboo Files i otwórz Kosz ponownie. Opróżnij Kosz pyta, zanim cokolwiek usunie. Opróżnia też Kosz na pozostałych podłączonych dyskach i informuje o tym w pytaniu. Dysk, który odpowiada dłużej niż dwie sekundy, na przykład dlatego, że musi się rozkręcić, jest pomijany; opróżnij Kosz ponownie, gdy będzie gotowy.
 
 Pliki na serwerach SFTP, FTP i S3 nie mają Kosza: ich usunięcie jest trwałe i Bamboo informuje o tym przed usunięciem.
 
