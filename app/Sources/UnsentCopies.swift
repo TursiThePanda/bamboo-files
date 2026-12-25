@@ -53,12 +53,18 @@ struct UnsentCopies {
         }
     }
 
-    /// Puts the content back when the copy in the cache is gone. True when it did. Never writes over a file.
+    /// Puts the content back when the copy in the cache is gone. True when it did. Never writes over a file,
+    /// and a copy that broke off never lies under the name where edits are looked for.
     func restore(_ local: URL) -> Bool {
         let fm = FileManager.default
         guard let place = place(of: local), !fm.fileExists(atPath: local.path), fm.fileExists(atPath: place.path) else { return false }
-        try? fm.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return (try? fm.copyItem(at: place, to: local)) != nil
+        let folder = local.deletingLastPathComponent(), fresh = folder.appendingPathComponent(".back-" + UUID().uuidString)
+        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        guard (try? fm.copyItem(at: place, to: fresh)) != nil, renamex_np(fresh.path, local.path, UInt32(RENAME_EXCL)) == 0 else {
+            try? fm.removeItem(at: fresh)
+            return false
+        }
+        return true
     }
 
     /// The server has the edit, or the person gave it up.

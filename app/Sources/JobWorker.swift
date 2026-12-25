@@ -661,16 +661,27 @@ final class JobWorker: @unchecked Sendable {
 
     /// Items with the same name from different folders (search results, a tag): an archive holds
     /// each name once, and extracting a second one would overwrite the first (#52). Every one after the first
-    /// is copied (a clone on APFS) into a hidden folder beside the archive as "report 2.pdf". Names that
-    /// differ only in case count as the same, as they do on most disks.
-    private func numberDuplicates() throws -> (items: [URL], staging: URL?) {
+    /// is copied (a clone on APFS) into a temporary folder on the archive's disk as "report 2.pdf". Names that
+    /// differ only in case count as the same, as they do on most disks. `followLinks`: 7-Zip packs what a
+    /// link points to, and a relative link points nowhere from the temporary folder.
+    private func numberDuplicates(followLinks: Bool) throws -> (items: [URL], staging: URL?) {
         func key(_ name: String) -> String { name.precomposedStringWithCanonicalMapping.lowercased() }
         var used = Set(sources.map { key($0.lastPathComponent) })
         guard used.count < sources.count else { return (sources, nil) }
         let fm = FileManager.default
-        let staging = destination.appendingPathComponent(".bamboo-zip-\(UUID().uuidString)")
+        // Never inside a folder that is being packed: it would be copied into itself.
+        let staging: URL
+        if let own = try? fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destination, create: true) {
+            staging = own
+        } else {
+            staging = fm.temporaryDirectory.appendingPathComponent("bamboo-zip-\(UUID().uuidString)")
+        }
         do {
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            let real = staging.resolvingSymlinksInPath().path + "/"
+            guard !sources.contains(where: { real.hasPrefix($0.resolvingSymlinksInPath().path + "/") }) else {
+                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: destination.path])
+            }
             var seen: Set<String> = []
             let items = try sources.map { src -> URL in
                 let name = src.lastPathComponent
@@ -682,7 +693,8 @@ final class JobWorker: @unchecked Sendable {
                 var free: String { "\(stem) \(n)" + (ext.isEmpty ? "" : "." + ext) }
                 while !used.insert(key(free)).inserted { n += 1 }
                 let copy = staging.appendingPathComponent(free)
-                try fm.copyItem(at: src, to: copy)
+                let target = src.resolvingSymlinksInPath()
+                try fm.copyItem(at: followLinks && fm.fileExists(atPath: target.path) ? target : src, to: copy)
                 return copy
             }
             return (items, staging)
@@ -694,7 +706,7 @@ final class JobWorker: @unchecked Sendable {
 
     private func compress() -> Result {
         let sources: [URL], duplicates: URL?
-        do { (sources, duplicates) = try numberDuplicates() } catch { return .failed(error.localizedDescription) }
+        do { (sources, duplicates) = try numberDuplicates(followLinks: format == .sevenZip || password != nil || split != .none) } catch { return .failed(error.localizedDescription) }
         defer { if let duplicates { try? FileManager.default.removeItem(at: duplicates) } }
         if job.cancelRequested { return .cancelled }
         let name = sources.count == 1 ? sources[0].lastPathComponent : String(localized: "Archive", comment: "Name of a new archive made from several items")

@@ -36,6 +36,9 @@ final class RemoteEdits {
     private var saved: [EditRecord] = []
     private var timer: Timer?
     private let copies = UnsentCopies.standard
+    /// Local copies that were not there at the last look. Some apps save by deleting the file and
+    /// moving the new one in, so only a copy that is missing twice in a row is gone.
+    private var missing: Set<String> = []
 
     private init() {
         saved = EditRecords.load()
@@ -47,7 +50,13 @@ final class RemoteEdits {
             _ = copies.restore(local)
             let now = Self.stamp(local)
             switch EditRecords.state(record, now: now.map { (date: $0.0, size: $0.1) }) {
-            case .gone: continue
+            case .gone:
+                // The second copy could not be put back (a full disk): it stays the person's edit,
+                // and is tried again every second.
+                guard copies.exists(local) else { continue }
+                if let kept = copies.place(of: local).flatMap(Self.stamp) { (entry.date, entry.size) = kept }
+                entry.unsent = true
+                entry.restored = true
             case .clean: break
             case .changed:
                 // Not sent by itself: the person is asked first (`offerUnsent`).
@@ -103,7 +112,9 @@ final class RemoteEdits {
 
     /// Gives an edit up: the local copy goes to the Trash.
     private func discard(_ local: URL) -> Bool {
-        do { try FileManager.default.trashItem(at: local, resultingItemURL: nil) } catch {
+        // Only the second copy is left when the first one could not be put back.
+        let edit = Self.stamp(local) == nil ? copies.place(of: local) ?? local : local
+        do { try FileManager.default.trashItem(at: edit, resultingItemURL: nil) } catch {
             Alerts.error(String(localized: "Could not move \(local.lastPathComponent) to the Trash", comment: "%@ is a file name"), error)
             return false
         }
@@ -116,7 +127,7 @@ final class RemoteEdits {
     /// copy to open. An edit saved while it was on its way stays, and goes to the server as usual.
     func replaceCopy(_ local: URL, with fresh: URL?, serverModified: Date?) -> Bool {
         guard let fresh else { return false }
-        if hasUnsentEdits(local) { return true }
+        if hasUnsentEdits(local) { return Self.stamp(local) != nil || copies.restore(local) }
         do {
             if Self.stamp(local) != nil { try FileManager.default.removeItem(at: local) }
             try FileManager.default.moveItem(at: fresh, to: local)
@@ -140,7 +151,12 @@ final class RemoteEdits {
     /// between the two versions. False: do not open it. The local copy goes to the Trash when the
     /// server's version is wanted.
     func settleBeforeOpening(_ local: URL) -> Bool {
-        if watched[local.path] != nil { _ = copies.restore(local) }
+        if watched[local.path] != nil, Self.stamp(local) == nil, copies.exists(local), !copies.restore(local) {
+            // Nothing to open, and a download would take the place of the edit.
+            Alerts.error(String(localized: "“\(local.lastPathComponent)” has changes that are not on the server", comment: "%@ is a file name"),
+                         CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: local.path]))
+            return false
+        }
         guard let entry = watched[local.path], !entry.uploading, hasUnsentEdits(local),
               entry.unsent || !Settings.shared.uploadEditedFiles else { return true }
         let alert = NSAlert()
@@ -187,7 +203,8 @@ final class RemoteEdits {
     func hasUnsentEdits(_ local: URL) -> Bool {
         guard let entry = watched[local.path] else { return false }
         if entry.uploading { return true }
-        guard let (date, size) = Self.stamp(local) else { return false }
+        // Gone from the cache, but its second copy is there: still an edit.
+        guard let (date, size) = Self.stamp(local) else { return copies.exists(local) }
         return entry.unsent || Self.differs(date, size, entry)
     }
 
@@ -208,7 +225,11 @@ final class RemoteEdits {
     private func protect() {
         for path in watched.keys {
             let local = URL(fileURLWithPath: path)
-            guard let (date, _) = Self.stamp(local) else { _ = copies.restore(local); continue }
+            guard let (date, _) = Self.stamp(local) else {
+                if !missing.insert(path).inserted, copies.restore(local) { missing.remove(path) }
+                continue
+            }
+            missing.remove(path)
             if !hasUnsentEdits(local) { copies.drop(local); continue }
             // Wait until the app has finished writing. A copy that fails is tried again in a second.
             if Date().timeIntervalSince(date) > 0.8 { try? copies.keep(local) }
@@ -216,13 +237,18 @@ final class RemoteEdits {
     }
 
     private func check() {
+        let before = missing
         protect()
         guard Settings.shared.uploadEditedFiles else { return }
         for (path, entry) in watched where !entry.uploading
             && (entry.openedNow || Date().timeIntervalSince(entry.opened) < EditRecords.watchFor) {
             let local = URL(fileURLWithPath: path)
-            // Gone from the cache (cleared, or replaced by a fresh download being written): stop.
-            guard let (date, size) = Self.stamp(local) else { watched[path] = nil; continue }
+            guard let (date, size) = Self.stamp(local) else {
+                // Gone from the cache: stop, unless there is an edit whose second copy could not be
+                // put back yet. Forgetting that one would lose it.
+                if before.contains(path), !copies.exists(local) { watched[path] = nil; missing.remove(path) }
+                continue
+            }
             guard Self.differs(date, size, entry) else { continue }
             // Wait until the app has finished writing.
             guard Date().timeIntervalSince(date) > 0.8 else { continue }

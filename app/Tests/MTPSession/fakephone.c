@@ -1,8 +1,8 @@
 /* A phone in memory instead of libmtp, for app/MTPHelper/mtp-session.c. Its storage is like
  * Android's: names that differ only in case are one name, and a rename onto a taken name replaces
  * what was there without a word.
- * FAKEPHONE_GROW=<name>: that file is listed with 0 bytes the first time and whole after that, like a
- * picture that the phone is still writing. */
+ * FAKEPHONE_GROW=<name>: that file is listed with 0 bytes the first time, like a picture that the phone
+ * is still writing. Like libmtp, it keeps saying so until the object is taken out of its cache. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -63,7 +63,7 @@ LIBMTP_file_t *LIBMTP_Get_Files_And_Folders(LIBMTP_mtpdevice_t *d, uint32_t cons
         LIBMTP_file_t *f = LIBMTP_new_file_t();
         f->item_id = o[i].id;
         f->filename = strdup(o[i].name);
-        f->filesize = grow && !strcmp(grow, o[i].name) && !o[i].listed++ ? 0 : o[i].size;
+        f->filesize = grow && !strcmp(grow, o[i].name) && !o[i].listed ? 0 : o[i].size;
         f->filetype = o[i].folder ? LIBMTP_FILETYPE_FOLDER : LIBMTP_FILETYPE_UNKNOWN;
         f->next = list;
         list = f;
@@ -117,4 +117,5 @@ int LIBMTP_Get_File_To_File(LIBMTP_mtpdevice_t *d, uint32_t const id, char const
     return n == (ssize_t) x->size ? 0 : -1;
 }
 int LIBMTP_GetPartialObject(LIBMTP_mtpdevice_t *d, uint32_t const id, uint64_t off, uint32_t n, unsigned char **data, unsigned int *size) { (void) d; (void) id; (void) off; (void) n; (void) data; (void) size; return -1; }
+uint16_t ptp_remove_object_from_cache(PTPParams *p, uint32_t h) { (void) p; obj_t *x = get(h); if (x) x->listed = 1; return PTP_RC_OK; }
 uint16_t ptp_getthumb(PTPParams *p, uint32_t h, unsigned char **data, unsigned int *len) { (void) p; (void) h; (void) data; (void) len; return PTP_RC_NoThumbnailPresent; }

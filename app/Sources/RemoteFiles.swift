@@ -160,7 +160,9 @@ enum RemoteFiles {
     /// A cached copy is still good when its size and date match the server's.
     private static func isFresh(_ item: FileItem) -> Bool {
         let local = cacheURL(for: item.url)
-        guard let v = try? local.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]) else { return false }
+        // Up to 0.9.3 copies from an FTP server that tells no permissions could not be read by anyone (#64).
+        guard FileManager.default.isReadableFile(atPath: local.path),
+              let v = try? local.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]) else { return false }
         let sameSize = item.size == nil || Int64(v.fileSize ?? -1) == item.size
         let sameDate = item.modified == nil || abs((v.contentModificationDate ?? .distantPast).timeIntervalSince(item.modified!)) < 2
         return sameSize && sameDate

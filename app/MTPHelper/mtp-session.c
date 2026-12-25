@@ -563,7 +563,9 @@ static void do_get(const char *path, const char *local)
     g_cancel = 0;
     if (p.size == 0) {
         /* Listed while the phone was still making it, perhaps: ask again before taking it for an
-         * empty file, or a move would delete what has been written since (#6). */
+         * empty file, or a move would delete what has been written since (#6). libmtp remembers the
+         * size too, and would give the old one without asking the phone. */
+        ptp_remove_object_from_cache((PTPParams *) g_dev->params, p.handle);
         if (!children(p.storage, p.parent, 1)) { fail("io", "Could not read the folder."); return; }
         if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
         if (p.folder) { err("isdir", path); return; }

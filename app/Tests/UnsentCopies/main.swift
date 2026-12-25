@@ -34,6 +34,12 @@ check(!copies.restore(local) && text(local) == "two!", "a file that is there is 
 let before = date(local)
 try? fm.removeItem(at: root.appendingPathComponent("Caches"))
 check(copies.restore(local) && text(local) == "two!" && date(local) == before, "after the cache was cleared the edit is back, with its date")
+// The cache cannot be written to: nothing half there, and the second copy stays
+try? fm.removeItem(at: local)
+chmod(local.deletingLastPathComponent().path, 0o555)
+check(!copies.restore(local) && copies.exists(local) && text(copies.place(of: local)) == "two!", "when it cannot be put back, the second copy stays")
+chmod(local.deletingLastPathComponent().path, 0o755)
+check(copies.restore(local) && text(local) == "two!" && ((try? fm.contentsOfDirectory(atPath: local.deletingLastPathComponent().path)) ?? []) == ["site.html"], "and is put back at the next try, with nothing beside it")
 copies.drop(local)
 check(!copies.exists(local) && !fm.fileExists(atPath: copies.store.path) && text(local) == "two!", "once sent, the second copy and its folders are gone, the first one stays")
 check(copies.place(of: root.appendingPathComponent("elsewhere/a.txt")) == nil, "a file outside the cache is left alone")
