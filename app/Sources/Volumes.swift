@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import notify
 
 /// Mounted volumes, split into local disks and network shares. Follows mounts and unmounts.
 @MainActor
@@ -51,13 +52,65 @@ final class VolumesStore: ObservableObject {
     @Published private(set) var network: [Volume] = []
 
     private init() {
+        seenMounts = VolumesStore.shownMounts()
         refresh()
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification,
                      NSWorkspace.didRenameVolumeNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { FileIcons.forgetReal(); LocalNames.shared.forget(); VolumesStore.shared.refresh(); TrashStore.shared.refresh() }
+                MainActor.assumeIsolated {
+                    VolumesStore.shared.seenMounts = VolumesStore.shownMounts()
+                    VolumesStore.shared.mountsChanged()
+                }
             }
+        }
+        // NSWorkspace hears of mounts from a queue of CoreFoundation's that asks each disk about itself. A
+        // share that does not answer holds that queue for as long as it stays silent, and then no mount and
+        // no unmount is announced at all: the list of disks stood still until the minute timer of the saved
+        // servers came round, and a tab stayed on a disk that was gone. The kernel's own notices
+        // (kNotifyVFSMount, kNotifyVFSUnmount) ask no volume. They come for every mount on the Mac, also for
+        // those nobody is shown, so one only makes the app look at the mount table a second later.
+        // On the main queue: the block is checked for the main actor when it runs.
+        let noticed: @Sendable (Int32) -> Void = { _ in MainActor.assumeIsolated { VolumesStore.shared.lookAtMountsSoon() } }
+        for name in ["com.apple.system.kernel.mount", "com.apple.system.kernel.unmount"] {
+            var token: Int32 = 0
+            notify_register_dispatch(name, &token, DispatchQueue.main, noticed)
+        }
+    }
+
+    /// The volumes that are shown, as the lists were last brought up to date for them: mount point and what
+    /// is mounted there. From the mount table alone, which asks no volume.
+    private var seenMounts: [String: String] = [:]
+    private var looking = false
+
+    private nonisolated static func shownMounts() -> [String: String] {
+        Dictionary(MountTable.list().filter { $0.1.isBrowsable }.map { ($0.0, $0.1.from) }, uniquingKeysWith: { _, last in last })
+    }
+
+    /// A volume came, went or was renamed.
+    private func mountsChanged() {
+        FileIcons.forgetReal(); LocalNames.shared.forget(); refresh(); TrashStore.shared.refresh()
+    }
+
+    /// The kernel told of a mount or an unmount. NSWorkspace gets a second to tell of it itself, as it does
+    /// unless its queue is held. After that the mount table is compared with what the lists were made for.
+    private func lookAtMountsSoon() {
+        guard !looking else { return }
+        looking = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            MainActor.assumeIsolated { VolumesStore.shared.lookAtMounts() }
+        }
+    }
+
+    private func lookAtMounts() {
+        looking = false
+        let now = VolumesStore.shownMounts()
+        guard now != seenMounts else { return }
+        let gone = seenMounts.filter { now[$0.key] != $0.value }.map(\.key)
+        seenMounts = now
+        mountsChanged()
+        for path in gone {
+            NotificationCenter.default.post(name: .volumeGone, object: URL(fileURLWithPath: path, isDirectory: true))
         }
     }
 

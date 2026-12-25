@@ -8,6 +8,9 @@ extension Notification.Name {
     static let editPath = Notification.Name("BambooEditPath")
     /// Tags of files changed (object: Set<URL> of their folders); tabs showing them reload.
     static let tagsChanged = Notification.Name("BambooTagsChanged")
+    /// A volume left the mount table and NSWorkspace did not say so, because its queue waits for a share
+    /// that does not answer. object: the URL of the mount point. Posted on the main thread by VolumesStore.
+    static let volumeGone = Notification.Name("BambooVolumeGone")
     /// Puts the keyboard in the search field of a tab (object: the TabModel).
     static let focusSearch = Notification.Name("BambooFocusSearch")
     /// A folder to open or files to reveal arrived from another app; a window should take it.

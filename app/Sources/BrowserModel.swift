@@ -210,8 +210,10 @@ final class TabModel: ObservableObject, Identifiable {
         // A disk or phone that is ejected or unplugged takes its folders with it: go home
         // instead of showing a folder that is gone.
         unmountObserver = NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)
-            .sink { [weak self] note in
-                guard let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
+            .compactMap { $0.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL }
+            // The same from VolumesStore, for the time NSWorkspace cannot tell (see there).
+            .merge(with: NotificationCenter.default.publisher(for: .volumeGone).compactMap { $0.object as? URL })
+            .sink { [weak self] volume in
                 MainActor.assumeIsolated {
                     guard let self, self.url.isFileURL else { return }
                     let root = volume.plainPath
