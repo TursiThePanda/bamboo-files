@@ -29,7 +29,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Sidebar with favourites, recent files, disks, the Trash, cloud drives, servers and Finder tags
 - Hold a dragged item over a folder and it opens
 - Back and forward with a two-finger swipe or the side buttons of a mouse
-- Search by name: Spotlight on your disks, its own walk on network shares
+- Search by name: Spotlight on your disks, its own walk on network shares and in folders Spotlight does not index
 - Saved searches in the sidebar, run again with a click
 - Search on SFTP, FTP and S3 servers too, with progress, and saved in the sidebar
 - Space map: what takes the room in a folder or a disk, as cards you can open

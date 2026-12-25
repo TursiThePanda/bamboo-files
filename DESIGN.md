@@ -69,7 +69,7 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 ### Stage 3: search
 
 - Local disks: Spotlight through NSMetadataQuery. Instant, because the index already exists.
-- Network shares: Spotlight usually has no index there, so the app walks the folders itself and shows results as they arrive.
+- Network shares, and any folder Spotlight has nothing about (hidden, temporary, taken out of the index): the app walks the folders itself and shows results as they arrive.
 - Filters: name, kind, size, date. Searches can be saved to the sidebar.
 
 Built 2026-12-05 (name search): ⌘F, the magnifier in the header or the ≡ menu turns the path bar into a search field. Results follow the typing after a short pause and replace each other in the history, so Back goes to the folder, not through every letter. The search looks in the folder and every folder below it, by name, ignoring case and accents: Spotlight through the mdfind tool (the same helper Recents and tags use), and for a folder under /Volumes that Spotlight returns nothing for, a walk of the folder. At most 2000 results. Esc or ✕ goes back to the folder. Not on SFTP servers yet. Filters and saved searches are still to come.

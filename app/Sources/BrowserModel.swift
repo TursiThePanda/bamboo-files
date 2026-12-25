@@ -370,7 +370,7 @@ final class TabModel: ObservableObject, Identifiable {
             // folder at all could load (#8).
             let work: @Sendable (@escaping @Sendable () -> Bool) -> Result<[FileItem], Error> = { cancelled in
                 if let virtual = VirtualLocation(target) {
-                    return .success(order.sort(virtual.items(showHidden: showHidden)))
+                    return .success(order.sort(virtual.items(showHidden: showHidden, cancelled: cancelled)))
                 }
                 if target.isRemote {
                     do {

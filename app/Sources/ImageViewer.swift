@@ -1014,6 +1014,7 @@ final class ViewerWindow: NSWindow, NSWindowDelegate {
             switch key {
             case "+", "=": model.command(.zoomIn); return true
             case "-": model.command(.zoomOut); return true
+            case "0": model.command(.fit); return true
             case "1": model.command(.actual); return true
             default: break
             }
@@ -1791,7 +1792,7 @@ private struct PictureMenu: View {
                 Divider()
                 Button("Zoom In") {}.keyboardShortcut(keys.bigger)
                 Button("Zoom Out") {}.keyboardShortcut("-")
-                Button("Zoom to Fit") {}.keyboardShortcut("0")
+                Button("Zoom to Fit") {}.keyboardShortcut(DigitShortcuts.zero)
                 Button("Actual Size") {}.keyboardShortcut(DigitShortcuts.one)
                 Divider()
                 Button("Rotate Left") {}.keyboardShortcut("l")
@@ -1836,7 +1837,7 @@ private struct PictureMenu: View {
             Divider()
             Button("Zoom In") { model.command(.zoomIn) }.keyboardShortcut(keys.bigger)
             Button("Zoom Out") { model.command(.zoomOut) }.keyboardShortcut("-")
-            Button("Zoom to Fit") { model.command(.fit) }.keyboardShortcut("0")
+            Button("Zoom to Fit") { model.command(.fit) }.keyboardShortcut(DigitShortcuts.zero)
             Button("Actual Size") { model.command(.actual) }.keyboardShortcut(DigitShortcuts.one)
             Divider()
             Button("Rotate Left") { model.rotate(clockwise: false) }.keyboardShortcut("l").disabled(!model.rotatable)

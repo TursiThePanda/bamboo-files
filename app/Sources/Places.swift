@@ -61,7 +61,8 @@ enum VirtualLocation {
     }
 
     /// Runs the Spotlight query. Called off the main thread.
-    func items(showHidden: Bool) -> [FileItem] {
+    /// `cancelled`: the tab went elsewhere or more was typed, so nobody waits for the finds any more.
+    func items(showHidden: Bool, cancelled: () -> Bool = { false }) -> [FileItem] {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         switch self {
         case .recents:
@@ -82,7 +83,7 @@ enum VirtualLocation {
                 .filter { showHidden || !$0.contains("/.") }
                 .map { FileItem(url: URL(fileURLWithPath: $0)) }
         case .search(let text, let folder):
-            return Self.search(text, in: folder, showHidden: showHidden).map { FileItem(url: $0) }
+            return Self.search(text, in: folder, showHidden: showHidden, cancelled: cancelled).map { FileItem(url: $0) }
         }
     }
 
@@ -91,7 +92,7 @@ enum VirtualLocation {
     /// Spotlight first (fast, the whole disk is indexed); a folder Spotlight does not index
     /// (network shares, external disks with indexing off, hidden and temporary folders, folders
     /// taken out of the index in System Settings) is walked instead: "Nothing found" must be true.
-    static func search(_ text: String, in folder: URL, showHidden: Bool) -> [URL] {
+    static func search(_ text: String, in folder: URL, showHidden: Bool, cancelled: () -> Bool = { false }) -> [URL] {
         let escaped = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         let found = Spotlight.find("kMDItemFSName == \"*\(escaped)*\"cd", in: folder.path)
             .filter { showHidden || !hidden($0, below: folder.path) }
@@ -102,6 +103,7 @@ enum VirtualLocation {
         let options: FileManager.DirectoryEnumerationOptions = showHidden ? [] : [.skipsHiddenFiles]
         guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: options) else { return [] }
         for case let url as URL in walker {
+            if cancelled() { return [] }
             if url.lastPathComponent.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
                 results.append(url)
                 if results.count >= searchLimit { break }

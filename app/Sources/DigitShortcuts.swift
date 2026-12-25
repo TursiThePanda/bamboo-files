@@ -1,7 +1,7 @@
 import SwiftUI
 import Carbon
 
-/// Keeps ⌘1 and ⌘2 of the menus as the digits, the way Finder's are, on every keyboard layout.
+/// Keeps ⌘0, ⌘1 and ⌘2 of the menus as the digits, the way Finder's are, on every keyboard layout.
 ///
 /// `.keyboardShortcut("2")` becomes the character the current layout types on that key: on a Czech
 /// keyboard the menu showed ⌘ě. `localization: .custom` leaves the digit in the menu. AppKit then no
@@ -23,6 +23,7 @@ final class DigitShortcuts: ObservableObject {
 
     private init() { layoutChanged() }
 
+    static let zero = KeyboardShortcut("0", modifiers: .command, localization: .custom)
     static let one = KeyboardShortcut("1", modifiers: .command, localization: .custom)
     static let two = KeyboardShortcut("2", modifiers: .command, localization: .custom)
     /// Read in a view that observes `shared`, so the menu follows a change of the layout.
@@ -47,12 +48,13 @@ final class DigitShortcuts: ObservableObject {
         if now != plus { plus = now }
     }
 
-    /// ⌘ with the key 1 or 2 of the number row as ⌘1 or ⌘2, and ⌘ with the "+" of the numeric keypad as
+    /// ⌘ with the key 0, 1 or 2 of the number row as ⌘0, ⌘1 or ⌘2, and ⌘ with the "+" of the numeric keypad as
     /// the key of Bigger Icons and Zoom In. Every other event as it came.
     nonisolated static func translated(_ event: NSEvent, plus: String) -> NSEvent {
         guard event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command else { return event }
         let key: String
         switch Int(event.keyCode) {
+        case kVK_ANSI_0: key = "0"
         case kVK_ANSI_1: key = "1"
         case kVK_ANSI_2: key = "2"
         case kVK_ANSI_KeypadPlus: key = plus
