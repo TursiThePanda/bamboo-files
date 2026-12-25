@@ -35,13 +35,17 @@ final class RemoteEdits {
     private var watched: [String: Watched] = [:] { didSet { save() } }
     private var saved: [EditRecord] = []
     private var timer: Timer?
+    private let copies = UnsentCopies.standard
 
     private init() {
         saved = EditRecords.load()
         for record in saved {
             guard let remote = URL(string: record.remote) else { continue }
             var entry = Watched(remote: remote, date: record.date, size: record.size, serverModified: record.serverModified, opened: record.opened)
-            let now = Self.stamp(URL(fileURLWithPath: record.local))
+            let local = URL(fileURLWithPath: record.local)
+            // The cache was cleared while an edit waited: its second copy takes the place.
+            _ = copies.restore(local)
+            let now = Self.stamp(local)
             switch EditRecords.state(record, now: now.map { (date: $0.0, size: $0.1) }) {
             case .gone: continue
             case .clean: break
@@ -104,6 +108,7 @@ final class RemoteEdits {
             return false
         }
         watched[local.path] = nil
+        copies.drop(local)
         return true
     }
 
@@ -135,6 +140,7 @@ final class RemoteEdits {
     /// between the two versions. False: do not open it. The local copy goes to the Trash when the
     /// server's version is wanted.
     func settleBeforeOpening(_ local: URL) -> Bool {
+        if watched[local.path] != nil { _ = copies.restore(local) }
         guard let entry = watched[local.path], !entry.uploading, hasUnsentEdits(local),
               entry.unsent || !Settings.shared.uploadEditedFiles else { return true }
         let alert = NSAlert()
@@ -197,7 +203,20 @@ final class RemoteEdits {
         return (date, v.fileSize ?? 0)
     }
 
+    /// Keeps a second copy of every edit the server does not have, outside the cache that macOS may
+    /// clear, and puts it back when the first one is gone (#77).
+    private func protect() {
+        for path in watched.keys {
+            let local = URL(fileURLWithPath: path)
+            guard let (date, _) = Self.stamp(local) else { _ = copies.restore(local); continue }
+            if !hasUnsentEdits(local) { copies.drop(local); continue }
+            // Wait until the app has finished writing. A copy that fails is tried again in a second.
+            if Date().timeIntervalSince(date) > 0.8 { try? copies.keep(local) }
+        }
+    }
+
     private func check() {
+        protect()
         guard Settings.shared.uploadEditedFiles else { return }
         for (path, entry) in watched where !entry.uploading
             && (entry.openedNow || Date().timeIntervalSince(entry.opened) < EditRecords.watchFor) {

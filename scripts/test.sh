@@ -112,6 +112,11 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/edit-records-tests"
 "$OUT/edit-records-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/UnsentCopies.swift" "$ROOT/app/Tests/UnsentCopies/main.swift" \
+    -o "$OUT/unsent-copies-tests"
+"$OUT/unsent-copies-tests"
+sh "$ROOT/app/Tests/MTPSession/run.sh"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SourceItems.swift" "$ROOT/app/Tests/SourceItems/main.swift" \
     -o "$OUT/source-items-tests"
 "$OUT/source-items-tests" "$OUT"
