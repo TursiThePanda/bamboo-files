@@ -295,6 +295,12 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         return objects
     }
 
+    /// All of the folder is under its new name, but some of the originals could not be deleted.
+    struct OriginalsLeft: LocalizedError {
+        let underlying: Error
+        var errorDescription: String? { underlying.localizedDescription }
+    }
+
     /// S3 cannot rename: copy on the server, then delete. A folder is every object under it.
     func rename(_ from: String, to: String) throws { try rename(from, to: to, cancelled: { false }) }
 
@@ -347,7 +353,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         // One deleted by somebody else in between must not come back under the new name.
         let still = Set(objects.map(\.key))
         for key in copied.keys where !still.contains(key) { _ = try? send("DELETE", bucket: tb, key: toPrefix + key.dropFirst(fromPrefix.count)) }
-        if let failed { throw failed }
+        if let failed { throw OriginalsLeft(underlying: failed) }
     }
 
     /// One request up to 5 GB; bigger objects in parts (see S3ServerCopy).

@@ -98,7 +98,7 @@ extension JobWorker {
                     // S3 copies object by object and then deletes, and something of it did not work. Under a temporary name
                     // there is nothing but what this move put there, so it can go back.
                     if replacing, there == true, back() { throw error }
-                    throw SafeReplace.Divided(from: src.path, to: landing.path, underlying: error)
+                    throw SafeReplace.Divided(from: src.path, to: landing.path, underlying: error, whole: !replacing && error is S3Client.OriginalsLeft)
                 }
             }
             guard replacing else { return }

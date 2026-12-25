@@ -707,7 +707,12 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     }
     /// Something went, or it is not known what an operation did: asked anew next time.
     private func forget(_ paths: String...) {
-        known.withLock { for path in paths { $0[Self.place(path).folder] = nil; $0[path] = nil } }
+        known.withLock { known in
+            for path in paths {
+                known[Self.place(path).folder] = nil
+                known = known.filter { $0.key != path && !$0.key.hasPrefix(path + "/") }
+            }
+        }
     }
 
     func isPresent(_ path: String) throws -> Bool {

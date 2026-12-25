@@ -45,8 +45,13 @@ enum SafeReplace {
         let from: String
         let to: String
         let underlying: Error
+        /// All of it is at `to`; only some of the originals could not be deleted (S3).
+        var whole = false
         var errorDescription: String? {
-            String(localized: "The move did not finish (\(underlying.localizedDescription)). A part may be in \(to), the rest is in \(from). Nothing was deleted.",
+            if whole {
+                return String(localized: "Everything was copied, but the original could not be removed completely. \(underlying.localizedDescription)", comment: "After a move to another disk; %@ is the reason, a sentence of its own")
+            }
+            return String(localized: "The move did not finish (\(underlying.localizedDescription)). A part may be in \(to), the rest is in \(from). Nothing was deleted.",
                    comment: "First %@ is an error, the other two are paths on a server")
         }
     }

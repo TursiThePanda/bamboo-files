@@ -25,6 +25,24 @@ final class DigitShortcuts: NSObject {
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(layoutChanged),
             name: Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil)
         layoutChanged()
+        // The "+" of the numeric keypad stays in use beside "=".
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == UInt16(kVK_ANSI_KeypadPlus),
+                  event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command else { return event }
+            return MainActor.assumeIsolated { self?.pressPlus() ?? false } ? nil : event
+        }
+    }
+
+    private func pressPlus() -> Bool {
+        guard plus != "+" else { return false }
+        for sub in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
+            sub.update()
+            if let i = sub.items.firstIndex(where: { $0.keyEquivalent == plus && $0.keyEquivalentModifierMask == .command && $0.isEnabled }) {
+                sub.performActionForItem(at: i)
+                return true
+            }
+        }
+        return false
     }
 
     /// The "+" of ⌘+ (Bigger Icons, Zoom In). On layouts that type "+" on a digit key (Czech, Slovak) that
