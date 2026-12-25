@@ -47,6 +47,13 @@ try:
 except Exception as e:
     print("note: evil.7z not made:", e)
 
+# A tar under the name of a 7z, which 7-Zip opens all the same: a hard link out of the folder, and one within.
+with tarfile.open(d + "/hardout.7z", "w") as t:
+    h = tarfile.TarInfo("h"); h.type = tarfile.LNKTYPE; h.linkname = "../in/hardout.7z"; t.addfile(h)
+with tarfile.open(d + "/hardin.7z", "w") as t:
+    i = tarfile.TarInfo("a.txt"); i.size = 1; t.addfile(i, io.BytesIO(b"x"))
+    h = tarfile.TarInfo("b.txt"); h.type = tarfile.LNKTYPE; h.linkname = "a.txt"; t.addfile(h)
+
 # About 1.5 GB (stored, so it is I/O bound) that takes a while to unpack: for cancel and the killed service.
 with open(src + "/random.bin", "wb") as f:
     for _ in range(1500):

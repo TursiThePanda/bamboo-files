@@ -52,6 +52,14 @@ for name in ["plain.zip", "plain.7z", "split.7z.001", "plain.rar"] {
     }
 }
 
+unpack("hardout.7z") { o in
+    if case .failed(let m) = o { check("a hard link out of the folder is refused", m.contains("hard link"), m) } else { check("a hard link out of the folder is refused", false, "\(o)") }
+}
+unpack("hardin.7z") { o in
+    let u = found(o)
+    check("a hard link within the archive is fine", u != nil && text(u!.appendingPathComponent("b.txt")) == "x", "\(o)")
+}
+
 // Encrypted zip: needs a password, wrong then right.
 do {
     let s = ArchiverSession()

@@ -110,6 +110,7 @@ int LIBMTP_Move_Object(LIBMTP_mtpdevice_t *d, uint32_t id, uint32_t s, uint32_t 
     if (!x || gone || getenv("FAKEPHONE_NOMOVE")) return -1;
     for (int i = 0; i < 64; i++) if (o[i].used && o[i].parent == parent && !strcasecmp(o[i].name, x->name)) return -1;
     x->parent = parent;
+    if (getenv("FAKEPHONE_SLYMOVE")) { x->id += 1000; return -1; }   /* moved, under a new handle, and says it did not */
     return 0;
 }
 int LIBMTP_Send_File_From_File_Descriptor(LIBMTP_mtpdevice_t *d, int const fd, LIBMTP_file_t *const f, LIBMTP_progressfunc_t const cb, void const *const data)

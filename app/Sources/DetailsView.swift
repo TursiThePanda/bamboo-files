@@ -341,6 +341,7 @@ struct DetailsView: NSViewRepresentable {
         /// Shows the columns chosen in Settings; Date Last Opened only in Recents.
         private func showColumns() {
             guard let table else { return }
+            if renaming != nil { changedWhileRenaming = true; return }
             var isRecents = false
             if case .recents = VirtualLocation(tab.url) { isRecents = true }
             let shown = Settings.shared.columns(pane: side)
@@ -438,6 +439,7 @@ struct DetailsView: NSViewRepresentable {
             guard let table else { return }
             let height = DetailsView.rowHeight(size)
             guard table.rowHeight != height else { return }
+            if renaming != nil { changedWhileRenaming = true; return }
             table.rowHeight = height
             table.reloadData()
             applySelection(tab.selection)
@@ -677,6 +679,14 @@ struct DetailsView: NSViewRepresentable {
             field.isEditable = true
             field.isSelectable = true
             table.window?.makeFirstResponder(field)
+            // No editor, no end of editing: the list must not wait for one.
+            guard field.currentEditor() != nil else {
+                renaming = nil
+                field.isEditable = false
+                field.isSelectable = false
+                showName(in: field, of: url)
+                return
+            }
             // Select the name without the extension, like Finder.
             let name = field.stringValue as NSString
             let length = items[row].isBrowsable ? name.length : (NameExtension.stem(name as String) as NSString).length
@@ -701,6 +711,7 @@ struct DetailsView: NSViewRepresentable {
             // Not from here: the field that ends its editing is one of the table's own cells.
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.renaming == nil, self.changedWhileRenaming else { return }
+                self.resizeIcons(Settings.shared.listIconSize)
                 self.reload(self.tab.items)
             }
         }

@@ -43,7 +43,9 @@ check "when its last step fails, it goes back" "err	io	Could not move it. $ALL" 
 unset FAKEPHONE_NORENAME; export FAKEPHONE_NOMOVE=1
 check "a phone that moves nothing says so" "err	nomove	The phone does not move it." "$(ask "mv\t$D/foto.jpg\t$S/foto.jpg" | tail -1)"
 check "and the item keeps its place and name" "err	nomove	The phone does not move it. $ALL" "$(ask "${P}mv\t$D/foto.jpg\t$S/x.jpg" | tail -1) $(names "${P}mv\t$D/foto.jpg\t$S/x.jpg")"
-unset FAKEPHONE_NOMOVE
+unset FAKEPHONE_NOMOVE; export FAKEPHONE_SLYMOVE=1
+check "a move that the phone made and denied counts as made" "ok" "$(ask "mv\t$D/foto.jpg\t$S/foto.jpg" | tail -1)"
+unset FAKEPHONE_SLYMOVE
 check "a folder at the top of the storage (#87)" "ok" "$(ask "mkdir\t/Internal/New" | tail -1)"
 check "renamed there, the old name is gone" "New2" "$(ask "mkdir\t/Internal/New\nlist\t/Internal\nmv\t/Internal/New\t/Internal/New2\nlist\t/Internal" | tail -4 | grep New | cut -f2)"
 check "a file of the very same name is replaced" "new picture" "$(got "put\t$T/new\t$D/foto.jpg" $D/foto.jpg)"

@@ -267,7 +267,9 @@ final class ServerStore: ObservableObject {
             VolumesStore.shared.refresh()
             return mountURL
         case .failure(var message, let loginRefused):
-            if loginRefused, server.autoMount {
+            // Only a password that was sent can lock an account; without one (the Keychain was not
+            // open yet after a wake) the next try may well work.
+            if loginRefused, pass != nil, server.autoMount {
                 refused.insert(server.id)
                 message += " " + String(localized: "Bamboo will not try again by itself until you connect or edit the server.")
             }

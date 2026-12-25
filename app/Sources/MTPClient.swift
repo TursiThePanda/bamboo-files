@@ -267,7 +267,8 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     func createEmptyFile(_ path: String) throws { _ = try request(["touch", path]) }
     func removeRecursively(_ path: String) throws { _ = try request(["rm", path]) }
     func removeEmptyDirectory(_ path: String) throws {
-        guard try list(path).isEmpty else { throw RemoteError.connection(String(localized: "The folder is not empty.")) }
+        // The raw listing: list() leaves out names it does not trust, and those count too.
+        guard try request(["list", path]).isEmpty else { throw RemoteError.connection(String(localized: "The folder is not empty.")) }
         _ = try request(["rm", path])
     }
     func rename(_ from: String, to: String) throws { _ = try request(["mv", from, to]) }

@@ -581,8 +581,16 @@ static int give_place(item_t *it, uint32_t storage, uint32_t parent)
     cache_drop(it->storage, it->parent);
     folder_t *f = children(storage, parent, 1);
     smtpfs_entry_t *e = f ? find(f, it->name) : NULL;
-    int done = e && (r == 0 || e->handle == it->handle);
-    if (done) it->handle = e->handle;
+    uint32_t now = e ? e->handle : 0;
+    int done = e && (r == 0 || now == it->handle);
+    if (e && !done) {
+        /* Refused, yet the name is there: moved under a new handle if the old folder has lost it. */
+        folder_t *from = children(it->storage, it->parent, 1);
+        done = from != NULL;
+        for (int i = 0; from && i < from->n; i++)
+            if (from->e[i].handle == it->handle) done = 0;
+    }
+    if (done) it->handle = now;
     if (done || (!f && r == 0)) { it->storage = storage; it->parent = parent; }
     return done ? 0 : -1;
 }

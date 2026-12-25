@@ -148,11 +148,30 @@ final class Archiver: NSObject, ArchiverProtocol, @unchecked Sendable {
             // ditto do it. Without it 7-Zip leaves an empty file in place of such a link and calls the
             // whole archive broken (#51). It makes the links last, so nothing is written through them.
             if tool == ArchiverTool.sevenZip, r.status == 0 { Archiver.restoreAbsoluteLinks(in: s.output) }
+            // The switch lifts 7-Zip's check of hard links too, and one that leads out would hand over
+            // a file that is not from the archive. Such an archive is refused whole.
+            if r.status == 0, Archiver.sharesFileOutside(s.output) {
+                reply(ArchiverStatus.failed, "The archive holds a hard link to a file outside of it.", ""); return
+            }
             if s.wasCancelled { reply(ArchiverStatus.cancelled, "", ""); return }
             if r.status == 0 { reply(ArchiverStatus.done, "", s.output.path); return }
             if r.text.localizedCaseInsensitiveContains("wrong password") { reply(ArchiverStatus.password, r.text, ""); return }
             reply(ArchiverStatus.failed, r.text.isEmpty ? "extraction failed (\(r.status))" : r.text, "")
         }
+    }
+
+    /// True when a file in `folder` has more names (hard links) than are found in it. Those within the
+    /// archive are fine: RAR and tar keep them.
+    static func sharesFileOutside(_ folder: URL) -> Bool {
+        var names: [ino_t: (found: Int, all: Int)] = [:]
+        guard let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) else { return false }
+        for case let item as URL in walk {
+            var info = stat()
+            guard lstat(item.path, &info) == 0 else { return true }
+            guard (info.st_mode & S_IFMT) != S_IFDIR, info.st_nlink > 1 else { continue }
+            names[info.st_ino, default: (0, Int(info.st_nlink))].found += 1
+        }
+        return names.values.contains { $0.found < $0.all }
     }
 
     /// 7-Zip puts the folder it unpacks into before the target of an absolute link: "/etc/hosts" came

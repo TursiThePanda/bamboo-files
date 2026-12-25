@@ -25,7 +25,10 @@ enum RemoteTree {
         switch error {
         case RemoteError.status(let code, _): return ![6, 7].contains(code)   // no connection, connection lost
         case FTPError.reply(let code, _): return (500...599).contains(code) && code != 530
-        case S3Error.service(let status, _, _): return (400...499).contains(status)
+        case S3Error.service(let status, let code, _):
+            // A key or a clock that is wrong fails for every item alike.
+            return (400...499).contains(status) && status != 401
+                && !["ExpiredToken", "RequestTimeTooSkewed", "InvalidAccessKeyId", "SignatureDoesNotMatch"].contains(code)
         default: return false
         }
     }
@@ -116,6 +119,11 @@ enum RemoteTree {
                     if hooks.isCancelled() { return }
                     // Half of a file under its final name would look complete. (Of a folder only the empty one goes.)
                     if unlink(child.path) != 0 { rmdir(child.path) }
+                    // A phone does not say that it was this Mac's disk that is full.
+                    if let free = try? local.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity,
+                       !entry.attributes.isDirectory, Int64(entry.attributes.size ?? 0) > Int64(free) {
+                        throw CocoaError(.fileWriteOutOfSpace, userInfo: [NSFilePathErrorKey: child.path])
+                    }
                     hooks.fileDone?(Int64(entry.attributes.isDirectory ? 0 : entry.attributes.size ?? 0))
                     inside.leave(path, because: error.localizedDescription)
                 }
