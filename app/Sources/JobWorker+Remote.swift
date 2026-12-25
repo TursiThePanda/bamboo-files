@@ -249,12 +249,15 @@ extension JobWorker {
                 // reported as incomplete by the caller. A replace that already took the old item away,
                 // or was writing into it, keeps the new one: it is the only whole copy there.
                 let cancelled = error is Cancelled || job.cancelRequested
-                if error is SafeReplace.Stranded || error is SafeReplace.HalfWritten { throw error }
+                if error is SafeReplace.Stranded || error is SafeReplace.HalfWritten {
+                    if isPart { removeUnlessKept(landing, error) }
+                    throw error
+                }
                 if cancelled || replacing { removeLanding() } else if isPart {
                     // Half a file is of no use. A folder is: it gets its name, and the message says that it is incomplete.
                     var isDir: ObjCBool = false
                     let isFolder = fm.fileExists(atPath: landing.path, isDirectory: &isDir) && isDir.boolValue
-                    if !isFolder || (try? UnfinishedCopies.rename(landing, to: target)) == nil { removeLanding() }
+                    if error is UnfinishedCopies.NameTaken || !isFolder || (try? UnfinishedCopies.rename(landing, to: target)) == nil { removeLanding() }
                 }
                 if cancelled { throw Cancelled() }
                 throw error
@@ -270,7 +273,7 @@ extension JobWorker {
                 transfer: RemoteMerge.Move(
                     copy: { s, d in
                         do { return try put(s, at: d, replacing: false) } catch {
-                            if error is Cancelled || error is SafeReplace.Divided { throw error }
+                            if error is Cancelled || error is SafeReplace.Divided || error is UnfinishedCopies.NameTaken { throw error }
                             guard let text = incomplete(d) else { throw error }
                             throw Unfinished(errorDescription: error.localizedDescription + "\n" + text)
                         }
@@ -375,7 +378,7 @@ extension JobWorker {
                 var text = "\(src.lastPathComponent): \(error.localizedDescription)"
                 // A copy that stops halfway leaves what arrived under its final name (a replace takes it
                 // away again): the message must say so, and where it lies.
-                if !replacing, !sent, !(error is SafeReplace.Divided), let left = incomplete(target) { text += "\n" + left }
+                if !replacing, !sent, !(error is SafeReplace.Divided), !(error is UnfinishedCopies.NameTaken), let left = incomplete(target) { text += "\n" + left }
                 errors.append(text)
             }
         }
@@ -397,7 +400,13 @@ extension JobWorker {
     /// drop between two of them, and the way back then needs a new one. Returns where the old item
     /// is when it could not be removed.
     private func swapIn(_ new: String, for old: String, on client: () throws -> RemoteClient, slow: Bool) throws -> String? {
-        if slow { try SafeReplace.swapIn(new, for: old, on: client()); return nil }
+        if slow {
+            let server = try client()
+            let wasFile = (try? server.stat(old).isDirectory) == false
+            // A single file that is still there after a refused removal is as it was.
+            try SafeReplace.swapIn(new, for: old, on: server) { wasFile && (try? client().isPresent(old)) == true }
+            return nil
+        }
         let folder = (old as NSString).deletingLastPathComponent
         let aside = (folder == "/" ? "" : folder) + "/.bamboo-replaced-\(UUID().uuidString)"
         func isThere(_ path: String) -> Bool? {

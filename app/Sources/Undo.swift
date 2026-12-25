@@ -212,7 +212,10 @@ enum FileUndo {
                             var result: NSURL?
                             do {
                                 try FileManager.default.trashItem(at: url, resultingItemURL: &result)
-                                if let result { trashed.append(Step(from: url, to: result as URL)) }
+                                if let result {
+                                    trashed.append(Step(from: url, to: result as URL))
+                                    PutBack.shared.remember([(from: url, trashed: result as URL)])
+                                }
                             } catch let error as CocoaError where error.code == .featureUnsupported {
                                 noTrash.append(url)
                             } catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {
@@ -223,6 +226,7 @@ enum FileUndo {
                         }
                         return (trashed, kept, noTrash, failed)
                     }) ?? ([], false, [], [])
+                    TrashStore.shared.refresh()
                     if kept {
                         Alerts.error(String(localized: "Some items were left where they are"),
                                      detail: String(localized: "Something else has their name now, or new items were put into them since."))
@@ -418,7 +422,10 @@ enum FileUndo {
                         var result: NSURL?
                         guard exists(trashed), (try? FileManager.default.trashItem(at: url, resultingItemURL: &result)) != nil,
                               let newer = result as URL? else { return (nil, false) }
-                        if move(trashed, to: url) { return (newer, true) }
+                        if move(trashed, to: url) {
+                            PutBack.shared.remember([(from: url, trashed: newer)])
+                            return (newer, true)
+                        }
                         // Leave the newer file in place rather than an empty name.
                         _ = move(newer, to: url)
                         return (newer, false)

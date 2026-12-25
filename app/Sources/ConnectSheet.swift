@@ -152,7 +152,7 @@ struct ConnectSheet: View {
                 Spacer()
                 Button("Cancel") { attempt?.cancel(); dismiss() }.keyboardShortcut(.cancelAction)
                 if isEdit {
-                    Button("Save") { splitTyped(); store(); dismiss() }
+                    Button("Save") { if splitTyped() { store(); dismiss() } }
                 }
                 Button(isEdit ? String(localized: "Save and Connect") : String(localized: "Connect")) { connect() }
                     .keyboardShortcut(.defaultAction)
@@ -242,10 +242,18 @@ struct ConnectSheet: View {
     }
 
     /// An address typed by hand is split when it is used.
-    private func splitTyped() { if server.host.contains("://") || server.host.contains("/") || server.host.hasPrefix("\\\\") { fill(from: server.host) } }
+    /// False when it cannot be read: a password in it must not end up in the name of a server.
+    private func splitTyped() -> Bool {
+        let typed = server.host
+        guard typed.contains("://") || typed.contains("/") || typed.hasPrefix("\\\\") else { return true }
+        if fill(from: typed) || !typed.contains("://") { return true }
+        Alerts.error(String(localized: "The address cannot be read"),
+                     detail: String(localized: "Enter the server, folder, user name and password in their own fields."))
+        return false
+    }
 
     private func connect() {
-        splitTyped()
+        guard splitTyped() else { return }
         let s = finalServer()
         // An edited server is stored first: that is what takes its old password away. A new one
         // only when it has connected, so that a typing error leaves no broken server behind (#22).

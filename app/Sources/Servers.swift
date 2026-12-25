@@ -107,16 +107,17 @@ final class ServerStore: ObservableObject {
     private let writer: SavedList.Writer<Server>
 
     private init() {
-        var saved = SavedList.load(Server.self, key: key) ?? []
+        let loaded = SavedList.load(Server.self, key: key)
+        var saved = loaded ?? []
         // Up to 0.9.3 one storage class was set for all S3 servers (#29). Each takes it over, once.
         let old = "s3StorageClass"
         if let cls = UserDefaults.standard.string(forKey: old), !saved.isEmpty {
             for i in saved.indices where saved[i].proto == .s3 && saved[i].storageClass == nil && cls != "STANDARD" { saved[i].storageClass = cls }
         }
-        writer = SavedList.Writer(key: key, base: saved) { SavedListAlert.askStartOver(.servers) }
+        writer = SavedList.Writer(key: key, base: loaded ?? []) { SavedListAlert.askStartOver(.servers) }
         servers = saved
-        if UserDefaults.standard.string(forKey: old) != nil {
-            // didSet does not run in init.
+        if loaded != nil, UserDefaults.standard.string(forKey: old) != nil {
+            // didSet does not run in init. The writer knows the list as it was loaded, or it would see no change.
             writer.save(saved)
             UserDefaults.standard.removeObject(forKey: old)
         }
@@ -284,7 +285,7 @@ final class ServerStore: ObservableObject {
         case .failure(var message, let loginRefused):
             // Only a password that was sent can lock an account; without one (the Keychain was not
             // open yet after a wake) the next try may well work.
-            if loginRefused, pass != nil, server.autoMount {
+            if loginRefused, pass != nil, server.autoMount, servers.contains(where: { $0.id == server.id }) {
                 refused.insert(server.id)
                 message += " " + String(localized: "Bamboo will not try again by itself until you connect or edit the server.")
             }
@@ -407,6 +408,8 @@ final class ServerStore: ObservableObject {
         unsavedPins[server.id] = nil
         Keychain.delete(server.id)
         Keychain.delete(Askpass.pendingID(for: server.id))
+        // The attempt took over the place of a saved server with the same address and login.
+        if let target = server.remoteTarget, let other = servers.first(where: { $0.remoteTarget == target }) { registerRemote(other) }
     }
     /// The mount points there were when the last connection by hand began.
     private var mountedBefore: Set<String> = []

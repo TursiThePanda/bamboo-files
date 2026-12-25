@@ -399,8 +399,12 @@ struct DetailsView: NSViewRepresentable {
             if renaming != nil {
                 if tab.url == renamingIn { changedWhileRenaming = true; return }
                 // The tab shows another folder now: what was typed belongs to none of its items.
+                // Its field serves another row next, so it must not stay open for typing.
+                let field = (table?.window?.firstResponder as? NSText)?.delegate as? NSTextField
                 renaming = nil
                 table?.window?.makeFirstResponder(table)
+                field?.isEditable = false
+                field?.isSelectable = false
             }
             changedWhileRenaming = false
             guard let table else { items = list; return }

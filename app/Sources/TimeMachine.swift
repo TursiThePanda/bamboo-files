@@ -425,6 +425,7 @@ struct TimeMachineView: View {
             }
             do {
                 try FileManager.default.moveItem(at: temporary, to: original)
+                if let trashed { PutBack.shared.remember([(from: original, trashed: trashed as URL)]) }
             } catch {
                 // Something took the name in between (a sync client, an editor saving). The old
                 // version stays beside as a copy; the file goes back from the Trash if it can.

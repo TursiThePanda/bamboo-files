@@ -80,9 +80,13 @@ enum SafeReplace {
     }
 
     /// The last step, for a new item that is complete under `new`. The old one goes, then the
-    /// new one takes its name. If that rename fails the new one stays where it is (`Stranded`).
-    static func swapIn(_ new: String, for old: String, on store: ReplaceStore) throws {
-        try store.removeRecursively(old)
+    /// new one takes its name. If that rename fails the new one stays where it is (`Stranded`). So it does
+    /// when the old one was removed only in part. `oldIsWhole` tells that nothing of it went.
+    static func swapIn(_ new: String, for old: String, on store: ReplaceStore, oldIsWhole: () -> Bool = { false }) throws {
+        do { try store.removeRecursively(old) } catch {
+            if oldIsWhole() { throw error }
+            throw Stranded(path: new, underlying: error)
+        }
         do { try store.rename(new, to: old) } catch { throw Stranded(path: new, underlying: error) }
     }
 }

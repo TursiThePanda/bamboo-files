@@ -238,16 +238,24 @@ final class FileQueue: ObservableObject {
     }
 
     private func runNext() {
-        if running == nil, let job = jobs.first(where: { $0.state == .waiting && !isQuick($0) }),
+        if running == nil, let job = jobs.first(where: { $0.state == .waiting && !isQuick($0) }), keepsOrder(job),
            runningQuick.map({ Self.mayRunTogether(job, $0) }) ?? true {
             running = job
             start(job)
         }
-        if runningQuick == nil, let job = jobs.first(where: { $0.state == .waiting && isQuick($0) }),
+        if runningQuick == nil, let job = jobs.first(where: { $0.state == .waiting && isQuick($0) }), keepsOrder(job),
            running.map({ Self.mayRunTogether($0, job) }) ?? true {
             runningQuick = job
             start(job)
         }
+    }
+
+    /// No job goes before one that was asked for earlier and concerns the same place: an edit saved into a
+    /// folder goes before the move of that folder, and one saved after it goes after it.
+    private func keepsOrder(_ job: FileJob) -> Bool {
+        let quick = isQuick(job)
+        return jobs.prefix { $0 !== job }.filter { $0.state == .waiting && isQuick($0) != quick }
+            .allSatisfy { quick ? Self.mayRunTogether($0, job) : Self.mayRunTogether(job, $0) }
     }
 
     /// A phone does one thing at a time, so its files wait in line.
@@ -283,45 +291,60 @@ final class FileQueue: ObservableObject {
         Self.busyWorkers.withLock { $0 += 1 }
         Thread.detachNewThread {
             let result = worker.run()
+            Self.ended.withLock { $0.append((job, result)) }
             Self.busyWorkers.withLock { $0 -= 1 }
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    switch result {
-                    // An edit that is on the server is sent, even if Cancel came while it took its place.
-                    case .ok: job.state = job.cancelRequested && !job.overwrite ? .cancelled : .done
-                    case .cancelled: job.state = .cancelled
-                    case .failed(let message): job.state = .failed(message); Alerts.error(job.title, detail: message)
-                    }
-                    if !job.notices.isEmpty { Alerts.error(job.title, detail: job.notices.joined(separator: "\n")) }
-                    // Server folders and phones do not report changes: reload the ones this job touched.
-                    if !job.destination.isFileURL || Phones.contains(job.destination) { RemoteFiles.changed(job.destination) }
-                    if job.kind == .move {
-                        for src in job.sources where !src.isFileURL || Phones.contains(src) {
-                            RemoteFiles.changed(src.deletingLastPathComponent())
-                        }
-                    }
-                    // Registered first, so in the one undo group it runs last: after the new
-                    // items have left, the replaced ones come back from the Trash.
-                    // The new file is under the name of the replaced one: the viewer is told in the same message.
-                    if !job.overwrite { FileUndo.moved(job.replaced, arrived: job.arrived, action: job.kind == .move ? String(localized: "Move", comment: "Undo action name (Edit > Undo Move)") : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager) }
-                    if job.kind == .copy && !job.overwrite {
-                        FileUndo.created(job.transfers.map(\.to), action: job.duplicates ? String(localized: "Duplicate", comment: "Undo action name (Edit > Undo Duplicate)")
-                                            : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager, marks: job.marks)
-                    } else if job.kind == .move {
-                        FileUndo.moved(job.transfers, emptied: job.emptied, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"), in: job.undoManager)
-                    }
-                    job.onFinish?(job.state == .done)
-                    job.onFinish = nil
-                    if FileQueue.shared.running === job { FileQueue.shared.running = nil }
-                    if FileQueue.shared.runningQuick === job { FileQueue.shared.runningQuick = nil }
-                    FileQueue.shared.runNext()
-                    // Finished jobs leave the list after a moment.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-                        MainActor.assumeIsolated {
-                            if case .done = job.state { FileQueue.shared.jobs.removeAll { $0.id == job.id } }
-                        }
-                    }
-                }
+            DispatchQueue.main.async { MainActor.assumeIsolated { FileQueue.shared.finishEnded() } }
+        }
+    }
+
+    /// Jobs whose worker is through and whose result the app has not taken yet.
+    private nonisolated static let ended = OSAllocatedUnfairLock<[(FileJob, JobWorker.Result)]>(uncheckedState: [])
+
+    /// `onlyDone`: when quitting. The main queue may stand still then, and an edit that has reached the
+    /// server must not be asked about at the next start.
+    func finishEnded(onlyDone: Bool = false) {
+        let now = Self.ended.withLockUnchecked { list in
+            let taken = list.filter { entry in if !onlyDone { return true }; if case .ok = entry.1 { return true }; return false }
+            list.removeAll { entry in taken.contains { $0.0 === entry.0 } }
+            return taken
+        }
+        for (job, result) in now { finish(job, result) }
+    }
+
+    private func finish(_ job: FileJob, _ result: JobWorker.Result) {
+        switch result {
+        // An edit that is on the server is sent, even if Cancel came while it took its place.
+        case .ok: job.state = job.cancelRequested && !job.overwrite ? .cancelled : .done
+        case .cancelled: job.state = .cancelled
+        case .failed(let message): job.state = .failed(message); Alerts.error(job.title, detail: message)
+        }
+        if !job.notices.isEmpty { Alerts.error(job.title, detail: job.notices.joined(separator: "\n")) }
+        // Server folders and phones do not report changes: reload the ones this job touched.
+        if !job.destination.isFileURL || Phones.contains(job.destination) { RemoteFiles.changed(job.destination) }
+        if job.kind == .move {
+            for src in job.sources where !src.isFileURL || Phones.contains(src) {
+                RemoteFiles.changed(src.deletingLastPathComponent())
+            }
+        }
+        // Registered first, so in the one undo group it runs last: after the new
+        // items have left, the replaced ones come back from the Trash.
+        // The new file is under the name of the replaced one: the viewer is told in the same message.
+        if !job.overwrite { FileUndo.moved(job.replaced, arrived: job.arrived, action: job.kind == .move ? String(localized: "Move", comment: "Undo action name (Edit > Undo Move)") : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager) }
+        if job.kind == .copy && !job.overwrite {
+            FileUndo.created(job.transfers.map(\.to), action: job.duplicates ? String(localized: "Duplicate", comment: "Undo action name (Edit > Undo Duplicate)")
+                                : String(localized: "Copy", comment: "Undo action name (Edit > Undo Copy)"), in: job.undoManager, marks: job.marks)
+        } else if job.kind == .move {
+            FileUndo.moved(job.transfers, emptied: job.emptied, action: String(localized: "Move", comment: "Undo action name (Edit > Undo Move)"), in: job.undoManager)
+        }
+        job.onFinish?(job.state == .done)
+        job.onFinish = nil
+        if FileQueue.shared.running === job { FileQueue.shared.running = nil }
+        if FileQueue.shared.runningQuick === job { FileQueue.shared.runningQuick = nil }
+        FileQueue.shared.runNext()
+        // Finished jobs leave the list after a moment.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+            MainActor.assumeIsolated {
+                if case .done = job.state { FileQueue.shared.jobs.removeAll { $0.id == job.id } }
             }
         }
     }

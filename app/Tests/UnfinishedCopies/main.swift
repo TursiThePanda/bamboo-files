@@ -47,6 +47,13 @@ check(!fm.fileExists(atPath: left.path) && names(b).isEmpty, "what the crashed c
 check(fm.fileExists(atPath: inWork.path) && fm.fileExists(atPath: mine.path) && read(final) == "older", "nothing else is: another job's part, a file of a similar name, the item under the final name")
 check(names(notes).count == 1, "its note goes, the other one stays")
 
+// A part that could not be removed is left to the next start; a finished copy that is all there is never.
+let stuck = UnfinishedCopies(notes: notes); _ = stuck.name(beside: a.appendingPathComponent("s")); stuck.removeLater(); stuck.finished()
+check(names(notes).count == 2, "what could not be removed keeps its note")
+let only = UnfinishedCopies(notes: notes); _ = only.name(beside: a.appendingPathComponent("o")); only.removeLater(); only.keep(); only.finished()
+check(names(notes).count == 2, "a finished copy that must stay does not")
+names(notes).filter { name in !all.contains { $0.lastPathComponent == name } }.forEach { try? fm.removeItem(at: notes.appendingPathComponent($0)) }
+
 // The note of a folder that is not there waits.
 let away = UnfinishedCopies(notes: notes)
 _ = away.name(beside: root.appendingPathComponent("not connected/x"))
@@ -63,7 +70,7 @@ check(old.contains("999999-abcdef01") && !old.contains("4242-abcdef02") && !old.
 let part = a.appendingPathComponent(".p"), target = a.appendingPathComponent("t.txt")
 write(part, "new")
 do { try UnfinishedCopies.rename(part, to: final); check(false, "a taken name is refused") } catch {
-    check((error as NSError).code == Int(EEXIST) && read(final) == "older" && read(part) == "new", "a taken name is refused and both files stay")
+    check(error is UnfinishedCopies.NameTaken && read(final) == "older" && read(part) == "new", "a taken name is refused and both files stay")
 }
 sh("chmod +a 'everyone deny delete' '\(part.path)'; chflags uchg '\(part.path)'")
 do { try UnfinishedCopies.rename(part, to: target) } catch { check(false, "a locked file with an access list gets its name (\(error))") }

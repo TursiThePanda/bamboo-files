@@ -4992,6 +4992,47 @@
         }
       }
     },
+    "An item called “%@” appeared there in the meantime. It was left alone, and this one was not copied." : {
+      "comment" : "%@ is a file or folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mezitím se tam objevila položka „%@“. Zůstala, jak je, a tato se nezkopírovala."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inzwischen ist dort ein Objekt namens „%@“ aufgetaucht. Es blieb unberührt, und dieses wurde nicht kopiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entretanto ha aparecido allí un ítem llamado «%@». Se ha dejado como estaba y este no se ha copiado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un élément nommé « %@ » y est apparu entre-temps. Il est resté tel quel, et celui-ci n’a pas été copié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel frattempo è comparso un elemento chiamato “%@”. È rimasto com’era e questo non è stato copiato."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W międzyczasie pojawiła się tam rzecz o nazwie „%@”. Pozostała bez zmian, a ta nie została skopiowana."
+          }
+        }
+      }
+    },
     "“%@” is already there. A phone does not tell upper and lower case apart, so it would be replaced." : {
       "comment" : "%@ is the name of a file on the phone",
       "localizations" : {
@@ -15187,6 +15228,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wprowadź hasło, aby je rozpakować."
+          }
+        }
+      }
+    },
+    "Enter the server, folder, user name and password in their own fields." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadejte server, složku, uživatelské jméno a heslo do jejich vlastních polí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geben Sie Server, Ordner, Benutzername und Passwort in ihre eigenen Felder ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce el servidor, la carpeta, el nombre de usuario y la contraseña en sus propios campos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le serveur, le dossier, le nom d’utilisateur et le mot de passe dans leurs propres champs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci server, cartella, nome utente e password nei rispettivi campi."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisz serwer, folder, nazwę użytkownika i hasło w ich własnych polach."
           }
         }
       }
@@ -34911,6 +34992,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak klucza dostępu lub tajnego klucza. Edytuj serwer i wprowadź oba."
+          }
+        }
+      }
+    },
+    "The address cannot be read" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresu nejde přečíst"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Adresse kann nicht gelesen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer la dirección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’adresse ne peut pas être lue"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere l’indirizzo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można odczytać adresu"
           }
         }
       }

@@ -41,7 +41,14 @@ final class JobWorker: @unchecked Sendable {
     /// Takes an unfinished copy away. When that does not work it is said, also after Cancel.
     func removePart(_ part: URL) {
         if UnfinishedCopies.remove(part) { return }
+        parts.removeLater()
         job.notices.append(String(localized: "The unfinished copy could not be removed: \(part.path)", comment: "%@ is a path"))
+    }
+
+    /// After a swap that failed: the new copy goes, unless it is the only one left (`Stranded`).
+    func removeUnlessKept(_ part: URL, _ error: Error) {
+        guard let stranded = error as? SafeReplace.Stranded else { removePart(part); return }
+        if stranded.path == part.path { parts.keep() }
     }
 
     func run() -> Result {
@@ -151,8 +158,12 @@ final class JobWorker: @unchecked Sendable {
             try fm.moveItem(at: src, to: landing)
             if replacing {
                 do { try swapIn(landing, for: target) } catch {
-                    try? fm.moveItem(at: landing, to: src)
-                    throw error
+                    guard let stranded = error as? SafeReplace.Stranded else {
+                        try? fm.moveItem(at: landing, to: src)
+                        throw error
+                    }
+                    if (try? fm.moveItem(at: URL(fileURLWithPath: stranded.path), to: src)) != nil { throw stranded.underlying }
+                    throw stranded
                 }
             }
         } else {
@@ -162,8 +173,9 @@ final class JobWorker: @unchecked Sendable {
             let direct = !replacing && Phones.contains(target)
             let landing = direct ? target : parts.name(beside: target)
             do {
+                // Asked again, right before: copyfile would copy into a folder of that name, and it is not ours to remove.
+                if direct, FileUndo.exists(target) { throw UnfinishedCopies.NameTaken(name: target.lastPathComponent) }
                 do { try copy(src, to: landing) } catch {
-                    // The name on the phone was taken meanwhile: that item is not ours to remove.
                     let nsError = error as NSError
                     if direct, nsError.domain == NSPOSIXErrorDomain, nsError.code == Int(EEXIST) { throw error }
                     removePart(landing)
@@ -177,7 +189,7 @@ final class JobWorker: @unchecked Sendable {
                     do {
                         if replacing { try swapIn(landing, for: target) } else { try UnfinishedCopies.rename(landing, to: target) }
                     } catch {
-                        removePart(landing)
+                        removeUnlessKept(landing, error)
                         throw error
                     }
                 }
@@ -491,9 +503,16 @@ final class JobWorker: @unchecked Sendable {
         } catch let error as CocoaError where error.code == .featureUnsupported {
             // The volume has no Trash (most network shares). Any other error (no permission, a
             // locked file) is reported instead: deleting for good is not what was asked.
-            try FileManager.default.removeItem(at: url)
+            var info = stat()
+            let isFolder = lstat(url.path, &info) == 0 && info.st_mode & S_IFMT == S_IFDIR
+            do { try FileManager.default.removeItem(at: url) } catch {
+                // A part of the folder may be gone already.
+                if isFolder { throw HalfRemoved(underlying: error) }
+                throw error
+            }
         }
     }
+    private struct HalfRemoved: Error { let underlying: Error }
 
     /// A hidden name in the folder of `url`, for an item that takes `url`'s place when it is complete.
     static func temporaryName(beside url: URL) -> URL {
@@ -505,13 +524,23 @@ final class JobWorker: @unchecked Sendable {
     func swapIn(_ new: URL, for old: URL) throws {
         let fm = FileManager.default
         let trashedBefore = job.replaced.count
-        try removeForReplace(old)
-        do { try UnfinishedCopies.rename(new, to: old); job.arrived.append(old) } catch {
-            if job.replaced.count > trashedBefore, let step = job.replaced.last,
-               (try? fm.moveItem(at: step.to, to: step.from)) != nil {
-                job.replaced.removeLast()
+        do {
+            try removeForReplace(old)
+            try UnfinishedCopies.rename(new, to: old)
+            job.arrived.append(old)
+        } catch {
+            if job.replaced.count > trashedBefore {
+                if let step = job.replaced.last, (try? fm.moveItem(at: step.to, to: step.from)) != nil { job.replaced.removeLast() }
+                throw error
             }
-            throw error
+            let half = error as? HalfRemoved
+            // Nothing happened to the old item.
+            if half == nil, FileUndo.exists(old), !(error is UnfinishedCopies.NameTaken) { throw error }
+            // A disk without a Trash: the old item is gone for good, so the new one stays, under a name that can be seen.
+            let place = FileQueue.uniqueURL(old), reason = half?.underlying ?? error
+            guard (try? UnfinishedCopies.rename(new, to: place)) != nil else { throw SafeReplace.Stranded(path: new.path, underlying: reason) }
+            if place == old { job.arrived.append(old); return }
+            throw SafeReplace.Stranded(path: place.path, underlying: reason)
         }
     }
 

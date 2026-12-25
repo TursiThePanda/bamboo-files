@@ -16,6 +16,10 @@ final class UnfinishedCopies {
     private let note: URL
     private var noted: Set<String> = []
     private var number = 0
+    /// Something could not be removed: the next start tries again.
+    private var waits = false
+    /// A finished copy could not get a name of its own and is all there is: its note must go, or the next start would delete it.
+    private var mustStay = false
 
     init(notes: URL = UnfinishedCopies.notes) {
         note = notes.appendingPathComponent("\(getpid())-\(token)")
@@ -39,11 +43,22 @@ final class UnfinishedCopies {
     }
 
     func finished() {
-        if !noted.isEmpty { try? FileManager.default.removeItem(at: note) }
+        if !noted.isEmpty, !waits || mustStay { try? FileManager.default.removeItem(at: note) }
         noted = []
     }
 
-    /// Gives a finished copy its name. Never over an item that has it: throws EEXIST then.
+    func removeLater() { waits = true }
+    func keep() { mustStay = true }
+
+    /// Something else got the name while the copy was on its way.
+    struct NameTaken: LocalizedError {
+        let name: String
+        var errorDescription: String? {
+            String(localized: "An item called “\(name)” appeared there in the meantime. It was left alone, and this one was not copied.", comment: "%@ is a file or folder name")
+        }
+    }
+
+    /// Gives a finished copy its name. Never over an item that has it: throws `NameTaken` then.
     /// A locked item, or one that denies being deleted (Documents and the like do), could not be renamed: the
     /// lock and the access list are lifted for the moment of the rename.
     static func rename(_ part: URL, to target: URL) throws {
@@ -73,6 +88,7 @@ final class UnfinishedCopies {
                 if locks != 0 { lchflags(target.path, info.st_flags) }
             }
         }
+        if code == EEXIST { throw NameTaken(name: target.lastPathComponent) }
         if code != 0 { throw error(code) }
     }
 

@@ -27,14 +27,14 @@ enum QuitGuard {
         alert.assignKeys(returnButton: nil, cancel: 1)
         guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         FileQueue.shared.cancelAll()
-        guard FileQueue.isWorking else { return .terminateNow }
+        guard FileQueue.isWorking else { FileQueue.shared.finishEnded(onlyDone: true); return .terminateNow }
         // The run loop is in a mode of its own now, and the main queue may stand still (when the quit
         // itself came from it), so a timer looks at the worker's own flag.
         let end = Date().addingTimeInterval(patience)
         let timer = Timer(timeInterval: 0.1, repeats: true) { timer in
             guard !FileQueue.isWorking || Date() > end else { return }
             timer.invalidate()
-            MainActor.assumeIsolated { NSApp.reply(toApplicationShouldTerminate: true) }
+            MainActor.assumeIsolated { FileQueue.shared.finishEnded(onlyDone: true); NSApp.reply(toApplicationShouldTerminate: true) }
         }
         RunLoop.main.add(timer, forMode: .common)
         RunLoop.main.add(timer, forMode: .modalPanel)
