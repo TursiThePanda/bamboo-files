@@ -10,25 +10,26 @@ struct TabStrip: View {
     /// Where the active tab is, so the strip's band and the line under it leave a gap there:
     /// the active tab is the top of the page below, like a tab on a paper folder (David 2026-12-06).
     @State private var activeFrame: CGRect?
+    @State private var width: CGFloat = 0
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     nonisolated private static let space = "tabStrip"
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            ForEach(Array(pane.tabs.enumerated()), id: \.element.id) { index, tab in
-                let active = tab.id == pane.activeTabID
-                // A line between two inactive tabs, as in a browser.
-                let nextActive = index + 1 < pane.tabs.count && pane.tabs[index + 1].id == pane.activeTabID
-                TabButton(tab: tab, active: active, canClose: pane.tabs.count > 1,
-                          hint: hint(for: tab),
-                          divider: !active && !nextActive && index + 1 < pane.tabs.count,
-                          select: { pane.activeTabID = tab.id; window.focus(pane) },
-                          close: { pane.closeTab(tab.id) })
-                    .zIndex(active ? 1 : 0)
-                    .onGeometryChange(for: CGRect?.self) { active ? $0.frame(in: .named(Self.space)) : nil } action: { frame in
-                        if let frame { activeFrame = frame }
+            if crowded {
+                // Narrower than this no tab can be read: they scroll, and stay in their own pane.
+                ScrollViewReader { reader in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .bottom, spacing: 0) { tabs }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onAppear { reader.scrollTo(pane.activeTabID) }
+                    .onChange(of: pane.activeTabID) { _, id in reader.scrollTo(id) }
+                    .onChange(of: pane.tabs.count) { reader.scrollTo(pane.activeTabID) }
+                }
+            } else {
+                tabs
             }
             Button { pane.newTab(); window.focus(pane) } label: {
                 Image(systemName: "plus.square.on.square").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26)
@@ -38,13 +39,46 @@ struct TabStrip: View {
             .help(Tips.newTab)
             .padding(.leading, 4)
             .padding(.bottom, 2)
-            Spacer(minLength: 0)
+            if !crowded { Spacer(minLength: 0) }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, Self.margin)
         .padding(.top, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .coordinateSpace(.named(Self.space))
         .background { band }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private static let margin: CGFloat = 10
+    /// The New Tab button with the space before it.
+    private static let newTabWidth: CGFloat = 30
+
+    /// Where the tabs may be, in the strip's own space.
+    private func room(in width: CGFloat) -> ClosedRange<CGFloat> { Self.margin...max(Self.margin, width - Self.margin - Self.newTabWidth) }
+
+    /// The tabs do not fit side by side, even at their smallest.
+    private var crowded: Bool {
+        guard width > 0 else { return false }
+        let room = room(in: width)
+        return CGFloat(pane.tabs.count) * TabButton.smallest > room.upperBound - room.lowerBound
+    }
+
+    private var tabs: some View {
+        ForEach(Array(pane.tabs.enumerated()), id: \.element.id) { index, tab in
+            let active = tab.id == pane.activeTabID
+            // A line between two inactive tabs, as in a browser.
+            let nextActive = index + 1 < pane.tabs.count && pane.tabs[index + 1].id == pane.activeTabID
+            TabButton(tab: tab, active: active, canClose: pane.tabs.count > 1,
+                      hint: hint(for: tab),
+                      divider: !active && !nextActive && index + 1 < pane.tabs.count,
+                      select: { pane.activeTabID = tab.id; window.focus(pane) },
+                      close: { pane.closeTab(tab.id) })
+                .frame(width: crowded ? TabButton.smallest : nil)
+                .zIndex(active ? 1 : 0)
+                .onGeometryChange(for: CGRect?.self) { active ? $0.frame(in: .named(Self.space)) : nil } action: { frame in
+                    if let frame { activeFrame = frame }
+                }
+        }
     }
 
     /// A darker band behind the inactive tabs and a line along its bottom, both cut away where
@@ -55,7 +89,8 @@ struct TabStrip: View {
             var shape = Path(full)
             var line = Path()
             let y = size.height - 0.25
-            if let frame = activeFrame {
+            // Scrolled out of sight, the active tab leaves no gap.
+            if let frame = activeFrame, frame.minX >= room(in: size.width).lowerBound - 1, frame.maxX <= room(in: size.width).upperBound + 1 || !crowded {
                 let tab = frame.insetBy(dx: -BrowserTabShape.flare, dy: 0)
                 shape.addPath(BrowserTabShape().path(in: tab))
                 line.move(to: CGPoint(x: 0, y: y)); line.addLine(to: CGPoint(x: tab.minX, y: y))
@@ -84,6 +119,7 @@ private struct TabButton: View {
     @ObservedObject private var tint = IconTint.shared
     /// Redraws the title when the display name of a local folder arrives (BAM-150).
     @ObservedObject private var names = LocalNames.shared
+    static let smallest: CGFloat = 90
     let active: Bool
     let canClose: Bool
     /// Shown after the name when another tab has the same name ("funny  NAS").
@@ -132,7 +168,7 @@ private struct TabButton: View {
         .padding(.leading, 14)
         .padding(.trailing, 8)
         .frame(height: 28)
-        .frame(minWidth: 90, maxWidth: 220)
+        .frame(minWidth: Self.smallest, maxWidth: 220)
         .background {
             ZStack {
                 // The active tab has no fill of its own: it shows the page colour, the strip's

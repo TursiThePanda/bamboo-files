@@ -89,12 +89,13 @@ enum VirtualLocation {
     static let searchLimit = 2000
 
     /// Spotlight first (fast, the whole disk is indexed); a folder Spotlight does not index
-    /// (network shares, external disks with indexing off) is walked instead.
+    /// (network shares, external disks with indexing off, hidden and temporary folders, folders
+    /// taken out of the index in System Settings) is walked instead: "Nothing found" must be true.
     static func search(_ text: String, in folder: URL, showHidden: Bool) -> [URL] {
         let escaped = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         let found = Spotlight.find("kMDItemFSName == \"*\(escaped)*\"cd", in: folder.path)
-            .filter { showHidden || !$0.contains("/.") }
-        if !found.isEmpty || !folder.path.hasPrefix("/Volumes/") {
+            .filter { showHidden || !hidden($0, below: folder.path) }
+        if !found.isEmpty || (!folder.path.hasPrefix("/Volumes/") && Spotlight.knows(folder.path)) {
             return found.prefix(searchLimit).map { URL(fileURLWithPath: $0) }
         }
         var results: [URL] = []
@@ -108,6 +109,12 @@ enum VirtualLocation {
         }
         return results
     }
+
+    /// Hidden itself or in a hidden folder below the one searched. That one was opened by the
+    /// person, so its own dot does not count.
+    private static func hidden(_ path: String, below folder: String) -> Bool {
+        (path.hasPrefix(folder + "/") ? String(path.dropFirst(folder.count)) : path).contains("/.")
+    }
 }
 
 /// Spotlight through the system's mdfind tool.
@@ -115,6 +122,12 @@ enum Spotlight {
     static func find(_ query: String, in folder: String?) -> [String] {
         Tool.run("/usr/bin/mdfind", (folder.map { ["-onlyin", $0] } ?? []) + [query], errors: false)
             .output.split(separator: "\n").map(String.init)
+    }
+
+    /// Whether anything at all below the folder is in the index. No answer counts as no index.
+    static func knows(_ folder: String) -> Bool {
+        let count = Tool.run("/usr/bin/mdfind", ["-count", "-onlyin", folder, "kMDItemContentTypeTree == \"public.item\""], errors: false).output
+        return (Int(count.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0) > 0
     }
 
     static func lastUsed(_ path: String) -> Date? {

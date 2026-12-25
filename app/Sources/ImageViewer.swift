@@ -429,7 +429,8 @@ final class ViewerModel: ObservableObject {
         details = nil
         fileSize = nil
         fileModified = nil
-        rotatable = false
+        // The same picture loaded again after a turn can be turned again at once.
+        if !fresh { rotatable = false }
         infoTask?.cancel()
         infoTask = Task {
             // Stepping quickly: only the picture the user stays on asks for its extras.
