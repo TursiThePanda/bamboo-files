@@ -30,10 +30,10 @@ final class TrashStore: ObservableObject {
     /// Inside the home Trash or the Trash of another disk. By the path alone: views ask this
     /// while drawing.
     func contains(_ folder: URL) -> Bool {
-        let path = folder.standardizedFileURL.path
-        if (path + "/").hasPrefix(url.standardizedFileURL.path + "/") { return true }
+        let path = folder.plainPath
+        if (path + "/").hasPrefix(url.plainPath + "/") { return true }
         // "/.Trashes/501/…" on the start-up disk, "/Volumes/Name/.Trashes/501/…" on another.
-        let parts = folder.standardizedFileURL.pathComponents
+        let parts = folder.plainFolder.pathComponents
         guard let i = parts.firstIndex(of: ".Trashes"), i + 1 < parts.count, parts[i + 1] == String(getuid()) else { return false }
         return i == 1 || (i == 3 && parts[1] == "Volumes")
     }

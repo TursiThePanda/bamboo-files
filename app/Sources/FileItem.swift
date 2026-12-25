@@ -39,6 +39,26 @@ struct FileItem: Identifiable, Hashable {
         .creationDateKey, .addedToDirectoryDateKey, .tagNamesKey,
     ]
 
+    /// A folder by its address alone, nothing read from the disk: what a view shows until `init(url:)`,
+    /// run off the main thread, has the rest.
+    init(folder url: URL) {
+        self.url = url
+        self.name = url.lastPathComponent
+        self.displayName = url.lastPathComponent
+        self.isDirectory = true
+        self.isPackage = false
+        self.isHidden = url.lastPathComponent.hasPrefix(".")
+        self.size = nil
+        self.modified = nil
+        self.created = nil
+        self.added = nil
+        self.kind = ""
+        self.tags = []
+        self.permissions = ""
+        self.owner = ""
+        self.group = ""
+    }
+
     /// `known`: the address the list has for it already.
     init(url: URL, as known: URL? = nil) {
         let v = try? url.resourceValues(forKeys: Set(FileItem.resourceKeys))
@@ -253,6 +273,23 @@ extension URL {
     }
 
     var volumeURL: URL? { try? resourceValues(forKeys: [.volumeURLKey]).volume }
+
+    /// The path written one way ("." and ".." taken out, /tmp for /private/tmp), worked out from the text alone.
+    /// `standardizedFileURL` gives the same for an existing path, but it asks the disk, and so do
+    /// `URL(fileURLWithPath:)` and `appendingPathComponent` without `isDirectory`. A share that has stopped
+    /// answering holds such a call for as long as it stays silent, so nothing a view runs while it is drawn
+    /// may use them on a path that can be on a share (#101).
+    var plainPath: String {
+        guard isFileURL else { return path }
+        var p = standardized.path
+        for root in ["/private/tmp", "/private/var", "/private/etc"] where p == root || p.hasPrefix(root + "/") {
+            p.removeFirst("/private".count)
+        }
+        return p
+    }
+
+    /// The folder at `plainPath`, without asking the disk whether it is one.
+    var plainFolder: URL { URL(fileURLWithPath: plainPath, isDirectory: true) }
 }
 
 /// Unix permissions and owners, the way `ls -l` shows them.

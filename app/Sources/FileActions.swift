@@ -1,6 +1,7 @@
 import AppKit
 import Quartz
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// One entry of a context menu, built once and shown by both the details (AppKit) and icon (SwiftUI) views.
 struct FileAction {
@@ -178,7 +179,7 @@ enum FileActions {
         if urls.contains(where: ConvertOptions.accepts) {
             list.append(FileAction(title: String(localized: "Convert Image…", comment: "Context menu: change the format or size of the selected pictures")) { FileQueue.shared.convertImagesWithOptions(urls) })
         }
-        list.append(FileAction(title: String(localized: "Tags"), children: tagActions(urls)))
+        list.append(FileAction(title: String(localized: "Tags"), children: tagActions(urls, known: Dictionary(items.map { ($0.url, $0.tags) }, uniquingKeysWith: { a, _ in a }))))
         list.append(FileAction(title: String(localized: "Share"), shareURLs: urls))
         if items.count == 1, items[0].isBrowsable, !FavoritesStore.shared.contains(urls[0]) {
             list.append(FileAction(title: String(localized: "Add to Favourites")) { FavoritesStore.shared.add(urls[0]) })
@@ -256,9 +257,11 @@ enum FileActions {
     /// S3 and phones have none: the command always ended with an error there (#27).
     static func canChangePermissions(_ folder: URL) -> Bool { folder.isSFTP || folder.isFTP }
 
-    static func tagActions(_ urls: [URL]) -> [FileAction] {
+    /// `known`: the tags the list has read for these files already. The menus are built while the window
+    /// draws, and asking the files there held the window when their share did not answer (#101).
+    static func tagActions(_ urls: [URL], known: [URL: [String]] = [:]) -> [FileAction] {
         var list = TagStore.shared.tags.map { tag in
-            FileAction(title: tag.name, isChecked: urls.allSatisfy { TagStore.tags(of: $0).contains(tag.name) }) {
+            FileAction(title: tag.name, isChecked: urls.allSatisfy { (known[$0] ?? TagStore.tags(of: $0)).contains(tag.name) }) {
                 TagStore.toggle(tag.name, on: urls)
             }
         }
@@ -273,8 +276,7 @@ enum FileActions {
     }
 
     static func openWith(_ url: URL) -> [FileAction] {
-        let apps = NSWorkspace.shared.urlsForApplications(toOpen: url)
-        let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: url)
+        let (apps, defaultApp) = OpenWithApps.shared.apps(for: url)
         var seen = Set<String>()
         let list: [FileAction] = apps.compactMap { app in
             let name = FileManager.default.displayName(atPath: app.path)
@@ -529,5 +531,40 @@ enum TagDot {
         }
         cache[color] = image
         return image
+    }
+}
+
+/// The apps that can open a file, for the Open With menus.
+///
+/// macOS answers this from the file itself (its type and the app chosen for this one file), so it asks
+/// the disk, and the menus are built while the window draws: with the file on a share that did not answer,
+/// the window stood still (#101). The file is asked off the main thread; until it has answered, the menu
+/// holds the apps for the type its name says, which needs no disk.
+@MainActor
+final class OpenWithApps: ObservableObject {
+    static let shared = OpenWithApps()
+    private init() {}
+
+    private var known: [URL: (apps: [URL], standard: URL?)] = [:]
+    private var asked: Set<URL> = []
+
+    func apps(for url: URL) -> (apps: [URL], standard: URL?) {
+        if let found = known[url] { return found }
+        if asked.insert(url).inserted {
+            Task {
+                let found = try? await offMainBlocking { (NSWorkspace.shared.urlsForApplications(toOpen: url), NSWorkspace.shared.urlForApplication(toOpen: url)) }
+                asked.remove(url)
+                guard let found else { return }
+                // A few files only: the menus ask for the one selected.
+                if known.count > 50 { known.removeAll() }
+                known[url] = (found.0, found.1)
+                objectWillChange.send()
+                // The file may get another app later: asked again the next time it is needed.
+                try? await Task.sleep(for: .seconds(30))
+                known[url] = nil
+            }
+        }
+        guard let type = UTType(filenameExtension: url.pathExtension) else { return ([], nil) }
+        return (NSWorkspace.shared.urlsForApplications(toOpen: type), NSWorkspace.shared.urlForApplication(toOpen: type))
     }
 }

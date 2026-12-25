@@ -33,7 +33,7 @@ enum Phones {
     /// Whether `url` is on a phone.
     static func contains(_ url: URL) -> Bool {
         guard url.isFileURL else { return false }
-        let path = url.standardizedFileURL.path
+        let path = url.plainPath
         return mountPoints.withLock { points in
             points.contains { path == $0 || path.hasPrefix($0 + "/") }
         }

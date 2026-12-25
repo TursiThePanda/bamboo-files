@@ -20,7 +20,7 @@ enum VirtualLocation {
         case "search":
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "q" }?.value ?? ""
             guard !query.isEmpty, !url.path.isEmpty else { return nil }
-            self = .search(query, in: URL(fileURLWithPath: url.path))
+            self = .search(query, in: URL(fileURLWithPath: url.path, isDirectory: true))
         default: return nil
         }
     }

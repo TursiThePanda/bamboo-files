@@ -6,7 +6,7 @@ import SwiftUI
 extension FileQueue {
     /// Drop target helper: Finder's rule of move on the same disk, copy otherwise.
     func copyOrMove(_ urls: [URL], to folder: URL) {
-        let sources = urls.filter { $0.deletingLastPathComponent().standardizedFileURL != folder.standardizedFileURL }
+        let sources = urls.filter { $0.deletingLastPathComponent().plainPath != folder.plainPath }
         guard !sources.isEmpty else { return }
         let op = DropRules.operation(sources: sources, folder: folder, mask: [.copy, .move])
         if op == .move { move(sources, to: folder) } else { copy(sources, to: folder) }

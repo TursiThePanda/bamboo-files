@@ -585,7 +585,7 @@ final class ViewerModel: ObservableObject {
 
     func move(to folder: URL) {
         guard let url = current else { return }
-        if folder.standardizedFileURL == url.deletingLastPathComponent().standardizedFileURL { return }
+        if folder.plainPath == url.deletingLastPathComponent().plainPath { return }
         let target = folder.appendingPathComponent(url.lastPathComponent)
         guard begin(url) else { return }
         // Taken now, as in trash().

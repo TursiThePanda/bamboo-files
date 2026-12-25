@@ -371,7 +371,7 @@ final class ServerStore: ObservableObject {
 
     /// The saved servers mounted here stay disconnected until they are connected by hand.
     func pause(mountedAt url: URL) {
-        for server in servers where state(server).mountURL?.standardizedFileURL.path == url.standardizedFileURL.path { paused.insert(server.id) }
+        for server in servers where state(server).mountURL?.plainPath == url.plainPath { paused.insert(server.id) }
     }
 
     /// Mounts every auto-mount server that is not mounted. Used at launch, after wake and network changes.

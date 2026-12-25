@@ -201,7 +201,7 @@ final class TabModel: ObservableObject, Identifiable {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 // A folder URL may or may not end in a slash; compare paths for local folders.
-                let same = folder.isFileURL ? self.url.isFileURL && self.url.standardizedFileURL.path == folder.standardizedFileURL.path
+                let same = folder.isFileURL ? self.url.isFileURL && self.url.plainPath == folder.plainPath
                                             : self.url == folder.normalized
                 if same { self.reload() }
                 self.recheckHits(in: folder)
@@ -214,8 +214,8 @@ final class TabModel: ObservableObject, Identifiable {
                 guard let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
                 MainActor.assumeIsolated {
                     guard let self, self.url.isFileURL else { return }
-                    let root = volume.standardizedFileURL.path
-                    let path = self.url.standardizedFileURL.path
+                    let root = volume.plainPath
+                    let path = self.url.plainPath
                     if path == root || path.hasPrefix(root + "/") {
                         self.go(to: FileManager.default.homeDirectoryForCurrentUser, recordHistory: false)
                     }
@@ -241,7 +241,8 @@ final class TabModel: ObservableObject, Identifiable {
     // MARK: Navigation
 
     func go(to newURL: URL, recordHistory: Bool = true, keepSearch: Bool = false) {
-        let target = newURL.normalized
+        // A tab shows a folder: no need to ask the disk whether the address is one (see URL.plainPath).
+        let target = newURL.isFileURL ? newURL.plainFolder : newURL.normalized
         // Going anywhere else from the search field ends the search.
         if !keepSearch, searchText != nil, VirtualLocation(target).map({ if case .search = $0 { return false }; return true }) ?? true {
             searchText = nil

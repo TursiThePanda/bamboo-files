@@ -15,6 +15,12 @@ struct PreviewPane: View {
 
     var body: some View {
         content.frame(minWidth: Self.minWidth, idealWidth: 300)
+            // Read again when the folder was listed again: its date and tags may have changed.
+            .task(id: FolderRead(url: tab.url, listed: tab.isLoading)) {
+                let url = tab.url
+                guard url.isFileURL, !tab.isVirtual else { folderRead = nil; return }
+                if let item = try? await offMainBlocking({ FileItem(url: url) }), !Task.isCancelled, tab.url == url { folderRead = item }
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 3)
                     .opacity(flash ? 1 : 0).allowsHitTesting(false)
@@ -32,9 +38,15 @@ struct PreviewPane: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// Nothing selected: the folder itself, as ⌘I showed it before.
+    /// What the disk says about the tab's folder, read off the main thread.
+    @State private var folderRead: FileItem?
+
+    /// Nothing selected: the folder itself, as ⌘I showed it before. Until the disk has answered, and for as
+    /// long as a share does not, the folder by its address alone: reading it here held the window (#101).
     private var folder: FileItem? {
-        tab.url.isFileURL && !tab.isVirtual ? FileItem(url: tab.url) : nil
+        guard tab.url.isFileURL, !tab.isVirtual else { return nil }
+        if let folderRead, folderRead.url == tab.url { return folderRead }
+        return FileItem(folder: tab.url)
     }
 
     @ViewBuilder private var content: some View {
@@ -81,6 +93,12 @@ struct PreviewPane: View {
             }
         }
     }
+}
+
+/// When the preview pane reads its folder again: another folder, or the same one listed again.
+private struct FolderRead: Hashable {
+    let url: URL
+    let listed: Bool
 }
 
 /// Songs and films show a still picture, never a player (BAM-38, David's choice): a film a

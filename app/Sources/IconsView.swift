@@ -432,7 +432,7 @@ struct IconsView: View {
     }
 
     private func drop(_ urls: [URL], into folder: URL) {
-        let sources = urls.filter { $0.deletingLastPathComponent().standardizedFileURL != folder.standardizedFileURL && $0 != folder }
+        let sources = urls.filter { $0.deletingLastPathComponent().plainPath != folder.plainPath && $0 != folder }
         guard !sources.isEmpty else { return }
         let op = DropRules.operation(sources: sources, folder: folder, mask: [.copy, .move])
         if op == .move { FileQueue.shared.move(sources, to: folder) } else { FileQueue.shared.copy(sources, to: folder) }

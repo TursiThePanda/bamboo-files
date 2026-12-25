@@ -236,6 +236,8 @@ private struct FileCommands: View {
     @ObservedObject private var volumesStore = VolumesStore.shared
     /// The format in the title of Compress to ZIP.
     @ObservedObject private var settings = Settings.shared
+    /// Open With gets the file's own apps once the disk has answered.
+    @ObservedObject private var openWithApps = OpenWithApps.shared
 
     private var one: FileItem? { tab.flatMap { $0.selectedItems.count == 1 ? $0.selectedItems[0] : nil } }
     private var remote: Bool { tab?.url.isRemote ?? false }
@@ -247,7 +249,7 @@ private struct FileCommands: View {
     private var ejectable: [URL] {
         let store = volumesStore
         let volumes = (store.local + store.network).filter { $0.isEjectable || !$0.isLocal || $0.isPhone }.map(\.url)
-        let roots = urls.filter { url in volumes.contains { $0.standardizedFileURL.path == url.standardizedFileURL.path } }
+        let roots = urls.filter { url in volumes.contains { $0.plainPath == url.plainPath } }
         if !roots.isEmpty { return roots }
         guard let folder = tab?.url, folder.isFileURL else { return [] }
         // The innermost one: a disk image mounted inside another ejectable disk is the one meant.
@@ -373,7 +375,7 @@ private struct FileCommands: View {
             .keyboardShortcut("e")
             .disabled(ejectable.isEmpty)
         if local, !none {
-            Menu { ActionMenuContent(actions: FileActions.tagActions(urls)) } label: { Label("Tags", systemImage: "tag") }
+            Menu { ActionMenuContent(actions: FileActions.tagActions(urls, known: Dictionary((tab?.selectedItems ?? []).map { ($0.url, $0.tags) }, uniquingKeysWith: { a, _ in a }))) } label: { Label("Tags", systemImage: "tag") }
         } else {
             Button {} label: { Label("Tags", systemImage: "tag") }.disabled(true)
         }

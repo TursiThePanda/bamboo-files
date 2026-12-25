@@ -360,7 +360,7 @@ struct Sidebar: View {
         case .recents?: return .recents
         case .tag(let name)?: return .tag(name)
         case .search(let text, let folder)?:
-            return searches.items.first { !$0.isServer && $0.text == text && $0.folderURL.standardizedFileURL.path == folder.standardizedFileURL.path }
+            return searches.items.first { !$0.isServer && $0.text == text && $0.folderURL.plainPath == folder.plainPath }
                 .map { .search($0.id) }
         default: break
         }
@@ -369,13 +369,15 @@ struct Sidebar: View {
             // A server folder (SFTP, FTP, S3): its server's row when the tab shows the start folder.
             return servers.servers.first { servers.state($0).mountURL?.normalized == url.normalized }.map { .server($0.id) }
         }
-        let path = url.standardizedFileURL.path
-        if let fav = favorites.items.first(where: { $0.url.standardizedFileURL.path == path }) { return .favorite(fav.id) }
-        if let server = servers.servers.first(where: { servers.state($0).mountURL.map { $0.isFileURL && $0.standardizedFileURL.path == path } ?? false }) {
+        // By the text of the paths: this runs whenever the sidebar is drawn, and asking the disk here held the
+        // whole window while a share did not answer (#101).
+        let path = url.plainPath
+        if let fav = favorites.items.first(where: { $0.url.plainPath == path }) { return .favorite(fav.id) }
+        if let server = servers.servers.first(where: { servers.state($0).mountURL.map { $0.isFileURL && $0.plainPath == path } ?? false }) {
             return .server(server.id)
         }
         let folders = volumes.local.map(\.url) + [trash.url] + clouds.drives.map(\.url) + volumes.network.map(\.url)
-        return folders.first { $0.standardizedFileURL.path == path }.map(Row.folder)
+        return folders.first { $0.plainPath == path }.map(Row.folder)
     }
 
     /// What the list shows as selected.

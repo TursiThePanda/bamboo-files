@@ -162,12 +162,15 @@ enum MountTable {
 
     static func isMountPoint(_ path: String) -> Bool { entries()[path] != nil }
 
-    /// A path under /Volumes is usable when the volume it is on is mounted. Asked without touching
-    /// the volume itself; elsewhere the file system is local and simply asked.
+    /// A path under /Volumes is usable when the volume it is on is mounted, and so is a path on a volume
+    /// mounted anywhere else. Asked without touching the volume itself: one that sleeps or has stopped
+    /// answering would hold the caller (#35, #101). Elsewhere the file system is the start-up disk and simply asked.
     static func isAvailable(_ path: String) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: true)
-        guard parts.count >= 2, parts[0] == "Volumes" else { return FileManager.default.fileExists(atPath: path) }
-        return isMountPoint("/Volumes/" + parts[1])
+        let mounts = entries()
+        if parts.count >= 2, parts[0] == "Volumes" { return mounts["/Volumes/" + parts[1]] != nil }
+        if mounts.keys.contains(where: { $0 != "/" && (path == $0 || path.hasPrefix($0 + "/")) }) { return true }
+        return FileManager.default.fileExists(atPath: path)
     }
 
     private static func string<T>(_ tuple: T) -> String {

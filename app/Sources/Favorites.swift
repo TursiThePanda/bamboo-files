@@ -5,7 +5,8 @@ struct Favorite: Identifiable, Codable, Hashable {
     var id = UUID()
     var name: String
     var path: String
-    var url: URL { URL(fileURLWithPath: path) }
+    /// A favourite is a folder: said here, so that the disk is not asked (see URL.plainPath).
+    var url: URL { URL(fileURLWithPath: path, isDirectory: true) }
 }
 
 /// Sidebar favourites. Starts with the usual home folders; the user can change everything.
@@ -42,10 +43,10 @@ final class FavoritesStore: ObservableObject {
         return list
     }
 
-    func contains(_ url: URL) -> Bool { items.contains { $0.path == url.standardizedFileURL.path } }
+    func contains(_ url: URL) -> Bool { items.contains { $0.path == url.plainPath } }
 
     func add(_ url: URL) {
-        let path = url.standardizedFileURL.path
+        let path = url.plainPath
         guard !items.contains(where: { $0.path == path }) else { return }
         items.append(Favorite(name: url.lastPathComponent.isEmpty ? path : url.lastPathComponent, path: path))
     }

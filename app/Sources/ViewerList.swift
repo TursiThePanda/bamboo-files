@@ -144,7 +144,7 @@ struct ViewerList: Equatable {
     }
 
     private static func sameFolder(_ a: URL, _ b: URL) -> Bool {
-        a.deletingLastPathComponent().standardizedFileURL.path == b.deletingLastPathComponent().standardizedFileURL.path
+        a.deletingLastPathComponent().plainPath == b.deletingLastPathComponent().plainPath
     }
 }
 

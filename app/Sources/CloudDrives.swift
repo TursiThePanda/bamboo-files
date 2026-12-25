@@ -67,8 +67,8 @@ final class CloudDrives: ObservableObject {
     }
 
     func drive(at url: URL) -> Drive? {
-        let path = url.standardizedFileURL.path
-        return drives.first { $0.url.standardizedFileURL.path == path }
+        let path = url.plainPath
+        return drives.first { $0.url.plainPath == path }
     }
 
     /// "GoogleDrive-jan@example.com" -> "Google Drive (jan@example.com)", "OneDrive-Personal" ->
