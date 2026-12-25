@@ -93,11 +93,11 @@ check(!NetProtocol.volumeMatches(proto: .webdav, mine: https, share: "dav", remo
 // The same from the mount table, for a volume that does not answer (#101).
 func from(_ type: String, _ text: String) -> URL? { NetProtocol.mountSource(type: type, from: text) }
 let smbServer = url(.smb, nil, host: "nas.lan", share: "pub")
-check(NetProtocol.volumeMatches(proto: .smb, mine: smbServer, share: "pub", remote: from("smbfs", "//david@nas.lan/pub")), "mount table: an SMB share with a user name is the saved server's")
+check(NetProtocol.volumeMatches(proto: .smb, mine: smbServer, share: "pub", remote: from("smbfs", "//user@nas.lan/pub")), "mount table: an SMB share with a user name is the saved server's")
 check(NetProtocol.volumeMatches(proto: .smb, mine: smbServer, share: "pub", remote: from("smbfs", "//GUEST:@NAS.lan/Pub")), "mount table: guest and capitals")
-check(!NetProtocol.volumeMatches(proto: .smb, mine: smbServer, share: "pub", remote: from("smbfs", "//david@nas.lan/other")), "mount table: another share is not")
-check(!NetProtocol.volumeMatches(proto: .smb, mine: smbServer, share: "pub", remote: from("smbfs", "//david@other.lan/pub")), "mount table: another host is not")
-check(from("smbfs", "//david@nas.lan/My%20Files")?.path == "/My Files", "mount table: a space in the share's name")
+check(!NetProtocol.volumeMatches(proto: .smb, mine: smbServer, share: "pub", remote: from("smbfs", "//user@nas.lan/other")), "mount table: another share is not")
+check(!NetProtocol.volumeMatches(proto: .smb, mine: smbServer, share: "pub", remote: from("smbfs", "//user@other.lan/pub")), "mount table: another host is not")
+check(from("smbfs", "//user@nas.lan/My%20Files")?.path == "/My Files", "mount table: a space in the share's name")
 check(NetProtocol.volumeMatches(proto: .nfs, mine: nfs, share: "/volume1/photo", remote: from("nfs", "nas.lan:/volume1/photo")), "mount table: an NFS export")
 check(NetProtocol.volumeMatches(proto: .webdav, mine: https, share: "dav", remote: from("webdav", "https://nas.lan/dav/")), "mount table: a WebDAV folder")
 check(from("apfs", "/dev/disk3s1") == nil && from("smbfs", "odd") == nil && from("nfs", "nocolon") == nil, "mount table: a disk, and text that is no address, give none")
