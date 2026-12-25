@@ -26,6 +26,11 @@ check "a rename to FOTO.jpg does not replace foto.jpg" "$ALL" "$(names "mv\t$D/n
 check "a new folder and a new file neither" "err	case	Sub
 err	case	foto.jpg" "$(ask "mkdir\t$D/SUB\ntouch\t$D/Foto.jpg")"
 check "a file may change the case of its own name" "Café.txt FOTO.jpg Sub empty.txt new.jpg " "$(names "mv\t$D/foto.jpg\t$D/FOTO.jpg")"
+check "with its content, and no second entry" "old picture" "$(got "mv\t$D/foto.jpg\t$D/FOTO.jpg" $D/FOTO.jpg)"
+check "so may a folder" "Café.txt SUB empty.txt foto.jpg new.jpg " "$(names "mv\t$D/Sub\t$D/SUB")"
+export FAKEPHONE_NORENAME=FOTO.jpg
+check "when that breaks off half way, the old name is back" "$ALL" "$(names "mv\t$D/foto.jpg\t$D/FOTO.jpg")"
+unset FAKEPHONE_NORENAME
 check "a file of the very same name is replaced" "new picture" "$(got "put\t$T/new\t$D/foto.jpg" $D/foto.jpg)"
 check "a new name is sent" "new picture" "$(got "put\t$T/new\t$D/other.jpg" $D/other.jpg)"
 check "a delete goes by the exact name" "$ALL" "$(names "rm\t$D/FOTO.JPG")"

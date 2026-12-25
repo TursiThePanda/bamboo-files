@@ -521,6 +521,44 @@ static void do_rm(const char *path)
     ok();
 }
 
+static int same_but_case(const char *a, const char *b)
+{
+    CFStringRef x = CFStringCreateWithCString(NULL, a, kCFStringEncodingUTF8);
+    CFStringRef y = CFStringCreateWithCString(NULL, b, kCFStringEncodingUTF8);
+    int same = x && y ? CFStringCompare(x, y, kCFCompareCaseInsensitive | kCFCompareNonliteral) == kCFCompareEqualTo
+                      : strcasecmp(a, b) == 0;
+    if (x) CFRelease(x);
+    if (y) CFRelease(y);
+    return same;
+}
+
+/* Android answers a rename that changes only the case of a name with OK, but keeps a second, empty
+ * entry beside the item, and deleting that entry deletes the item (seen on a Samsung, 2026-12-25).
+ * Through a name of its own in between there is no second entry. 0 when done; else the item has its
+ * old name again, or `between` says under which one it is. */
+static int rename_case(const place_t *b, uint32_t handle, const char *old, char *between, size_t size)
+{
+    const char *dot = strrchr(old, '.');
+    folder_t *f = children(b->storage, b->parent, 1);
+    if (!f) return -1;
+    for (unsigned n = 0;; n++) {
+        snprintf(between, size, "bamboo-rename-%u-%u%s", handle, n, dot && dot != old && strlen(dot) < 16 ? dot : "");
+        if (!find_other_case(f, between, 0)) break;
+    }
+    int r = LIBMTP_Set_Object_String(g_dev, handle, LIBMTP_PROPERTY_ObjectFileName, between);
+    cache_drop(b->storage, b->parent);
+    if (r != 0) { *between = 0; return -1; }
+    /* The phone may have given it a new number. */
+    f = children(b->storage, b->parent, 1);
+    smtpfs_entry_t *e = f ? find(f, between) : NULL;
+    if (e) handle = e->handle;
+    LIBMTP_Clear_Errorstack(g_dev);
+    r = LIBMTP_Set_Object_String(g_dev, handle, LIBMTP_PROPERTY_ObjectFileName, b->name);
+    if (r != 0 && LIBMTP_Set_Object_String(g_dev, handle, LIBMTP_PROPERTY_ObjectFileName, old) == 0) *between = 0;
+    cache_drop(b->storage, b->parent);
+    return r;
+}
+
 static void do_mv(const char *from, const char *to)
 {
     place_t a, b;
@@ -543,10 +581,15 @@ static void do_mv(const char *from, const char *to)
         cache_drop(b.storage, b.parent);
     }
     if (strcmp(a.name, b.name) != 0) {
+        char between[64] = "";
         LIBMTP_Clear_Errorstack(g_dev);
-        if (LIBMTP_Set_Object_String(g_dev, a.handle, LIBMTP_PROPERTY_ObjectFileName, b.name) != 0) {
+        int r = same_but_case(a.name, b.name) ? rename_case(&b, a.handle, a.name, between, sizeof between)
+                                              : LIBMTP_Set_Object_String(g_dev, a.handle, LIBMTP_PROPERTY_ObjectFileName, b.name);
+        if (r != 0) {
             cache_drop(b.storage, b.parent);
-            fail("io", "Could not rename it.");
+            char text[160];
+            snprintf(text, sizeof text, *between ? "Could not rename it. It is now called %s." : "Could not rename it.", between);
+            fail("io", text);
             return;
         }
         cache_drop(b.storage, b.parent);

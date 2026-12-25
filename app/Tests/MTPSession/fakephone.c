@@ -1,6 +1,7 @@
 /* A phone in memory instead of libmtp, for app/MTPHelper/mtp-session.c. Its storage is like
  * Android's: names that differ only in case are one name, and a rename onto a taken name replaces
- * what was there without a word.
+ * what was there without a word. Like a Samsung, it keeps a second, empty entry after a rename that
+ * changes only the case. FAKEPHONE_NORENAME=<name>: a rename to that name fails.
  * FAKEPHONE_GROW=<name>: that file is listed with 0 bytes the first time, like a picture that the phone
  * is still writing. Like libmtp, it keeps saying so until the object is taken out of its cache. */
 #include <stdio.h>
@@ -85,7 +86,10 @@ int LIBMTP_Set_Object_String(LIBMTP_mtpdevice_t *d, uint32_t const id, LIBMTP_pr
     (void) d; (void) p;
     obj_t *x = get(id);
     if (!x) return -1;
+    const char *no = getenv("FAKEPHONE_NORENAME");
+    if (no && !strcmp(no, v)) return -1;
     replace_at(x, x->parent, v);
+    if (strcmp(x->name, v) && !strcasecmp(x->name, v)) { add(x->parent, v, 0, ""); return 0; }
     snprintf(x->name, sizeof x->name, "%s", v);
     return 0;
 }
