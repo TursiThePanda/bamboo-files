@@ -73,9 +73,10 @@ final class VolumesStore: ObservableObject {
         if let then { waiting.append(then) }
         guard !scanning else { again = true; return }
         scanning = true
-        Task.detached(priority: .userInitiated) {
-            let (loc, net) = VolumesStore.scan()
-            await MainActor.run { VolumesStore.shared.finish(loc, net) }
+        // On a Dispatch thread: the scan waits, and a thread of the cooperative pool must not.
+        Task {
+            guard let (loc, net) = try? await offMainBlocking({ VolumesStore.scan() }) else { return }
+            VolumesStore.shared.finish(loc, net)
         }
     }
 
@@ -95,35 +96,67 @@ final class VolumesStore: ObservableObject {
         for call in done { call() }
     }
 
+    private nonisolated static let keys: [URLResourceKey] = [
+        .volumeLocalizedNameKey, .volumeIsLocalKey, .volumeIsEjectableKey, .volumeIsRemovableKey,
+        .volumeIsInternalKey, .volumeURLForRemountingKey, .volumeIsBrowsableKey,
+    ]
+
+    /// What the last scans found, by mount point: used for a volume that does not answer now.
+    nonisolated(unsafe) private static var lastKnown: [String: Volume] = [:]
+    private nonisolated static let knownLock = NSLock()
+
+    /// The usual scan asks every volume, so one that has stopped answering held it for ever: the list of
+    /// disks was never brought up to date again and nothing that waits for a scan went on (#101). It gets
+    /// three seconds. After that, and for as long as it has not come back, the list is made from the mount
+    /// table, which answers without asking any volume, and each volume is asked on its own.
     private nonisolated static func scan() -> ([Volume], [Volume]) {
-        let keys: [URLResourceKey] = [
-            .volumeLocalizedNameKey, .volumeIsLocalKey, .volumeIsEjectableKey, .volumeIsRemovableKey,
-            .volumeIsInternalKey, .volumeURLForRemountingKey, .volumeIsBrowsableKey,
-        ]
-        let urls = FileManager.default.mountedVolumeURLs(
-            includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
-        var loc: [Volume] = [], net: [Volume] = []
+        let found = Patience.ask("volumes", wait: 3) { () -> [Volume] in
+            let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
+            return urls.compactMap { read($0) }
+        } ?? fromMountTable()
+        knownLock.withLock { lastKnown = Dictionary(found.map { ($0.url.path, $0) }, uniquingKeysWith: { a, _ in a }) }
         let mounts = MountTable.entries()
-        let phones = Phones.phoneVolumes(among: urls, mounts: mounts)
+        let phones = Phones.phoneVolumes(among: found.map(\.url), mounts: mounts)
         Phones.setMountPoints(phones)
-        for url in urls {
-            let v = try? url.resourceValues(forKeys: Set(keys))
-            if v?.volumeIsBrowsable == false { continue }
-            var volume = Volume(
-                url: url,
-                name: v?.volumeLocalizedName ?? url.lastPathComponent,
-                isLocal: v?.volumeIsLocal ?? true,
-                isEjectable: (v?.volumeIsEjectable ?? false) || (v?.volumeIsRemovable ?? false),
-                isInternal: v?.volumeIsInternal ?? false,
-                remoteURL: v?.volumeURLForRemounting)
-            volume.isPhone = phones.contains(url.path)
+        var loc: [Volume] = [], net: [Volume] = []
+        for var volume in found {
+            volume.isPhone = phones.contains(volume.url.path)
             if !volume.isLocal {
-                volume.protocolName = Volume.protocolName(remoteURL: volume.remoteURL, mount: mounts[url.path])
+                volume.protocolName = Volume.protocolName(remoteURL: volume.remoteURL, mount: mounts[volume.url.path])
             }
             if volume.isLocal { loc.append(volume) } else { net.append(volume) }
         }
         return (loc, net)
     }
+
+    /// What one volume says of itself; nil for one that is not shown.
+    private nonisolated static func read(_ url: URL) -> Volume? {
+        let v = try? url.resourceValues(forKeys: Set(keys))
+        if v?.volumeIsBrowsable == false { return nil }
+        return Volume(
+            url: url,
+            name: v?.volumeLocalizedName ?? url.lastPathComponent,
+            isLocal: v?.volumeIsLocal ?? true,
+            isEjectable: (v?.volumeIsEjectable ?? false) || (v?.volumeIsRemovable ?? false),
+            isInternal: v?.volumeIsInternal ?? false,
+            remoteURL: v?.volumeURLForRemounting)
+    }
+
+    /// The volumes when one of them does not answer: each is asked on its own and given a moment. One that
+    /// stays silent is shown as it was last seen, or else by what the mount table says of it, so it stays in
+    /// the list (it can be ejected) and its saved server still counts as connected.
+    private nonisolated static func fromMountTable() -> [Volume] {
+        let known = knownLock.withLock { lastKnown }
+        return MountTable.list().compactMap { path, entry -> Volume? in
+            guard entry.isBrowsable else { return nil }
+            let url = URL(fileURLWithPath: path, isDirectory: true)
+            if let answer = Patience.ask("volume " + path, wait: 1.5, { Answer(volume: read(url)) }) { return answer.volume }
+            return known[path] ?? Volume(
+                url: url, name: path == "/" ? "/" : url.lastPathComponent, isLocal: entry.from.hasPrefix("/dev/"),
+                isEjectable: path != "/", isInternal: false, remoteURL: entry.remoteURL)
+        }
+    }
+    private struct Answer: Sendable { let volume: Volume? }
 
     func eject(_ url: URL) {
         if Phones.contains(url) { Phones.eject(url); return }
@@ -146,18 +179,48 @@ enum MountTable {
         let type: String
         /// What was mounted: //user@host/share, host:/path, a device.
         let from: String
+        /// Not marked as one the Finder leaves out (MNT_DONTBROWSE).
+        var isBrowsable = true
+
+        /// The address a network volume was mounted from, as macOS gives it for a volume that answers
+        /// (smb://user@host/share), worked out from the mount table alone. Nil when the table does not say.
+        var remoteURL: URL? { MountTable.remoteURL(type: type, from: from) }
+    }
+
+    static func remoteURL(type: String, from: String) -> URL? {
+        switch type {
+        case "smbfs": return from.hasPrefix("//") ? URL(string: "smb:" + from) : nil
+        case "afpfs": return from.hasPrefix("//") ? URL(string: "afp:" + from) : nil
+        case "webdav": return URL(string: from)
+        case "nfs":
+            guard let colon = from.firstIndex(of: ":"), from[from.index(after: colon)...].hasPrefix("/") else { return nil }
+            var parts = URLComponents()
+            parts.scheme = "nfs"
+            parts.host = String(from[..<colon])
+            parts.path = String(from[from.index(after: colon)...])
+            return parts.url
+        default: return nil
+        }
     }
 
     /// Mount point path -> entry.
     static func entries() -> [String: Entry] {
-        var list: UnsafeMutablePointer<statfs>?
-        let n = getmntinfo(&list, MNT_NOWAIT)
-        guard n > 0, let list else { return [:] }
-        var result: [String: Entry] = [:]
-        for i in 0..<Int(n) {
-            result[string(list[i].f_mntonname)] = Entry(type: string(list[i].f_fstypename), from: string(list[i].f_mntfromname))
+        Dictionary(list(), uniquingKeysWith: { _, last in last })
+    }
+
+    /// The same in the table's order. getfsstat into a buffer of its own: getmntinfo keeps one buffer for
+    /// the whole process, and this is asked from several threads.
+    static func list() -> [(String, Entry)] {
+        let n = Int(getfsstat(nil, 0, MNT_NOWAIT))
+        guard n > 0 else { return [] }
+        let room = n + 8   // a volume mounted between the two calls
+        let table = UnsafeMutablePointer<statfs>.allocate(capacity: room)
+        defer { table.deallocate() }
+        let got = Int(getfsstat(table, Int32(room * MemoryLayout<statfs>.stride), MNT_NOWAIT))
+        return (0..<max(0, min(got, room))).map { i in
+            (string(table[i].f_mntonname), Entry(type: string(table[i].f_fstypename), from: string(table[i].f_mntfromname),
+                                                 isBrowsable: table[i].f_flags & UInt32(MNT_DONTBROWSE) == 0))
         }
-        return result
     }
 
     static func isMountPoint(_ path: String) -> Bool { entries()[path] != nil }

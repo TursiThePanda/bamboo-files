@@ -14,13 +14,15 @@ struct FolderSize: Equatable, Sendable {
     /// Symbolic links are not followed and other volumes mounted inside are left out.
     static func measure(_ roots: [URL]) -> AsyncStream<FolderSize> {
         AsyncStream { continuation in
-            let task = Task.detached(priority: .utility) {
+            // On a Dispatch thread and through the volume's line: a walk of a share that does not answer
+            // stays there, and each folder selected meanwhile would leave one more (#101).
+            let task = Task { _ = try? await VolumeGate.shared.run(on: roots.first ?? URL(fileURLWithPath: "/", isDirectory: true), qos: .utility, stoppable: { cancelled in
                 var size = FolderSize()
                 var lastReport = Date()
                 for root in roots {
                     let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: FolderWalk.keys)
                     while let url = walker?.nextObject() as? URL {
-                        if Task.isCancelled { continuation.finish(); return }
+                        if cancelled() { continuation.finish(); return }
                         switch FolderWalk.kind(of: url) {
                         case .volume: walker?.skipDescendants()
                         case .directory: size.folders += 1
@@ -35,6 +37,9 @@ struct FolderSize: Equatable, Sendable {
                 }
                 size.done = true
                 continuation.yield(size)
+                continuation.finish()
+            })
+                // Also when the walk never started (its caller gave up while it waited in line).
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }

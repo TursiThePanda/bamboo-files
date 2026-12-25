@@ -399,7 +399,11 @@ final class TabModel: ObservableObject, Identifiable {
                     return .failure(error)
                 }
             }
-            guard let result = try? await offMainBlocking(stoppable: work) else { return }
+            // Through the volume's line: reloading a folder on a share that does not answer must not
+            // take one more thread each time (#101).
+            var place = target
+            if case .search(_, let folder)? = VirtualLocation(target) { place = folder }
+            guard let result = try? await VolumeGate.shared.run(on: place, .listing, stoppable: work) else { return }
             self?.finishLoad(target, result, order: order)
         }
     }
@@ -462,7 +466,7 @@ final class TabModel: ObservableObject, Identifiable {
         guard url.isFileURL, !isLoading, !Phones.contains(url), let shown = visibleItems?().prefix(300), !shown.isEmpty else { return }
         let wanted = Set(shown), folder = url
         let known = items.filter { wanted.contains($0.url) && $0.url.isFileURL }
-        let changed = (try? await offMainBlocking { () -> [URL: FileItem] in
+        let changed = (try? await VolumeGate.shared.run(on: folder) { () -> [URL: FileItem] in
             let mounts = MountTable.entries()
             var out: [URL: FileItem] = [:]
             for item in known {

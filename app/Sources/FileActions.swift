@@ -552,7 +552,7 @@ final class OpenWithApps: ObservableObject {
         if let found = known[url] { return found }
         if asked.insert(url).inserted {
             Task {
-                let found = try? await offMainBlocking { (NSWorkspace.shared.urlsForApplications(toOpen: url), NSWorkspace.shared.urlForApplication(toOpen: url)) }
+                let found = try? await VolumeGate.shared.run(on: url) { (NSWorkspace.shared.urlsForApplications(toOpen: url), NSWorkspace.shared.urlForApplication(toOpen: url)) }
                 asked.remove(url)
                 guard let found else { return }
                 // A few files only: the menus ask for the one selected.

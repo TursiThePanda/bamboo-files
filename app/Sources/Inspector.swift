@@ -78,7 +78,7 @@ struct InspectorView: View {
             }
             // Off the main thread: a disk that sleeps would hold the window (#35).
             let item = item
-            let read = try? await offMainBlocking { Self.readFlags(item.url) }
+            let read = try? await VolumeGate.shared.run(on: item.url) { Self.readFlags(item.url) }
             guard !Task.isCancelled else { return }
             flags = read ?? Flags()
             flagsFor = item.url
@@ -456,7 +456,7 @@ struct PermissionsEditor: View {
             }
             error = nil
             let item = item
-            let now = isLocal ? (try? await offMainBlocking { Self.onDisk(item.url) }) ?? nil : nil
+            let now = isLocal ? (try? await VolumeGate.shared.run(on: item.url) { Self.onDisk(item.url) }) ?? nil : nil
             guard !Task.isCancelled else { return }
             if let now {
                 mode = now.mode

@@ -29,21 +29,22 @@ enum FileDetails {
         return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 
-    /// The decoder calls inside wait for another process: on a Dispatch thread, never on the
-    /// cooperative pool (BAM-31).
-    private static func blocking(_ work: @escaping @Sendable () -> DetailGroup?) async -> DetailGroup? {
-        (try? await offMainBlocking(qos: .utility, work)) ?? nil
+    /// Reading the file itself: on a Dispatch thread and through its volume's line, so a share that does
+    /// not answer holds neither the cooperative pool nor one more thread per file selected (#101).
+    private static func onVolume<T: Sendable>(_ url: URL, _ work: @escaping @Sendable () -> T?) async -> T? {
+        (try? await VolumeGate.shared.run(on: url, qos: .utility, work)) ?? nil
     }
 
     static func load(_ url: URL, isPackage: Bool) async -> DetailGroup? {
         guard url.isFileURL else { return nil }
-        let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
-        if isPackage, type?.conforms(to: .application) == true { return app(url) }
+        let type = await onVolume(url) { (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType }
+        if Task.isCancelled { return nil }
+        if isPackage, type?.conforms(to: .application) == true { return await onVolume(url) { app(url) } }
         guard let type else { return nil }
-        if type.conforms(to: .image) { return await blocking { image(url) } }
-        if type.conforms(to: .audiovisualContent) { return await blocking { media(url, type: type, video: !type.conforms(to: .audio)) } }
-        if type.conforms(to: .pdf) { return await blocking { pdf(url) } }
-        if type.conforms(to: .text) { return text(url) }
+        if type.conforms(to: .image) { return await onVolume(url) { image(url) } }
+        if type.conforms(to: .audiovisualContent) { return await onVolume(url) { media(url, type: type, video: !type.conforms(to: .audio)) } }
+        if type.conforms(to: .pdf) { return await onVolume(url) { pdf(url) } }
+        if type.conforms(to: .text) { return await onVolume(url) { text(url) } }
         return nil
     }
 

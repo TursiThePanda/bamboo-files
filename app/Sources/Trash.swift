@@ -50,20 +50,28 @@ final class TrashStore: ObservableObject {
         look += 1
         let mine = look, home = url
         Task {
-            let others = (try? await offMain(priority: .utility) { TrashStore.itemsOnOtherDisks(home: home) }) ?? []
+            let others = (try? await offMainBlocking(qos: .utility) { TrashStore.itemsOnOtherDisks(home: home) }) ?? []
             if mine == look, !others.isEmpty { isEmpty = false }
         }
     }
 
     /// What lies in the Trash folders of the other mounted disks.
     nonisolated static func itemsOnOtherDisks(home: URL) -> [URL] {
-        let fm = FileManager.default
+        // Each disk is asked on its own and given two seconds: one that has stopped answering is left out,
+        // where it used to hold the whole question, and with it Empty Trash (#101). Even the list of disks
+        // asks every disk, so when that does not come the mount table is used.
+        let volumes = Patience.ask("trash volumes", wait: 2) {
+            FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
+        } ?? MountTable.list().filter { $0.1.isBrowsable }.map { URL(fileURLWithPath: $0.0, isDirectory: true) }
         var found: [URL] = []
-        for volume in fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? [] {
-            guard let trash = try? fm.url(for: .trashDirectory, in: .userDomainMask, appropriateFor: volume, create: false),
-                  trash.standardizedFileURL.path != home.standardizedFileURL.path,
-                  let items = try? fm.contentsOfDirectory(at: trash, includingPropertiesForKeys: nil) else { continue }
-            found += items.filter { $0.lastPathComponent != ".DS_Store" && $0.lastPathComponent != ".localized" }
+        for volume in volumes {
+            found += Patience.ask("trash " + volume.path, wait: 2) { () -> [URL] in
+                let fm = FileManager.default
+                guard let trash = try? fm.url(for: .trashDirectory, in: .userDomainMask, appropriateFor: volume, create: false),
+                      trash.standardizedFileURL.path != home.standardizedFileURL.path,
+                      let items = try? fm.contentsOfDirectory(at: trash, includingPropertiesForKeys: nil) else { return [] }
+                return items.filter { $0.lastPathComponent != ".DS_Store" && $0.lastPathComponent != ".localized" }
+            } ?? []
         }
         return found
     }
@@ -85,7 +93,7 @@ final class TrashStore: ObservableObject {
         }
         let home = url
         Task {
-            let others = (try? await offMain { TrashStore.itemsOnOtherDisks(home: home) }) ?? []
+            let others = (try? await offMainBlocking { TrashStore.itemsOnOtherDisks(home: home) }) ?? []
             let all = items + others
             guard !all.isEmpty else { return }
             let alert = NSAlert()

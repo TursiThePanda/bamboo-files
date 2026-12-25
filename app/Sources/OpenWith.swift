@@ -54,7 +54,7 @@ struct OpenWithControls: View {
     /// selection changes.
     private func load() async {
         let url = url
-        let found = try? await offMain { () -> (UTType?, URL?, [URL]) in
+        let found = try? await VolumeGate.shared.run(on: url) { () -> (UTType?, URL?, [URL]) in
             let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
             let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: url)
             var list = NSWorkspace.shared.urlsForApplications(toOpen: url)

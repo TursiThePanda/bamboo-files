@@ -24,6 +24,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/plain-path-tests"
 "$OUT/plain-path-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/VolumeGate.swift" "$ROOT/app/Sources/OffMainBlocking.swift" "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Tests/VolumeGate/main.swift" \
+    -o "$OUT/volume-gate-tests"
+"$OUT/volume-gate-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/FileStamp.swift" "$ROOT/app/Tests/FileStamp/main.swift" \
     -o "$OUT/file-stamp-tests"
 "$OUT/file-stamp-tests"
@@ -165,11 +169,11 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/server-search-tests"
 "$OUT/server-search-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
-    "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Sources/TreemapLayout.swift" "$ROOT/app/Tests/DiskTree/main.swift" \
+    "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/VolumeGate.swift" "$ROOT/app/Sources/OffMainBlocking.swift" "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Sources/TreemapLayout.swift" "$ROOT/app/Tests/DiskTree/main.swift" \
     -o "$OUT/disk-tree-tests"
 "$OUT/disk-tree-tests" "$OUT"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
-    "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/TreemapLayout.swift" "$ROOT/app/Tests/Treemap/main.swift" \
+    "$ROOT/app/Sources/DiskTree.swift" "$ROOT/app/Sources/FolderWalk.swift" "$ROOT/app/Sources/FolderSize.swift" "$ROOT/app/Sources/VolumeGate.swift" "$ROOT/app/Sources/OffMainBlocking.swift" "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Sources/TreemapLayout.swift" "$ROOT/app/Tests/Treemap/main.swift" \
     -o "$OUT/treemap-tests"
 "$OUT/treemap-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \

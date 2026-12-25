@@ -19,7 +19,7 @@ struct PreviewPane: View {
             .task(id: FolderRead(url: tab.url, listed: tab.isLoading)) {
                 let url = tab.url
                 guard url.isFileURL, !tab.isVirtual else { folderRead = nil; return }
-                if let item = try? await offMainBlocking({ FileItem(url: url) }), !Task.isCancelled, tab.url == url { folderRead = item }
+                if let item = (try? await VolumeGate.shared.run(on: url) { FileItem(url: url) }), !Task.isCancelled, tab.url == url { folderRead = item }
             }
             .overlay {
                 RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 3)

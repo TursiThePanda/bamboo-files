@@ -147,7 +147,12 @@ private struct StatusLine: View {
         // Again when the folder changes or its contents do (a copy took space).
         .task(id: "\(tab.url.absoluteString)|\(tab.items.count)") {
             let url = tab.url
-            freeSpace = await Task.detached(priority: .utility) { Self.freeSpace(at: url) }.value
+            // A fresh address: the read keeps a lock on the address it asks about for as long as the volume
+            // stays silent, and the tab's own address is used on the main thread (#101).
+            let asked = url.isFileURL ? URL(fileURLWithPath: url.path, isDirectory: true) : url
+            let free = try? await VolumeGate.shared.run(on: asked, qos: .utility) { Self.freeSpace(at: asked) }
+            guard !Task.isCancelled else { return }
+            freeSpace = free ?? nil
         }
     }
 
