@@ -131,15 +131,22 @@ final class VolumesStore: ObservableObject {
 
     /// What one volume says of itself; nil for one that is not shown.
     private nonisolated static func read(_ url: URL) -> Volume? {
-        let v = try? url.resourceValues(forKeys: Set(keys))
-        if v?.volumeIsBrowsable == false { return nil }
+        guard let v = try? url.resourceValues(forKeys: Set(keys)) else {
+            // A volume that answers with an error (a share whose server is gone) says nothing of itself. It
+            // used to be listed as a local disk without an address, so its saved server counted as not
+            // connected. The mount table still knows what it is.
+            let entry = MountTable.entries()[url.path]
+            return Volume(url: url, name: url.lastPathComponent, isLocal: entry?.from.hasPrefix("/dev/") ?? true,
+                          isEjectable: url.path != "/", isInternal: false, remoteURL: entry?.remoteURL)
+        }
+        if v.volumeIsBrowsable == false { return nil }
         return Volume(
             url: url,
-            name: v?.volumeLocalizedName ?? url.lastPathComponent,
-            isLocal: v?.volumeIsLocal ?? true,
-            isEjectable: (v?.volumeIsEjectable ?? false) || (v?.volumeIsRemovable ?? false),
-            isInternal: v?.volumeIsInternal ?? false,
-            remoteURL: v?.volumeURLForRemounting)
+            name: v.volumeLocalizedName ?? url.lastPathComponent,
+            isLocal: v.volumeIsLocal ?? true,
+            isEjectable: (v.volumeIsEjectable ?? false) || (v.volumeIsRemovable ?? false),
+            isInternal: v.volumeIsInternal ?? false,
+            remoteURL: v.volumeURLForRemounting)
     }
 
     /// The volumes when one of them does not answer: each is asked on its own and given a moment. One that
@@ -184,23 +191,7 @@ enum MountTable {
 
         /// The address a network volume was mounted from, as macOS gives it for a volume that answers
         /// (smb://user@host/share), worked out from the mount table alone. Nil when the table does not say.
-        var remoteURL: URL? { MountTable.remoteURL(type: type, from: from) }
-    }
-
-    static func remoteURL(type: String, from: String) -> URL? {
-        switch type {
-        case "smbfs": return from.hasPrefix("//") ? URL(string: "smb:" + from) : nil
-        case "afpfs": return from.hasPrefix("//") ? URL(string: "afp:" + from) : nil
-        case "webdav": return URL(string: from)
-        case "nfs":
-            guard let colon = from.firstIndex(of: ":"), from[from.index(after: colon)...].hasPrefix("/") else { return nil }
-            var parts = URLComponents()
-            parts.scheme = "nfs"
-            parts.host = String(from[..<colon])
-            parts.path = String(from[from.index(after: colon)...])
-            return parts.url
-        default: return nil
-        }
+        var remoteURL: URL? { NetProtocol.mountSource(type: type, from: from) }
     }
 
     /// Mount point path -> entry.

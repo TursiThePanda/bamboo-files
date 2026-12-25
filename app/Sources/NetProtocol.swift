@@ -127,6 +127,26 @@ extension NetProtocol {
         return proto == .nfs ? parts(remote.path).starts(with: parts(share)) : parts(remote.path).first == parts(share).first
     }
 
+    /// The address a network volume was mounted from, as macOS gives it for a volume that answers
+    /// (smb://user@host/share), worked out from what the mount table says (file system type and
+    /// "//user@host/share" or "host:/path"). For a volume that cannot be asked itself. Nil when the table
+    /// does not say.
+    static func mountSource(type: String, from: String) -> URL? {
+        switch type {
+        case "smbfs": return from.hasPrefix("//") ? URL(string: "smb:" + from) : nil
+        case "afpfs": return from.hasPrefix("//") ? URL(string: "afp:" + from) : nil
+        case "webdav": return URL(string: from).flatMap { $0.scheme == nil ? nil : $0 }
+        case "nfs":
+            guard let colon = from.firstIndex(of: ":"), from[from.index(after: colon)...].hasPrefix("/") else { return nil }
+            var parts = URLComponents()
+            parts.scheme = "nfs"
+            parts.host = String(from[..<colon])
+            parts.path = String(from[from.index(after: colon)...])
+            return parts.url
+        default: return nil
+        }
+    }
+
     /// NetFS says that the server was reached and does not take the login (wrong name or password, an
     /// account that is locked or may not in, a password that has to be changed first).
     static func isLoginRefusal(_ code: Int32) -> Bool {
