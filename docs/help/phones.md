@@ -39,7 +39,7 @@ In Settings > Phones > Android phones:
 
 ## Copying
 
-Copy and move files to and from the phone as with any folder: drag them, use F5 and F6 between two panes, or drop them on the phone in the sidebar. A phone keeps the contents of a file only, so tags, Finder comments and permissions are not copied to it. The phone has no Trash: deleted files are gone for good, and Bamboo Files says so before it deletes.
+Copy and move files to and from the phone as with any folder: drag them, use F5 and F6 between two panes, or drop them on the phone in the sidebar. A phone keeps the contents of a file only, so tags, Finder comments and permissions are not copied to it. The phone has no Trash: deleted files are gone for good, and Bamboo Files says so before it deletes. Android takes Report.txt and report.txt for the same name, so Bamboo Files does not copy a file over one whose name differs only in case. It stops and says so.
 
 The speed depends on the phone and the cable. A USB 2 cable gives roughly 5 to 20 MB/s.
 

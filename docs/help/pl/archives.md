@@ -10,7 +10,7 @@ W przypadku zaszyfrowanego archiwum Bamboo pyta o hasło, a jeśli było błędn
 
 ## Kompresowanie
 
-Prawy przycisk > Kompresuj tworzy archiwum w formacie wybranym w Ustawieniach > Archiwa. Kompresuj jako oferuje pozostałe formaty. Kompresuj… otwiera okno dialogowe z formatem, hasłem (wpisywanym dwa razy) i dzieleniem na części.
+Prawy przycisk > Kompresuj tworzy archiwum w formacie wybranym w Ustawieniach > Archiwa. Kompresuj jako oferuje pozostałe formaty. Kompresuj… otwiera okno dialogowe z formatem, hasłem (wpisywanym dwa razy) i dzieleniem na części. Elementy o tej samej nazwie z różnych folderów trafiają do archiwum wszystkie; drugi dostaje numer, na przykład report 2.pdf.
 
 - ZIP zachowuje szczegóły macOS, takie jak tagi, i otwiera się wszędzie.
 - 7z i tar.xz dają najmniejsze pliki.

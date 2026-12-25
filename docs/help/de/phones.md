@@ -39,7 +39,7 @@ Unter „Einstellungen > Telefone > Android-Telefone“:
 
 ## Kopieren
 
-Kopieren und bewegen Sie Dateien auf das und vom Telefon wie bei jedem Ordner: Ziehen Sie sie, verwenden Sie F5 und F6 zwischen zwei Bereichen oder legen Sie sie auf dem Telefon in der Seitenleiste ab. Ein Telefon speichert nur den Inhalt einer Datei, deshalb werden Tags, Finder-Kommentare und Zugriffsrechte nicht dorthin kopiert. Das Telefon hat keinen Papierkorb: Gelöschte Dateien sind endgültig weg, und Bamboo Files weist vor dem Löschen darauf hin.
+Kopieren und bewegen Sie Dateien auf das und vom Telefon wie bei jedem Ordner: Ziehen Sie sie, verwenden Sie F5 und F6 zwischen zwei Bereichen oder legen Sie sie auf dem Telefon in der Seitenleiste ab. Ein Telefon speichert nur den Inhalt einer Datei, deshalb werden Tags, Finder-Kommentare und Zugriffsrechte nicht dorthin kopiert. Das Telefon hat keinen Papierkorb: Gelöschte Dateien sind endgültig weg, und Bamboo Files weist vor dem Löschen darauf hin. Für Android sind Report.txt und report.txt derselbe Name. Bamboo Files kopiert deshalb keine Datei über eine andere, deren Name sich nur in der Groß- und Kleinschreibung unterscheidet, sondern hält an und meldet es.
 
 Die Geschwindigkeit hängt vom Telefon und vom Kabel ab. Ein USB 2-Kabel schafft etwa 5 bis 20 MB/s.
 

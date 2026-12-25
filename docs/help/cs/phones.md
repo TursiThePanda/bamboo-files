@@ -39,7 +39,7 @@ V Nastavení > Telefony > Telefony s Androidem:
 
 ## Kopírování
 
-Soubory do telefonu a z telefonu kopírujete a přesouváte jako v každé jiné složce: přetažením, klávesami F5 a F6 mezi dvěma podokny nebo puštěním na telefon v postranním panelu. Telefon si u souboru ukládá jen jeho obsah, takže se do něj nekopírují štítky, komentáře Finderu ani oprávnění. Telefon nemá koš: smazané soubory jsou nenávratně pryč a Bamboo Files vás na to před smazáním upozorní.
+Soubory do telefonu a z telefonu kopírujete a přesouváte jako v každé jiné složce: přetažením, klávesami F5 a F6 mezi dvěma podokny nebo puštěním na telefon v postranním panelu. Telefon si u souboru ukládá jen jeho obsah, takže se do něj nekopírují štítky, komentáře Finderu ani oprávnění. Telefon nemá koš: smazané soubory jsou nenávratně pryč a Bamboo Files vás na to před smazáním upozorní. Android považuje Report.txt a report.txt za stejný název, proto Bamboo Files nezkopíruje soubor přes jiný, jehož název se liší jen velikostí písmen. Zastaví se a oznámí to.
 
 Rychlost závisí na telefonu a kabelu. S kabelem USB 2 počítejte zhruba s 5 až 20 MB/s.
 

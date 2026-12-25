@@ -39,7 +39,7 @@ W Ustawieniach > Telefony > Telefony z Androidem:
 
 ## Kopiowanie
 
-Kopiuj i przenoś pliki na telefon i z telefonu jak w każdym folderze: przeciągając je, używając F5 i F6 między dwoma panelami lub upuszczając je na telefon na pasku bocznym. Telefon przechowuje tylko zawartość pliku, więc tagi, komentarze Findera i uprawnienia nie są na niego kopiowane. Telefon nie ma Kosza: usunięte pliki znikają na zawsze, a Bamboo Files uprzedza o tym przed usunięciem.
+Kopiuj i przenoś pliki na telefon i z telefonu jak w każdym folderze: przeciągając je, używając F5 i F6 między dwoma panelami lub upuszczając je na telefon na pasku bocznym. Telefon przechowuje tylko zawartość pliku, więc tagi, komentarze Findera i uprawnienia nie są na niego kopiowane. Telefon nie ma Kosza: usunięte pliki znikają na zawsze, a Bamboo Files uprzedza o tym przed usunięciem. Android traktuje Report.txt i report.txt jako tę samą nazwę, dlatego Bamboo Files nie kopiuje pliku na inny, którego nazwa różni się tylko wielkością liter. Zatrzymuje się i o tym informuje.
 
 Szybkość zależy od telefonu i kabla. Kabel USB 2 daje mniej więcej od 5 do 20 MB/s.
 

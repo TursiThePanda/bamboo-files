@@ -39,7 +39,7 @@ En Ajustes > Teléfonos > Teléfonos Android:
 
 ## Copiar
 
-Copia y mueve archivos al teléfono y desde él como con cualquier carpeta: arrástralos, usa F5 y F6 entre dos paneles o suéltalos sobre el teléfono en la barra lateral. Un teléfono solo guarda el contenido de un archivo, así que las etiquetas, los comentarios del Finder y los permisos no se copian en él. El teléfono no tiene Papelera: los archivos eliminados desaparecen para siempre, y Bamboo Files lo avisa antes de eliminarlos.
+Copia y mueve archivos al teléfono y desde él como con cualquier carpeta: arrástralos, usa F5 y F6 entre dos paneles o suéltalos sobre el teléfono en la barra lateral. Un teléfono solo guarda el contenido de un archivo, así que las etiquetas, los comentarios del Finder y los permisos no se copian en él. El teléfono no tiene Papelera: los archivos eliminados desaparecen para siempre, y Bamboo Files lo avisa antes de eliminarlos. Para Android, Report.txt y report.txt son el mismo nombre, así que Bamboo Files no copia un archivo sobre otro cuyo nombre solo se diferencia en las mayúsculas. Se detiene y lo indica.
 
 La velocidad depende del teléfono y del cable. Un cable USB 2 da aproximadamente de 5 a 20 MB/s.
 

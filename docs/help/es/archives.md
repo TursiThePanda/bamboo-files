@@ -10,7 +10,7 @@ En un archivo cifrado, Bamboo pide la contraseña, y vuelve a pedirla si era inc
 
 ## Comprimir
 
-Clic derecho > Comprimir crea un archivo comprimido en el formato elegido en Ajustes > Archivos comprimidos. Comprimir como ofrece los demás formatos. Comprimir… abre un cuadro de diálogo con el formato, una contraseña (escrita dos veces) y la división en partes.
+Clic derecho > Comprimir crea un archivo comprimido en el formato elegido en Ajustes > Archivos comprimidos. Comprimir como ofrece los demás formatos. Comprimir… abre un cuadro de diálogo con el formato, una contraseña (escrita dos veces) y la división en partes. Los ítems con el mismo nombre de carpetas distintas se incluyen todos; el segundo lleva un número, por ejemplo report 2.pdf.
 
 - ZIP conserva los detalles de macOS, como las etiquetas, y se abre en cualquier sitio.
 - 7z y tar.xz crean los archivos más pequeños.
