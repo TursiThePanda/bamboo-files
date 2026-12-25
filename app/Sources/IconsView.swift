@@ -34,6 +34,7 @@ struct IconsView: View {
     /// Scrolls while the band's corner is held at the top or bottom edge, as in Finder.
     @State private var autoscroll: Task<Void, Never>?
     @State private var scroll = ScrollPosition()
+    @State private var isPlaced = false
     @State private var visible = CGRect.zero
     @State private var contentHeight: CGFloat = 0
     /// Height of the visible area, so empty space below the icons can start a selection drag too.
@@ -103,7 +104,13 @@ struct IconsView: View {
                 .gesture(selectionDrag)
             }
             .scrollPosition($scroll)
-            .onScrollGeometryChange(for: CGRect.self) { $0.visibleRect } action: { _, rect in visible = rect }
+            .onScrollGeometryChange(for: CGRect.self) { $0.visibleRect } action: { _, rect in
+                visible = rect
+                // The first call comes before the view knows where its tab stood.
+                guard isPlaced, !tab.items.isEmpty, tab.restoreTop == nil else { return }
+                tab.scrollTop = rect.minY
+                tab.scrollMode = .icons
+            }
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, h in contentHeight = h }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { gridWidth = $0.width; viewHeight = $0.height }
             .contentShape(Rectangle())
@@ -113,7 +120,14 @@ struct IconsView: View {
                 guard !tab.isVirtual else { return false }
                 return dropped(providers, into: tab.url)
             }
-            .onAppear { dragger.tab = tab; dragger.start() }
+            .onAppear {
+                dragger.tab = tab; dragger.start()
+                tab.restorePlace(in: .icons)
+                isPlaced = true
+                let dragger = dragger
+                tab.visibleItems = { [weak dragger] in dragger.map { Array($0.frames.keys) } ?? [] }
+                scrollBack()
+            }
             .onDisappear { dragger.stop() }
             .onChange(of: tab.url) { _, _ in dragger.tab = tab; dragger.frames = [:] }
             .focusable()
@@ -183,7 +197,7 @@ struct IconsView: View {
             // ⌘A, ⌘C, ⌘X and ⌘V: the app delegate (EditResponder.swift).
             // A new folder shows up in the listing a moment after it is made.
             // (The listing as it is published, not an array of every address compared on each redraw.)
-            .onReceive(tab.$items) { selectListed(in: $0) }
+            .onReceive(tab.$items) { selectListed(in: $0); if !$0.isEmpty { scrollBack() } }
             .onChange(of: tab.renameRequest) { _, url in
                 // The name turns into a text field under the icon, as in Finder.
                 guard let url else { return }
@@ -192,6 +206,21 @@ struct IconsView: View {
                 select(whenListed: url)
                 proxy.scrollTo(url)
             }
+        }
+    }
+
+    /// To the place the tab or the step of the history had (#43), once the grid is laid out.
+    private func scrollBack() {
+        guard tab.restoreTop != nil else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(50))
+            guard let top = tab.restoreTop, !tab.items.isEmpty else { return }
+            scroll.scrollTo(y: top)
+            try? await Task.sleep(for: .milliseconds(100))
+            // The scrolling itself was not noted while there was a place to go to.
+            tab.scrollTop = top
+            tab.scrollMode = .icons
+            tab.restoreTop = nil
         }
     }
 

@@ -19,6 +19,22 @@ check(NetProtocol.isPlainWebDAV(scheme: "HTTP"), "prefill: scheme is case-insens
 check(!NetProtocol.isPlainWebDAV(scheme: "https"), "prefill: https is not plain")
 check(!NetProtocol.isPlainWebDAV(scheme: "davs"), "prefill: davs is not plain")
 
+// A whole address in the Server field (#21).
+func parts(_ text: String, _ current: NetProtocol = .smb) -> NetProtocol.Parts? { NetProtocol.split(text, current: current) }
+check(parts("nas.local") == nil, "split: a bare name is only a name")
+check(parts("nas.local:2222", .sftp) == nil, "split: a name with a port too")
+check(parts("smb://anna@nas.local/photos/2026") == .init(proto: .smb, host: "nas.local", share: "photos/2026", user: "anna"), "split: smb with user and share")
+check(parts(#"\\nas\photos\2026"#, .sftp) == .init(proto: .smb, host: "nas", share: "photos/2026"), "split: a Windows path")
+check(parts("nfs://nas/export/media") == .init(proto: .nfs, host: "nas", share: "/export/media"), "split: nfs keeps the leading slash")
+check(parts("sftp://pi:2222/home") == .init(proto: .sftp, host: "pi:2222", share: "home"), "split: port")
+check(parts("ftps://files.example/pub") == .init(proto: .ftp, ftpTLS: true, host: "files.example", share: "pub"), "split: ftps")
+check(parts("https://cloud.example/dav") == .init(proto: .webdav, host: "cloud.example", share: "dav"), "split: https is WebDAV")
+check(parts("http://cloud.example/dav")?.webdavPlainHTTP == true, "split: http is plain WebDAV")
+check(parts("https://minio.example:9000/bucket", .s3) == .init(proto: .s3, host: "minio.example:9000", share: "bucket"), "split: https stays S3 when S3 is chosen")
+check(parts("http://minio.example", .s3)?.plainHTTP == true, "split: http with S3 chosen is plain S3")
+check(parts("nas/photos", .sftp) == .init(proto: .sftp, host: "nas", share: "photos"), "split: name and folder keep the protocol")
+check(parts("mailto:anna@example.com") == nil && parts("gopher://x/y") == nil, "split: other addresses are left alone")
+
 // Guest is the second try: first as before, then once more on -6600.
 check(NetProtocol.retryAsGuest(.webdav, user: nil, wasGuest: false, code: -6600), "retry: WebDAV without a user name on -6600")
 check(NetProtocol.retryAsGuest(.webdav, user: "", wasGuest: false, code: -6600), "retry: empty user name too")

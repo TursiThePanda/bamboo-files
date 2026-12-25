@@ -16,6 +16,8 @@ struct ConnectSheet: View {
     @State private var rememberPassword = true
     @State private var busy = false
     @State private var isEdit = false
+    @State private var showsMore = false
+    @State private var attempt: Task<Void, Never>?
     @ObservedObject private var groups = ServerGroupStore.shared
 
     var body: some View {
@@ -61,6 +63,8 @@ struct ConnectSheet: View {
             Form {
                 TextField(server.proto == .s3 ? String(localized: "Endpoint", comment: "S3 service address") : String(localized: "Server"),
                           text: $server.host, prompt: Text(hostPrompt))
+                    // Pasted, not typed: a letter at a time the address would be split too early.
+                    .onChange(of: server.host) { old, new in if new.count > old.count + 1 { fill(from: new) } }
                 TextField(server.proto.shareLabel, text: $server.share, prompt: Text(sharePrompt))
                 TextField(server.proto == .s3 ? String(localized: "Access key") : String(localized: "User name"), text: $server.user,
                           prompt: Text(server.proto == .nfs ? String(localized: "not used by NFS")
@@ -101,14 +105,31 @@ struct ConnectSheet: View {
                                }))
                     }
                 }
-                TextField("Name in sidebar", text: $server.name, prompt: Text(defaultName))
-                LabeledContent("Icon") { IconPicker(server: $server) }
-                if !groups.groups.isEmpty {
-                    Picker("Group", selection: $server.groupID) {
-                        Text("No Group").tag(UUID?.none)
-                        ForEach(groups.groups) { Text($0.name).tag(UUID?.some($0.id)) }
+            }
+
+            DisclosureGroup("More Options", isExpanded: $showsMore) {
+                Form {
+                    TextField("Name in sidebar", text: $server.name, prompt: Text(defaultName))
+                    LabeledContent("Icon") { IconPicker(server: $server) }
+                    if !groups.groups.isEmpty {
+                        Picker("Group", selection: $server.groupID) {
+                            Text("No Group").tag(UUID?.none)
+                            ForEach(groups.groups) { Text($0.name).tag(UUID?.some($0.id)) }
+                        }
+                    }
+                    if server.proto == .s3 {
+                        Picker("Storage class", selection: $server.storageClass) {
+                            Text("The server's default").tag(String?.none)
+                            Text("Standard").tag(String?.some("STANDARD"))
+                            Text("Standard, infrequent access").tag(String?.some("STANDARD_IA"))
+                            Text("One zone, infrequent access").tag(String?.some("ONEZONE_IA"))
+                            Text("Intelligent tiering").tag(String?.some("INTELLIGENT_TIERING"))
+                            Text("Glacier instant retrieval").tag(String?.some("GLACIER_IR"))
+                            Text("Reduced redundancy").tag(String?.some("REDUCED_REDUNDANCY"))
+                        }
                     }
                 }
+                .padding(.top, 8)
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -129,9 +150,9 @@ struct ConnectSheet: View {
 
             HStack {
                 Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancel") { attempt?.cancel(); dismiss() }.keyboardShortcut(.cancelAction)
                 if isEdit {
-                    Button("Save") { store(); dismiss() }
+                    Button("Save") { splitTyped(); store(); dismiss() }
                 }
                 Button(isEdit ? String(localized: "Save and Connect") : String(localized: "Connect")) { connect() }
                     .keyboardShortcut(.defaultAction)
@@ -142,6 +163,8 @@ struct ConnectSheet: View {
         .padding(20)
         .frame(width: 600)
         .onAppear(perform: prefill)
+        // Escape, or the window closed.
+        .onDisappear { if busy { attempt?.cancel() } }
     }
 
     /// What is left of the front window for the fields, below the title and protocol and above the buttons.
@@ -180,26 +203,28 @@ struct ConnectSheet: View {
         if let existing = window.editingServer {
             server = existing
             isEdit = ServerStore.shared.servers.contains { $0.id == existing.id }
+            showsMore = isEdit
             if isEdit { rememberPassword = Keychain.get(existing.id) != nil }
             return
         }
-        guard let address, let url = URL(string: address), let scheme = url.scheme?.lowercased() else { return }
-        switch scheme {
-        case "nfs": server.proto = .nfs
-        case "https", "http", "webdav", "davs":
-            server.proto = .webdav
-            // webdav:// is Apple's name for http://, davs:// for https://.
-            server.webdavPlainHTTP = NetProtocol.isPlainWebDAV(scheme: scheme) ? true : nil
-        case "sftp": server.proto = .sftp
-        case "s3": server.proto = .s3
-        case "ftp": server.proto = .ftp
-        case "ftps": server.proto = .ftp; server.ftpSecurity = .explicit
-        default: server.proto = .smb
+        if let address { fill(from: address) }
+    }
+
+    /// Puts the parts of a whole address into their fields. False when it is only a server name.
+    @discardableResult
+    private func fill(from address: String) -> Bool {
+        guard let parts = NetProtocol.split(address, current: server.proto) else { return false }
+        if parts.proto != server.proto || address.contains("://") {
+            server.webdavPlainHTTP = parts.webdavPlainHTTP
+            server.plainHTTP = parts.plainHTTP
         }
-        server.host = url.port.map { "\(url.host ?? ""):\($0)" } ?? (url.host ?? "")
-        server.share = String(url.path.drop(while: { $0 == "/" }))
-        server.user = url.user ?? ""
-        password = url.password ?? ""
+        server.proto = parts.proto
+        if parts.ftpTLS { server.ftpSecurity = .explicit }
+        server.host = parts.host
+        if !parts.share.isEmpty { server.share = parts.share }
+        if !parts.user.isEmpty { server.user = parts.user }
+        if !parts.password.isEmpty { password = parts.password }
+        return true
     }
 
     private func finalServer() -> Server {
@@ -216,13 +241,28 @@ struct ConnectSheet: View {
         if !rememberPassword { Keychain.delete(s.id) }
     }
 
+    /// An address typed by hand is split when it is used.
+    private func splitTyped() { if server.host.contains("://") || server.host.contains("/") || server.host.hasPrefix("\\\\") { fill(from: server.host) } }
+
     private func connect() {
+        splitTyped()
         let s = finalServer()
-        if save || isEdit { store() }
+        // An edited server is stored first: that is what takes its old password away. A new one
+        // only when it has connected, so that a typing error leaves no broken server behind (#22).
+        if isEdit { store() }
+        let keeps = save && !isEdit
         busy = true
-        Task {
+        attempt = Task {
             let url = await ServerStore.shared.connect(s, password: password.isEmpty ? nil : password)
+            guard !Task.isCancelled else {
+                ServerStore.shared.abandon(s, mounted: url)
+                return
+            }
             busy = false
+            if keeps, url != nil {
+                ServerStore.shared.add(s, password: rememberPassword && !password.isEmpty ? password : nil, isConnected: true)
+            }
+            if !isEdit, url == nil { ServerStore.shared.abandon(s, mounted: nil) }
             if let url {
                 (openURL ?? window.open)(url)
                 dismiss()

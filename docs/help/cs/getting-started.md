@@ -10,7 +10,7 @@ Vlevo je postranní panel. Vpravo je složka, ve které právě jste, a nad ní 
 - **Nedávné**: soubory, které jste otevřeli za posledních 30 dní, od nejnovějších.
 - **Tento Mac**: disky, flash disky a koš. Tlačítkem pro vysunutí disk odpojíte.
 - **Cloud**: iCloud Drive a disky aplikací jako Google Drive nebo Dropbox. Viz [Cloudové disky](cloud.md).
-- **Vzdálené**: uložené servery, sdílené složky připojené jinými aplikacemi a servery, které se ohlašují v místní síti. Tlačítkem + přidáte server. Viz [Servery a síťové složky](servers.md).
+- **Servery**: uložené servery, sdílené složky připojené jinými aplikacemi a servery, které se ohlašují v místní síti. Tlačítkem + přidáte server. Viz [Servery a síťové složky](servers.md).
 - **Štítky**: štítky Finderu. Kliknutím na štítek zobrazíte všechny soubory, které ho mají.
 - **Hledání**: hledání, která jste uložili. Kliknutím ho spustíte znovu. Viz [Hledání](search.md).
 

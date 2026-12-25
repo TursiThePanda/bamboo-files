@@ -29,6 +29,8 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     /// With trustAnyCertificate: the SHA-256 of the certificate accepted at the first connection.
     /// Only that certificate is accepted after it.
     var certificateSHA256: String?
+    /// S3: the storage class new files get. nil: the server's own default (#29).
+    var storageClass: String?
     /// Name of an SF Symbol shown instead of the protocol's. nil: the protocol's symbol.
     /// This and the next two are optional so servers saved by an older build decode unchanged.
     var icon: String?
@@ -57,7 +59,7 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     }
     var s3Config: S3Config {
         let r = (region ?? "").trimmingCharacters(in: .whitespaces)
-        return S3Config(region: r.isEmpty ? "us-east-1" : r, secure: !(plainHTTP ?? false), serverID: id)
+        return S3Config(region: r.isEmpty ? "us-east-1" : r, secure: !(plainHTTP ?? false), storageClass: storageClass ?? "", serverID: id)
     }
 
     var displayAddress: String { url?.absoluteString ?? "\(proto.rawValue)://\(host)/\(share)" }
@@ -66,7 +68,7 @@ struct Server: Identifiable, Codable, Hashable, ServerGrouped {
     /// Then the live connection and a typed password are kept; otherwise they are dropped.
     func sameConnection(as other: Server) -> Bool {
         proto == other.proto && host == other.host && user == other.user && ftpSecurity == other.ftpSecurity
-            && trustAnyCertificate == other.trustAnyCertificate && plainHTTP == other.plainHTTP && webdavPlainHTTP == other.webdavPlainHTTP && region == other.region
+            && trustAnyCertificate == other.trustAnyCertificate && plainHTTP == other.plainHTTP && webdavPlainHTTP == other.webdavPlainHTTP && region == other.region && storageClass == other.storageClass
     }
 
     /// True when a mounted volume came from this server and share.
@@ -105,9 +107,19 @@ final class ServerStore: ObservableObject {
     private let writer: SavedList.Writer<Server>
 
     private init() {
-        let saved = SavedList.load(Server.self, key: key) ?? []
+        var saved = SavedList.load(Server.self, key: key) ?? []
+        // Up to 0.9.3 one storage class was set for all S3 servers (#29). Each takes it over, once.
+        let old = "s3StorageClass"
+        if let cls = UserDefaults.standard.string(forKey: old), !saved.isEmpty {
+            for i in saved.indices where saved[i].proto == .s3 && saved[i].storageClass == nil && cls != "STANDARD" { saved[i].storageClass = cls }
+        }
         writer = SavedList.Writer(key: key, base: saved) { SavedListAlert.askStartOver(.servers) }
         servers = saved
+        if UserDefaults.standard.string(forKey: old) != nil {
+            // didSet does not run in init.
+            writer.save(saved)
+            UserDefaults.standard.removeObject(forKey: old)
+        }
         for server in servers { registerRemote(server) }
         // A saved FTP server whose password is missing or refused asks for it, once, on the main thread.
         FTPSessions.shared.setPasswordAsker { target, wrong, remember in
@@ -129,8 +141,11 @@ final class ServerStore: ObservableObject {
 
     func state(_ server: Server) -> ServerState { states[server.id] ?? .disconnected }
 
-    func add(_ server: Server, password: String?) {
-        var keepConnection = false
+    /// `isConnected`: a new server that has just connected keeps that connection.
+    func add(_ server: Server, password: String?, isConnected: Bool = false) {
+        var keepConnection = isConnected
+        var server = server
+        if let pin = unsavedPins.removeValue(forKey: server.id) { server.certificateSHA256 = pin }
         if let i = servers.firstIndex(where: { $0.id == server.id }) {
             // A saved password belongs to the host and protocol it was given for: with either
             // changed and no new password typed, the old one must not go to the new place.
@@ -247,7 +262,7 @@ final class ServerStore: ObservableObject {
     /// Mounts a server (or returns where it already is). `quiet` hides error dialogs (used by the keeper).
     @discardableResult
     func connect(_ server: Server, password: String? = nil, quiet: Bool = false) async -> URL? {
-        if !quiet { paused.remove(server.id); refused.remove(server.id) }
+        if !quiet { paused.remove(server.id); refused.remove(server.id); mountedBefore = Set(MountTable.entries().keys) }
         if server.proto.isBrowsed { return await connectRemote(server, password: password, quiet: quiet) }
         // The mount table, not the mount point itself: a share whose server sleeps would block.
         if let url = state(server).mountURL, MountTable.isMountPoint(url.path) { return url }
@@ -274,7 +289,7 @@ final class ServerStore: ObservableObject {
                 message += " " + String(localized: "Bamboo will not try again by itself until you connect or edit the server.")
             }
             states[server.id] = .failed(message)
-            if !quiet { Alerts.error(String(localized: "Could not connect to \(server.name)", comment: "%@ is a server name"), detail: message) }
+            if !quiet, !Task.isCancelled { Alerts.error(String(localized: "Could not connect to \(server.name)", comment: "%@ is a server name"), detail: message) }
             return nil
         case .cancelled:
             states[server.id] = .disconnected
@@ -327,7 +342,7 @@ final class ServerStore: ObservableObject {
             return open
         case .failure(let error):
             states[server.id] = .failed(error.localizedDescription)
-            if !quiet { Alerts.error(String(localized: "Could not connect to \(server.name)", comment: "%@ is a server name"), error) }
+            if !quiet, !Task.isCancelled { Alerts.error(String(localized: "Could not connect to \(server.name)", comment: "%@ is a server name"), error) }
             return nil
         case nil:
             states[server.id] = .disconnected
@@ -353,6 +368,11 @@ final class ServerStore: ObservableObject {
         if let url = state(server).mountURL { VolumesStore.shared.eject(url) }
     }
 
+    /// The saved servers mounted here stay disconnected until they are connected by hand.
+    func pause(mountedAt url: URL) {
+        for server in servers where state(server).mountURL?.standardizedFileURL.path == url.standardizedFileURL.path { paused.insert(server.id) }
+    }
+
     /// Mounts every auto-mount server that is not mounted. Used at launch, after wake and network changes.
     func mountMissing() {
         for server in servers where server.autoMount && !paused.contains(server.id) && !refused.contains(server.id) && server.proto.isMounted {
@@ -365,9 +385,31 @@ final class ServerStore: ObservableObject {
 
     /// The certificate the person accepted for an FTPS server at its first connection.
     func pinCertificate(_ fingerprint: String, for id: UUID) {
-        guard let i = servers.firstIndex(where: { $0.id == id }) else { return }
+        // A new server is saved after it has connected, with the certificate accepted on the way.
+        guard let i = servers.firstIndex(where: { $0.id == id }) else { unsavedPins[id] = fingerprint; return }
         servers[i].certificateSHA256 = fingerprint
     }
+    private var unsavedPins: [UUID: String] = [:]
+
+    /// A connection that was given up with Cancel, or a new server that did not connect: nothing of it stays.
+    /// `mounted`: where the server got connected although nobody waits for it any more.
+    func abandon(_ server: Server, mounted: URL?) {
+        guard !servers.contains(where: { $0.id == server.id }) else { return }
+        if let mounted {
+            if let target = server.remoteTarget {
+                // The connection is shared with a saved server of the same address and login.
+                if !servers.contains(where: { $0.remoteTarget == target }) { disconnect(server) }
+            } else if !servers.contains(where: { state($0).mountURL == mounted }), !mountedBefore.contains(mounted.path) {
+                VolumesStore.shared.eject(mounted)
+            }
+        }
+        states[server.id] = nil
+        unsavedPins[server.id] = nil
+        Keychain.delete(server.id)
+        Keychain.delete(Askpass.pendingID(for: server.id))
+    }
+    /// The mount points there were when the last connection by hand began.
+    private var mountedBefore: Set<String> = []
 }
 
 enum MountResult {

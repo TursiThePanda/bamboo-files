@@ -9,12 +9,16 @@ final class TabModel: ObservableObject, Identifiable {
     @Published private(set) var items: [FileItem] = []
     @Published private(set) var isLoading = false
     @Published private(set) var error: String?
+    /// macOS itself refused the folder, and Full Disk Access is off: the pane offers the settings (#24).
+    private(set) var refusedByMacOS = false
     @Published var selection: Set<URL> = []
     @Published var sortOrder = Settings.shared.sortOrder {
         didSet {
             guard sortOrder != oldValue else { return }
-            folderItems = sortOrder.sort(folderItems)
-            rebuildShown(resort: true)
+            if folderItems.count > Self.manyItems { sortInBackground() } else {
+                folderItems = sortOrder.sort(folderItems)
+                rebuildShown(resort: true)
+            }
             // Recents keeps its own order; real folders share one remembered order.
             if !isVirtual { Settings.shared.sortOrder = sortOrder }
         }
@@ -134,15 +138,35 @@ final class TabModel: ObservableObject, Identifiable {
     }
 
     /// The folder as listed; `items` is this, or its filtered part and the finds of a search below it.
-    private var folderItems: [FileItem] = []
+    private var folderItems: [FileItem] = [] { didSet { listing += 1 } }
+    /// Counts the changes of `folderItems`, so that a sort in the background does not bring back an older list.
+    private var listing = 0
+    /// From here on sorting is long enough to be felt (#45).
+    private static let manyItems = 4000
+    private var sorting: Task<Void, Never>?
     private var serverHits: [RemoteSearch.Hit] = []
     /// The finds the list shows (the bar under the list says this number).
     @Published private(set) var shownFinds = 0
     private var lastRebuild = Date.distantPast
     private var pendingRebuild: Task<Void, Never>?
     private var serverSearchObserver: AnyCancellable?
-    private var back: [URL] = []
-    private var forward: [URL] = []
+    /// A step of the history: the folder, and what was selected and where the list stood when it was left (#43).
+    private struct Place {
+        let url: URL
+        let selection: Set<URL>
+        let top: CGFloat
+        let mode: ViewMode
+    }
+    private var back: [Place] = []
+    private var forward: [Place] = []
+    private var here: Place { Place(url: url, selection: selection, top: scrollMode == viewMode ? scrollTop : 0, mode: viewMode) }
+    /// Where the list is scrolled to, told by the view that shows it. Not published: only the views use it.
+    var scrollTop: CGFloat = 0
+    var scrollMode: ViewMode?
+    /// Where the list is to go once it shows its items.
+    var restoreTop: CGFloat?
+    /// The items on screen, told by the view.
+    var visibleItems: (@MainActor () -> [URL])?
     private var watcher: DirectoryWatcher?
     private var loadTask: Task<Void, Never>?
     private var settingsObserver: AnyCancellable?
@@ -232,11 +256,13 @@ final class TabModel: ObservableObject, Identifiable {
         guard target != url else { reload(); return }
         serverSearch.reset()
         if recordHistory {
-            back.append(url)
+            back.append(here)
             forward.removeAll()
         }
         let previous = url
         url = target
+        scrollTop = 0
+        restoreTop = nil
         if case .search = VirtualLocation(target) {} else { viewMode = Settings.shared.viewMode(for: target) }
         if case .recents = VirtualLocation(target) {
             sortOrder = SortOrder(key: .lastOpened, ascending: false)
@@ -249,15 +275,27 @@ final class TabModel: ObservableObject, Identifiable {
     }
 
     func goBack() {
-        guard let target = back.popLast() else { return }
-        forward.append(url)
-        go(to: target, recordHistory: false)
+        guard let place = back.popLast() else { return }
+        forward.append(here)
+        go(to: place)
     }
 
     func goForward() {
-        guard let target = forward.popLast() else { return }
-        back.append(url)
-        go(to: target, recordHistory: false)
+        guard let place = forward.popLast() else { return }
+        back.append(here)
+        go(to: place)
+    }
+
+    private func go(to place: Place) {
+        go(to: place.url, recordHistory: false)
+        guard url == place.url else { return }
+        if !place.selection.isEmpty { selection = place.selection }
+        if viewMode == place.mode { restoreTop = place.top }
+    }
+
+    /// A tab that comes to the front again: its list goes back to where it was.
+    func restorePlace(in mode: ViewMode) {
+        if restoreTop == nil, scrollMode == mode, scrollTop != 0 { restoreTop = scrollTop }
     }
 
     func goUp() {
@@ -356,7 +394,7 @@ final class TabModel: ObservableObject, Identifiable {
                     if !showHidden { options.insert(.skipsHiddenFiles) }
                     let urls = try FileManager.default.contentsOfDirectory(
                         at: target, includingPropertiesForKeys: FileItem.resourceKeys, options: options)
-                    return .success(order.sort(urls.map(FileItem.init)))
+                    return .success(order.sort(urls.map { FileItem(url: $0) }))
                 } catch {
                     return .failure(error)
                 }
@@ -380,11 +418,16 @@ final class TabModel: ObservableObject, Identifiable {
         switch result {
         case .success(let list):
             // load() has sorted it, by the order at its start: a click on a column since then counts (#36).
-            folderItems = order == sortOrder ? list : sortOrder.sort(list)
+            let sorted = order == sortOrder
+            folderItems = sorted || list.count > Self.manyItems ? list : sortOrder.sort(list)
             rebuildShown()
+            if !sorted, list.count > Self.manyItems { sortInBackground() }
         case .failure(let err):
             folderItems = []
             items = []
+            // The privacy rules answer EPERM; a folder of another account answers EACCES, which no setting opens.
+            refusedByMacOS = target.isFileURL && ((err as NSError).userInfo[NSUnderlyingErrorKey] as? NSError)?.code == Int(EPERM)
+                && !FileAccess.hasFullDiskAccess
             error = err.localizedDescription
         }
         watch()
@@ -397,6 +440,51 @@ final class TabModel: ObservableObject, Identifiable {
                 self.reloadAfterChange()
             }
         }
+    }
+
+    /// Sorts a large folder off the main thread; the list stays as it is until that is done.
+    private func sortInBackground() {
+        sorting?.cancel()
+        let order = sortOrder, list = folderItems, listing = listing
+        sorting = Task { [weak self] in
+            guard let sorted = try? await offMain({ order.sort(list) }), !Task.isCancelled, let self, self.sortOrder == order else { return }
+            // Another listing came meanwhile.
+            guard self.listing == listing else { self.sortInBackground(); return }
+            self.folderItems = sorted
+            self.rebuildShown(resort: self.isServerSearch)
+        }
+    }
+
+    /// The folder's watcher hears of files that come and go, not of one that grows: size and date of the
+    /// rows on screen are read again (#44). Their order stays. On a share only files that changed in the last
+    /// ten minutes are asked about, so that a server or its disks can sleep; phones are left alone.
+    func refreshVisible() async {
+        guard url.isFileURL, !isLoading, !Phones.contains(url), let shown = visibleItems?().prefix(300), !shown.isEmpty else { return }
+        let wanted = Set(shown), folder = url
+        let known = items.filter { wanted.contains($0.url) && $0.url.isFileURL }
+        let changed = (try? await offMainBlocking { () -> [URL: FileItem] in
+            let mounts = MountTable.entries()
+            var out: [URL: FileItem] = [:]
+            for item in known {
+                let path = item.url.path
+                let mount = mounts.keys.filter { $0 == "/" || path == $0 || path.hasPrefix($0 + "/") }.max { $0.count < $1.count }
+                let isLocal = mount.flatMap { mounts[$0] }?.from.hasPrefix("/dev/") == true
+                if !isLocal, abs((item.modified ?? .distantPast).timeIntervalSinceNow) > 600 { continue }
+                var st = stat()
+                guard lstat(path, &st) == 0, (st.st_mode & S_IFMT) != S_IFLNK else { continue }
+                let date = Double(st.st_mtimespec.tv_sec) + Double(st.st_mtimespec.tv_nsec) / 1e9
+                let same = abs((item.modified?.timeIntervalSince1970 ?? 0) - date) < 0.001 && (item.size == nil || item.size == Int64(st.st_size))
+                if same { continue }
+                // A new address: the values of the old one are kept with it.
+                var fresh = FileItem(url: URL(fileURLWithPath: path, isDirectory: item.isDirectory), as: item.url)
+                fresh.lastOpened = item.lastOpened
+                out[item.url] = fresh
+            }
+            return out
+        }) ?? [:]
+        guard !changed.isEmpty, url == folder, !isLoading else { return }
+        folderItems = folderItems.map { changed[$0.url] ?? $0 }
+        items = items.map { changed[$0.url] ?? $0 }
     }
 
     /// A batch of finds redraws the list at most five times a second, and the last one always shows:

@@ -42,7 +42,6 @@ final class Settings: ObservableObject {
     @Published var rememberArchivePasswords: Bool { didSet { defaults.set(rememberArchivePasswords, forKey: "rememberArchivePasswords") } }
     /// Last part size chosen in Compress… (MB).
     @Published var archiveSplitMB: Double { didSet { defaults.set(archiveSplitMB, forKey: "archiveSplitMB") } }
-    /// Part size of S3 multipart uploads (MB); files larger than one part are sent in parts.
     /// Server files opened in an app go back to the server whenever they are saved.
     @Published var uploadEditedFiles: Bool { didSet { defaults.set(uploadEditedFiles, forKey: "uploadEditedFiles") } }
     /// Bundle id of the app Open in Terminal uses; the Mac's own Terminal by default.
@@ -52,12 +51,6 @@ final class Settings: ObservableObject {
     @Published var imageApp: String { didSet { defaults.set(imageApp, forKey: "imageApp") } }
     /// The image viewer fills its background with the picture's colours, blurred, instead of black.
     @Published var viewerGlass: Bool { didSet { defaults.set(viewerGlass, forKey: "viewerGlass") } }
-    @Published var s3PartMB: Int { didSet { defaults.set(s3PartMB, forKey: "s3PartMB") } }
-    /// Storage class of files uploaded to S3 ("STANDARD", "STANDARD_IA", ...).
-    @Published var s3StorageClass: String { didSet { defaults.set(s3StorageClass, forKey: "s3StorageClass") } }
-    /// The S3 client runs off the main thread and reads these straight from UserDefaults.
-    nonisolated static var sharedS3PartMB: Int { (UserDefaults.standard.object(forKey: "s3PartMB") as? Int) ?? 64 }
-    nonisolated static var sharedS3StorageClass: String { UserDefaults.standard.string(forKey: "s3StorageClass") ?? "STANDARD" }
     /// Sidebar sections switched off in Settings.
     @Published var hiddenSections: Set<String> { didSet { defaults.set(Array(hiddenSections), forKey: "hiddenSections") } }
     /// Sidebar sections folded by clicking their title. Shared by all windows and kept across launches.
@@ -104,12 +97,10 @@ final class Settings: ObservableObject {
         encryptArchiveNames = defaults.object(forKey: "encryptArchiveNames") as? Bool ?? true
         rememberArchivePasswords = defaults.bool(forKey: "rememberArchivePasswords")
         archiveSplitMB = defaults.object(forKey: "archiveSplitMB") as? Double ?? 100
-        s3PartMB = defaults.object(forKey: "s3PartMB") as? Int ?? 64
         uploadEditedFiles = defaults.object(forKey: "uploadEditedFiles") as? Bool ?? true
         terminalApp = defaults.string(forKey: "terminalApp") ?? Terminals.appleTerminal
         imageApp = defaults.string(forKey: "imageApp") ?? "bamboo"
         viewerGlass = defaults.object(forKey: "viewerGlass") as? Bool ?? true
-        s3StorageClass = defaults.string(forKey: "s3StorageClass") ?? "STANDARD"
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
         collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? [])
@@ -175,7 +166,7 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         case .recents: return String(localized: "Recents (in Favourites)", comment: "Sidebar section")
         case .thisMac: return String(localized: "This Mac", comment: "Sidebar section")
         case .cloud: return String(localized: "Cloud", comment: "Sidebar section")
-        case .remote: return String(localized: "Remote", comment: "Sidebar section: servers and network shares")
+        case .remote: return String(localized: "Servers", comment: "Sidebar section: servers and network shares")
         case .tags: return String(localized: "Tags", comment: "Sidebar section")
         case .searches: return String(localized: "Searches", comment: "Sidebar section: saved searches")
         }

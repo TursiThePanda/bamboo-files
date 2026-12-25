@@ -26,7 +26,7 @@ Otevírání:
 
 ## Postranní panel
 
-Které sekce postranní panel zobrazuje: Oblíbené, Nedávné, Tento Mac, Cloud, Vzdálené, Štítky a Hledání.
+Které sekce postranní panel zobrazuje: Oblíbené, Nedávné, Tento Mac, Cloud, Servery, Štítky a Hledání.
 
 ## Štítky
 
@@ -36,12 +36,11 @@ Vaše štítky v pořadí, v jakém je ukazují nabídky. Přetažením změnít
 
 Uložené servery v pořadí, v jakém je ukazuje postranní panel. **Přidat server…** otevře dialog pro připojení, **Upravit…** server změní a tlačítko − ho odstraní. Pořadí změníte přetažením řádku.
 
-**Přidat skupinu** vytvoří skupinu; postranní panel ukáže její servery jako rozbalovací podskupinu sekce Vzdálené. Server do skupiny přesunete tak, že úchyt vlevo na jeho řádku přetáhnete na název skupiny, nebo přes nabídku se složkou na řádku. Kliknutím na název skupiny ji přejmenujete, šipkou ji sbalíte. Smazáním skupiny servery zůstanou.
+**Přidat skupinu** vytvoří skupinu; postranní panel ukáže její servery jako rozbalovací podskupinu sekce Servery. Server do skupiny přesunete tak, že úchyt vlevo na jeho řádku přetáhnete na název skupiny, nebo přes nabídku se složkou na řádku. Kliknutím na název skupiny ji přejmenujete, šipkou ji sbalíte. Smazáním skupiny servery zůstanou.
 
 Pod seznamem:
 
 - **Při každém uložení nahrát soubor zpět na server**: viz [Servery a síťové složky](servers.md).
-- **S3**: velikost částí, po kterých se nahrávají velké soubory, a třída úložiště pro nové soubory.
 
 ## Archivy
 

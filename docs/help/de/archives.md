@@ -10,7 +10,7 @@ Bei einem verschlüsselten Archiv fragt Bamboo nach dem Passwort und fragt erneu
 
 ## Komprimieren
 
-Rechtsklick > „Komprimieren“ erzeugt ein Archiv in dem Format, das in „Einstellungen > Archive“ gewählt ist. „Komprimieren als“ bietet die anderen Formate an. „Komprimieren …“ öffnet einen Dialog mit Format, Passwort (zweimal eingegeben) und Aufteilen in Teile. Objekte mit gleichem Namen aus verschiedenen Ordnern kommen alle hinein; das zweite wird nummeriert, zum Beispiel report 2.pdf.
+Rechtsklick > „Als ZIP komprimieren“ erzeugt ein Archiv in dem Format, das in „Einstellungen > Archive“ gewählt ist. Der Name des Befehls nennt es. „Mit Optionen komprimieren …“ öffnet einen Dialog mit Format, Passwort (zweimal eingegeben) und Aufteilen in Teile. Objekte mit gleichem Namen aus verschiedenen Ordnern kommen alle hinein; das zweite wird nummeriert, zum Beispiel report 2.pdf.
 
 - ZIP behält macOS-Details wie Tags und lässt sich überall öffnen.
 - 7z und tar.xz erzeugen die kleinsten Dateien.

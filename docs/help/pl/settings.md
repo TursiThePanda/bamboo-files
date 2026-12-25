@@ -26,7 +26,7 @@ Otwieranie:
 
 ## Pasek boczny
 
-Które sekcje pokazuje pasek boczny: Ulubione, Ostatnie, Ten Mac, Chmura, Zdalne, Tagi i Wyszukiwania.
+Które sekcje pokazuje pasek boczny: Ulubione, Ostatnie, Ten Mac, Chmura, Serwery, Tagi i Wyszukiwania.
 
 ## Tagi
 
@@ -36,12 +36,11 @@ Twoje tagi w kolejności, w jakiej pokazują je menu. Przeciągaj, aby zmienić 
 
 Zachowane serwery w kolejności, w jakiej pokazuje je pasek boczny. **Dodaj serwer…** otwiera okno łączenia, **Edytuj…** zmienia serwer, a przycisk − go usuwa. Przeciągnij wiersz, aby zmienić kolejność.
 
-**Dodaj grupę** tworzy grupę; pasek boczny pokazuje jej serwery jako rozwijaną podgrupę sekcji Zdalne. Aby przenieść serwer do grupy, przeciągnij uchwyt po lewej stronie jego wiersza na nazwę grupy albo użyj menu z folderem w wierszu. Kliknij nazwę grupy, aby ją zmienić, a strzałkę, aby ją zwinąć. Usunięcie grupy zostawia jej serwery.
+**Dodaj grupę** tworzy grupę; pasek boczny pokazuje jej serwery jako rozwijaną podgrupę sekcji Serwery. Aby przenieść serwer do grupy, przeciągnij uchwyt po lewej stronie jego wiersza na nazwę grupy albo użyj menu z folderem w wierszu. Kliknij nazwę grupy, aby ją zmienić, a strzałkę, aby ją zwinąć. Usunięcie grupy zostawia jej serwery.
 
 Pod listą:
 
 - **Wysyłaj plik z powrotem na serwer przy każdym zachowaniu**: zobacz [Serwery i foldery sieciowe](servers.md).
-- **S3**: wielkość części, w których wysyłane są duże pliki, oraz klasa pamięci dla nowych plików.
 
 ## Archiwa
 

@@ -39,9 +39,10 @@ struct FileItem: Identifiable, Hashable {
         .creationDateKey, .addedToDirectoryDateKey, .tagNamesKey,
     ]
 
-    init(url: URL) {
+    /// `known`: the address the list has for it already.
+    init(url: URL, as known: URL? = nil) {
         let v = try? url.resourceValues(forKeys: Set(FileItem.resourceKeys))
-        self.url = url
+        self.url = known ?? url
         self.name = url.lastPathComponent
         self.isDirectory = v?.isDirectory ?? false
         self.isPackage = v?.isPackage ?? false
@@ -224,7 +225,7 @@ extension URL {
     var displayPath: String {
         if isRemote { return absoluteString.removingPercentEncoding ?? absoluteString }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        return path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
+        return path == home || path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
     }
 
     /// Name shown in tabs and the sidebar ("/" becomes the disk name, a server root its name).

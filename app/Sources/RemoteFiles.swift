@@ -143,11 +143,10 @@ enum RemoteFiles {
     nonisolated static func uniquePath(_ client: RemoteClient, _ folder: String, _ name: String) throws -> String {
         let base = folder.hasSuffix("/") ? folder : folder + "/"
         if try !client.isPresent(base + name) { return base + name }
-        let ext = (name as NSString).pathExtension
-        let stem = (name as NSString).deletingPathExtension
+        let isFolder = (try? client.stat(base + name))?.isDirectory == true
         let separator = name.contains(" ") ? " " : "-"
         for n in 2... {
-            let candidate = base + stem + separator + "\(n)" + (ext.isEmpty ? "" : "." + ext)
+            let candidate = base + NumberedName.with(name, isFolder: isFolder, insert: separator + "\(n)")
             if try !client.isPresent(candidate) { return candidate }
         }
         return base + name

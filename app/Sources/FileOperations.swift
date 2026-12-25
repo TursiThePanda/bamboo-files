@@ -26,6 +26,8 @@ final class FileJob: ObservableObject, Identifiable {
     var convert: ConvertOptions?
     /// Write over an item of the same name without asking (an edited server file going back).
     nonisolated(unsafe) var overwrite = false
+    /// What to tell when the job is done although it did all it should (#80). Written by the worker only.
+    nonisolated(unsafe) var notices: [String] = []
     @Published var state: State = .waiting
     @Published var totalBytes: Int64 = 0
     @Published var doneBytes: Int64 = 0
@@ -238,6 +240,7 @@ final class FileQueue: ObservableObject {
                     case .cancelled: job.state = .cancelled
                     case .failed(let message): job.state = .failed(message); Alerts.error(job.title, detail: message)
                     }
+                    if !job.notices.isEmpty { Alerts.error(job.title, detail: job.notices.joined(separator: "\n")) }
                     // Server folders and phones do not report changes: reload the ones this job touched.
                     if !job.destination.isFileURL || Phones.contains(job.destination) { RemoteFiles.changed(job.destination) }
                     if job.kind == .move {
@@ -300,6 +303,7 @@ final class FileQueue: ObservableObject {
                 failed.append((url, error))
             }
         }
+        PutBack.shared.remember(trashed.map { (from: $0.from, trashed: $0.to) })
         FileUndo.moved(trashed, action: String(localized: "Move to Trash", comment: "Undo action name (Edit > Undo Move to Trash)"))
         // The Trash of another disk does not report changes the way the home one does.
         TrashStore.shared.refresh()
@@ -472,16 +476,15 @@ final class FileQueue: ObservableObject {
         }
     }
 
-    /// "name.txt" -> "name 2.txt" until the name is free.
-    nonisolated static func uniqueURL(_ url: URL) -> URL {
+    /// "name.txt" -> "name 2.txt" until the name is free. `isFolder`: nil asks the item that has the name.
+    nonisolated static func uniqueURL(_ url: URL, isFolder: Bool? = nil) -> URL {
         let fm = FileManager.default
         guard fm.fileExists(atPath: url.path) else { return url }
         let folder = url.deletingLastPathComponent()
-        let ext = url.pathExtension
-        let base = url.deletingPathExtension().lastPathComponent
+        // What has the name is nearly always of the same sort as what wants it.
+        let isFolder = isFolder ?? ((try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true)
         for n in 2... {
-            var candidate = folder.appendingPathComponent("\(base) \(n)")
-            if !ext.isEmpty { candidate.appendPathExtension(ext) }
+            let candidate = folder.appendingPathComponent(NumberedName.with(url.lastPathComponent, isFolder: isFolder, insert: " \(n)"))
             if !fm.fileExists(atPath: candidate.path) { return candidate }
         }
         return url

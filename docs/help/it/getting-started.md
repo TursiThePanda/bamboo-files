@@ -10,7 +10,7 @@ A sinistra c’è la barra laterale. A destra c’è la cartella in cui ti trovi
 - **Recenti**: i file che hai aperto negli ultimi 30 giorni, dal più recente.
 - **Questo Mac**: i dischi, le chiavette USB e il Cestino. Il pulsante di espulsione smonta un disco.
 - **Cloud**: iCloud Drive e le unità di app come Google Drive o Dropbox. Vedi [Unità cloud](cloud.md).
-- **Remoti**: i server salvati, le condivisioni montate da altre app e i server annunciati dalla tua rete locale. Il pulsante + aggiunge un server. Vedi [Server e cartelle di rete](servers.md).
+- **Server**: i server salvati, le condivisioni montate da altre app e i server annunciati dalla tua rete locale. Il pulsante + aggiunge un server. Vedi [Server e cartelle di rete](servers.md).
 - **Tag**: i tag del Finder. Un clic elenca tutti i file con quel tag.
 - **Ricerche**: le ricerche che hai salvato. Un clic ne ripete una. Vedi [Ricerca](search.md).
 

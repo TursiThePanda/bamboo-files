@@ -238,8 +238,18 @@ final class ViewerModel: ObservableObject {
     private(set) var renameEnded = Date.distantPast
     @Published var message: String? {
         // VoiceOver says what happened (renamed, moved, an error); the text is only on screen.
-        didSet { if let message { AccessibilityNotification.Announcement(message).post() } }
+        // It goes by itself after a while, longer texts later (#46).
+        didSet {
+            messageEnd?.cancel()
+            guard let message else { return }
+            AccessibilityNotification.Announcement(message).post()
+            messageEnd = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(max(4, Double(message.count) / 12)))
+                if !Task.isCancelled { self?.message = nil }
+            }
+        }
     }
+    private var messageEnd: Task<Void, Never>?
     @Published var showInfo = UserDefaults.standard.bool(forKey: "viewerShowInfo") {
         didSet { UserDefaults.standard.set(showInfo, forKey: "viewerShowInfo") }
     }

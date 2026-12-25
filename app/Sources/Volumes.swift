@@ -127,6 +127,8 @@ final class VolumesStore: ObservableObject {
 
     func eject(_ url: URL) {
         if Phones.contains(url) { Phones.eject(url); return }
+        // Ejected by hand in Bamboo is the same wish as Disconnect: it is not mounted again by itself (#73).
+        ServerStore.shared.pause(mountedAt: url)
         Task.detached {
             do {
                 try NSWorkspace.shared.unmountAndEjectDevice(at: url)

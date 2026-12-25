@@ -2,7 +2,7 @@
 
 ## Connecting
 
-File > Connect to Server… (⌘K), or the + in the Remote section of the sidebar, opens the connect dialog. Choose the protocol, fill in the server and the rest, and click Connect. With "Save to Servers in the sidebar" ticked, the server stays in the sidebar and a click connects it again. Right-click a saved server to edit it, rename it in the sidebar or remove it.
+File > Connect to Server… (⌘K), or the + in the Servers section of the sidebar, opens the connect dialog. Choose the protocol, fill in the server and the rest, and click Connect. With "Save to Servers in the sidebar" ticked, the server stays in the sidebar and a click connects it again. A new server is saved once it has connected. A whole address, such as smb://nas/photos, can be pasted into Server; Bamboo Files puts its parts into the right fields. The name, icon and group are under More Options. Right-click a saved server to edit it, rename it in the sidebar or remove it.
 
 Passwords are kept in your login Keychain, never in a file.
 
@@ -10,7 +10,7 @@ If you change a saved server's host or protocol, Bamboo does not send the old pa
 
 You can also type an address in the path bar (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. For a server that is not saved yet, the connect dialog opens filled in.
 
-Servers on your local network that announce themselves (SMB, NFS, WebDAV, SFTP) appear in the Remote section on their own. A click on one connects; macOS asks for the login and the share where it needs to.
+Servers on your local network that announce themselves (SMB, NFS, WebDAV, SFTP) appear in the Servers section on their own. A click on one connects; macOS asks for the login and the share where it needs to.
 
 ## Icon, colour and groups
 
@@ -42,7 +42,7 @@ At the first connection Bamboo Files shows the certificate's SHA-256 fingerprint
 
 Amazon S3 and compatible servers: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi and others. Enter the endpoint as the server (`s3.amazonaws.com` for Amazon), the access key and the secret key, and the region if your provider needs one. Leave the bucket empty to see all buckets.
 
-At the top level, New Folder makes a bucket. Bamboo asks for its name first, because S3 cannot rename a bucket. Large files go up in parts; Settings > Servers sets the part size and the storage class.
+At the top level, New Folder makes a bucket. Bamboo asks for its name first, because S3 cannot rename a bucket. Large files go up in parts. The storage class for new files is set for each server, under More Options in the connect dialog.
 
 ## Working with server files
 

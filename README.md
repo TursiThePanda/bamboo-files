@@ -49,7 +49,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 ![Rename 6 Items: one find and replace step, with the old and the new names side by side](docs/screenshots/batch-rename.png)
 
 **Inspector**
-- In the preview pane, under the preview: where the file is, sizes and dates, in sections that fold
+- Under the preview: where the file is, sizes and dates, in sections that fold
 - Permissions as checkboxes or as a number, group, Locked, Hidden and Hide extension, all with Undo
 - What a folder holds and how much room it takes
 - For pictures the camera, lens, exposure and place; for video and sound the length and format; for PDF the pages; for text the lines, words, encoding and line endings

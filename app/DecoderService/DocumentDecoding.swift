@@ -265,7 +265,8 @@ enum DocumentDecoding {
     }
 
     static func asset(_ file: FileHandle, typeHint: String) -> (AVURLAsset, Feeder)? {
-        guard let data = ImageDecoding.map(file) else { return nil }
+        // A film is longer than any picture (#14). The pages are read only where they are asked for.
+        guard let data = ImageDecoding.map(file, largest: 64 << 30) else { return nil }
         return asset(Feeder(data: data, type: feederType(typeHint)), typeHint: typeHint)
     }
 

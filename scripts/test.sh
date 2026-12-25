@@ -56,6 +56,14 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/name-extension-tests"
 "$OUT/name-extension-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/NumberedName.swift" "$ROOT/app/Tests/NumberedName/main.swift" \
+    -o "$OUT/numbered-name-tests"
+"$OUT/numbered-name-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/AppIdentity.swift" "$ROOT/app/Sources/PutBack.swift" "$ROOT/app/Tests/PutBack/main.swift" \
+    -o "$OUT/put-back-tests"
+"$OUT/put-back-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/SafeReplace/main.swift" \
     -o "$OUT/safe-replace-tests"
 "$OUT/safe-replace-tests"

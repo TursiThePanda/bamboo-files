@@ -450,7 +450,10 @@ final class JobWorker: @unchecked Sendable {
             var result: NSURL?
             try FileManager.default.trashItem(at: url, resultingItemURL: &result)
             // Undo of the copy or move puts the replaced item back.
-            if let result, url.isFileURL { job.replaced.append(FileUndo.Step(from: url, to: result as URL)) }
+            if let result, url.isFileURL {
+                job.replaced.append(FileUndo.Step(from: url, to: result as URL))
+                PutBack.shared.remember([(from: url, trashed: result as URL)])
+            }
         } catch let error as CocoaError where error.code == .featureUnsupported {
             // The volume has no Trash (most network shares). Any other error (no permission, a
             // locked file) is reported instead: deleting for good is not what was asked.

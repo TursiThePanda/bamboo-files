@@ -2,7 +2,7 @@
 
 ## Připojení
 
-Soubor > Připojit k serveru… (⌘K) nebo tlačítko + v sekci Vzdálené v postranním panelu otevře dialog pro připojení. Zvolte protokol, vyplňte server a další údaje a klikněte na Připojit. Když je zaškrtnutá volba „Uložit mezi servery v postranním panelu“, server v postranním panelu zůstane a kliknutím na něj se znovu připojíte. Uložený server můžete po kliknutí pravým tlačítkem upravit, přejmenovat v postranním panelu nebo odstranit.
+Soubor > Připojit k serveru… (⌘K) nebo tlačítko + v sekci Servery v postranním panelu otevře dialog pro připojení. Zvolte protokol, vyplňte server a další údaje a klikněte na Připojit. Když je zaškrtnutá volba „Uložit mezi servery v postranním panelu“, server v postranním panelu zůstane a kliknutím na něj se znovu připojíte. Nový server se uloží, až když se k němu podaří připojit. Do pole Server můžete vložit celou adresu, například smb://nas/photos, a Bamboo Files ji rozdělí do správných polí. Název, ikona a skupina jsou pod Další volby. Uložený server můžete po kliknutí pravým tlačítkem upravit, přejmenovat v postranním panelu nebo odstranit.
 
 Hesla se ukládají do vaší přihlašovací klíčenky, nikdy do souboru.
 
@@ -10,7 +10,7 @@ Když u uloženého serveru změníte hostitele nebo protokol, Bamboo staré hes
 
 Adresu můžete zadat i do řádku cesty (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. U serveru, který ještě není uložený, se otevře předvyplněný dialog pro připojení.
 
-Servery v místní síti, které se samy ohlašují (SMB, NFS, WebDAV, SFTP), se v sekci Vzdálené objeví automaticky. Kliknutím se k serveru připojíte. Kde je to potřeba, zeptá se macOS na přihlašovací údaje a sdílenou složku.
+Servery v místní síti, které se samy ohlašují (SMB, NFS, WebDAV, SFTP), se v sekci Servery objeví automaticky. Kliknutím se k serveru připojíte. Kde je to potřeba, zeptá se macOS na přihlašovací údaje a sdílenou složku.
 
 ## Ikona, barva a skupiny
 
@@ -42,7 +42,7 @@ Při prvním připojení Bamboo Files ukáže otisk certifikátu SHA-256. Porovn
 
 Amazon S3 a kompatibilní servery: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi a další. Jako server zadejte koncový bod (pro Amazon `s3.amazonaws.com`), dále přístupový klíč, tajný klíč a region, pokud ho váš poskytovatel vyžaduje. Když necháte bucket prázdný, uvidíte všechny buckety.
 
-Na nejvyšší úrovni vytvoří Nová složka bucket. Bamboo se nejdřív zeptá na jeho název, protože S3 neumí bucket přejmenovat. Velké soubory se nahrávají po částech. Velikost části a třídu úložiště nastavíte v Nastavení > Servery.
+Na nejvyšší úrovni vytvoří Nová složka bucket. Bamboo se nejdřív zeptá na jeho název, protože S3 neumí bucket přejmenovat. Velké soubory se nahrávají po částech. Třídu úložiště pro nové soubory nastavíte u každého serveru zvlášť, v dialogu pro připojení pod Další volby.
 
 ## Práce se soubory na serveru
 

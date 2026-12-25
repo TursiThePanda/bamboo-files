@@ -10,7 +10,7 @@
 - **Récents** : les fichiers ouverts au cours des 30 derniers jours, les plus récents en premier.
 - **Ce Mac** : les disques, les clés USB et la corbeille. Le bouton d’éjection démonte un disque.
 - **Cloud** : iCloud Drive et les disques d’apps comme Google Drive ou Dropbox. Voir [Disques cloud](cloud.md).
-- **Distant** : les serveurs enregistrés, les partages montés par d’autres apps et les serveurs que votre réseau local annonce. Le + ajoute un serveur. Voir [Serveurs et dossiers réseau](servers.md).
+- **Serveurs** : les serveurs enregistrés, les partages montés par d’autres apps et les serveurs que votre réseau local annonce. Le + ajoute un serveur. Voir [Serveurs et dossiers réseau](servers.md).
 - **Tags** : les tags du Finder. Un clic liste tous les fichiers qui portent ce tag.
 - **Recherches** : les recherches que vous avez enregistrées. Un clic en relance une. Voir [Recherche](search.md).
 

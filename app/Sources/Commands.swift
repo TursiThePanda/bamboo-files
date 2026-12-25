@@ -66,8 +66,7 @@ struct BambooCommands: Commands {
     var body: some Commands {
         CommandGroup(before: .systemServices) {
             // Finder's place for Empty Trash: the app menu, after Settings.
-            Button("Empty Trash…") { TrashStore.shared.empty() }
-                .keyboardShortcut(.delete, modifiers: [.command, .shift])
+            EmptyTrashCommand()
         }
 
         // Bamboo's own New Window in place of SwiftUI's: that one takes its name from macOS, and
@@ -109,7 +108,7 @@ struct BambooCommands: Commands {
                 if let url = window?.activeTab.url { openWindow(id: "space-map", value: url) }
             } label: { Label("Show Space Map", systemImage: "square.grid.3x3.fill") }
                 .disabled(window == nil || window?.activeTab.isVirtual == true || window?.activeTab.url.isFileURL != true)
-            Button { window?.activeTab.startSearch() } label: { Label("Find", systemImage: "magnifyingglass") }
+            Button { window?.activeTab.startSearch() } label: { Label("Search", systemImage: "magnifyingglass") }
                 .keyboardShortcut("f")
                 .disabled(window == nil)
         }
@@ -217,6 +216,15 @@ struct BambooCommands: Commands {
     }
 }
 
+private struct EmptyTrashCommand: View {
+    @ObservedObject private var trash = TrashStore.shared
+    var body: some View {
+        Button("Empty Trash…") { TrashStore.shared.empty() }
+            .keyboardShortcut(.delete, modifiers: [.command, .shift])
+            .disabled(!trash.canEmpty)
+    }
+}
+
 /// File menu: what can be done with the selected items. Finder keeps these in File; Edit is
 /// for the clipboard.
 private struct FileCommands: View {
@@ -226,7 +234,11 @@ private struct FileCommands: View {
     let state: MenuState?
     /// Eject follows disks that come and go while the tab stays as it is.
     @ObservedObject private var volumesStore = VolumesStore.shared
+    /// The format in the title of Compress to ZIP.
+    @ObservedObject private var settings = Settings.shared
 
+    private var one: FileItem? { tab.flatMap { $0.selectedItems.count == 1 ? $0.selectedItems[0] : nil } }
+    private var remote: Bool { tab?.url.isRemote ?? false }
     private var urls: [URL] { tab?.selectedURLs ?? [] }
     private var none: Bool { urls.isEmpty }
     private var local: Bool { tab?.url.isFileURL ?? false }
@@ -242,6 +254,8 @@ private struct FileCommands: View {
         let around = volumes.filter { folder.path == $0.path || folder.path.hasPrefix($0.path + "/") }
         return around.max { $0.path.count < $1.path.count }.map { [$0] } ?? []
     }
+
+    private var canRotate: Bool { local && !none && (tab?.selectedItems.allSatisfy(ImageViewer.canOfferRotate) ?? false) }
 
     /// Batch rename for the selection (File > Rename…).
     private func batchRename() {
@@ -283,6 +297,16 @@ private struct FileCommands: View {
             Label("Show in Finder", systemImage: "folder")
         }
         .disabled(!local)
+        Button {
+            guard let tab, let item = one else { return }
+            if item.foundIn != nil { tab.showInEnclosingFolder(item) } else {
+                tab.go(to: item.url.deletingLastPathComponent())
+                tab.selection = [item.url]
+            }
+        } label: { Label("Show in Enclosing Folder", systemImage: "folder") }
+            .disabled(one == nil || !(tab?.isVirtual == true || one?.foundIn != nil))
+        Button { if let tab { RemoteFiles.downloadToDownloads(tab.selectedItems) } } label: { Label("Download to Downloads", systemImage: "arrow.down.circle") }
+            .disabled(none || !remote)
         Divider()
         Button {
             // ⌘⌫ while typing deletes to the start of the line, never the selection.
@@ -297,6 +321,8 @@ private struct FileCommands: View {
         } label: { Label("Delete Permanently…", systemImage: "trash.slash") }
             .keyboardShortcut(.delete, modifiers: [.command, .option])
             .disabled(none)
+        Button { TrashStore.putBack(urls) } label: { Label("Put Back", systemImage: "arrow.uturn.backward") }
+            .disabled(none || !(tab.map { TrashStore.shared.contains($0.url) } ?? false) || !urls.contains(where: PutBack.shared.knows))
         // One item, as in Finder: "Rename" for one item, "Rename 3 Items…" (the batch sheet) for
         // more. ⇧F2 in the file list opens the sheet for one item too.
         Button {
@@ -316,18 +342,26 @@ private struct FileCommands: View {
         } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
             .keyboardShortcut("d")
             .disabled(none || !local)
-        Button { if let tab { FileQueue.shared.compress(urls, in: tab.url) } } label: { Label("Compress", systemImage: "archivebox") }
+        Button { if let tab { FileQueue.shared.compress(urls, in: tab.url) } } label: { Label(FileActions.compressTitle, systemImage: "archivebox") }
             .disabled(none || !local)
-        Button { if let tab { FileQueue.shared.compressWithOptions(urls, in: tab.url) } } label: { Label("Compress…", systemImage: "archivebox") }
+        Button { if let tab { FileQueue.shared.compressWithOptions(urls, in: tab.url) } } label: { Label("Compress with Options…", systemImage: "archivebox") }
             .disabled(none || !local)
         Button { FileQueue.shared.extract(urls.filter(ArchiveFormat.isArchive)) } label: { Label("Extract Here", systemImage: "arrow.up.bin") }
             .disabled(!urls.contains(where: ArchiveFormat.isArchive))
+        Button { ImageViewer.rotateFiles(urls, clockwise: false) } label: { Label("Rotate Left", systemImage: "rotate.left") }.disabled(!canRotate)
+        Button { ImageViewer.rotateFiles(urls, clockwise: true) } label: { Label("Rotate Right", systemImage: "rotate.right") }.disabled(!canRotate)
+        Button { FileQueue.shared.convertImagesWithOptions(urls) } label: { Label("Convert Image…", systemImage: "photo.on.rectangle") }
+            .disabled(!local || !urls.contains(where: ConvertOptions.accepts))
         Divider()
         if let window { OtherPaneCommands(window: window, urls: urls) } else { OtherPaneCommands.dimmed }
         Divider()
         Button { InspectorAccess.show() } label: { Label("Get Info", systemImage: "info.circle") }
             .keyboardShortcut("i")
             .disabled(tab == nil)
+        Button { if let tab, let one { TimeMachineWork.shared.show(one, in: tab) } } label: { Label("Show Older Versions", systemImage: "clock.arrow.circlepath") }
+            .disabled(one == nil || !local || tab?.isVirtual == true)
+        Button { if let tab { RemoteFiles.changePermissions(tab.selectedItems) } } label: { Label("Change Permissions…", systemImage: "lock") }
+            .disabled(none || !(tab.map { FileActions.canChangePermissions($0.url) } ?? false))
         Button {
             // ⌘E while a path or a search is typed must not take the disk away.
             if TextEditing.editor != nil { return }
@@ -366,16 +400,22 @@ private struct OtherPaneCommands: View {
         } label: { Self.moveLabel }
             .keyboardShortcut(Self.f6, modifiers: [])
             .disabled(urls.isEmpty || window.otherTab == nil)
+        Button {
+            if let o = window.otherTab { FileQueue.shared.extract(urls.filter(ArchiveFormat.isArchive), to: o.url) }
+        } label: { Self.extractLabel }
+            .disabled(window.otherTab?.url.isFileURL != true || !urls.contains(where: ArchiveFormat.isArchive))
     }
 
     /// The same two items with no browser window in front.
     @ViewBuilder static var dimmed: some View {
         Button {} label: { copyLabel }.keyboardShortcut(f5, modifiers: []).disabled(true)
         Button {} label: { moveLabel }.keyboardShortcut(f6, modifiers: []).disabled(true)
+        Button {} label: { extractLabel }.disabled(true)
     }
 
     private static var copyLabel: some View { Label("Copy to Other Pane", systemImage: "doc.on.doc") }
     private static var moveLabel: some View { Label("Move to Other Pane", systemImage: "arrow.right.doc.on.clipboard") }
+    private static var extractLabel: some View { Label("Extract to Other Pane", systemImage: "arrow.up.bin") }
     private static let f5 = KeyEquivalent(Character(UnicodeScalar(NSF5FunctionKey)!))
     private static let f6 = KeyEquivalent(Character(UnicodeScalar(NSF6FunctionKey)!))
 }
@@ -407,7 +447,7 @@ private struct ViewCommands: View {
         if let window { PaneToggles(window: window) } else {
             Toggle("Two Panes", isOn: .constant(false)).disabled(true)
             Button("Switch Pane") {}.disabled(true)
-            Toggle("Preview Pane", isOn: .constant(false)).disabled(true)
+            Toggle("Preview", isOn: .constant(false)).disabled(true)
         }
         Button(settings.showHidden ? "Hide Hidden Files" : "Show Hidden Files") { settings.showHidden.toggle() }
             .keyboardShortcut(".", modifiers: [.command, .shift])
@@ -451,7 +491,7 @@ private struct PaneToggles: View {
         Button("Switch Pane") { window.switchPane() }
             .keyboardShortcut("`", modifiers: .control)
             .disabled(!window.dualPane)
-        Toggle("Preview Pane", isOn: $showPreview).keyboardShortcut("p", modifiers: [.command, .option])
+        Toggle("Preview", isOn: $showPreview).keyboardShortcut("p", modifiers: [.command, .option])
     }
 }
 

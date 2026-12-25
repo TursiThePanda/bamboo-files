@@ -2,7 +2,7 @@
 
 ## Connettersi
 
-File > Connessione al server… (⌘K), o il pulsante + nella sezione Remoti della barra laterale, apre la finestra di connessione. Scegli il protocollo, compila il server e il resto, e fai clic su Connetti. Con "Salva in Server nella barra laterale" selezionato, il server resta nella barra laterale e un clic lo riconnette. Fai clic con il tasto destro su un server salvato per modificarlo, rinominarlo nella barra laterale o rimuoverlo.
+File > Connessione al server… (⌘K), o il pulsante + nella sezione Server della barra laterale, apre la finestra di connessione. Scegli il protocollo, compila il server e il resto, e fai clic su Connetti. Con "Salva in Server nella barra laterale" selezionato, il server resta nella barra laterale e un clic lo riconnette. Un nuovo server viene salvato quando la connessione è riuscita. In Server si può incollare un indirizzo intero, come smb://nas/photos; Bamboo Files ne mette le parti nei campi giusti. Nome, icona e gruppo sono sotto Altre opzioni. Fai clic con il tasto destro su un server salvato per modificarlo, rinominarlo nella barra laterale o rimuoverlo.
 
 Le password vengono conservate nel tuo portachiavi login, mai in un file.
 
@@ -10,7 +10,7 @@ Se cambi l’host o il protocollo di un server salvato, Bamboo non invia la vecc
 
 Puoi anche digitare un indirizzo nella barra del percorso (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Per un server non ancora salvato, si apre la finestra di connessione già compilata.
 
-I server della tua rete locale che si annunciano (SMB, NFS, WebDAV, SFTP) compaiono da soli nella sezione Remoti. Un clic su uno di essi lo connette; macOS chiede il login e la condivisione dove serve.
+I server della tua rete locale che si annunciano (SMB, NFS, WebDAV, SFTP) compaiono da soli nella sezione Server. Un clic su uno di essi lo connette; macOS chiede il login e la condivisione dove serve.
 
 ## Icona, colore e gruppi
 
@@ -42,7 +42,7 @@ Alla prima connessione Bamboo Files mostra l’impronta SHA-256 del certificato.
 
 Amazon S3 e server compatibili: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi e altri. Inserisci l’endpoint come server (`s3.amazonaws.com` per Amazon), la chiave di accesso e la chiave segreta, e la regione se il tuo provider la richiede. Lascia vuoto il bucket per vedere tutti i bucket.
 
-Al livello principale, Nuova cartella crea un bucket. Bamboo ne chiede prima il nome, perché S3 non può rinominare un bucket. I file grandi vengono caricati in parti; Impostazioni > Server imposta la dimensione delle parti e la classe di archiviazione.
+Al livello principale, Nuova cartella crea un bucket. Bamboo ne chiede prima il nome, perché S3 non può rinominare un bucket. I file grandi vengono caricati in parti. La classe di archiviazione per i nuovi file si sceglie per ogni server, sotto Altre opzioni nella finestra di connessione.
 
 ## Lavorare con i file del server
 

@@ -7,7 +7,9 @@ func check(_ ok: Bool, _ what: String, line: Int = #line) {
     if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
 }
 
-let suite = "bamboo-editrecords-\(UUID().uuidString)"
+// One name for every run: macOS writes the file again after the test has removed it (#83).
+let suite = "cz.red-panda.bamboo.tests.EditRecords"
+UserDefaults.standard.removePersistentDomain(forName: suite)
 guard let defaults = UserDefaults(suiteName: suite) else { print("FAIL no defaults"); exit(1) }
 
 func record(_ name: String, unsent: Bool = false, opened: Date = Date()) -> EditRecord {

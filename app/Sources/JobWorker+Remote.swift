@@ -113,8 +113,10 @@ extension JobWorker {
         }
         /// The replace worked, but the old item could not be removed under its hidden name.
         func leftover(_ path: String?) {
-            guard let path, !job.overwrite else { return }
-            errors.append(String(localized: "The replaced item could not be removed completely. What is left of it: \(path)", comment: "%@ is a path on a server"))
+            guard let path else { return }
+            let text = String(localized: "The replaced item could not be removed completely. What is left of it: \(path)", comment: "%@ is a path on a server")
+            // An edit has arrived whole: as a failure it would count as not sent (#80).
+            if job.overwrite { job.notices.append(text) } else { errors.append(text) }
         }
 
         /// Puts one item at `target` (the old item there, if `replacing`, goes when the new one is

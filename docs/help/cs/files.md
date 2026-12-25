@@ -42,7 +42,7 @@ Pod kroky **Pravidla** uloží kroky pod jménem: *Uložit kroky jako…* ulož�
 
 Přípona zůstává, jak je, dokud nezapnete Měnit i příponu. Název, který použít nejde, je červený a vedle něj je důvod: prázdný název, název, který by měly dvě položky, nebo název, který už ve složce je. Tlačítko Přejmenovat je vypnuté, dokud nejsou všechny názvy v pořádku.
 
-Celé přejmenování je jeden krok pro Úpravy > Zpět. Funguje ve složkách na tomto Macu a na připojených discích, ne na serverech SFTP, FTP a S3 ani v telefonech, a ne v Posledních, ve štítcích a ve výsledcích hledání.
+Celé přejmenování je jeden krok pro Úpravy > Zpět. Funguje ve složkách na tomto Macu a na připojených discích, ne na serverech SFTP, FTP a S3 ani v telefonech, a ne v Nedávných, ve štítcích a ve výsledcích hledání.
 
 ## Otáčení obrázků
 
@@ -80,7 +80,7 @@ Return nebo dvojité kliknutí otevře soubor ve výchozí aplikaci. Pravým kli
 
 Klikněte pravým tlačítkem na složku, disk nebo oblíbenou položku a zvolte **Zobrazit mapu místa** (nebo stejný příkaz v nabídce Soubor), abyste viděli, co zabírá místo. Každá položka složky je karta, čím větší karta, tím víc místa na disku zabírá, největší vlevo nahoře. Karta složky má záhlaví s názvem a velikostí a uvnitř ukazuje, co obsahuje; otevřením se dostanete hlouběji. Prvních sedm položek má každá svou barvu, stejnou jako v seznamu vedle mapy, ostatní jsou šedé. Mapa se plní, zatímco Bamboo počítá; tlačítko Zastavit v záhlaví okna počítání předčasně ukončí a ponechá, co se našlo, **Skenovat znovu** začne od začátku.
 
-Najeďte myší na kousek a v bublině uvidíte jeho název, umístění, velikost a podíl; zvýrazní se i jeho řádek v seznamu, a naopak. Kliknutím na složku ji otevřete, kliknutím na soubor uvidíte pod mapou jeho cestu a velikost, na mapě i v seznamu stejně. Zpět vás vrátí tlačítko Nahoru, Esc nebo krok cesty nad mapou. Karta **Menší položky** zastupuje mnoho položek, které jsou příliš malé na vykreslení. Pravým tlačítkem na cokoli, i na záhlaví karty, vyvoláte **Odhalit v Bamboo**, **Zobrazit ve Finderu** a **Přesunout do koše**. Přesun do koše lze vrátit příkazem Úpravy > Zpět a mapa velikosti přepočítá bez nového měření.
+Najeďte myší na kousek a v bublině uvidíte jeho název, umístění, velikost a podíl; zvýrazní se i jeho řádek v seznamu, a naopak. Kliknutím na složku ji otevřete, kliknutím na soubor uvidíte pod mapou jeho cestu a velikost, na mapě i v seznamu stejně. Zpět vás vrátí tlačítko Nahoru, Esc nebo krok cesty nad mapou. Karta **Menší položky** zastupuje mnoho položek, které jsou příliš malé na vykreslení. Pravým tlačítkem na cokoli, i na záhlaví karty, vyvoláte **Zobrazit v nadřazené složce**, **Zobrazit ve Finderu** a **Přesunout do koše**. Přesun do koše lze vrátit příkazem Úpravy > Zpět a mapa velikosti přepočítá bez nového měření.
 
 Vedle mapy je seznam největších položek zobrazené složky s velikostí a podílem. Ukazuje stejné položky jako mapa a je určený pro VoiceOver: každý řádek říká název, druh, velikost a podíl a akce Otevřít vstoupí do složky.
 

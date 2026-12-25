@@ -23,7 +23,7 @@
 - ⌃Tab and ⌃⇧Tab: next and previous tab
 - ⌥⌘2: two panes on or off
 - ⌃\`: switch to the other pane
-- ⌥⌘P: preview pane
+- ⌥⌘P: preview
 - ⌘1 and ⌘2: Icons and Details view
 - ⌘+ and ⌘−: bigger and smaller icons
 - ⇧⌘.: show or hide hidden files

@@ -26,7 +26,7 @@ Apertura:
 
 ## Barra lateral
 
-Qué secciones muestra la barra lateral: Favoritos, Recientes, Este Mac, Nube, Remoto, Etiquetas y Búsquedas.
+Qué secciones muestra la barra lateral: Favoritos, Recientes, Este Mac, Nube, Servidores, Etiquetas y Búsquedas.
 
 ## Etiquetas
 
@@ -36,12 +36,11 @@ Tus etiquetas, en el orden en que las muestran los menús. Arrastra para reorden
 
 Tus servidores guardados, en el orden en que los muestra la barra lateral. **Añadir servidor…** abre el cuadro de conexión, **Editar…** cambia un servidor y el botón − lo elimina. Arrastra una fila para reordenar.
 
-**Añadir grupo** crea un grupo; la barra lateral muestra sus servidores como un subgrupo desplegable de Remoto. Para mover un servidor a un grupo, arrastra el asa a la izquierda de su fila sobre el nombre del grupo, o usa el menú de la carpeta en la fila. Haz clic en el nombre de un grupo para renombrarlo y en la flecha para contraerlo. Al eliminar un grupo, sus servidores se conservan.
+**Añadir grupo** crea un grupo; la barra lateral muestra sus servidores como un subgrupo desplegable de Servidores. Para mover un servidor a un grupo, arrastra el asa a la izquierda de su fila sobre el nombre del grupo, o usa el menú de la carpeta en la fila. Haz clic en el nombre de un grupo para renombrarlo y en la flecha para contraerlo. Al eliminar un grupo, sus servidores se conservan.
 
 Debajo de la lista:
 
 - **Volver a subir un archivo del servidor cada vez que se guarde**: consulta [Servidores y carpetas de red](servers.md).
-- **S3**: el tamaño de las partes en que se suben los archivos grandes y la clase de almacenamiento de los archivos nuevos.
 
 ## Archivos comprimidos
 

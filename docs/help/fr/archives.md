@@ -10,7 +10,7 @@ Pour une archive chiffrée, Bamboo demande le mot de passe, et le redemande s’
 
 ## Compresser
 
-Clic droit > Compresser crée une archive au format choisi dans Réglages > Archives. Compresser en propose les autres formats. Compresser… ouvre une fenêtre avec le format, un mot de passe (saisi deux fois) et le découpage en parties. Les éléments de même nom venant de dossiers différents y sont tous placés ; le deuxième est numéroté, par exemple report 2.pdf.
+Clic droit > Compresser en ZIP crée une archive au format choisi dans Réglages > Archives. Le nom de la commande l’indique. Compresser avec des options… ouvre une fenêtre avec le format, un mot de passe (saisi deux fois) et le découpage en parties. Les éléments de même nom venant de dossiers différents y sont tous placés ; le deuxième est numéroté, par exemple report 2.pdf.
 
 - ZIP conserve les informations propres à macOS, comme les tags, et s’ouvre partout.
 - 7z et tar.xz donnent les fichiers les plus petits.

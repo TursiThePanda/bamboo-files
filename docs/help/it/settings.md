@@ -26,7 +26,7 @@ Apertura:
 
 ## Barra laterale
 
-Quali sezioni mostra la barra laterale: Preferiti, Recenti, Questo Mac, Cloud, Remoti, Tag e Ricerche.
+Quali sezioni mostra la barra laterale: Preferiti, Recenti, Questo Mac, Cloud, Server, Tag e Ricerche.
 
 ## Tag
 
@@ -36,12 +36,11 @@ I tuoi tag, nell’ordine in cui li mostrano i menu. Trascina per riordinare, fa
 
 I tuoi server salvati, nell’ordine in cui li mostra la barra laterale. **Aggiungi server…** apre la finestra di connessione, **Modifica…** cambia un server e il pulsante − lo rimuove. Trascina una riga per riordinare.
 
-**Aggiungi gruppo** crea un gruppo; la barra laterale mostra i suoi server come sottogruppo comprimibile di Remoti. Per spostare un server in un gruppo, trascina la maniglia a sinistra della sua riga sul nome del gruppo, oppure usa il menu con la cartella sulla riga. Fai clic sul nome di un gruppo per rinominarlo e sulla freccia per comprimerlo. Eliminando un gruppo, i suoi server restano.
+**Aggiungi gruppo** crea un gruppo; la barra laterale mostra i suoi server come sottogruppo comprimibile di Server. Per spostare un server in un gruppo, trascina la maniglia a sinistra della sua riga sul nome del gruppo, oppure usa il menu con la cartella sulla riga. Fai clic sul nome di un gruppo per rinominarlo e sulla freccia per comprimerlo. Eliminando un gruppo, i suoi server restano.
 
 Sotto l’elenco:
 
 - **Ricarica un file del server ogni volta che viene salvato**: vedi [Server e cartelle di rete](servers.md).
-- **S3**: la dimensione delle parti in cui vengono caricati i file grandi e la classe di archiviazione per i nuovi file.
 
 ## Archivi
 

@@ -2877,46 +2877,6 @@
         }
       }
     },
-    "%lld MB" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld MB"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld MB"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld MB"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Mo"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld MB"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld MB"
-          }
-        }
-      }
-    },
     "%lld of %lld selected" : {
       "comment" : "Status line: selected items, all items in the folder.",
       "localizations" : {
@@ -4592,42 +4552,42 @@
         }
       }
     },
-    "Add to Remote Servers…" : {
+    "Add to Servers…" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přidat mezi vzdálené servery…"
+            "value" : "Přidat mezi servery…"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zu Remote-Servern hinzufügen …"
+            "value" : "Zu Servern hinzufügen…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadir a servidores remotos…"
+            "value" : "Añadir a Servidores…"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter aux serveurs distants…"
+            "value" : "Ajouter aux serveurs…"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi ai server remoti…"
+            "value" : "Aggiungi ai server…"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodaj do serwerów zdalnych…"
+            "value" : "Dodaj do serwerów…"
           }
         }
       }
@@ -5310,6 +5270,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Android udostępnia pliki tylko wtedy, gdy telefon jest odblokowany."
+          }
+        }
+      }
+    },
+    "Another item has its name there now." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na původním místě má teď její název jiná položka."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dort trägt inzwischen ein anderes Objekt seinen Namen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora otro ítem tiene su nombre allí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre élément y porte maintenant son nom."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora lì un altro elemento ha il suo nome."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inny element ma tam teraz jego nazwę."
           }
         }
       }
@@ -6244,7 +6244,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bamboo nemohl ověřit, jestli se soubor na serveru od otevření nezměnil. Nahráním tvé verze se přepíše to, co tam je teď."
+            "value" : "Bamboo nemohl ověřit, jestli se soubor na serveru od otevření nezměnil. Nahráním vaší verze se přepíše to, co tam je teď."
           }
         },
         "de" : {
@@ -6475,6 +6475,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bamboo Files nie może odczytać Kosza."
+          }
+        }
+      }
+    },
+    "Bamboo Files does not know where it was. It knows that only of items it put in the Trash itself." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files neví, kde položka byla. Ví to jen u položek, které do koše přesunula sama."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files weiß nicht, wo das Objekt lag. Das weiß es nur bei Objekten, die es selbst in den Papierkorb gelegt hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files no sabe dónde estaba. Solo lo sabe de los ítems que ha trasladado a la Papelera por sí misma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files ne sait pas où il se trouvait. Il ne le sait que pour les éléments qu’il a placés lui-même dans la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files non sa dove si trovava. Lo sa solo per gli elementi che ha spostato nel Cestino da sé."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files nie wie, gdzie był ten element. Wie to tylko o elementach, które samo przeniosło do Kosza."
           }
         }
       }
@@ -8250,6 +8290,47 @@
         }
       }
     },
+    "Choose an app for “%@”. To open all files of this type in one app, use Open With in the inspector (⌘I)." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyberte aplikaci pro „%@“. Aby se všechny soubory tohoto typu otevíraly v jedné aplikaci, použijte Otevřít v aplikaci v inspektoru (⌘I)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine App für „%@“. Um alle Dateien dieses Typs in einer App zu öffnen, verwende „Öffnen mit“ im Inspektor (⌘I)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una app para «%@». Para abrir todos los archivos de este tipo en una app, usa «Abrir con» en el inspector (⌘I)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une app pour « %@ ». Pour ouvrir tous les fichiers de ce type dans une app, utilisez « Ouvrir avec » dans l’inspecteur (⌘I)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un’app per “%@”. Per aprire tutti i file di questo tipo in un’app, usa “Apri con” nell’inspector (⌘I)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz aplikację dla „%@”. Aby otwierać wszystkie pliki tego typu w jednej aplikacji, użyj „Otwórz za pomocą” w inspektorze (⌘I)."
+          }
+        }
+      }
+    },
     "Choose Folder…" : {
       "localizations" : {
         "cs" : {
@@ -8904,46 +8985,6 @@
         }
       }
     },
-    "Compress As" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Komprimovat jako"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Komprimieren als"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprimir como"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compresser en"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprimi come"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kompresuj jako"
-          }
-        }
-      }
-    },
     "Compress makes" : {
       "localizations" : {
         "cs" : {
@@ -9025,42 +9066,42 @@
         }
       }
     },
-    "Compress…" : {
+    "Compress with Options…" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komprimovat…"
+            "value" : "Komprimovat s volbami…"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komprimieren …"
+            "value" : "Mit Optionen komprimieren…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comprimir…"
+            "value" : "Comprimir con opciones…"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compresser…"
+            "value" : "Compresser avec des options…"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comprimi…"
+            "value" : "Comprimi con opzioni…"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kompresuj…"
+            "value" : "Kompresuj z opcjami…"
           }
         }
       }
@@ -9919,9 +9960,33 @@
       "comment" : "Title of the Convert Image… dialog; %lld is a number",
       "localizations" : {
         "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Převést %lld obrázků"
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Převést %lld obrázky"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Převést %lld obrázku"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Převést %lld obrázek"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Převést %lld obrázků"
+                }
+              }
+            }
           }
         },
         "de" : {
@@ -10083,9 +10148,33 @@
       "comment" : "Progress line",
       "localizations" : {
         "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Převádí se %lld obrázků"
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Převádějí se %lld obrázky"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Převádí se %lld obrázku"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Převádí se %lld obrázek"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Převádí se %lld obrázků"
+                }
+              }
+            }
           }
         },
         "de" : {
@@ -11166,6 +11255,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie można przenieść %@ do Kosza"
+          }
+        }
+      }
+    },
+    "Could not open “%@”" : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ se nepodařilo otevřít"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht geöffnet werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir «%@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir « %@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile aprire “%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się otworzyć „%@”"
           }
         }
       }
@@ -15962,46 +16092,6 @@
         }
       }
     },
-    "Files larger than one part go up in parts, so a failed part is sent again on its own. Storage classes other than Standard are mainly for Amazon S3; MinIO, RustFS and Garage store every class the same way." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soubory větší než jedna část se nahrávají po částech, takže nepovedená část se pošle znovu samostatně. Jiné třídy úložiště než Standardní jsou hlavně pro Amazon S3; MinIO, RustFS a Garage ukládají všechny třídy stejně."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dateien, die größer als ein Teil sind, werden in Teilen hochgeladen, sodass ein fehlgeschlagener Teil einzeln erneut gesendet wird. Andere Speicherklassen als Standard sind vor allem für Amazon S3; MinIO, RustFS und Garage speichern jede Klasse gleich."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los archivos más grandes que una parte se suben por partes, así que una parte fallida se vuelve a enviar sola. Las clases de almacenamiento distintas de Estándar son sobre todo para Amazon S3; MinIO, RustFS y Garage guardan todas las clases igual."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les fichiers plus grands qu’une partie sont envoyés en plusieurs parties : une partie qui échoue est renvoyée seule. Les classes de stockage autres que Standard concernent surtout Amazon S3 ; MinIO, RustFS et Garage stockent toutes les classes de la même façon."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I file più grandi di una parte vengono caricati in parti, così una parte non riuscita viene inviata di nuovo da sola. Le classi di archiviazione diverse da Standard servono soprattutto per Amazon S3; MinIO, RustFS e Garage archiviano ogni classe allo stesso modo."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pliki większe niż jedna część są wysyłane w częściach, więc nieudana część jest wysyłana ponownie osobno. Klasy pamięci inne niż Standardowa są przeznaczone głównie dla Amazon S3; MinIO, RustFS i Garage przechowują każdą klasę tak samo."
-          }
-        }
-      }
-    },
     "Files: %lld" : {
       "comment" : "Space map window: how many files the scan has counted",
       "localizations" : {
@@ -17281,6 +17371,46 @@
         }
       }
     },
+    "Full Disk Access opens it. Turn it on for Bamboo Files, then reload the folder (⌘R)." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevře ji Plný přístup k disku. Zapněte ho pro Bamboo Files a pak složku znovu načtěte (⌘R)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Festplattenvollzugriff lässt er sich öffnen. Aktiviere ihn für Bamboo Files und lade den Ordner dann neu (⌘R)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso total al disco permite abrirla. Actívalo para Bamboo Files y vuelve a cargar la carpeta (⌘R)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès complet au disque permet de l’ouvrir. Activez-le pour Bamboo Files, puis rechargez le dossier (⌘R)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con l’accesso completo al disco si apre. Attivalo per Bamboo Files, poi ricarica la cartella (⌘R)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otworzy go pełny dostęp do dysku. Włącz go dla Bamboo Files, a potem odśwież folder (⌘R)."
+          }
+        }
+      }
+    },
     "Full tray" : {
       "comment" : "Server icon, VoiceOver name",
       "localizations" : {
@@ -18170,12 +18300,12 @@
         }
       }
     },
-    "Hide the preview pane" : {
+    "Hide the preview" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skrýt podokno náhledu"
+            "value" : "Skrýt náhled"
           }
         },
         "de" : {
@@ -18187,7 +18317,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar el panel de vista previa"
+            "value" : "Ocultar la vista previa"
           }
         },
         "fr" : {
@@ -18199,13 +18329,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nascondi il pannello di anteprima"
+            "value" : "Nascondi l’anteprima"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ukryj panel podglądu"
+            "value" : "Ukryj podgląd"
           }
         }
       }
@@ -20720,6 +20850,46 @@
         }
       }
     },
+    "macOS does not let Bamboo Files open this folder" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nedovoluje Bamboo Files otevřít tuto složku"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS erlaubt Bamboo Files nicht, diesen Ordner zu öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no permite que Bamboo Files abra esta carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’autorise pas Bamboo Files à ouvrir ce dossier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non consente a Bamboo Files di aprire questa cartella"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nie pozwala Bamboo Files otworzyć tego folderu"
+          }
+        }
+      }
+    },
     "macOS keeps %lld of them closed to Bamboo Files, so the map is smaller than your disk. Bamboo Files cannot allow itself in: turn it on in System Settings > Privacy & Security > Full Disk Access (macOS may ask you to reopen Bamboo Files), then scan again. The map does not add them by itself." : {
       "comment" : "Space map window notice: folders are closed without Full Disk Access; the count",
       "localizations" : {
@@ -21360,6 +21530,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Więcej"
+          }
+        }
+      }
+    },
+    "More Options" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Další volby"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Optionen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más opciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus d’options"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altre opzioni"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Więcej opcji"
           }
         }
       }
@@ -23320,6 +23530,46 @@
         }
       }
     },
+    "No files have this tag" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádné soubory nemají tuto značku"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Dateien haben diesen Tag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún archivo tiene esta etiqueta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun fichier n’a ce tag"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun file ha questo tag"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Żaden plik nie ma tego tagu"
+          }
+        }
+      }
+    },
     "No Group" : {
       "comment" : "Server is in no group",
       "localizations" : {
@@ -23478,6 +23728,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie znaleziono telefonu w trybie Przesyłanie plików. Odblokuj telefon i wybierz Przesyłanie plików w jego powiadomieniu USB."
+          }
+        }
+      }
+    },
+    "No recent files" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádné nedávné soubory"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine zuletzt benutzten Dateien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay archivos recientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun fichier récent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun file recente"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak ostatnich plików"
           }
         }
       }
@@ -24246,42 +24536,42 @@
         }
       }
     },
-    "Not saved: it disappears when the network changes. Right-click to add it to Remote Servers." : {
+    "Not saved: it disappears when the network changes. Right-click to add it to Servers." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neuloženo: po změně sítě zmizí. Pravým tlačítkem ho přidáte mezi vzdálené servery."
+            "value" : "Neuloženo: po změně sítě zmizí. Pravým tlačítkem ho přidáte mezi servery."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nicht gesichert: verschwindet, wenn sich das Netzwerk ändert. Mit Rechtsklick zu den Remote-Servern hinzufügen."
+            "value" : "Nicht gesichert: Er verschwindet, wenn sich das Netzwerk ändert. Mit einem Rechtsklick fügst du ihn zu den Servern hinzu."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No guardado: desaparece cuando cambia la red. Haz clic derecho para añadirlo a los servidores remotos."
+            "value" : "No guardado: desaparece cuando cambia la red. Haz clic con el botón derecho para añadirlo a Servidores."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non enregistré : disparaît quand le réseau change. Clic droit pour l’ajouter aux serveurs distants."
+            "value" : "Non enregistré : il disparaît quand le réseau change. Faites un clic droit pour l’ajouter aux serveurs."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non salvato: scompare quando cambia la rete. Clic destro per aggiungerlo ai server remoti."
+            "value" : "Non salvato: sparisce quando cambia la rete. Fai clic con il tasto destro per aggiungerlo ai server."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Niezachowany: znika po zmianie sieci. Kliknij prawym przyciskiem, aby dodać go do serwerów zdalnych."
+            "value" : "Niezapisany: zniknie po zmianie sieci. Kliknij prawym przyciskiem, aby dodać go do serwerów."
           }
         }
       }
@@ -24322,6 +24612,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nieużywane przez NFS"
+          }
+        }
+      }
+    },
+    "Nothing found" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nenalezeno"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts gefunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha encontrado nada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun résultat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun risultato"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie znaleziono"
           }
         }
       }
@@ -24727,7 +25057,7 @@
       }
     },
     "Open" : {
-      "comment" : "Context menu: open the selected items",
+      "comment" : "Button: open the file in the chosen app\nContext menu: open the selected items",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -25645,6 +25975,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inne"
+          }
+        }
+      }
+    },
+    "Other…" : {
+      "comment" : "Open With menu: choose an app that is not listed",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jiná…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altra…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inna…"
           }
         }
       }
@@ -27066,46 +27437,6 @@
         }
       }
     },
-    "Preview Pane" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podokno náhledu"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorschaubereich"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Panel de vista previa"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sous-fenêtre d’aperçu"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pannello di anteprima"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Panel podglądu"
-          }
-        }
-      }
-    },
     "Previous picture" : {
       "localizations" : {
         "cs" : {
@@ -27343,6 +27674,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fioletowy"
+          }
+        }
+      }
+    },
+    "Put Back" : {
+      "comment" : "Trash: move the item back to where it was",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrátit zpět"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücklegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sacar de la Papelera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remettre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odłóż"
           }
         }
       }
@@ -28196,7 +28568,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odstranit"
+            "value" : "Odebrat"
           }
         },
         "de" : {
@@ -28437,7 +28809,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odstranit server…"
+            "value" : "Odebrat server…"
           }
         },
         "de" : {
@@ -28558,7 +28930,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odstranit server „%@“?"
+            "value" : "Odebrat server „%@“?"
           }
         },
         "de" : {
@@ -29228,7 +29600,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opakovat"
+            "value" : "Heslo znovu"
           }
         },
         "de" : {
@@ -30062,47 +30434,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wznów"
-          }
-        }
-      }
-    },
-    "Reveal in Bamboo" : {
-      "comment" : "Space map context menu: show the item in the file browser window",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odhalit v Bamboo"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Bamboo anzeigen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar en Bamboo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher dans Bamboo"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra in Bamboo"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaż w Bamboo"
           }
         }
       }
@@ -31677,6 +32008,7 @@
       }
     },
     "Servers" : {
+      "comment" : "Sidebar section: servers and network shares",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -32407,24 +32739,24 @@
         }
       }
     },
-    "Show the preview pane for the selected file" : {
+    "Show the preview for the selected file" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobrazit podokno náhledu pro vybraný soubor"
+            "value" : "Zobrazit náhled vybraného souboru"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vorschau der ausgewählten Datei einblenden"
+            "value" : "Vorschau der ausgewählten Datei anzeigen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar el panel de vista previa del archivo seleccionado"
+            "value" : "Mostrar la vista previa del archivo seleccionado"
           }
         },
         "fr" : {
@@ -32436,13 +32768,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra il pannello di anteprima per il file selezionato"
+            "value" : "Mostra l’anteprima del file selezionato"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokaż panel podglądu dla zaznaczonego pliku"
+            "value" : "Pokaż podgląd zaznaczonego pliku"
           }
         }
       }
@@ -35709,6 +36041,46 @@
         }
       }
     },
+    "The folder it was in no longer exists." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka, ve které byla, už neexistuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner, in dem es lag, existiert nicht mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta donde estaba ya no existe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier où il se trouvait n’existe plus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cartella in cui si trovava non esiste più."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder, w którym był, już nie istnieje."
+          }
+        }
+      }
+    },
     "The folder kept changing, so it was not moved." : {
       "localizations" : {
         "cs" : {
@@ -36402,7 +36774,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Telefon nesdílí žádné úložiště. Odemkněte ho, v jeho oznámení o USB zvolte Přenos souborů a pak obnovte (⌘R)."
+            "value" : "Telefon nesdílí žádné úložiště. Odemkněte ho, v jeho oznámení o USB zvolte Přenos souborů a pak složku znovu načtěte (⌘R)."
           }
         },
         "de" : {
@@ -38162,6 +38534,46 @@
         }
       }
     },
+    "The server's default" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Výchozí podle serveru"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard des Servers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La predeterminada del servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celle du serveur par défaut"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quella predefinita del server"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domyślna serwera"
+          }
+        }
+      }
+    },
     "The server's key has changed since the last connection. This can be an attack, or the server was reinstalled. If you know it was reinstalled, remove its old key with: ssh-keygen -R <host>" : {
       "comment" : "Keep the command ssh-keygen -R <host> as it is",
       "localizations" : {
@@ -38369,7 +38781,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Malé obrázky, které telefon posílá k fotkám, se ukládají sem, nejvýš 200 MB, aby se složka příště otevřela rychleji. Ukazují, co na fotkách je: smazat je tu můžeš kdykoli."
+            "value" : "Malé obrázky, které telefon posílá k fotkám, se ukládají sem, nejvýš 200 MB, aby se složka příště otevřela rychleji. Ukazují, co na fotkách je: smazat je tu můžete kdykoli."
           }
         },
         "de" : {
@@ -40202,46 +40614,6 @@
         }
       }
     },
-    "Upload in parts of" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahrávat po částech o velikosti"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hochladen in Teilen von"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subir en partes de"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer par parties de"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carica in parti da"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wysyłaj w częściach po"
-          }
-        }
-      }
-    },
     "Upload Mine" : {
       "localizations" : {
         "cs" : {
@@ -40695,7 +41067,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Video kodek"
+            "value" : "Kodek videa"
           }
         },
         "de" : {
@@ -42071,7 +42443,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "První připojení k serveru na cestě"
+            "value" : "První připojení k mezilehlému serveru"
           }
         },
         "de" : {
@@ -42112,7 +42484,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Heslo pro server na cestě"
+            "value" : "Heslo pro mezilehlý server"
           }
         },
         "de" : {
@@ -42153,7 +42525,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Server na cestě se ptá:"
+            "value" : "Mezilehlý server se ptá:"
           }
         },
         "de" : {
@@ -42194,7 +42566,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vaše odpověď jde serveru na cestě, ne serveru, který jste otevřeli."
+            "value" : "Vaše odpověď jde mezilehlému serveru, ne serveru, který jste otevřeli."
           }
         },
         "de" : {
@@ -42235,7 +42607,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Špatné heslo pro server na cestě. Zkuste to znovu."
+            "value" : "Chybné heslo pro mezilehlý server. Zkuste to znovu."
           }
         },
         "de" : {

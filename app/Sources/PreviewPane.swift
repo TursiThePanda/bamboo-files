@@ -72,7 +72,7 @@ struct PreviewPane: View {
                 .frame(height: 240)
                 Divider()
                 ScrollView {
-                    InspectorView(item: item, reload: tab.reload)
+                    InspectorView(item: item, reload: tab.reload, isOpenFolder: selected.isEmpty)
                 }
             } else {
                 Text("Select a file to see a preview")

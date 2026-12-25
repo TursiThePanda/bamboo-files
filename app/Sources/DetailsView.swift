@@ -152,7 +152,24 @@ struct DetailsView: NSViewRepresentable {
                 if self.renaming != nil { self.changedWhileRenaming = true } else { self.table?.reloadData() }
             }.store(in: &bag)
             Settings.shared.$listIconSize.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] size in self?.resizeIcons(size) }.store(in: &bag)
+            tab.restorePlace(in: .details)
+            tab.visibleItems = { [weak self] in
+                guard let self, let table = self.table else { return [] }
+                let rows = table.rows(in: table.visibleRect)
+                return (rows.location..<rows.location + rows.length).compactMap { $0 < self.items.count ? self.items[$0].url : nil }
+            }
             if let clip = table.enclosingScrollView?.contentView {
+                clip.postsBoundsChangedNotifications = true
+                NotificationCenter.default.publisher(for: NSView.boundsDidChangeNotification, object: clip)
+                    .sink { [weak self, weak clip] _ in
+                        MainActor.assumeIsolated {
+                            // While a folder loads its list is empty and stands at the top: not a place to keep.
+                            guard let self, let clip, clip.window != nil, !self.loadingRows, !self.items.isEmpty, self.tab.restoreTop == nil,
+                                  !self.tab.items.isEmpty else { return }
+                            self.tab.scrollTop = clip.bounds.origin.y
+                            self.tab.scrollMode = .details
+                        }
+                    }.store(in: &bag)
                 NotificationCenter.default.publisher(for: NSView.frameDidChangeNotification, object: clip)
                     .sink { [weak self] _ in self?.fitName() }.store(in: &bag)
             }
@@ -386,13 +403,60 @@ struct DetailsView: NSViewRepresentable {
                 table?.window?.makeFirstResponder(table)
             }
             changedWhileRenaming = false
+            guard let table else { items = list; return }
+            // The same files with another size or date: only their rows are drawn again.
+            if !list.isEmpty, tab.restoreTop == nil, list.count == items.count, zip(list, items).allSatisfy({ $0.url == $1.url }), table.numberOfRows == list.count {
+                let rows = IndexSet(list.indices.filter { list[$0] != items[$0] })
+                items = list
+                showColumns()
+                table.reloadData(forRowIndexes: rows, columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
+                applySelection(tab.selection)
+                startRenameWhenReady()
+                return
+            }
+            loadingRows = true
             items = list
-            guard let table else { return }
             // Recents shows when each file was last opened; real folders do not have that column.
             showColumns()
             table.reloadData()
             applySelection(tab.selection)
+            loadingRows = false
+            if !list.isEmpty {
+                // The selection may have scrolled the list; that was not noted while the rows were loaded.
+                if tab.restoreTop == nil, let clip = table.enclosingScrollView?.contentView, clip.window != nil {
+                    tab.scrollTop = clip.bounds.origin.y
+                    tab.scrollMode = .details
+                }
+                scrollBackWhenReady()
+            }
             startRenameWhenReady()
+        }
+
+        private var loadingRows = false
+
+        /// The table of a tab that has just come to the front has no window and no size yet.
+        private func scrollBackWhenReady(tries: Int = 40) {
+            // The list of the folder that was left may still arrive here: wait for the one it is about.
+            guard tab.restoreTop != nil, !tab.isLoading, items.count == tab.items.count else { return }
+            let ready = table?.window != nil && (table?.enclosingScrollView?.contentSize.height ?? 0) > 60
+            if ready { scrollBack() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+                guard let self else { return }
+                guard !tab.isLoading, items.count == tab.items.count else { return }
+                if ready || tries == 0 { scrollBack(); tab.restoreTop = nil } else { scrollBackWhenReady(tries: tries - 1) }
+            }
+        }
+
+        /// To the place the tab or the step of the history had (#43).
+        private func scrollBack() {
+            guard let top = tab.restoreTop, let table, let scroll = table.enclosingScrollView else { return }
+            // The table takes the height of its new rows only when it is laid out.
+            table.tile()
+            scroll.layoutSubtreeIfNeeded()
+            scroll.contentView.scroll(to: scroll.contentView.constrainBoundsRect(NSRect(origin: NSPoint(x: scroll.contentView.bounds.origin.x, y: top), size: scroll.contentView.bounds.size)).origin)
+            scroll.reflectScrolledClipView(scroll.contentView)
+            tab.scrollTop = scroll.contentView.bounds.origin.y
+            tab.scrollMode = .details
         }
 
         private func applySelection(_ selection: Set<URL>) {
@@ -514,7 +578,8 @@ struct DetailsView: NSViewRepresentable {
                 for c in cell.imageView?.constraints ?? [] where c.firstAttribute == .width || c.firstAttribute == .height { c.constant = size }
                 loadIcons(cell: cell, row: row, item: item, tableView: tableView, column: id)
                 if tab.isVirtual { cell.toolTip = item.url.deletingLastPathComponent().displayPath }
-                else if let folder = item.foundIn { cell.toolTip = folder }
+                // A cell is used again: without this the folder stayed on rows of ordinary folders (#40).
+                else { cell.toolTip = item.foundIn }
             case "modified":
                 cell.textField?.stringValue = Format.listDate(item.modified)
             case "created":

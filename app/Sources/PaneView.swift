@@ -31,6 +31,16 @@ private struct TabContent: View {
     let pane: PaneModel
     @ObservedObject var window: WindowModel
 
+    /// A list without items: a search, a tag and Recents are no folders (#20).
+    private var emptyText: Text {
+        switch VirtualLocation(tab.url) {
+        case .search: return Text("Nothing found")
+        case .tag: return Text("No files have this tag")
+        case .recents: return Text("No recent files")
+        case nil: return Text("Empty folder")
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
@@ -46,6 +56,14 @@ private struct TabContent: View {
                     } actions: {
                         Button("Open Full Disk Access Settings") { TrashStore.openFullDiskAccessSettings() }
                     }
+                } else if let error = tab.error, tab.refusedByMacOS {
+                    ContentUnavailableView {
+                        Label("macOS does not let Bamboo Files open this folder", systemImage: "lock")
+                    } description: {
+                        Text(verbatim: error + "\n" + String(localized: "Full Disk Access opens it. Turn it on for Bamboo Files, then reload the folder (⌘R)."))
+                    } actions: {
+                        Button("Open Full Disk Access Settings") { TrashStore.openFullDiskAccessSettings() }
+                    }
                 } else if let error = tab.error {
                     ContentUnavailableView("Cannot open this folder", systemImage: "exclamationmark.triangle",
                                            description: Text(error))
@@ -55,7 +73,7 @@ private struct TabContent: View {
                     if tab.isServerSearch, !(tab.searchText ?? "").isEmpty {
                         Text("No match in this folder").foregroundStyle(.secondary)
                     } else {
-                        Text("Empty folder").foregroundStyle(.secondary)
+                        emptyText.foregroundStyle(.secondary)
                     }
                 }
             }
@@ -65,6 +83,12 @@ private struct TabContent: View {
             }
             Divider()
             StatusLine(tab: tab)
+        }
+        .task(id: tab.id) {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                if !Task.isCancelled, NSApp.occlusionState.contains(.visible) { await tab.refreshVisible() }
+            }
         }
     }
 }

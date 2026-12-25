@@ -10,7 +10,7 @@ A la izquierda está la barra lateral. A la derecha está la carpeta en la que e
 - **Recientes**: los archivos que has abierto en los últimos 30 días, los más nuevos primero.
 - **Este Mac**: los discos, las memorias USB y la Papelera. El botón de expulsión desmonta un disco.
 - **Nube**: iCloud Drive y las unidades de apps como Google Drive o Dropbox. Consulta [Unidades en la nube](cloud.md).
-- **Remoto**: los servidores guardados, los recursos compartidos montados por otras apps y los servidores que anuncia tu red local. El botón + añade un servidor. Consulta [Servidores y carpetas de red](servers.md).
+- **Servidores**: los servidores guardados, los recursos compartidos montados por otras apps y los servidores que anuncia tu red local. El botón + añade un servidor. Consulta [Servidores y carpetas de red](servers.md).
 - **Etiquetas**: las etiquetas del Finder. Un clic muestra todos los archivos con esa etiqueta.
 - **Búsquedas**: las búsquedas que guardaste. Un clic repite una. Consulta [Búsqueda](search.md).
 

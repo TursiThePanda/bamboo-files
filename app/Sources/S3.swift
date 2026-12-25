@@ -15,6 +15,8 @@ import Foundation
 struct S3Config: Sendable {
     var region: String
     var secure: Bool
+    /// The class new objects get; empty: the server's default, and a copy keeps the class of its source.
+    var storageClass = ""
     var serverID: UUID?
 }
 
@@ -87,7 +89,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     var hasPermissions: Bool { false }
 
     /// Files up to this size go in one request; bigger ones in parts of this size.
-    var partSize: Int { max(5, Settings.sharedS3PartMB) * 1_048_576 }
+    let partSize = 64 * 1_048_576
 
     init(target: RemoteTarget, config: S3Config, accessKey: String, secretKey: String) {
         self.target = target
@@ -358,7 +360,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
 
     /// One request up to 5 GB; bigger objects in parts (see S3ServerCopy).
     private func copyObject(_ fb: String, _ fk: String, _ tb: String, _ tk: String, size: Int64, sourceStorageClass: String?) throws {
-        try S3ServerCopy.copy(size: size, sourceStorageClass: sourceStorageClass, userStorageClass: Settings.sharedS3StorageClass, head: {
+        try S3ServerCopy.copy(size: size, sourceStorageClass: sourceStorageClass, userStorageClass: config.storageClass, head: {
             let fields = try self.send("HEAD", bucket: fb, key: fk).response.allHeaderFields
             var out: [String: String] = [:]
             for (k, v) in fields { if let k = k as? String, let v = v as? String { out[k] = v } }
@@ -447,7 +449,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
     }
 
     fileprivate var storageHeaders: [String: String] {
-        let cls = Settings.sharedS3StorageClass
+        let cls = config.storageClass
         return cls.isEmpty || cls == "STANDARD" ? [:] : ["x-amz-storage-class": cls]
     }
 

@@ -10,7 +10,7 @@ U šifrovaného archivu se Bamboo zeptá na heslo. Když je heslo chybné, zept�
 
 ## Komprimace
 
-Pravé kliknutí > Komprimovat vytvoří archiv ve formátu, který je zvolený v Nastavení > Archivy. Komprimovat jako nabízí ostatní formáty. Komprimovat… otevře dialog, kde zvolíte formát, heslo (zadává se dvakrát) a rozdělení na části. Položky stejného jména z různých složek se zabalí všechny, druhá dostane číslo, například report 2.pdf.
+Pravé kliknutí > Komprimovat do ZIP vytvoří archiv ve formátu, který je zvolený v Nastavení > Archivy. Název příkazu ten formát uvádí. Komprimovat s volbami… otevře dialog, kde zvolíte formát, heslo (zadává se dvakrát) a rozdělení na části. Položky stejného jména z různých složek se zabalí všechny, druhá dostane číslo, například report 2.pdf.
 
 - ZIP zachová údaje macOS, třeba štítky, a otevře se všude.
 - 7z a tar.xz vytvoří nejmenší soubory.

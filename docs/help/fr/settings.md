@@ -26,7 +26,7 @@ Ouverture :
 
 ## Barre latérale
 
-Les sections affichées dans la barre latérale : Favoris, Récents, Ce Mac, Cloud, Distant, Tags et Recherches.
+Les sections affichées dans la barre latérale : Favoris, Récents, Ce Mac, Cloud, Serveurs, Tags et Recherches.
 
 ## Tags
 
@@ -36,12 +36,11 @@ Vos tags, dans l’ordre où les menus les affichent. Faites glisser pour réorg
 
 Vos serveurs enregistrés, dans l’ordre où la barre latérale les affiche. **Ajouter un serveur…** ouvre la fenêtre de connexion, **Modifier…** modifie un serveur et le bouton − le supprime. Faites glisser une ligne pour la réordonner.
 
-**Ajouter un groupe** crée un groupe ; la barre latérale affiche ses serveurs comme un sous-groupe dépliable de Distant. Pour déplacer un serveur dans un groupe, faites glisser la poignée à gauche de sa ligne sur le nom du groupe, ou utilisez le menu en forme de dossier de la ligne. Cliquez sur le nom d’un groupe pour le renommer et sur la flèche pour le replier. Supprimer un groupe conserve ses serveurs.
+**Ajouter un groupe** crée un groupe ; la barre latérale affiche ses serveurs comme un sous-groupe dépliable de Serveurs. Pour déplacer un serveur dans un groupe, faites glisser la poignée à gauche de sa ligne sur le nom du groupe, ou utilisez le menu en forme de dossier de la ligne. Cliquez sur le nom d’un groupe pour le renommer et sur la flèche pour le replier. Supprimer un groupe conserve ses serveurs.
 
 Sous la liste :
 
 - **Renvoyer un fichier de serveur à chaque enregistrement** : voir [Serveurs et dossiers réseau](servers.md).
-- **S3** : la taille des parties dans lesquelles les gros fichiers sont envoyés, et la classe de stockage des nouveaux fichiers.
 
 ## Archives
 

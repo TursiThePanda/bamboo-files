@@ -33,12 +33,19 @@ enum FileActions {
         InspectorAccess.isShown ? nil : FileAction(title: String(localized: "Get Info")) { InspectorAccess.show() }
     }
 
+    private static var emptyTrash: FileAction {
+        guard TrashStore.shared.canEmpty else { return FileAction(title: String(localized: "Empty Trash…"), handler: nil) }
+        return FileAction(title: String(localized: "Empty Trash…")) { TrashStore.shared.empty() }
+    }
+
     /// The top of the menu on a folder's background, local or on a server.
     static func folderBasics(_ tab: TabModel) -> [FileAction] {
-        [FileAction(title: String(localized: "New Folder")) { newFolder(in: tab) },
+        var paste = FileAction(title: String(localized: "Paste"), handler: nil)
+        if Clipboard.canPaste { paste.handler = { Clipboard.paste(into: tab.url) } }
+        return [FileAction(title: String(localized: "New Folder")) { newFolder(in: tab) },
          FileAction(title: String(localized: "New Text File")) { newTextFile(in: tab) },
          .separator,
-         FileAction(title: String(localized: "Paste")) { Clipboard.paste(into: tab.url) },
+         paste,
          .separator]
     }
 
@@ -66,8 +73,7 @@ enum FileActions {
             String(localized: "Rotate Right"): "rotate.right",
             String(localized: "Show Older Versions", comment: "Context menu: Time Machine versions of the file or folder"): "clock.arrow.circlepath",
             String(localized: "Extract Here"): "arrow.up.bin",
-            String(localized: "Compress…"): "archivebox",
-            String(localized: "Compress As"): "archivebox",
+            String(localized: "Compress with Options…"): "archivebox",
             String(localized: "Convert Image…", comment: "Context menu: change the format or size of the selected pictures"): "photo.on.rectangle",
             String(localized: "Tags"): "tag",
             String(localized: "Add to Favourites"): "star",
@@ -116,7 +122,7 @@ enum FileActions {
             }
             if TrashStore.shared.contains(tab.url) {
                 list.append(.separator)
-                list.append(FileAction(title: String(localized: "Empty Trash…")) { TrashStore.shared.empty() })
+                list.append(emptyTrash)
             }
             return list
         }
@@ -167,12 +173,8 @@ enum FileActions {
                 list.append(FileAction(title: String(localized: "Extract to Other Pane")) { FileQueue.shared.extract(archives, to: other.url) })
             }
         }
-        let format = ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip
-        list.append(FileAction(title: String(localized: "Compress to \(format.title)", comment: "%@ is an archive format such as ZIP or 7z"), symbol: "archivebox") { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
-        list.append(FileAction(title: String(localized: "Compress As"), children: ArchiveFormat.allCases.map { f in
-            FileAction(title: f.title) { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent(), format: f) }
-        }))
-        list.append(FileAction(title: String(localized: "Compress…")) { FileQueue.shared.compressWithOptions(urls, in: urls[0].deletingLastPathComponent()) })
+        list.append(FileAction(title: compressTitle, symbol: "archivebox") { FileQueue.shared.compress(urls, in: urls[0].deletingLastPathComponent()) })
+        list.append(FileAction(title: String(localized: "Compress with Options…")) { FileQueue.shared.compressWithOptions(urls, in: urls[0].deletingLastPathComponent()) })
         if urls.contains(where: ConvertOptions.accepts) {
             list.append(FileAction(title: String(localized: "Convert Image…", comment: "Context menu: change the format or size of the selected pictures")) { FileQueue.shared.convertImagesWithOptions(urls) })
         }
@@ -191,8 +193,11 @@ enum FileActions {
         }
         list.append(.separator)
         if TrashStore.shared.contains(tab.url) {
+            var putBack = FileAction(title: String(localized: "Put Back", comment: "Trash: move the item back to where it was"), symbol: "arrow.uturn.backward", handler: nil)
+            if urls.contains(where: PutBack.shared.knows) { putBack.handler = { TrashStore.putBack(urls) } }
+            list.append(putBack)
             list.append(FileAction(title: String(localized: "Delete Permanently…")) { TrashStore.deletePermanently(urls) })
-            list.append(FileAction(title: String(localized: "Empty Trash…")) { TrashStore.shared.empty() })
+            list.append(emptyTrash)
         } else {
             list.append(FileAction(title: String(localized: "Move to Trash")) { FileQueue.trash(urls) })
         }
@@ -232,7 +237,9 @@ enum FileActions {
             list.append(FileAction(title: String(localized: "Rename")) { tab.renameRequest = urls[0] })
         }
         if let info = getInfo { list.append(info) }
-        list.append(FileAction(title: String(localized: "Change Permissions…")) { RemoteFiles.changePermissions(items) })
+        if canChangePermissions(tab.url) {
+            list.append(FileAction(title: String(localized: "Change Permissions…")) { RemoteFiles.changePermissions(items) })
+        }
         list.append(.separator)
         list.append(FileAction(title: String(localized: "Copy", comment: "Context menu: copy the selected files to the clipboard")) { Clipboard.copy(urls) })
         list.append(FileAction(title: String(localized: "Cut")) { Clipboard.cut(urls) })
@@ -245,6 +252,9 @@ enum FileActions {
         list.append(FileAction(title: String(localized: "Delete Permanently…")) { RemoteFiles.delete(urls) })
         return list
     }
+
+    /// S3 and phones have none: the command always ended with an error there (#27).
+    static func canChangePermissions(_ folder: URL) -> Bool { folder.isSFTP || folder.isFTP }
 
     static func tagActions(_ urls: [URL]) -> [FileAction] {
         var list = TagStore.shared.tags.map { tag in
@@ -266,7 +276,7 @@ enum FileActions {
         let apps = NSWorkspace.shared.urlsForApplications(toOpen: url)
         let defaultApp = NSWorkspace.shared.urlForApplication(toOpen: url)
         var seen = Set<String>()
-        return apps.compactMap { app in
+        let list: [FileAction] = apps.compactMap { app in
             let name = FileManager.default.displayName(atPath: app.path)
             guard seen.insert(name).inserted else { return nil }
             let title = app == defaultApp ? String(localized: "\(name) (default)", comment: "%@ is the name of the app that opens this file by default") : name
@@ -274,6 +284,30 @@ enum FileActions {
                 NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
             }
         }
+        return list + (list.isEmpty ? [] : [.separator])
+            + [FileAction(title: String(localized: "Other…", comment: "Open With menu: choose an app that is not listed")) { openWithOther(url) }]
+    }
+
+    /// Any app, for this one time (#25). Where the choice for good is, is said in the dialog.
+    private static func openWithOther(_ url: URL) {
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowedContentTypes = [.application]
+        panel.prompt = String(localized: "Open", comment: "Button: open the file in the chosen app")
+        panel.message = String(localized: "Choose an app for “\(url.lastPathComponent)”. To open all files of this type in one app, use Open With in the inspector (⌘I).", comment: "%@ is a file name")
+        guard panel.runModal() == .OK, let app = panel.url else { return }
+        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            guard let text = error?.localizedDescription else { return }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { Alerts.error(String(localized: "Could not open “\(url.lastPathComponent)”", comment: "%@ is a file name"), detail: text) }
+            }
+        }
+    }
+
+    /// "Compress to ZIP", in the format chosen in Settings.
+    static var compressTitle: String {
+        let format = ArchiveFormat(rawValue: Settings.shared.archiveFormat) ?? .zip
+        return String(localized: "Compress to \(format.title)", comment: "%@ is an archive format such as ZIP or 7z")
     }
 
     static func newFolder(in tab: TabModel) {
@@ -368,7 +402,7 @@ struct ActionMenuContent: View {
                     Toggle(action.title, isOn: binding)
                 }
             } else {
-                Button { action.handler?() } label: { label(action) }
+                Button { action.handler?() } label: { label(action) }.disabled(action.handler == nil)
             }
         }
     }

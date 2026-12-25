@@ -2,7 +2,7 @@
 
 ## Łączenie
 
-Plik > Połącz z serwerem… (⌘K) lub przycisk + w sekcji Zdalne na pasku bocznym otwiera okno łączenia. Wybierz protokół, podaj serwer i pozostałe dane, a potem kliknij Połącz. Gdy zaznaczona jest opcja „Zachowaj wśród serwerów na pasku bocznym”, serwer zostaje na pasku bocznym, a kliknięcie go łączy ponownie. Kliknij zachowany serwer prawym przyciskiem, aby go edytować, zmienić jego nazwę na pasku bocznym lub go usunąć.
+Plik > Połącz z serwerem… (⌘K) lub przycisk + w sekcji Serwery na pasku bocznym otwiera okno łączenia. Wybierz protokół, podaj serwer i pozostałe dane, a potem kliknij Połącz. Gdy zaznaczona jest opcja „Zachowaj wśród serwerów na pasku bocznym”, serwer zostaje na pasku bocznym, a kliknięcie go łączy ponownie. Nowy serwer zostaje zachowany dopiero po udanym połączeniu. W polu Serwer można wkleić cały adres, na przykład smb://nas/photos, a Bamboo Files rozdzieli go na właściwe pola. Nazwa, ikona i grupa są w sekcji Więcej opcji. Kliknij zachowany serwer prawym przyciskiem, aby go edytować, zmienić jego nazwę na pasku bocznym lub go usunąć.
 
 Hasła są przechowywane w pęku kluczy login, nigdy w pliku.
 
@@ -10,7 +10,7 @@ Jeśli zmienisz host lub protokół zapisanego serwera, Bamboo nie wyśle stareg
 
 Adres możesz też wpisać w pasku ścieżki (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Dla serwera, który nie jest jeszcze zachowany, otwiera się wypełnione okno łączenia.
 
-Serwery w sieci lokalnej, które same się ogłaszają (SMB, NFS, WebDAV, SFTP), pojawiają się w sekcji Zdalne automatycznie. Kliknięcie serwera nawiązuje połączenie. Tam, gdzie to potrzebne, macOS pyta o dane logowania i udział.
+Serwery w sieci lokalnej, które same się ogłaszają (SMB, NFS, WebDAV, SFTP), pojawiają się w sekcji Serwery automatycznie. Kliknięcie serwera nawiązuje połączenie. Tam, gdzie to potrzebne, macOS pyta o dane logowania i udział.
 
 ## Ikona, kolor i grupy
 
@@ -42,7 +42,7 @@ Przy pierwszym połączeniu Bamboo Files pokazuje odcisk SHA-256 certyfikatu. Po
 
 Amazon S3 i zgodne serwery: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi i inne. Jako serwer podaj punkt końcowy (`s3.amazonaws.com` dla Amazona), klucz dostępu i tajny klucz, a także region, jeśli Twój dostawca go wymaga. Zostaw zasobnik pusty, aby zobaczyć wszystkie zasobniki.
 
-Na najwyższym poziomie Nowy folder tworzy zasobnik. Bamboo najpierw pyta o jego nazwę, bo S3 nie potrafi zmienić nazwy zasobnika. Duże pliki są wysyłane w częściach. Wielkość części i klasę pamięci ustawisz w Ustawieniach > Serwery.
+Na najwyższym poziomie Nowy folder tworzy zasobnik. Bamboo najpierw pyta o jego nazwę, bo S3 nie potrafi zmienić nazwy zasobnika. Duże pliki są wysyłane w częściach. Klasę pamięci dla nowych plików ustawisz osobno dla każdego serwera w oknie łączenia, w sekcji Więcej opcji.
 
 ## Praca z plikami na serwerze
 

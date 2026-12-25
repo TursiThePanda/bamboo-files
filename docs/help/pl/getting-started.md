@@ -10,7 +10,7 @@ Po lewej stronie jest pasek boczny. Po prawej jest folder, w którym jesteś, a 
 - **Ostatnie**: pliki otwierane w ciągu ostatnich 30 dni, od najnowszych.
 - **Ten Mac**: dyski, pendrive’y i Kosz. Przycisk wysuwania odłącza dysk.
 - **Chmura**: iCloud Drive oraz dyski aplikacji takich jak Google Drive czy Dropbox. Zobacz [Dyski w chmurze](cloud.md).
-- **Zdalne**: zachowane serwery, udziały zamontowane przez inne aplikacje i serwery ogłaszające się w sieci lokalnej. Przycisk + dodaje serwer. Zobacz [Serwery i foldery sieciowe](servers.md).
+- **Serwery**: zachowane serwery, udziały zamontowane przez inne aplikacje i serwery ogłaszające się w sieci lokalnej. Przycisk + dodaje serwer. Zobacz [Serwery i foldery sieciowe](servers.md).
 - **Tagi**: tagi Findera. Kliknięcie pokazuje wszystkie pliki z danym tagiem.
 - **Wyszukiwania**: zapisane przez Ciebie wyszukiwania. Kliknięcie uruchamia je ponownie. Zobacz [Wyszukiwanie](search.md).
 

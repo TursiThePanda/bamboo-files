@@ -2,7 +2,7 @@
 
 ## Verbinden
 
-„Ablage > Mit Server verbinden …“ (⌘K) oder das + im Abschnitt „Remote“ der Seitenleiste öffnet den Verbindungsdialog. Wählen Sie das Protokoll, geben Sie den Server und die übrigen Angaben ein und klicken Sie auf „Verbinden“. Ist „Unter ‚Server‘ in der Seitenleiste sichern“ markiert, bleibt der Server in der Seitenleiste, und ein Klick verbindet ihn erneut. Klicken Sie einen gesicherten Server mit der rechten Maustaste an, um ihn zu bearbeiten, in der Seitenleiste umzubenennen oder zu entfernen.
+„Ablage > Mit Server verbinden …“ (⌘K) oder das + im Abschnitt „Server“ der Seitenleiste öffnet den Verbindungsdialog. Wählen Sie das Protokoll, geben Sie den Server und die übrigen Angaben ein und klicken Sie auf „Verbinden“. Ist „Unter ‚Server‘ in der Seitenleiste sichern“ markiert, bleibt der Server in der Seitenleiste, und ein Klick verbindet ihn erneut. Ein neuer Server wird gesichert, sobald die Verbindung steht. In das Feld „Server“ können Sie eine ganze Adresse wie smb://nas/photos einsetzen; Bamboo Files verteilt sie auf die richtigen Felder. Name, Symbol und Gruppe stehen unter „Weitere Optionen“. Klicken Sie einen gesicherten Server mit der rechten Maustaste an, um ihn zu bearbeiten, in der Seitenleiste umzubenennen oder zu entfernen.
 
 Passwörter werden in Ihrem Schlüsselbund „Anmeldung“ aufbewahrt, nie in einer Datei.
 
@@ -10,7 +10,7 @@ Wenn Sie bei einem gespeicherten Server den Host oder das Protokoll ändern, sen
 
 Sie können auch eine Adresse in die Pfadleiste (⌘L) eingeben: `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Bei einem Server, der noch nicht gesichert ist, öffnet sich der Verbindungsdialog bereits ausgefüllt.
 
-Server in Ihrem lokalen Netzwerk, die sich selbst ankündigen (SMB, NFS, WebDAV, SFTP), erscheinen von allein im Abschnitt „Remote“. Ein Klick darauf verbindet; macOS fragt nach Anmeldung und Freigabe, wo es nötig ist.
+Server in Ihrem lokalen Netzwerk, die sich selbst ankündigen (SMB, NFS, WebDAV, SFTP), erscheinen von allein im Abschnitt „Server“. Ein Klick darauf verbindet; macOS fragt nach Anmeldung und Freigabe, wo es nötig ist.
 
 ## Symbol, Farbe und Gruppen
 
@@ -42,7 +42,7 @@ Bei der ersten Verbindung zeigt Bamboo Files den SHA-256-Fingerabdruck des Zerti
 
 Amazon S3 und kompatible Server: MinIO, RustFS, Garage, Ceph, Backblaze B2, Wasabi und andere. Geben Sie als Server den Endpunkt ein (`s3.amazonaws.com` für Amazon), dazu den Zugriffsschlüssel und den geheimen Schlüssel sowie die Region, falls Ihr Anbieter eine verlangt. Lassen Sie den Bucket leer, um alle Buckets zu sehen.
 
-Auf der obersten Ebene erzeugt „Neuer Ordner“ einen Bucket. Bamboo fragt zuerst nach dem Namen, denn S3 kann einen Bucket nicht umbenennen. Große Dateien werden in Teilen hochgeladen; „Einstellungen > Server“ legt die Teilgröße und die Speicherklasse fest.
+Auf der obersten Ebene erzeugt „Neuer Ordner“ einen Bucket. Bamboo fragt zuerst nach dem Namen, denn S3 kann einen Bucket nicht umbenennen. Große Dateien werden in Teilen hochgeladen. Die Speicherklasse für neue Dateien legen Sie für jeden Server im Verbindungsdialog unter „Weitere Optionen“ fest.
 
 ## Mit Serverdateien arbeiten
 

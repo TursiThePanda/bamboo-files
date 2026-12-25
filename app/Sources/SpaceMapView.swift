@@ -757,7 +757,7 @@ struct SpaceMapView: View {
     /// The commands for one item of the map.
     private func menu(for path: [String]) -> [FileAction] {
         let url = model.url(of: path)
-        var list = [FileAction(title: String(localized: "Reveal in Bamboo", comment: "Space map context menu: show the item in the file browser window"), symbol: "arrow.turn.down.right") {
+        var list = [FileAction(title: String(localized: "Show in Enclosing Folder"), symbol: "arrow.turn.down.right") {
             SpaceMapReveal.reveal(url)
         }]
         list.append(FileAction(title: String(localized: "Show in Finder"), symbol: "folder") { NSWorkspace.shared.activateFileViewerSelecting([url]) })

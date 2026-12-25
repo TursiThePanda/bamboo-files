@@ -26,7 +26,7 @@
 
 ## Seitenleiste
 
-Welche Abschnitte die Seitenleiste zeigt: Favoriten, Zuletzt benutzt, Dieser Mac, Cloud, Remote, Tags und Suchen.
+Welche Abschnitte die Seitenleiste zeigt: Favoriten, Zuletzt benutzt, Dieser Mac, Cloud, Server, Tags und Suchen.
 
 ## Tags
 
@@ -36,12 +36,11 @@ Ihre Tags in der Reihenfolge, in der die Menüs sie zeigen. Zum Neuordnen ziehen
 
 Ihre gesicherten Server in der Reihenfolge, in der die Seitenleiste sie zeigt. „Server hinzufügen …“ öffnet den Verbindungsdialog, „Bearbeiten …“ ändert einen Server, und die Taste − entfernt ihn. Ziehen Sie eine Zeile, um die Reihenfolge zu ändern.
 
-„Gruppe hinzufügen“ legt eine Gruppe an; die Seitenleiste zeigt deren Server als aufklappbare Untergruppe von „Remote“. Um einen Server in eine Gruppe zu bewegen, ziehen Sie den Griff links in seiner Zeile auf den Gruppennamen oder nutzen Sie das Ordnermenü der Zeile. Klicken Sie auf einen Gruppennamen, um ihn umzubenennen, und auf den Pfeil, um die Gruppe zuzuklappen. Löschen Sie eine Gruppe, bleiben ihre Server erhalten.
+„Gruppe hinzufügen“ legt eine Gruppe an; die Seitenleiste zeigt deren Server als aufklappbare Untergruppe von „Server“. Um einen Server in eine Gruppe zu bewegen, ziehen Sie den Griff links in seiner Zeile auf den Gruppennamen oder nutzen Sie das Ordnermenü der Zeile. Klicken Sie auf einen Gruppennamen, um ihn umzubenennen, und auf den Pfeil, um die Gruppe zuzuklappen. Löschen Sie eine Gruppe, bleiben ihre Server erhalten.
 
 Unter der Liste:
 
 - **Serverdatei bei jedem Sichern erneut hochladen**: siehe [Server und Netzwerkordner](servers.md).
-- **S3**: die Größe der Teile, in denen große Dateien hochgeladen werden, und die Speicherklasse für neue Dateien.
 
 ## Archive
 

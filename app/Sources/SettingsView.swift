@@ -240,7 +240,7 @@ private struct ArchiveSettings: View {
     }
 }
 
-/// Settings > Servers > Server files and S3.
+/// Settings > Servers > Server files.
 private struct ServerTransferSettings: View {
     @ObservedObject private var settings = Settings.shared
 
@@ -249,21 +249,6 @@ private struct ServerTransferSettings: View {
             Section("Server files") {
                 Toggle("Upload a server file again each time it is saved", isOn: $settings.uploadEditedFiles)
                 Text("A file opened from SFTP, FTP or S3 is edited in a local copy. When the app you edit it in saves it, Bamboo sends it back to the server. If the file changed on the server since you opened it, Bamboo asks first.")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            Section("S3") {
-                Picker("Upload in parts of", selection: $settings.s3PartMB) {
-                    ForEach([8, 16, 32, 64, 128, 256, 512], id: \.self) { Text("\($0) MB").tag($0) }
-                }
-                Picker("Storage class", selection: $settings.s3StorageClass) {
-                    Text("Standard").tag("STANDARD")
-                    Text("Standard, infrequent access").tag("STANDARD_IA")
-                    Text("One zone, infrequent access").tag("ONEZONE_IA")
-                    Text("Intelligent tiering").tag("INTELLIGENT_TIERING")
-                    Text("Glacier instant retrieval").tag("GLACIER_IR")
-                    Text("Reduced redundancy").tag("REDUCED_REDUNDANCY")
-                }
-                Text("Files larger than one part go up in parts, so a failed part is sent again on its own. Storage classes other than Standard are mainly for Amazon S3; MinIO, RustFS and Garage store every class the same way.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }

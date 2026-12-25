@@ -10,7 +10,7 @@ Per un archivio cifrato Bamboo chiede la password, e la chiede di nuovo se era e
 
 ## Comprimere
 
-Clic destro > Comprimi crea un archivio nel formato scelto in Impostazioni > Archivi. Comprimi come offre gli altri formati. Comprimi… apre una finestra di dialogo con il formato, una password (da digitare due volte) e la suddivisione in parti. Gli elementi con lo stesso nome provenienti da cartelle diverse vengono inclusi tutti; il secondo riceve un numero, per esempio report 2.pdf.
+Clic destro > Comprimi in ZIP crea un archivio nel formato scelto in Impostazioni > Archivi. Il nome del comando dice qual è. Comprimi con opzioni… apre una finestra di dialogo con il formato, una password (da digitare due volte) e la suddivisione in parti. Gli elementi con lo stesso nome provenienti da cartelle diverse vengono inclusi tutti; il secondo riceve un numero, per esempio report 2.pdf.
 
 - ZIP conserva i dettagli di macOS come i tag e si apre ovunque.
 - 7z e tar.xz creano i file più piccoli.

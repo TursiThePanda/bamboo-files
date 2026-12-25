@@ -9,10 +9,10 @@ enum ImageDecoding {
     static let largestFile = 2 << 30
 
     /// The file's bytes mapped read-only; the service has a descriptor, not a path.
-    static func map(_ file: FileHandle) -> Data? {
+    static func map(_ file: FileHandle, largest: Int = largestFile) -> Data? {
         var st = stat()
         guard fstat(file.fileDescriptor, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG,
-              st.st_size > 0, st.st_size <= largestFile else { return nil }
+              st.st_size > 0, st.st_size <= largest else { return nil }
         let size = Int(st.st_size)
         guard let p = mmap(nil, size, PROT_READ, MAP_PRIVATE, file.fileDescriptor, 0), p != MAP_FAILED else { return nil }
         return Data(bytesNoCopy: p, count: size, deallocator: .unmap)

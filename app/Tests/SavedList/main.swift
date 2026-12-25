@@ -13,7 +13,9 @@ func check(_ ok: Bool, _ what: String, line: Int = #line) {
     if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
 }
 
-let suite = "cz.red-panda.bamboo.tests.\(UUID().uuidString)"
+// One name for every run: macOS writes the file again after the test has removed it (#83).
+let suite = "cz.red-panda.bamboo.tests.SavedList"
+UserDefaults.standard.removePersistentDomain(forName: suite)
 nonisolated(unsafe) let defaults = UserDefaults(suiteName: suite)!
 /// exit() skips defer, so the test domain and its file are removed here before exiting.
 func cleanUp() {

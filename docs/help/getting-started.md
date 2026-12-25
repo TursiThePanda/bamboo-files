@@ -10,7 +10,7 @@ On the left is the sidebar. On the right is the folder you are in, with a header
 - **Recents**: files you opened in the last 30 days, newest first.
 - **This Mac**: the disks, USB sticks and the Trash. The eject button unmounts a disk.
 - **Cloud**: iCloud Drive and the drives of apps such as Google Drive or Dropbox. See [Cloud drives](cloud.md).
-- **Remote**: saved servers, shares mounted by other apps, and servers your local network announces. The + adds a server. See [Servers and network folders](servers.md).
+- **Servers**: saved servers, shares mounted by other apps, and servers your local network announces. The + adds a server. See [Servers and network folders](servers.md).
 - **Tags**: Finder's tags. A click lists every file with that tag.
 - **Searches**: the searches you saved. A click runs one again. See [Search](search.md).
 
@@ -22,7 +22,7 @@ Every pane has tabs. ⌘T opens a new tab, ⌘W closes it, ⌃Tab and ⌃⇧Tab 
 
 ⌥⌘2 (or the Two Panes button) shows a second pane next to the first, the way Total Commander and other two-pane managers do. ⌃\` switches between the panes. F5 copies the selection to the other pane and F6 moves it there. Drag the divider to change the widths; a double-click on it makes both panes equal.
 
-⌥⌘P shows the preview pane on the right: a preview of the selected file and, under it, the inspector with its details, permissions, checksums and older versions from Time Machine. See [The inspector](inspector.md).
+⌥⌘P shows the preview on the right: a preview of the selected file and, under it, the inspector with its details, permissions, checksums and older versions from Time Machine. See [The inspector](inspector.md).
 
 ## The path bar
 

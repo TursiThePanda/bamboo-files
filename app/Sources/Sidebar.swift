@@ -199,7 +199,7 @@ struct Sidebar: View {
                 }
             } header: {
                 HStack {
-                    Text("Remote")
+                    Text("Servers")
                     Spacer()
                     Button { window.connect() } label: {
                         Image(systemName: "plus").font(.caption.weight(.semibold))
@@ -238,7 +238,7 @@ struct Sidebar: View {
                             let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
                             startRename(key, names.name(key, default: vol.name))
                         }
-                        Button("Add to Remote Servers…") { saveAsServer(vol) }
+                        Button("Add to Servers…") { saveAsServer(vol) }
                         Button("Disconnect") { volumes.eject(vol.url) }
                     }
                 }
@@ -263,7 +263,7 @@ struct Sidebar: View {
                             .sidebarTag(Row.host(host.name), tab: window.activeTab) { selectedRow }
                             .contextMenu {
                                 Button("Connect…") { connectHost(host) }
-                                Button("Add to Remote Servers…") { saveAsServer(host) }
+                                Button("Add to Servers…") { saveAsServer(host) }
                                 Button("Rename") { startRename("host:\(host.name)", names.name("host:\(host.name)", default: host.name)) }
                             }
                 }
@@ -722,7 +722,7 @@ struct Sidebar: View {
 
     /// Added to the tooltip of a computer or volume that is not a saved server.
     private static var unsavedNote: String {
-        String(localized: "Not saved: it disappears when the network changes. Right-click to add it to Remote Servers.")
+        String(localized: "Not saved: it disappears when the network changes. Right-click to add it to Servers.")
     }
 
     /// A computer found on the network. SFTP needs the host name Bonjour resolves; the others

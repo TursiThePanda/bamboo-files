@@ -6,12 +6,17 @@ import SwiftUI
 struct InspectorView: View {
     let item: FileItem
     let reload: () -> Void
+    /// The folder that is open, with nothing selected: its size is counted on a click only. Every
+    /// step into a folder used to start a count, also at the root of a disk or a NAS (#42).
+    var isOpenFolder = false
     @State private var details: DetailGroup?
     @State private var flags = Flags()
     /// The item `flags` were read from.
     @State private var flagsFor: URL?
     @State private var error: String?
     @State private var folderSize: FolderSize?
+    /// The open folder whose size was asked for with the button.
+    @State private var counting: URL?
     @State private var lastOpened: Date?
     @State private var origin: DownloadOrigin?
     /// The file `details` and `lastOpened` are for.
@@ -94,10 +99,16 @@ struct InspectorView: View {
         // Keyed by the file only: a refresh of the same folder must not start the count again.
         .task(id: item.url) {
             folderSize = nil
-            guard measuresFolder else { return }
-            folderSize = FolderSize()
-            for await size in FolderSize.measure([item.url]) { folderSize = size }
+            counting = nil
+            guard measuresFolder, !isOpenFolder else { return }
+            await measure()
         }
+        .task(id: counting) { if counting == item.url { await measure() } }
+    }
+
+    private func measure() async {
+        folderSize = FolderSize()
+        for await size in FolderSize.measure([item.url]) { folderSize = size }
     }
 
     private var subtitle: String {
@@ -114,6 +125,11 @@ struct InspectorView: View {
     }
 
     @ViewBuilder private var folderLines: some View {
+        if folderSize == nil, measuresFolder, isOpenFolder {
+            line(String(localized: "Size")) {
+                Button("Calculate") { counting = item.url }.controlSize(.small)
+            }
+        }
         if let f = folderSize {
             let more = f.done ? "" : "…"
             if f.files + f.folders == 0 && !f.done {

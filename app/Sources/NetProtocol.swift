@@ -68,6 +68,53 @@ extension NetProtocol {
         return c.url
     }
 
+    /// A whole address typed or pasted into the Server field, or handed over by the path bar: its parts (#21).
+    struct Parts: Equatable {
+        var proto: NetProtocol
+        var webdavPlainHTTP: Bool?
+        /// S3 by an http address.
+        var plainHTTP: Bool?
+        var ftpTLS = false
+        var host: String
+        var share: String
+        var user = ""
+        var password = ""
+    }
+
+    /// Nil when it is a bare server name. `current`: the protocol chosen, which an address without a scheme
+    /// keeps, and an https address too when it is S3's.
+    static func split(_ address: String, current: NetProtocol) -> Parts? {
+        var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("\\\\") { text = "smb://" + text.dropFirst(2).replacingOccurrences(of: "\\", with: "/") }
+        guard text.contains("://") else {
+            // "nas.local/home"
+            guard let slash = text.firstIndex(of: "/"), slash != text.startIndex else { return nil }
+            return Parts(proto: current, host: String(text[..<slash]), share: String(text[text.index(after: slash)...]))
+        }
+        guard let c = URLComponents(string: text), let scheme = c.scheme?.lowercased(), let host = c.host, !host.isEmpty else { return nil }
+        var parts = Parts(proto: .smb, host: c.port.map { "\(host):\($0)" } ?? host, share: String(c.path.drop { $0 == "/" }),
+                          user: c.user ?? "", password: c.password ?? "")
+        switch scheme {
+        case "smb", "cifs": break
+        case "nfs": parts.proto = .nfs; parts.share = c.path
+        case "https", "http", "webdav", "davs":
+            if current == .s3, scheme.hasPrefix("http") {
+                parts.proto = .s3
+                parts.plainHTTP = scheme == "http" ? true : nil
+            } else {
+                // webdav:// is Apple's name for http://, davs:// for https://.
+                parts.proto = .webdav
+                parts.webdavPlainHTTP = isPlainWebDAV(scheme: scheme) ? true : nil
+            }
+        case "sftp", "ssh": parts.proto = .sftp
+        case "s3": parts.proto = .s3
+        case "ftp": parts.proto = .ftp
+        case "ftps": parts.proto = .ftp; parts.ftpTLS = true
+        default: return nil
+        }
+        return parts
+    }
+
     /// True when a mounted volume (its remote address) came from the server address `mine` with this share.
     static func volumeMatches(proto: NetProtocol, mine: URL?, share: String, remote: URL?) -> Bool {
         guard let remote, let mine, remote.scheme?.lowercased() == mine.scheme,

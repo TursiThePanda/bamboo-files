@@ -56,4 +56,4 @@ Klikněte na Zobrazit verze. U každé verze je datum a velikost a ta, která je
 
 Obnovení i nahrazení můžete vrátit pomocí ⌘Z. Obnovení velké složky chvíli trvá; tlačítko Zastavit ho ukončí a odstraní, co se do té doby zapsalo.
 
-Pravým kliknutím na jeden soubor nebo složku na tomto Macu > Zobrazit starší verze otevře u něj panel náhledu s touto sekcí rozbalenou a hned vypíše verze.
+Pravým kliknutím na jeden soubor nebo složku na tomto Macu > Zobrazit starší verze otevře u něj podokno náhledu s touto sekcí rozbalenou a hned vypíše verze.

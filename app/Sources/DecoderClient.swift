@@ -163,11 +163,12 @@ enum DecoderClient {
 
     /// A read-only handle on a regular file: never a pipe or a device (opening those could block
     /// or have effects), and the size is capped as the service caps it.
-    private static func open(_ url: URL) -> FileHandle? {
+    /// `largest`: 2 GB for pictures, which are mapped whole. Films are read in pieces (#14).
+    private static func open(_ url: URL, largest: Int64 = 2 << 30) -> FileHandle? {
         let fd = Darwin.open(url.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
         guard fd >= 0 else { return nil }
         var st = stat()
-        guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_size > 0, st.st_size <= (2 << 30) else {
+        guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_size > 0, st.st_size <= largest else {
             Darwin.close(fd)
             return nil
         }
@@ -336,7 +337,7 @@ enum DecoderClient {
     /// Duration, tracks and tags of audio or video (keys as in `DecoderProtocol.mediaInfo`).
     /// `typeHint` is the file's UTI identifier.
     nonisolated static func mediaInfo(_ url: URL, typeHint: String) -> [String: Any]? {
-        guard let file = open(url) else { return nil }
+        guard let file = open(url, largest: 64 << 30) else { return nil }
         let data: Data? = call(timeout: 15) { p, done in p.mediaInfo(of: file, typeHint: typeHint) { done($0) } }
         withExtendedLifetime(file) {}
         return plist(data)
@@ -344,7 +345,7 @@ enum DecoderClient {
 
     /// A frame of a video, upright, at most `maxPixels` on the long side.
     nonisolated static func mediaPoster(_ url: URL, typeHint: String, maxPixels: Int) -> CGImage? {
-        guard let file = open(url) else { return nil }
+        guard let file = open(url, largest: 64 << 30) else { return nil }
         struct Result: @unchecked Sendable { let surface: IOSurface }
         let r: Result? = call(timeout: 15) { p, done in
             p.mediaPoster(of: file, typeHint: typeHint, maxPixels: maxPixels) { s, _, _ in done(s.map { Result(surface: $0) }) }

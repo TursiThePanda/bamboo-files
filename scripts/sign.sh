@@ -38,7 +38,7 @@ fi
 # certificate the default (identifier plus certificate fingerprint) is exactly what we want.
 
 xattr -cr "$APP"
-[ -f "$APP/Contents/MacOS/7zz" ] && codesign "$@" "$APP/Contents/MacOS/7zz" >/dev/null
+[ -f "$APP/Contents/MacOS/7zz" ] && codesign "$@" --options runtime "$APP/Contents/MacOS/7zz" >/dev/null
 codesign "$@" --options runtime "$APP/Contents/Helpers/"* >/dev/null
 # These two load macFUSE's library, which has another signer: see app/FuseHelper.entitlements.
 for tool in simple-mtpfs fskit-probe; do
@@ -48,9 +48,9 @@ done
 if [ -d "$AGENT" ]; then
     # A login item, like the app, needs an identity that stays the same across updates.
     if [ $ADHOC = 1 ]; then
-        codesign "$@" -r='designated => identifier "'"$BUNDLE_ID.phones"'"' "$AGENT" >/dev/null
+        codesign "$@" --options runtime -r='designated => identifier "'"$BUNDLE_ID.phones"'"' "$AGENT" >/dev/null
     else
-        codesign "$@" "$AGENT" >/dev/null
+        codesign "$@" --options runtime "$AGENT" >/dev/null
     fi
 fi
 # The sandboxed decoder service has its own entitlements (App Sandbox); signed before the app seals it.

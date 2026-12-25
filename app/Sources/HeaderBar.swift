@@ -84,8 +84,8 @@ enum Tips {
     static var shareNothing: String { String(localized: "Share: select files first") }
     static var twoPanes: String { String(localized: "Two panes side by side, for copying between folders") }
     static var onePane: String { String(localized: "Back to one pane") }
-    static var previewOn: String { String(localized: "Show the preview pane for the selected file") }
-    static var previewOff: String { String(localized: "Hide the preview pane") }
+    static var previewOn: String { String(localized: "Show the preview for the selected file") }
+    static var previewOff: String { String(localized: "Hide the preview") }
     static var hiddenOn: String { String(localized: "Show hidden files") }
     static var hiddenOff: String { String(localized: "Hide hidden files") }
     static var connect: String { String(localized: "Connect to a server: SMB, NFS, WebDAV, SFTP, FTP, S3") }

@@ -13,6 +13,9 @@ final class TrashStore: ObservableObject {
 
     let url: URL
     @Published private(set) var isEmpty = true
+    /// Without Full Disk Access the Trash cannot be read: Empty Trash stays on and says so.
+    @Published private(set) var isReadable = true
+    var canEmpty: Bool { !isEmpty || !isReadable }
     private var watcher: DirectoryWatcher?
     /// Counts the looks at the other disks, so a slow one cannot overwrite a newer answer.
     private var look = 0
@@ -36,7 +39,9 @@ final class TrashStore: ObservableObject {
     }
 
     func refresh() {
-        let items = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+        let read = try? FileManager.default.contentsOfDirectory(atPath: url.path)
+        isReadable = read != nil
+        let items = read ?? []
         let homeEmpty = items.allSatisfy { $0 == ".DS_Store" || $0 == ".localized" }
         isEmpty = homeEmpty
         guard homeEmpty else { return }
@@ -97,6 +102,33 @@ final class TrashStore: ObservableObject {
         }
     }
 
+    /// Moves items out of the Trash to where Bamboo Files took them from (#23).
+    static func putBack(_ urls: [URL]) {
+        let undo = FileUndo.current
+        Task {
+            let results = (try? await offMain { urls.map { (url: $0, result: PutBack.shared.restore($0)) } }) ?? []
+            var done: [FileUndo.Step] = [], failed: [String] = []
+            for (url, result) in results {
+                switch result {
+                case .success(let origin): done.append(FileUndo.Step(from: url, to: origin))
+                case .failure(let why): failed.append("\(url.lastPathComponent): " + reason(why))
+                }
+            }
+            FileUndo.moved(done, action: String(localized: "Put Back", comment: "Trash: move the item back to where it was"), in: undo)
+            TrashStore.shared.refresh()
+            if !failed.isEmpty { Alerts.error(String(localized: "Some items could not be put back"), detail: failed.joined(separator: "\n")) }
+        }
+    }
+
+    private static func reason(_ why: PutBack.Failure) -> String {
+        switch why {
+        case .unknown: String(localized: "Bamboo Files does not know where it was. It knows that only of items it put in the Trash itself.")
+        case .taken: String(localized: "Another item has its name there now.")
+        case .folderMissing: String(localized: "The folder it was in no longer exists.")
+        case .other(let code): String(cString: strerror(code))
+        }
+    }
+
     /// Deletes chosen items inside the Trash for good, after asking.
     static func deletePermanently(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)? = nil, done: (@MainActor ([URL]) -> Void)? = nil) {
         guard !urls.isEmpty else { done?([]); return }
@@ -118,6 +150,7 @@ final class TrashStore: ObservableObject {
             let (deleted, kept, failedItems) = FileStamp.removeChecked(urls, stillSame: stillSame)
             let failed = failedItems.map { "\($0.url.lastPathComponent): \($0.error.localizedDescription)" }
             await MainActor.run { [failed, deleted, kept] in
+                PutBack.shared.forget(deleted)
                 done?(deleted)
                 TrashStore.shared.refresh()
                 FileQueue.reportKept(kept)

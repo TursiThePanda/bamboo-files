@@ -10,7 +10,7 @@ For an encrypted archive Bamboo asks for the password, and asks again if it was 
 
 ## Compressing
 
-Right-click > Compress makes an archive in the format chosen in Settings > Archives. Compress As offers the other formats. Compress… opens a dialog with the format, a password (typed twice) and splitting into parts. Items of the same name from different folders all go in; the second one is numbered, for example report 2.pdf.
+Right-click > Compress to ZIP makes an archive in the format chosen in Settings > Archives. The name of the command says which one. Compress with Options… opens a dialog with the format, a password (typed twice) and splitting into parts. Items of the same name from different folders all go in; the second one is numbered, for example report 2.pdf.
 
 - ZIP keeps macOS details such as tags and opens everywhere.
 - 7z and tar.xz make the smallest files.

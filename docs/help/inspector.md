@@ -1,6 +1,6 @@
 # The inspector
 
-⌥⌘P shows the preview pane on the right of the window. On top is a preview of the selected file. Under it is the inspector: what Bamboo Files knows about the file, in sections. Click a section's title to fold it; Bamboo Files remembers which ones you folded.
+⌥⌘P shows the preview on the right of the window. On top is a preview of the selected file. Under it is the inspector: what Bamboo Files knows about the file, in sections. Click a section's title to fold it; Bamboo Files remembers which ones you folded.
 
 Every change you make here (permissions, the group, Locked, Hidden, Hide extension) is one step for Edit > Undo (⌘Z).
 
@@ -56,4 +56,4 @@ Click Show Versions. Each version has its date and size, and the one that equals
 
 Both can be undone with ⌘Z. A big folder takes a while to restore; Stop ends it and removes what was written so far.
 
-Right-click one file or folder on this Mac > Show Older Versions opens the preview pane on it with this section unfolded and lists the versions at once.
+Right-click one file or folder on this Mac > Show Older Versions opens the preview on it with this section unfolded and lists the versions at once.
