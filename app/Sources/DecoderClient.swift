@@ -104,7 +104,22 @@ enum DecoderClient {
     /// Thumbnails come dozens at a time; only a few of them may be in the service at once, so a
     /// slow batch cannot starve the picture the user opened (which does not wait here). The line
     /// is async (BAM-134): a waiting row holds no thread, and a cancelled row leaves the line.
-    private static let thumbnailSlots = AsyncGate(slots: 3)
+    ///
+    /// One line per volume (#101): opening the file happens in this process, and on a share that has
+    /// stopped answering it never returns. With one line for everything, three pictures on such a share
+    /// took all three places for good and no thumbnail was made anywhere else.
+    private static func thumbnailSlots(for url: URL) -> AsyncGate {
+        let parts = url.path.split(separator: "/", maxSplits: 2, omittingEmptySubsequences: true)
+        let place = parts.count >= 2 && parts[0] == "Volumes" ? String(parts[1]) : "/"
+        return thumbnailLock.withLock {
+            if let line = thumbnailLines[place] { return line }
+            let line = AsyncGate(slots: 3)
+            thumbnailLines[place] = line
+            return line
+        }
+    }
+    nonisolated(unsafe) private static var thumbnailLines: [String: AsyncGate] = [:]
+    private static let thumbnailLock = NSLock()
 
     /// One try: the value (nil when the service answered nil or failed) and how it ended.
     private static func attempt<T: Sendable>(timeout: Double, _ body: (DecoderProtocol, @escaping @Sendable (T?) -> Void) -> Void) -> (T?, Outcome) {
@@ -246,7 +261,7 @@ enum DecoderClient {
     /// without a thread (the wait is async), and the blocking part runs on a Dispatch thread,
     /// never on the cooperative pool. Throws CancellationError when the row went away.
     static func thumbnail(_ url: URL, maxPixels: Int, fromImageAlways: Bool = false) async throws -> Decoded {
-        try await thumbnailSlots.run {
+        try await thumbnailSlots(for: url).run {
             try await offMainBlocking(qos: .utility) { decodeImageChecked(url, maxPixels: maxPixels, fromImageAlways: fromImageAlways) }
         }
     }
