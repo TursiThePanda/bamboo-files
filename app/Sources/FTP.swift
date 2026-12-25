@@ -726,7 +726,11 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
     /// Transfers run on a connection of their own, so browsing goes on while a file copies.
     private func transferClient() throws -> FTPClient {
-        try FTPClient(target: target, config: config, password: password)
+        // With the certificate accepted on this connection: `config` is older than the answer, and
+        // without it every transfer would ask about the certificate again (#84).
+        var config = config
+        config.pinnedCertificate = pinned
+        return try FTPClient(target: target, config: config, password: password)
     }
 
     /// A connection for a search only, outside the shared one: panels and transfers are never held
