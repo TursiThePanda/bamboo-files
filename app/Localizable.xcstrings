@@ -4790,6 +4790,47 @@
         }
       }
     },
+    "“%@” is already there. A phone does not tell upper and lower case apart, so it would be replaced." : {
+      "comment" : "%@ is the name of a file on the phone",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ už tam je. Telefon nerozlišuje velká a malá písmena, takže by se přepsal."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist bereits vorhanden. Ein Telefon unterscheidet nicht zwischen Groß- und Kleinschreibung, die Datei würde also ersetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ya está ahí. Un teléfono no distingue mayúsculas de minúsculas, así que se reemplazaría."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » s’y trouve déjà. Un téléphone ne distingue pas les majuscules des minuscules, l’élément serait donc remplacé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è già presente. Un telefono non distingue tra maiuscole e minuscole, quindi verrebbe sostituito."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” już tam jest. Telefon nie rozróżnia wielkich i małych liter, więc element zostałby zastąpiony."
+          }
+        }
+      }
+    },
     "An item with this name already exists on the phone." : {
       "localizations" : {
         "cs" : {

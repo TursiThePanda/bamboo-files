@@ -364,6 +364,7 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
                 """))
         case "gone": return RemoteError.connection(String(localized: "The phone is no longer connected."))
         case "exist": return RemoteError.status(4, String(localized: "An item with this name already exists on the phone."))
+        case "case": return RemoteError.status(4, String(localized: "“\(message)” is already there. A phone does not tell upper and lower case apart, so it would be replaced.", comment: "%@ is the name of a file on the phone"))
         case "isdir": return RemoteError.status(4, String(localized: "A folder with this name already exists on the phone."))
         case "inval" where message.contains("storage"):
             return RemoteError.status(8, "")

@@ -35,7 +35,8 @@
  *                                                so an old file is replaced only on success)
  *   quit
  *
- * Errors: "err <code> <message>"; codes noent, exist, isdir, notdir, inval, io, cancel,
+ * Errors: "err <code> <message>"; codes noent, exist, isdir, notdir, inval, io, cancel, case (mkdir,
+ * touch, mv, put: an item whose name differs only in upper and lower case is there; the message is its name),
  * nothumb (the phone answered that it has no thumbnail for this object), nopartial, nooffset64
  * (range only, see above). Any other failure of
  * a thumb request is io: it may pass, so it must not be remembered as "has none".
@@ -54,6 +55,7 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#include <CoreFoundation/CoreFoundation.h>
 #include <libmtp.h>
 #include "ptp.h"
 #include "mtp-batch.h"
@@ -269,6 +271,25 @@ static smtpfs_entry_t *find(folder_t *f, const char *name)
     return NULL;
 }
 
+/* Android's storage takes "foto.jpg" and "foto.JPG" for one name, and a rename there replaces what
+ * has the name already (#5). An object whose name differs from `name` only in upper and lower case
+ * (or in how an accent is written); never the object `self`, whose own case may be changed. */
+static smtpfs_entry_t *find_other_case(folder_t *f, const char *name, uint32_t self)
+{
+    CFStringRef want = CFStringCreateWithCString(NULL, name, kCFStringEncodingUTF8);
+    smtpfs_entry_t *hit = NULL;
+    for (int i = 0; i < f->n && !hit; i++) {
+        if (f->e[i].handle == self) continue;
+        CFStringRef have = want ? CFStringCreateWithCString(NULL, f->e[i].name, kCFStringEncodingUTF8) : NULL;
+        int same = have ? CFStringCompare(want, have, kCFCompareCaseInsensitive | kCFCompareNonliteral) == kCFCompareEqualTo
+                        : strcasecmp(name, f->e[i].name) == 0;
+        if (have) CFRelease(have);
+        if (same) hit = &f->e[i];
+    }
+    if (want) CFRelease(want);
+    return hit;
+}
+
 /* ---------- paths ------------------------------------------------------------------- */
 
 typedef struct {
@@ -352,6 +373,19 @@ static void fail(const char *code, const char *msg)
     err(code, msg);
 }
 
+/* For a new name (p from resolve with want_parent, p->exists = 0): 1, and the request is answered,
+ * when an object has it in other upper and lower case. Only for destinations: a request for an
+ * object that is there goes by its exact name. */
+static int taken_in_other_case(const place_t *p, uint32_t self)
+{
+    folder_t *f = children(p->storage, p->parent, 0);
+    if (!f) { fail("io", "Could not read the folder."); return 1; }
+    smtpfs_entry_t *e = find_other_case(f, p->name, self);
+    if (!e) return 0;
+    err("case", e->name);
+    return 1;
+}
+
 /* ---------- requests ---------------------------------------------------------------- */
 
 static void do_storages(void)
@@ -399,6 +433,7 @@ static void do_mkdir(const char *path)
     const char *code;
     if (resolve(path, &p, 1, &code)) { fail(code, path); return; }
     if (p.exists) { err("exist", path); return; }
+    if (taken_in_other_case(&p, 0)) return;
     char *name = strdup(p.name);
     uint32_t parent = p.parent == ROOT ? 0 : p.parent;
     uint32_t id = LIBMTP_Create_Folder(g_dev, name, parent, p.storage);
@@ -442,6 +477,7 @@ static void do_touch(const char *path)
     if (resolve(path, &p, 1, &code)) { fail(code, path); return; }
     if (p.exists) { err("exist", path); return; }
     if (p.parent == ROOT && p.storage_index < 0) { err("inval", path); return; }
+    if (taken_in_other_case(&p, 0)) return;
     int fd = open("/dev/null", O_RDONLY);
     uint32_t id = send_file(fd, 0, time(NULL), p.storage, p.parent, p.name, 0);
     close(fd);
@@ -494,6 +530,7 @@ static void do_mv(const char *from, const char *to)
     if (resolve(to, &b, 1, &code)) { fail(code, to); return; }
     if (b.exists) { err("exist", to); return; }
     if (b.storage_index < 0) { err("inval", to); return; }
+    if (taken_in_other_case(&b, a.handle)) return;
 
     if (b.parent != a.parent || b.storage != a.storage) {
         LIBMTP_Clear_Errorstack(g_dev);
@@ -524,6 +561,13 @@ static void do_get(const char *path, const char *local)
     if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
     if (p.folder) { err("isdir", path); return; }
     g_cancel = 0;
+    if (p.size == 0) {
+        /* Listed while the phone was still making it, perhaps: ask again before taking it for an
+         * empty file, or a move would delete what has been written since (#6). */
+        if (!children(p.storage, p.parent, 1)) { fail("io", "Could not read the folder."); return; }
+        if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+        if (p.folder) { err("isdir", path); return; }
+    }
     if (p.size == 0) {
         int fd = open(local, O_WRONLY | O_CREAT | O_TRUNC, 0600);
         if (fd < 0) { err("io", strerror(errno)); return; }
@@ -669,6 +713,7 @@ static void do_put(const char *local, const char *path)
     if (resolve(path, &p, 1, &code)) { fail(code, path); return; }
     if (p.exists && p.folder) { err("isdir", path); return; }
     if (p.storage_index < 0 || (p.parent == ROOT && p.handle == ROOT)) { err("inval", path); return; }
+    if (!p.exists && taken_in_other_case(&p, 0)) return;
     int fd = open(local, O_RDONLY);
     if (fd < 0) { err("io", strerror(errno)); return; }
     struct stat st;
