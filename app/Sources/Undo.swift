@@ -104,6 +104,12 @@ enum FileUndo {
         return task
     }
 
+    /// Work of an undo or redo that is registered elsewhere (turning a picture back): it takes its
+    /// place in the same line, so it finds the files where the steps before it put them.
+    static func afterEarlierSteps<T: Sendable>(on urls: [URL], _ work: @escaping @MainActor () async -> T) -> Task<T, Never> {
+        inOrder(on: disks(urls), work)
+    }
+
     /// The mount points the items are on, from the mount table: a disk that sleeps is not asked.
     private static func disks(_ urls: [URL]) -> Set<String> {
         let mounts = MountTable.entries().keys.filter { $0 != "/" }

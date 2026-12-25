@@ -427,17 +427,18 @@ private struct ViewCommands: View {
     /// Not read: a change of it is what rebuilds this menu content (see MenuState).
     let state: MenuState?
     @ObservedObject private var settings = Settings.shared
+    @ObservedObject private var keys = DigitShortcuts.shared
 
     var body: some View {
         // Icons ⌘1, list ⌘2, in the order Finder uses.
         Toggle("Icons", isOn: Binding(get: { tab?.viewMode == .icons }, set: { _ in tab?.setViewMode(.icons) }))
-            .keyboardShortcut("1")
+            .keyboardShortcut(DigitShortcuts.one)
             .disabled(tab == nil)
         Toggle("Details", isOn: Binding(get: { tab?.viewMode == .details }, set: { _ in tab?.setViewMode(.details) }))
-            .keyboardShortcut("2")
+            .keyboardShortcut(DigitShortcuts.two)
             .disabled(tab == nil)
         Button("Bigger Icons") { if let tab { settings.stepIcons(tab.viewMode, bigger: true) } }
-            .keyboardShortcut("+")
+            .keyboardShortcut(keys.bigger)
             .disabled(tab == nil)
         Button("Smaller Icons") { if let tab { settings.stepIcons(tab.viewMode, bigger: false) } }
             .keyboardShortcut("-")

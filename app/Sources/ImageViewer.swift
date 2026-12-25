@@ -23,8 +23,8 @@ enum ImageViewer {
     private static let undoTarget = UndoTarget()
 
     /// Registers Edit > Undo for a rotation (and, while undoing, the redo) and shows the file again.
-    static func rotated(_ url: URL, clockwise: Bool, in given: UndoManager? = nil) {
-        model?.refresh(url)
+    static func rotated(_ url: URL, clockwise: Bool, stamp: FileStamp? = nil, in given: UndoManager? = nil) {
+        model?.refresh(url, stamp: stamp)
         guard let manager = given ?? FileUndo.current else { return }
         manager.registerUndo(withTarget: undoTarget) { _ in
             MainActor.assumeIsolated {
@@ -49,24 +49,20 @@ enum ImageViewer {
 
     /// The turn of an undo or redo, off the main thread. A large picture on a share takes
     /// seconds, and an earlier rotation may still be writing: the window must not freeze for it.
-    /// Most turns take a few milliseconds, so the main thread gives it a moment: then the next
-    /// undo step (say the rename before it) finds the file already turned.
+    /// It waits for the undo steps before it: with the picture just coming back from the Trash, a
+    /// turn that ran at once found no file and said that it cannot be rotated.
     private static func turnBack(_ url: URL, clockwise: Bool) {
-        let done = DispatchSemaphore(value: 0)
-        // A Dispatch thread, not a Task: the turn waits for the decoder service (BAM-31).
-        DispatchQueue.global(qos: .userInitiated).async {
-            var failure: Error?
-            do { try ImageFile.rotate(url, clockwise: clockwise) } catch { failure = error }
-            done.signal()
-            let error = failure
-            Task { @MainActor in
+        let turn = FileUndo.afterEarlierSteps(on: [url]) { () -> Result<FileStamp?, Error> in
+            do { return .success(try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }) } catch { return .failure(error) }
+        }
+        Task { @MainActor in
+            switch await turn.value {
+            case .success(let stamp): model?.refresh(url, stamp: stamp)
+            case .failure(let error):
                 model?.refresh(url)
-                if let error {
-                    Alerts.error(String(localized: "Could not rotate “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
-                }
+                Alerts.error(String(localized: "Could not rotate “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
             }
         }
-        _ = done.wait(timeout: .now() + 0.25)
     }
 
     /// Cheap check for the context menu (by extension, no decoder call): a picture of a kind that
@@ -83,15 +79,15 @@ enum ImageViewer {
     /// together for Edit > Undo, so one ⌘Z undoes the batch. A failure is shown once.
     static func rotateFiles(_ urls: [URL], clockwise: Bool) {
         Task { @MainActor in
-            var done: [URL] = []
+            var done: [(url: URL, stamp: FileStamp?)] = []
             var failure: (URL, Error)?
             for url in urls {
                 do {
-                    try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }
-                    done.append(url)
+                    let stamp = try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }
+                    done.append((url, stamp))
                 } catch { failure = failure ?? (url, error) }
             }
-            for url in done { rotated(url, clockwise: clockwise) }
+            for one in done { rotated(one.url, clockwise: clockwise, stamp: one.stamp) }
             if let (url, error) = failure {
                 Alerts.error(String(localized: "Could not rotate “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
             }
@@ -281,6 +277,9 @@ final class ViewerModel: ObservableObject {
     /// The files a trash, move or rename is working on (BAM-154): a press on one of them says so,
     /// the other pictures are not held up (a copy to another disk takes minutes).
     private var busy = BusyFiles()
+    /// Rotations still being written, with the stamp of the file each leaves. Move to Trash, Move
+    /// and Rename wait for them: the turned file is the one meant, and Undo has to know the turn first.
+    private var turning: [URL: Task<FileStamp?, Never>] = [:]
     /// The picture whose full-size decode was asked for (zoomed past the fitted size).
     private var sharp: URL?
     private var loadTask: Task<Void, Never>?
@@ -469,8 +468,10 @@ final class ViewerModel: ObservableObject {
     }
 
     /// A file changed on disk (rotated): show it again.
-    func refresh(_ url: URL) {
-        if url == current { load(fresh: true); return }
+    /// `stamp`: the file as Bamboo itself has just written it, so the next action need not wait
+    /// until the picture is loaded again.
+    func refresh(_ url: URL, stamp: FileStamp? = nil) {
+        if url == current { load(fresh: true); stamps[url] = stamp; return }
         cache[url] = nil
         stamps[url] = nil
         thumbnails.removeObject(forKey: url as NSURL)
@@ -480,18 +481,34 @@ final class ViewerModel: ObservableObject {
     // MARK: Changes
 
     /// Rotation runs off the main thread: a large TIFF or a picture on a share takes a while.
-    /// Two quick presses each start one; ImageFile.rotate lets one write at a time, so the second
-    /// reads what the first wrote (turns commute, so their order does not matter).
+    /// Two quick presses each start one; the second waits for the first and reads what it wrote.
     func rotate(clockwise: Bool) {
         guard let url = current, rotatable else { return }
-        Task {
+        guard !busy.contains(url) else { refuseBusy(); return }
+        let earlier = turning[url]
+        let turn = Task { () -> FileStamp? in
+            let before = await earlier?.value
             do {
-                try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }
-                ImageViewer.rotated(url, clockwise: clockwise)
+                let stamp = try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }
+                ImageViewer.rotated(url, clockwise: clockwise, stamp: stamp)
+                return stamp
             } catch {
                 message = error.localizedDescription
+                return before ?? nil
             }
         }
+        turning[url] = turn
+        Task {
+            _ = await turn.value
+            if turning[url] == turn { turning[url] = nil }
+        }
+    }
+
+    /// What the file has to look like for an action on the picture. `stamp` is the one of the
+    /// picture on screen; a rotation that is still being written gives a newer one.
+    private func settled(_ stamp: FileStamp?, after turn: Task<FileStamp?, Never>?) async -> FileStamp? {
+        guard let turn else { return stamp }
+        return await turn.value ?? stamp
     }
 
     /// Before a trash, a move or a rename: is the file at the name still the one on screen? Another
@@ -532,21 +549,23 @@ final class ViewerModel: ObservableObject {
 
     /// Marks the picture busy, or tells the person why nothing happens.
     private func begin(_ url: URL) -> Bool {
-        guard busy.begin(url) else {
-            message = String(localized: "This picture is still being checked, moved or renamed. Wait until it is done.")
-            return false
-        }
+        guard busy.begin(url) else { refuseBusy(); return false }
         return true
+    }
+
+    private func refuseBusy() {
+        message = String(localized: "This picture is still being checked, moved or renamed. Wait until it is done.")
     }
 
     func trash() {
         guard let url = current, begin(url) else { return }
         // Taken now: the picture may leave the screen, and the cache with it, while the disk is asked.
-        let stamp = stamps[url]
+        let shown = stamps[url], turn = turning[url]
         Task {
             // Released once, by hand: the loop below runs on after the lock is let go, and a
             // second action on the same picture may hold it by then.
             let refused = String(localized: "“\(url.lastPathComponent)” was not deleted: it was changed outside the viewer, or could not be checked.", comment: "%@ is a file name")
+            let stamp = await settled(shown, after: turn)
             guard await confirmShown(url, stamp: stamp, refused: refused) else { busy.end(url); return }
             // A share without a Trash asks first (the file may be changed meanwhile: it is looked at
             // again after the answer) and deletes in the background (BAM-154).
@@ -569,11 +588,12 @@ final class ViewerModel: ObservableObject {
         let target = folder.appendingPathComponent(url.lastPathComponent)
         guard begin(url) else { return }
         // Taken now, as in trash().
-        let stamp = stamps[url]
+        let shown = stamps[url], turn = turning[url]
         // To another disk this is a copy: off the main thread. Only this picture waits for it.
         Task {
             defer { busy.end(url) }
             let refused = String(localized: "“\(url.lastPathComponent)” was not moved: it was changed outside the viewer, or could not be checked.", comment: "%@ is a file name")
+            let stamp = await settled(shown, after: turn)
             guard await confirmShown(url, stamp: stamp, refused: refused) else { return }
             do {
                 try await offMain {
@@ -619,10 +639,11 @@ final class ViewerModel: ObservableObject {
         let target = url.deletingLastPathComponent().appendingPathComponent(file)
         guard begin(url) else { return }
         // Taken now, as in trash().
-        let stamp = stamps[url]
+        let shown = stamps[url], turn = turning[url]
         Task {
             defer { busy.end(url) }
             let refused = String(localized: "“\(url.lastPathComponent)” was not renamed: it was changed outside the viewer, or could not be checked.", comment: "%@ is a file name")
+            let stamp = await settled(shown, after: turn)
             guard await confirmShown(url, stamp: stamp, refused: refused) else { return }
             // A change of case only ("IMG" to "img") is the same file on this disk, not a clash.
             let sameFile = target.path.lowercased() == url.path.lowercased()
@@ -895,7 +916,9 @@ enum ImageFile {
 
     /// Writes the turned orientation into the file. The new file is written aside and swapped in,
     /// so a failure leaves the picture as it was.
-    nonisolated static func rotate(_ given: URL, clockwise: Bool) throws {
+    /// Returns what the file looks like after it (nil when the disk does not say).
+    @discardableResult
+    nonisolated static func rotate(_ given: URL, clockwise: Bool) throws -> FileStamp? {
         rotating.lock()
         defer { rotating.unlock() }
         // Through a link the file itself is turned (replacing the link would fail).
@@ -916,6 +939,7 @@ enum ImageFile {
         // thread): replaceItemAt would put the turned copy under the old name as a second file.
         guard FileIdentity(url) == identity else { throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path]) }
         _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
+        return try? FileStamp.look(given).get()
     }
 }
 
@@ -963,7 +987,7 @@ final class ViewerWindow: NSWindow, NSWindowDelegate {
     /// The viewer's ⌘ keys. The window sees them before the menu bar, where the browser's own
     /// items with the same keys (⌘I Get Info, ⌘⌫ Move to Trash, ⌘L, ⌘R...) come first and would
     /// take them even while disabled. So the key goes to the Picture menu first: macOS adapts its
-    /// shortcuts to the keyboard layout (on a Czech keyboard Actual Size reads ⌘+, the "1" key),
+    /// shortcuts to the keyboard layout (⌘1 and ⌘+ apart, see DigitShortcuts),
     /// and asking the menu keeps the keys and what the menu shows the same.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if MainActor.assumeIsolated({ command(event) }) { return true }
@@ -984,6 +1008,15 @@ final class ViewerWindow: NSWindow, NSWindowDelegate {
         guard flags == .command || flags == [.command, .shift] else { return false }
         let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
         if key == "w" { close(); return true }
+        // The View menu has the same keys. AppKit gives a key to one item only, so the menu is not asked.
+        if flags == .command {
+            switch key {
+            case "+", "=": model.command(.zoomIn); return true
+            case "-": model.command(.zoomOut); return true
+            case "1": model.command(.actual); return true
+            default: break
+            }
+        }
         if let menu = pictureMenu {
             if menu.performKeyEquivalent(with: event) { return true }
             // Extra keys the menu does not show.
@@ -1105,6 +1138,8 @@ private struct ViewerView: View {
                         }
                     }
                 }
+                // Without it the info moves to the middle while only the loading sign is shown.
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if model.showInfo {
                     // No box of its own (David, 2026-12-06: the dark column looked like a foreign
                     // frame). The backdrop's dimming keeps white text readable even over a pure
@@ -1742,6 +1777,7 @@ struct PictureCommands: Commands {
 
 private struct PictureMenu: View {
     let model: ViewerModel?
+    @ObservedObject private var keys = DigitShortcuts.shared
 
     var body: some View {
         if let model {
@@ -1752,10 +1788,10 @@ private struct PictureMenu: View {
                 Button("Previous Picture") {}
                 Button("Next Picture") {}
                 Divider()
-                Button("Zoom In") {}.keyboardShortcut("+")
+                Button("Zoom In") {}.keyboardShortcut(keys.bigger)
                 Button("Zoom Out") {}.keyboardShortcut("-")
                 Button("Zoom to Fit") {}.keyboardShortcut("0")
-                Button("Actual Size") {}.keyboardShortcut("1")
+                Button("Actual Size") {}.keyboardShortcut(DigitShortcuts.one)
                 Divider()
                 Button("Rotate Left") {}.keyboardShortcut("l")
                 Button("Rotate Right") {}.keyboardShortcut("r")
@@ -1791,15 +1827,16 @@ private struct PictureMenu: View {
 
     private struct Items: View {
         @ObservedObject var model: ViewerModel
+        @ObservedObject private var keys = DigitShortcuts.shared
 
         var body: some View {
             Button("Previous Picture") { model.step(-1) }.disabled(model.index <= 0)
             Button("Next Picture") { model.step(1) }.disabled(model.index >= model.urls.count - 1)
             Divider()
-            Button("Zoom In") { model.command(.zoomIn) }.keyboardShortcut("+")
+            Button("Zoom In") { model.command(.zoomIn) }.keyboardShortcut(keys.bigger)
             Button("Zoom Out") { model.command(.zoomOut) }.keyboardShortcut("-")
             Button("Zoom to Fit") { model.command(.fit) }.keyboardShortcut("0")
-            Button("Actual Size") { model.command(.actual) }.keyboardShortcut("1")
+            Button("Actual Size") { model.command(.actual) }.keyboardShortcut(DigitShortcuts.one)
             Divider()
             Button("Rotate Left") { model.rotate(clockwise: false) }.keyboardShortcut("l").disabled(!model.rotatable)
             Button("Rotate Right") { model.rotate(clockwise: true) }.keyboardShortcut("r").disabled(!model.rotatable)

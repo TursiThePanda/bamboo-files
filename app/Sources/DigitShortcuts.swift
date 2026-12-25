@@ -1,57 +1,68 @@
-import AppKit
+import SwiftUI
 import Carbon
 
-/// Keeps ⌘1 and ⌘2 of the View menu as the digits, the way Finder's are.
+/// Keeps ⌘1 and ⌘2 of the menus as the digits, the way Finder's are, on every keyboard layout.
 ///
-/// SwiftUI turns `.keyboardShortcut("2")` into the character the current layout types on that key,
-/// so on a Czech keyboard the menu showed ⌘ě and Icons (⌘1, where the layout types "+") showed
-/// nothing. An NSMenuItem whose key equivalent is a plain digit is matched by AppKit against the
-/// number-row key itself, whatever the layout, and shows as ⌘1. Checked on macOS 27 with the
-/// Czech layout: an item "1" fires on ⌘ + the key that types "+", an item "2" on ⌘ + the key
-/// that types "ě" (not checked on macOS 13).
+/// `.keyboardShortcut("2")` becomes the character the current layout types on that key: on a Czech
+/// keyboard the menu showed ⌘ě. `localization: .custom` leaves the digit in the menu. AppKit then no
+/// longer finds it by the key of the number row, so ⌘ with that key is turned into the digit before
+/// the windows and the menus see it.
+///
+/// Never set `keyEquivalent` of a menu item from a menu notification. AppKit posts
+/// `NSMenu.didChangeItemNotification` while it holds the lock of its key equivalents, and setting one
+/// takes the same lock: the app stood still for good (0.9.2 to 0.9.4, found 2026-12-25).
 @MainActor
-final class DigitShortcuts: NSObject {
+final class DigitShortcuts: ObservableObject {
     static let shared = DigitShortcuts()
-    private override init() {}
-    private var started = false
-
-    func start() {
-        guard !started else { return }
-        started = true
-        let center = NotificationCenter.default
-        for name in [NSMenu.didAddItemNotification, NSMenu.didChangeItemNotification] {
-            center.addObserver(self, selector: #selector(menuChanged(_:)), name: name, object: nil)
-        }
-        DistributedNotificationCenter.default().addObserver(self, selector: #selector(layoutChanged),
-            name: Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil)
-        layoutChanged()
-        // The "+" of the numeric keypad stays in use beside "=".
-        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.keyCode == UInt16(kVK_ANSI_KeypadPlus),
-                  event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command else { return event }
-            return MainActor.assumeIsolated { self?.pressPlus() ?? false } ? nil : event
-        }
-    }
-
-    private func pressPlus() -> Bool {
-        guard plus != "+" else { return false }
-        for sub in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
-            sub.update()
-            if let i = sub.items.firstIndex(where: { $0.keyEquivalent == plus && $0.keyEquivalentModifierMask == .command && $0.isEnabled }) {
-                sub.performActionForItem(at: i)
-                return true
-            }
-        }
-        return false
-    }
+    private var monitor: Any?
+    private var observer: NSObjectProtocol?
 
     /// The "+" of ⌘+ (Bigger Icons, Zoom In). On layouts that type "+" on a digit key (Czech, Slovak) that
     /// key is ⌘1 already, so there the key is "=", which such layouts type without Shift (#17).
-    private(set) var plus = "+"
+    @Published private(set) var plus = "+"
 
-    @objc private func layoutChanged() {
-        plus = Self.typesPlusOnDigitKey() ? "=" : "+"
-        if let main = NSApp.mainMenu { fix(main) }
+    private init() { layoutChanged() }
+
+    static let one = KeyboardShortcut("1", modifiers: .command, localization: .custom)
+    static let two = KeyboardShortcut("2", modifiers: .command, localization: .custom)
+    /// Read in a view that observes `shared`, so the menu follows a change of the layout.
+    var bigger: KeyboardShortcut {
+        plus == "+" ? KeyboardShortcut("+", modifiers: .command) : KeyboardShortcut("=", modifiers: .command, localization: .custom)
+    }
+
+    func start() {
+        guard monitor == nil else { return }
+        observer = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { DigitShortcuts.shared.layoutChanged() }
+        }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let plus = MainActor.assumeIsolated { DigitShortcuts.shared.plus }
+            return DigitShortcuts.translated(event, plus: plus)
+        }
+    }
+
+    private func layoutChanged() {
+        let now = Self.typesPlusOnDigitKey() ? "=" : "+"
+        if now != plus { plus = now }
+    }
+
+    /// ⌘ with the key 1 or 2 of the number row as ⌘1 or ⌘2, and ⌘ with the "+" of the numeric keypad as
+    /// the key of Bigger Icons and Zoom In. Every other event as it came.
+    nonisolated static func translated(_ event: NSEvent, plus: String) -> NSEvent {
+        guard event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command else { return event }
+        let key: String
+        switch Int(event.keyCode) {
+        case kVK_ANSI_1: key = "1"
+        case kVK_ANSI_2: key = "2"
+        case kVK_ANSI_KeypadPlus: key = plus
+        default: return event
+        }
+        guard event.charactersIgnoringModifiers != key else { return event }
+        return NSEvent.keyEvent(with: event.type, location: event.locationInWindow, modifierFlags: event.modifierFlags,
+                                timestamp: event.timestamp, windowNumber: event.windowNumber, context: nil,
+                                characters: key, charactersIgnoringModifiers: key, isARepeat: event.isARepeat,
+                                keyCode: event.keyCode) ?? event
     }
 
     /// Whether the keyboard layout in use types "+" on a key of the number row, without Shift.
@@ -65,38 +76,6 @@ final class DigitShortcuts: NSObject {
                 let status = UCKeyTranslate(layout, key, UInt16(kUCKeyActionDown), 0, UInt32(LMGetKbdType()),
                                             OptionBits(kUCKeyTranslateNoDeadKeysMask), &dead, 4, &length, &text)
                 return status == noErr && length == 1 && text[0] == 0x2B
-            }
-        }
-    }
-
-    @objc private func menuChanged(_ note: Notification) {
-        // Only the menu bar's own menus: a popup menu (the toolbar's, a Settings picker) can hold
-        // items with the same titles and must not get a shortcut.
-        guard let menu = note.object as? NSMenu, let main = NSApp.mainMenu else { return }
-        var top = menu
-        while let up = top.supermenu, up !== main { top = up }
-        guard top === main || top.supermenu === main else { return }
-        fix(main)
-    }
-
-    /// The menu items to pin, by their (localised) title: those of the View menu and of the Picture menu.
-    private var pinned: [[(title: String, key: String)]] {
-        [[(ViewMode.icons.title, "1"), (ViewMode.details.title, "2"), (String(localized: "Bigger Icons"), plus)],
-         [(String(localized: "Actual Size"), "1"), (String(localized: "Zoom In"), plus)]]
-    }
-
-    /// Looks only at the direct items of the menu-bar submenu that holds all items of a group.
-    func fix(_ main: NSMenu) {
-        for group in pinned {
-            for top in main.items {
-                guard let sub = top.submenu,
-                      group.allSatisfy({ pin in sub.items.contains { $0.title == pin.title } }) else { continue }
-                for item in sub.items {
-                    guard let pin = group.first(where: { $0.title == item.title }),
-                          item.keyEquivalent != pin.key || item.keyEquivalentModifierMask != .command else { continue }
-                    item.keyEquivalent = pin.key
-                    item.keyEquivalentModifierMask = .command
-                }
             }
         }
     }
