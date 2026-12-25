@@ -166,7 +166,10 @@ extension JobWorker {
                 var items = SourceItems()
                 switch (src.isFileURL, landing.isFileURL) {
                 case (true, false):
-                    do { try upload(src, client(landing), landing.path, &items) } catch {
+                    // FTP servers that do not tell the mode of the old file (no bits at all) keep their own
+                    // for the new one, too: the mode of the copy on this Mac says nothing about it (#64).
+                    let setMode = edited.map { ($0.permissions ?? 0) & 0o7777 != 0 } ?? true
+                    do { try upload(src, client(landing), landing.path, setMode: setMode, &items) } catch {
                         // The folder takes no new files, but the file itself may well be the person's to
                         // change (one's own config file in a system folder): then straight into it. The
                         // whole new version is on this Mac.
@@ -437,7 +440,7 @@ extension JobWorker {
     }
 
     /// `items` gets what arrived and what was left out.
-    private func upload(_ local: URL, _ client: RemoteClient, _ remote: String, inFolder: Bool = false, _ items: inout SourceItems) throws {
+    private func upload(_ local: URL, _ client: RemoteClient, _ remote: String, inFolder: Bool = false, setMode: Bool = true, _ items: inout SourceItems) throws {
         let fm = FileManager.default
         let attrs = try? fm.attributesOfItem(atPath: local.path)
         let isLink = attrs?[.type] as? FileAttributeType == .typeSymbolicLink
@@ -463,7 +466,7 @@ extension JobWorker {
             if isLink { items.add(inside, through: local.path) } else { items.arrived(folder: local.path); items.add(inside) }
         } else {
             let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
-            try client.upload(local, to: remote, mode: mode & 0o7777) { fileProgress($0) }
+            try client.upload(local, to: remote, mode: setMode || !(client is FTPClient) ? mode & 0o7777 : 0) { fileProgress($0) }
             if !job.cancelRequested {
                 fileDone(size)
                 items.arrived(file: local.path)
@@ -484,7 +487,8 @@ extension JobWorker {
                 // access for others: those are the server's to want, not ours to give.
                 var keep: [FileAttributeKey: Any] = [:]
                 if let date = attrs.modified { keep[.modificationDate] = date }
-                if client.hasPermissions, let mode = attrs.permissions { keep[.posixPermissions] = NSNumber(value: mode & 0o0755) }
+                // No bits at all: the server did not say (FTP). The copy keeps the usual ones, or nobody could open it (#64).
+                if client.hasPermissions, let mode = attrs.permissions, mode & 0o7777 != 0 { keep[.posixPermissions] = NSNumber(value: mode & 0o0755) }
                 try? FileManager.default.setAttributes(keep, ofItemAtPath: local.path)
             }))
     }
