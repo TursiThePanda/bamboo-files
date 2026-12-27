@@ -24,7 +24,7 @@
 - ⌥⌘2: włącz lub wyłącz dwa panele
 - ⌃\`: przejdź do drugiego panelu
 - ⌥⌘P: panel podglądu
-- ⌘1 i ⌘2: widok ikon i widok szczegółów
+- ⌘1, ⌘2, ⌘3 i ⌘4: widok Ikony, Szczegóły, Kolumny i Lista
 - ⌘+ i ⌘−: większe i mniejsze ikony
 - ⇧⌘.: pokaż lub ukryj ukryte pliki
 - ⌃⌘S: pokaż lub ukryj pasek boczny
@@ -39,6 +39,7 @@
 - ⌃⌘N: nowy folder z zaznaczonymi rzeczami
 - ⌘D: powiel
 - ⌘A: zaznacz wszystko
+- ⌥⌘A: odznacz wszystko
 - ⌘C, ⌘X, ⌘V: kopiuj, wytnij, wklej
 - ⌥⌘V: przenieś tutaj
 - ⌥⌘C: kopiuj ścieżkę

@@ -66,7 +66,7 @@ Bamboo usa las etiquetas del Finder, guardadas con los archivos. Los archivos co
 
 ## Obtener información
 
-⌘I (y Obtener información en el menú Archivo y en el menú contextual) muestra [el inspector](inspector.md) junto a los archivos, con el archivo o la carpeta seleccionados. Si el inspector ya está a la vista, parpadea un momento. Tiene el tamaño, las fechas, la ubicación, el origen y los permisos: lectura, escritura y ejecución, lo mismo como número, el propietario, el grupo y el bloqueo. Sin selección muestra la carpeta actual. En servidores SFTP y FTP el inspector también cambia los permisos, si el servidor lo permite. La opción Obtener información del menú contextual solo aparece mientras el inspector está oculto.
+⌘I (y Obtener información en el menú Archivo y en el menú contextual) muestra [el inspector](inspector.md) junto a los archivos, con el archivo o la carpeta seleccionados. Al pulsarlo otra vez, el inspector se oculta. Tiene el tamaño, las fechas, la ubicación, el origen y los permisos: lectura, escritura y ejecución, lo mismo como número, el propietario, el grupo y el bloqueo. Sin selección muestra la carpeta actual. En servidores SFTP y FTP el inspector también cambia los permisos, si el servidor lo permite. Mientras está a la vista, la opción se llama Ocultar información.
 
 ## Deshacer
 

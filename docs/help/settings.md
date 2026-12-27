@@ -21,10 +21,10 @@ Then:
 
 - **Highlight colour**: the colour of selected rows and other highlights in the window. By default it follows the folder colour from System Settings. The whole app uses it: selections, controls in every window, sidebar icons and folder icons, which are recoloured when it differs from the folder colour of macOS. Menus, the default button in dialogs and text selection keep the accent colour from System Settings, because macOS draws them.
 - **New folders open in**: the view for folders you have not opened before.
-- **Icon size in Details** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.
+- **Icon size in Details, Columns and List** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.
 - **Show hidden files**: the same as ⇧⌘.
 - **Show recent dates as Today and Yesterday**: off writes every date the same way, so dates line up.
-- **Buttons in the header**: which buttons sit in the header of the window and in what order. Drag the ticked ones to reorder them. Whatever is not ticked is still in the ≡ menu at the end of the header.
+- **More buttons in the header**: New Tab, Share, Reload, Preview or Connect to Server between View and Two Panes. None is ticked at first. Drag the ticked ones to reorder them. They are shown with one pane, as long as they fit.
 
 ## Sidebar
 

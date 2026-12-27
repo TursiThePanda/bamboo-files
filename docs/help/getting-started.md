@@ -2,7 +2,7 @@
 
 ## The window
 
-On the left is the sidebar. On the right is the folder you are in, with a header above it: the Back and Forward buttons, the path bar and the buttons for the view, the panes and search. The ≡ menu at the end of the header holds everything the header has no room for.
+On the left is the sidebar. On the right is the folder you are in, with a header above it: the Back and Forward buttons, the path bar with the search magnifier at its end, **+** for a new folder or text file, the **View** button and Two Panes. The View button shows the symbol of the current view; its menu has the views, sorting, grouping, columns, icon size and hidden files. In a very narrow window, and with two panes, + and View are one ≡ menu. A right-click on an empty spot of the folder offers the same.
 
 ## The sidebar
 
@@ -30,12 +30,16 @@ The path bar shows one button per folder, starting at your home folder or at the
 
 ## Views
 
-- **Details** (⌘2): a list with columns. Click a column header to sort. View > Columns, or a right-click on the headers, chooses the columns: dates, size, kind, permissions, owner and group.
+- **Details** (⌘2): a list with columns. Click a column header to sort. View > Show Columns, or a right-click on the headers, chooses the columns: dates, size, kind, permissions, owner and group.
 - **Icons** (⌘1): a grid with thumbnails of pictures, PDFs, documents and videos.
+- **Columns** (⌘3): the folders side by side, one column for each step of the path. → goes into the selected folder, ← back. A selected file shows its picture and dates in the last column. Drag the line between two columns to change their width.
+- **List** (⌘4): names only, in as many columns as fit. A folder with more items scrolls sideways.
 
 Each folder remembers its view. ⌘+ and ⌘−, or a pinch on the trackpad, make the icons bigger or smaller.
 
-The sort menu in the header and View > Sort By sort by name, dates, size or kind. Folders come before files whatever you sort by; turn off Keep Folders on Top in the same menu to mix them.
+The View button in the header and View > Sort By sort by name, dates, size or kind. Folders come before files whatever you sort by; turn off Keep Folders on Top in the same menu to mix them.
+
+**Group By** in the same menus splits the folder into groups with headings, in the Details and Icons views: by kind, date, size or tags. Each folder remembers its grouping. With Kind and Size the folders are a group of their own.
 
 ## Moving around
 

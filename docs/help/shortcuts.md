@@ -24,7 +24,7 @@
 - ⌥⌘2: two panes on or off
 - ⌃\`: switch to the other pane
 - ⌥⌘P: preview
-- ⌘1 and ⌘2: Icons and Details view
+- ⌘1, ⌘2, ⌘3 and ⌘4: Icons, Details, Columns and List view
 - ⌘+ and ⌘−: bigger and smaller icons
 - ⇧⌘.: show or hide hidden files
 - ⌃⌘S: show or hide the sidebar
@@ -39,6 +39,7 @@
 - ⌃⌘N: new folder with the selected items
 - ⌘D: duplicate
 - ⌘A: select all
+- ⌥⌘A: select none
 - ⌘C, ⌘X, ⌘V: copy, cut, paste
 - ⌥⌘V: move here
 - ⌥⌘C: copy path

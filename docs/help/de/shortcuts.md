@@ -24,7 +24,7 @@
 - ⌥⌘2: zwei Bereiche ein oder aus
 - ⌃\`: zum anderen Bereich wechseln
 - ⌥⌘P: Vorschaubereich
-- ⌘1 und ⌘2: Symbol- und Detailansicht
+- ⌘1, ⌘2, ⌘3 und ⌘4: Ansicht Symbole, Details, Spalten und Liste
 - ⌘+ und ⌘−: größere und kleinere Symbole
 - ⇧⌘.: unsichtbare Dateien ein- oder ausblenden
 - ⌃⌘S: Seitenleiste ein- oder ausblenden
@@ -39,6 +39,7 @@
 - ⌃⌘N: neuer Ordner mit den ausgewählten Objekten
 - ⌘D: duplizieren
 - ⌘A: alles auswählen
+- ⌥⌘A: Auswahl aufheben
 - ⌘C, ⌘X, ⌘V: kopieren, ausschneiden, einsetzen
 - ⌥⌘V: hierher bewegen
 - ⌥⌘C: Pfad kopieren

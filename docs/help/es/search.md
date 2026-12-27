@@ -1,6 +1,6 @@
 # Buscar
 
-⌘F, o la lupa de la cabecera, convierte la barra de ruta en un campo de búsqueda. Escribe parte de un nombre. Bamboo busca en la carpeta en la que estás y en todas las carpetas que contiene, sin distinguir mayúsculas ni acentos, y actualiza los resultados mientras escribes.
+⌘F, o la lupa al final de la ruta, convierte la barra de ruta en un campo de búsqueda. Escribe parte de un nombre. Bamboo busca en la carpeta en la que estás y en todas las carpetas que contiene, sin distinguir mayúsculas ni acentos, y actualiza los resultados mientras escribes.
 
 En los discos de tu Mac, la búsqueda usa el índice de Spotlight y es instantánea. Las carpetas que Spotlight no ha indexado (recursos compartidos de red, carpetas ocultas, discos excluidos del índice) las recorre Bamboo por su cuenta, lo que tarda más.
 

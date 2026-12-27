@@ -19,10 +19,10 @@ Apertura:
 
 - **Colore evidenziazione**: il colore delle righe selezionate e delle altre evidenziazioni nella finestra. Per impostazione predefinita segue il colore delle cartelle di Impostazioni di Sistema. La usa tutta l’app: selezioni, controlli in tutte le finestre, icone della barra laterale e icone delle cartelle, ricolorate quando differisce dal colore delle cartelle di macOS. I menu, il pulsante predefinito nelle finestre di dialogo e il testo selezionato mantengono il colore di accento delle Impostazioni di Sistema, perché li disegna macOS.
 - **Le nuove cartelle si aprono in**: la vista per le cartelle che non hai mai aperto.
-- **Dimensione icone in Dettagli** e **Dimensione icone in Icone**: come un pizzico o ⌘+ e ⌘−.
+- **Dimensione delle icone in Dettagli, Colonne ed Elenco** e **Dimensione icone in Icone**: come un pizzico o ⌘+ e ⌘−.
 - **Mostra i file nascosti**: come ⇧⌘.
 - **Mostra le date recenti come Oggi e Ieri**: se disattivato, tutte le date sono scritte allo stesso modo, così restano allineate.
-- **Pulsanti nell’intestazione**: quali pulsanti si trovano nell’intestazione della finestra e in quale ordine. Trascina quelli selezionati per riordinarli. Ciò che non è selezionato resta comunque nel menu ≡ alla fine dell’intestazione.
+- **Altri pulsanti nell’intestazione**: Nuova scheda, Condividi, Ricarica, Anteprima o Connessione al server tra Vista e Due pannelli. All’inizio nessuno è selezionato. Trascina quelli selezionati per cambiarne l’ordine. Sono visibili con un solo pannello, finché c’è spazio.
 
 ## Barra laterale
 

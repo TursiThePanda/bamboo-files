@@ -2,7 +2,7 @@
 
 ## La finestra
 
-A sinistra c’è la barra laterale. A destra c’è la cartella in cui ti trovi, con un’intestazione sopra: i pulsanti Indietro e Avanti, la barra del percorso e i pulsanti per la vista, i pannelli e la ricerca. Il menu ≡ alla fine dell’intestazione contiene tutto ciò per cui l’intestazione non ha spazio.
+A sinistra c’è la barra laterale. A destra c’è la cartella in cui ti trovi, con un’intestazione sopra: i pulsanti Indietro e Avanti, la barra del percorso con la lente di ricerca alla fine, **+** per una nuova cartella o un nuovo file di testo, il pulsante **Vista** e Due pannelli. Il pulsante Vista mostra il simbolo della vista attuale; il suo menu contiene le viste, l’ordinamento, il raggruppamento, le colonne, la dimensione delle icone e i file nascosti. In una finestra molto stretta, e con due pannelli, + e Vista sono un solo menu ≡. Un clic destro su un punto vuoto della cartella offre le stesse voci.
 
 ## La barra laterale
 
@@ -30,12 +30,16 @@ La barra del percorso mostra un pulsante per ogni cartella, a partire dalla tua 
 
 ## Viste
 
-- **Dettagli** (⌘2): un elenco con colonne. Fai clic sull’intestazione di una colonna per ordinare. Vista > Colonne, o un clic destro sulle intestazioni, sceglie le colonne: date, dimensione, tipo, permessi, proprietario e gruppo.
+- **Dettagli** (⌘2): un elenco con colonne. Fai clic sull’intestazione di una colonna per ordinare. Vista > Mostra colonne, o un clic destro sulle intestazioni, sceglie le colonne: date, dimensione, tipo, permessi, proprietario e gruppo.
 - **Icone** (⌘1): una griglia con le miniature di immagini, PDF, documenti e video.
+- **Colonne** (⌘3): le cartelle una accanto all’altra, una colonna per ogni passo del percorso. → entra nella cartella selezionata, ← torna indietro. Per un file selezionato l’ultima colonna mostra immagine e date. Trascina la linea tra due colonne per cambiarne la larghezza.
+- **Elenco** (⌘4): solo i nomi, in tante colonne quante ne entrano. Una cartella con più elementi scorre di lato.
 
 Ogni cartella ricorda la sua vista. ⌘+ e ⌘−, o un pizzico sul trackpad, ingrandiscono o rimpiccioliscono le icone.
 
-Il menu di ordinamento nell’intestazione e Vista > Ordina per ordinano per nome, date, dimensione o tipo. Le cartelle vengono prima dei file, qualunque sia l’ordinamento; disattiva Mantieni le cartelle in alto nello stesso menu per mescolarle.
+Il pulsante Vista nell’intestazione e Vista > Ordina per ordinano per nome, date, dimensione o tipo. Le cartelle vengono prima dei file, qualunque sia l’ordinamento; disattiva Mantieni le cartelle in alto nello stesso menu per mescolarle.
+
+**Raggruppa per**, negli stessi menu, divide la cartella in gruppi con titoli, nelle viste Dettagli e Icone: per tipo, data, dimensione o tag. Ogni cartella ricorda il suo raggruppamento. Per tipo e per dimensione le cartelle formano un gruppo a sé.
 
 ## Spostarsi
 

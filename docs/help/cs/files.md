@@ -66,7 +66,7 @@ Bamboo používá štítky Finderu, které jsou uložené přímo u souborů. So
 
 ## Informace
 
-⌘I (a také Informace v nabídce Soubor a v místní nabídce) ukáže [inspektor](inspector.md) vedle souborů, na vybraném souboru nebo složce. Když už je inspektor vidět, krátce zabliká. Najdete v něm velikost, data, umístění, odkud položka přišla a oprávnění: čtení, zápis a spouštění, totéž jako číslo, vlastník, skupina a zámek. Když nic není vybráno, ukáže právě otevřenou složku. Na serverech SFTP a FTP v něm můžete oprávnění také měnit, pokud to server dovolí. Položka Informace v místní nabídce je jen tehdy, když je inspektor skrytý.
+⌘I (a také Informace v nabídce Soubor a v místní nabídce) ukáže [inspektor](inspector.md) vedle souborů, na vybraném souboru nebo složce. Dalším stisknutím inspektor skryjete. Najdete v něm velikost, data, umístění, odkud položka přišla a oprávnění: čtení, zápis a spouštění, totéž jako číslo, vlastník, skupina a zámek. Když nic není vybráno, ukáže právě otevřenou složku. Na serverech SFTP a FTP v něm můžete oprávnění také měnit, pokud to server dovolí. Dokud je vidět, jmenuje se položka Skrýt informace.
 
 ## Vrácení akcí
 

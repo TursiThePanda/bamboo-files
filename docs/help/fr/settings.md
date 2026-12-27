@@ -19,10 +19,10 @@ Ouverture :
 
 - **Couleur de surlignage** : la couleur des lignes sélectionnées et des autres surlignages de la fenêtre. Par défaut, elle suit la couleur des dossiers définie dans Réglages Système. Toute l’app l’utilise : sélections, commandes dans toutes les fenêtres, icônes de la barre latérale et icônes de dossier, recolorées quand elle diffère de la couleur des dossiers de macOS. Les menus, le bouton par défaut des dialogues et le texte sélectionné gardent la couleur d’accentuation des Réglages Système, car macOS les dessine.
 - **Présentation des nouveaux dossiers** : la présentation des dossiers que vous n’avez encore jamais ouverts.
-- **Taille des icônes en Détails** et **Taille des icônes en Icônes** : identique à un pincement ou à ⌘+ et ⌘−.
+- **Taille des icônes dans Détails, Colonnes et Liste** et **Taille des icônes en Icônes** : identique à un pincement ou à ⌘+ et ⌘−.
 - **Afficher les fichiers masqués** : identique à ⇧⌘.
 - **Afficher les dates récentes sous la forme Aujourd’hui et Hier** : désactivé, toutes les dates s’écrivent de la même façon et restent alignées.
-- **Boutons de l’en-tête** : les boutons présents dans l’en-tête de la fenêtre et leur ordre. Faites glisser ceux qui sont cochés pour les réorganiser. Ce qui n’est pas coché reste dans le menu ≡ au bout de l’en-tête.
+- **Plus de boutons dans l’en-tête** : Nouvel onglet, Partager, Actualiser, Aperçu ou Connexion au serveur entre Présentation et Deux sous-fenêtres. Aucun n’est coché au départ. Faites glisser ceux qui sont cochés pour changer leur ordre. Ils s’affichent avec une seule sous-fenêtre, tant qu’il y a de la place.
 
 ## Barre latérale
 

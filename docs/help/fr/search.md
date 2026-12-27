@@ -1,6 +1,6 @@
 # Rechercher
 
-⌘F, ou la loupe de l’en-tête, transforme la barre du chemin en champ de recherche. Tapez une partie d’un nom. Bamboo cherche dans le dossier où vous êtes et dans tous les dossiers qu’il contient, sans tenir compte des majuscules ni des accents, et met à jour les résultats pendant la saisie.
+⌘F, ou la loupe au bout du chemin, transforme la barre du chemin en champ de recherche. Tapez une partie d’un nom. Bamboo cherche dans le dossier où vous êtes et dans tous les dossiers qu’il contient, sans tenir compte des majuscules ni des accents, et met à jour les résultats pendant la saisie.
 
 Sur les disques de votre Mac, la recherche utilise l’index de Spotlight et est instantanée. Les dossiers que Spotlight n’a pas indexés (partages réseau, dossiers masqués, disques exclus de l’index) sont parcourus par Bamboo lui-même, ce qui prend plus de temps.
 

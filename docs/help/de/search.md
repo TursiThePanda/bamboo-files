@@ -1,6 +1,6 @@
 # Suchen
 
-⌘F oder die Lupe in der Kopfzeile macht aus der Pfadleiste ein Suchfeld. Geben Sie einen Teil eines Namens ein. Bamboo durchsucht den Ordner, in dem Sie sich befinden, und alle Ordner darunter, ohne auf Groß- und Kleinschreibung oder Akzente zu achten, und aktualisiert die Ergebnisse während der Eingabe.
+⌘F oder die Lupe am Ende des Pfads macht aus der Pfadleiste ein Suchfeld. Geben Sie einen Teil eines Namens ein. Bamboo durchsucht den Ordner, in dem Sie sich befinden, und alle Ordner darunter, ohne auf Groß- und Kleinschreibung oder Akzente zu achten, und aktualisiert die Ergebnisse während der Eingabe.
 
 Auf den Volumes Ihres Mac nutzt die Suche den Spotlight-Index und ist sofort fertig. Ordner, die Spotlight nicht indiziert hat (Netzwerkfreigaben, verborgene Ordner, vom Index ausgenommene Volumes), durchläuft Bamboo selbst, was länger dauert.
 

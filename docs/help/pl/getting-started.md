@@ -2,7 +2,7 @@
 
 ## Okno
 
-Po lewej stronie jest pasek boczny. Po prawej jest folder, w którym jesteś, a nad nim nagłówek: przyciski Wstecz i Dalej, pasek ścieżki oraz przyciski widoku, paneli i wyszukiwania. Menu ≡ na końcu nagłówka zawiera wszystko, na co w nagłówku zabrakło miejsca.
+Po lewej stronie jest pasek boczny. Po prawej jest folder, w którym jesteś, a nad nim nagłówek: przyciski Wstecz i Dalej, pasek ścieżki z lupą wyszukiwania na końcu, **+** do tworzenia folderu lub pliku tekstowego, przycisk **Widok** i Dwa panele. Przycisk Widok pokazuje symbol bieżącego widoku; jego menu zawiera widoki, sortowanie, grupowanie, kolumny, wielkość ikon i ukryte pliki. W bardzo wąskim oknie oraz przy dwóch panelach + i Widok są w jednym menu ≡. To samo oferuje kliknięcie prawym przyciskiem w puste miejsce folderu.
 
 ## Pasek boczny
 
@@ -30,12 +30,16 @@ Pasek ścieżki pokazuje po jednym przycisku dla każdego folderu, zaczynając o
 
 ## Widoki
 
-- **Szczegóły** (⌘2): lista z kolumnami. Kliknij nagłówek kolumny, aby posortować. Widok > Kolumny lub kliknięcie nagłówków prawym przyciskiem pozwala wybrać kolumny: daty, wielkość, rodzaj, uprawnienia, właściciela i grupę.
+- **Szczegóły** (⌘2): lista z kolumnami. Kliknij nagłówek kolumny, aby posortować. Widok > Pokaż kolumny lub kliknięcie nagłówków prawym przyciskiem pozwala wybrać kolumny: daty, wielkość, rodzaj, uprawnienia, właściciela i grupę.
 - **Ikony** (⌘1): siatka z miniaturami obrazków, plików PDF, dokumentów i filmów.
+- **Kolumny** (⌘3): foldery obok siebie, jedna kolumna na każdy krok ścieżki. → wchodzi do zaznaczonego folderu, ← wraca. Dla zaznaczonego pliku ostatnia kolumna pokazuje jego obraz i daty. Przeciągnij linię między kolumnami, aby zmienić ich szerokość.
+- **Lista** (⌘4): same nazwy, w tylu kolumnach, ile się zmieści. Folder z większą liczbą rzeczy przewija się na boki.
 
 Każdy folder pamięta swój widok. ⌘+ i ⌘− albo zsunięcie palców na gładziku powiększają lub zmniejszają ikony.
 
-Menu sortowania w nagłówku oraz Widok > Sortuj według sortują według nazwy, dat, wielkości lub rodzaju. Foldery są przed plikami niezależnie od sortowania; wyłącz Pozostaw foldery na górze w tym samym menu, aby je wymieszać.
+Przycisk Widok w nagłówku oraz Widok > Sortuj według sortują według nazwy, dat, wielkości lub rodzaju. Foldery są przed plikami niezależnie od sortowania; wyłącz Pozostaw foldery na górze w tym samym menu, aby je wymieszać.
+
+**Grupuj według** w tych samych menu dzieli folder na grupy z nagłówkami, w widokach Szczegóły i Ikony: według rodzaju, daty, wielkości lub tagów. Każdy folder pamięta swoje grupowanie. Przy rodzaju i wielkości foldery tworzą osobną grupę.
 
 ## Poruszanie się
 

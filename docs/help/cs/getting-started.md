@@ -2,7 +2,7 @@
 
 ## Okno
 
-Vlevo je postranní panel. Vpravo je složka, ve které právě jste, a nad ní záhlaví: tlačítka Zpět a Vpřed, řádek cesty a tlačítka pro zobrazení, podokna a hledání. V nabídce ≡ na konci záhlaví je všechno, na co v záhlaví nezbylo místo.
+Vlevo je postranní panel. Vpravo je složka, ve které právě jste, a nad ní záhlaví: tlačítka Zpět a Vpřed, řádek cesty s lupou pro hledání na konci, **+** pro novou složku nebo textový soubor, tlačítko **Zobrazení** a Dvě podokna. Tlačítko Zobrazení ukazuje symbol právě použitého zobrazení; v jeho nabídce jsou zobrazení, řazení, seskupení, sloupce, velikost ikon a skryté soubory. Ve velmi úzkém okně a při dvou podoknech jsou + a Zobrazení v jedné nabídce ≡. Totéž nabídne pravé kliknutí na prázdné místo ve složce.
 
 ## Postranní panel
 
@@ -30,12 +30,16 @@ Každé podokno má panely. ⌘T otevře nový panel, ⌘W ho zavře, ⌃Tab a �
 
 ## Zobrazení
 
-- **Podrobnosti** (⌘2): seznam se sloupci. Kliknutím na záhlaví sloupce podle něj seřadíte. Sloupce vyberete v nabídce Zobrazení > Sloupce nebo pravým kliknutím na záhlaví sloupců: data, velikost, druh, oprávnění, vlastník a skupina.
+- **Podrobnosti** (⌘2): seznam se sloupci. Kliknutím na záhlaví sloupce podle něj seřadíte. Sloupce vyberete v nabídce Zobrazení > Zobrazit sloupce nebo pravým kliknutím na záhlaví sloupců: data, velikost, druh, oprávnění, vlastník a skupina.
 - **Ikony** (⌘1): mřížka s miniaturami obrázků, PDF, dokumentů a videí.
+- **Sloupce** (⌘3): složky vedle sebe, pro každý krok cesty jeden sloupec. → vstoupí do vybrané složky, ← se vrátí. U vybraného souboru ukáže poslední sloupec obrázek a data. Šířku sloupců změníte tažením čáry mezi nimi.
+- **Seznam** (⌘4): jen názvy, v tolika sloupcích, kolik se vejde. Složka s více položkami se posouvá do strany.
 
 Každá složka si pamatuje svoje zobrazení. ⌘+ a ⌘− nebo sevření prstů na trackpadu ikony zvětší nebo zmenší.
 
-Nabídka řazení v záhlaví a Zobrazení > Řadit podle řadí podle názvu, data, velikosti nebo druhu. Složky jsou před soubory, ať řadíte podle čehokoli; když ve stejné nabídce vypnete Ponechat složky nahoře, zařadí se mezi soubory.
+Tlačítko Zobrazení v záhlaví a Zobrazení > Řadit podle řadí podle názvu, data, velikosti nebo druhu. Složky jsou před soubory, ať řadíte podle čehokoli; když ve stejné nabídce vypnete Ponechat složky nahoře, zařadí se mezi soubory.
+
+**Seskupit podle** ve stejných nabídkách rozdělí složku na skupiny s nadpisy, a to v Podrobnostech a Ikonách: podle druhu, data, velikosti nebo štítků. Každá složka si svoje seskupení pamatuje. Při seskupení podle druhu a velikosti tvoří složky vlastní skupinu.
 
 ## Pohyb mezi složkami
 

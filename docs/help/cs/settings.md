@@ -19,10 +19,10 @@ Otevírání:
 
 - **Barva zvýraznění**: barva vybraných řádků a dalšího zvýraznění v okně. Ve výchozím stavu se řídí barvou složek z Nastavení systému. Používá ji celá aplikace: výběr, ovládací prvky ve všech oknech, ikony v postranním panelu i ikony složek, které se přebarví, když se liší od barvy složek v macOS. Nabídky, výchozí tlačítko v dialozích a výběr textu si nechávají barvu zvýraznění z Nastavení systému, protože je kreslí macOS.
 - **Nové složky otevírat v**: zobrazení pro složky, které jste ještě neotevřeli.
-- **Velikost ikon v zobrazení podrobností** a **Velikost ikon v zobrazení ikon**: totéž co sevření prstů nebo ⌘+ a ⌘−.
+- **Velikost ikon v Podrobnostech, Sloupcích a Seznamu** a **Velikost ikon v zobrazení ikon**: totéž co sevření prstů nebo ⌘+ a ⌘−.
 - **Zobrazovat skryté soubory**: totéž co ⇧⌘.
 - **Zobrazovat nedávná data jako Dnes a Včera**: když je volba vypnutá, mají všechna data stejný tvar a jsou pod sebou zarovnaná.
-- **Tlačítka v záhlaví**: která tlačítka jsou v záhlaví okna a v jakém pořadí. Zaškrtnutá tlačítka můžete přetažením přeskládat. Co zaškrtnuté není, najdete dál v nabídce ≡ na konci záhlaví.
+- **Další tlačítka v záhlaví**: Nový panel, Sdílet, Znovu načíst, Náhled nebo Připojit k serveru mezi Zobrazením a Dvěma podokny. Na začátku není zaškrtnuté žádné. Pořadí zaškrtnutých změníte přetažením. Ukazují se při jednom podokně, pokud se vejdou.
 
 ## Postranní panel
 

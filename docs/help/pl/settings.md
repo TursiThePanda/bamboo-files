@@ -19,10 +19,10 @@ Otwieranie:
 
 - **Kolor wyróżnienia**: kolor zaznaczonych wierszy i innych wyróżnień w oknie. Domyślnie jest to kolor folderów z Ustawień systemowych. Używa go cała aplikacja: zaznaczenia, kontrolki we wszystkich oknach, ikony na pasku bocznym i ikony folderów, przekolorowywane, gdy różni się od koloru folderów w macOS. Menu, domyślny przycisk w oknach dialogowych i zaznaczony tekst zachowują kolor akcentu z Ustawień systemowych, bo rysuje je macOS.
 - **Nowe foldery otwieraj w**: widok dla folderów, które nie były jeszcze otwierane.
-- **Wielkość ikon w widoku szczegółów** i **Wielkość ikon w widoku ikon**: to samo co zsunięcie palców lub ⌘+ i ⌘−.
+- **Wielkość ikon w widokach Szczegóły, Kolumny i Lista** oraz **Wielkość ikon w widoku ikon**: to samo co zsunięcie palców albo ⌘+ i ⌘−.
 - **Pokazuj ukryte pliki**: to samo co ⇧⌘.
 - **Pokazuj ostatnie daty jako Dzisiaj i Wczoraj**: gdy opcja jest wyłączona, każda data jest zapisana tak samo, więc daty układają się równo.
-- **Przyciski w nagłówku**: które przyciski są w nagłówku okna i w jakiej kolejności. Przeciągaj zaznaczone przyciski, aby zmienić ich kolejność. Wszystko, co nie jest zaznaczone, nadal jest w menu ≡ na końcu nagłówka.
+- **Więcej przycisków w nagłówku**: Nowa karta, Udostępnij, Wczytaj ponownie, Podgląd lub Połącz z serwerem między Widokiem a Dwoma panelami. Na początku żaden nie jest zaznaczony. Przeciągnij zaznaczone, aby zmienić ich kolejność. Są widoczne przy jednym panelu, o ile się mieszczą.
 
 ## Pasek boczny
 

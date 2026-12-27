@@ -2,7 +2,7 @@
 
 ## Das Fenster
 
-Links ist die Seitenleiste. Rechts ist der Ordner, in dem Sie sich befinden, mit einer Kopfzeile darüber: die Tasten „Zurück“ und „Vorwärts“, die Pfadleiste und die Tasten für Ansicht, Bereiche und Suche. Das Menü ≡ am Ende der Kopfzeile enthält alles, wofür in der Kopfzeile kein Platz ist.
+Links ist die Seitenleiste. Rechts ist der Ordner, in dem Sie sich befinden, mit einer Kopfzeile darüber: die Tasten „Zurück“ und „Vorwärts“, die Pfadleiste mit der Lupe für die Suche am Ende, **+** für einen neuen Ordner oder eine neue Textdatei, die Taste **Darstellung** und „Zwei Bereiche“. Die Taste „Darstellung“ zeigt das Symbol der aktuellen Ansicht; ihr Menü enthält die Ansichten, Sortierung, Gruppierung, Spalten, Symbolgröße und unsichtbare Dateien. In einem sehr schmalen Fenster und bei zwei Bereichen sind + und „Darstellung“ ein Menü ≡. Ein Rechtsklick auf eine leere Stelle des Ordners bietet dasselbe.
 
 ## Die Seitenleiste
 
@@ -30,12 +30,16 @@ Die Pfadleiste zeigt für jeden Ordner eine Taste, beginnend bei Ihrem Benutzero
 
 ## Ansichten
 
-- **Details** (⌘2): eine Liste mit Spalten. Klicken Sie auf einen Spaltentitel, um zu sortieren. „Darstellung > Spalten“ oder ein Rechtsklick auf die Spaltentitel wählt die Spalten: Daten, Größe, Art, Zugriffsrechte, Eigentümer und Gruppe.
+- **Details** (⌘2): eine Liste mit Spalten. Klicken Sie auf einen Spaltentitel, um zu sortieren. „Darstellung > Spalten einblenden“ oder ein Rechtsklick auf die Spaltentitel wählt die Spalten: Daten, Größe, Art, Zugriffsrechte, Eigentümer und Gruppe.
 - **Symbole** (⌘1): ein Raster mit Miniaturen von Bildern, PDFs, Dokumenten und Videos.
+- **Spalten** (⌘3): die Ordner nebeneinander, eine Spalte für jeden Schritt des Pfads. → öffnet den ausgewählten Ordner, ← führt zurück. Bei einer ausgewählten Datei zeigt die letzte Spalte ihr Bild und ihre Daten. Ziehen Sie die Linie zwischen zwei Spalten, um die Breite zu ändern.
+- **Liste** (⌘4): nur die Namen, in so vielen Spalten, wie Platz haben. Ein Ordner mit mehr Objekten wird seitwärts gescrollt.
 
 Jeder Ordner merkt sich seine Ansicht. ⌘+ und ⌘− oder ein Aufziehen und Zusammenziehen auf dem Trackpad machen die Symbole größer oder kleiner.
 
-Das Sortiermenü in der Kopfzeile und „Darstellung > Sortieren nach“ sortieren nach Name, Datum, Größe oder Art. Ordner stehen unabhängig von der Sortierung vor Dateien; schalten Sie im selben Menü „Ordner oben behalten“ aus, um sie zu mischen.
+Die Taste „Darstellung“ in der Kopfzeile und „Darstellung > Sortieren nach“ sortieren nach Name, Datum, Größe oder Art. Ordner stehen unabhängig von der Sortierung vor Dateien; schalten Sie im selben Menü „Ordner oben behalten“ aus, um sie zu mischen.
+
+**Gruppieren nach** in denselben Menüs teilt den Ordner in Gruppen mit Überschriften, in den Ansichten Details und Symbole: nach Art, Datum, Größe oder Tags. Jeder Ordner merkt sich seine Gruppierung. Bei Art und Größe bilden die Ordner eine eigene Gruppe.
 
 ## Navigieren
 

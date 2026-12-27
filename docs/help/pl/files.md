@@ -66,7 +66,7 @@ Bamboo używa tagów Findera, zapisanych razem z plikami. Pliki z tagami mają k
 
 ## Pokaż informacje
 
-⌘I (i Pokaż informacje w menu Plik oraz w menu kontekstowym) pokazuje [inspektor](inspector.md) obok plików, dla zaznaczonego pliku lub folderu. Jeśli inspektor jest już widoczny, na chwilę mruga. Zawiera wielkość, daty, położenie, pochodzenie i uprawnienia: odczyt, zapis i wykonywanie, to samo jako liczba, właściciela, grupę i blokadę. Bez zaznaczenia pokazuje bieżący folder. Na serwerach SFTP i FTP inspektor także zmienia uprawnienia, jeśli serwer na to pozwala. Pozycja Pokaż informacje w menu kontekstowym jest tylko wtedy, gdy inspektor jest ukryty.
+⌘I (i Pokaż informacje w menu Plik oraz w menu kontekstowym) pokazuje [inspektor](inspector.md) obok plików, dla zaznaczonego pliku lub folderu. Ponowne naciśnięcie ukrywa inspektor. Zawiera wielkość, daty, położenie, pochodzenie i uprawnienia: odczyt, zapis i wykonywanie, to samo jako liczba, właściciela, grupę i blokadę. Bez zaznaczenia pokazuje bieżący folder. Na serwerach SFTP i FTP inspektor także zmienia uprawnienia, jeśli serwer na to pozwala. Dopóki jest widoczny, pozycja nazywa się Ukryj informacje.
 
 ## Cofanie
 

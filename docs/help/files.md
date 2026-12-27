@@ -66,7 +66,7 @@ Bamboo uses Finder's tags, stored with the files. Tagged files show coloured dot
 
 ## Get Info
 
-⌘I (and Get Info in the File menu and the context menu) shows [the inspector](inspector.md) beside the files, on the selected file or folder. If the inspector is already there, it flashes. It has the size, dates, where the item is, where it came from, and the permissions: read, write and execute, the same as a number, the owner, the group and the lock. With nothing selected it shows the current folder. On SFTP and FTP servers the inspector changes the permissions too, if the server allows it. The Get Info item in the context menu is there only while the inspector is hidden.
+⌘I (and Get Info in the File menu and the context menu) shows [the inspector](inspector.md) beside the files, on the selected file or folder. Pressed again, it hides the inspector. It has the size, dates, where the item is, where it came from, and the permissions: read, write and execute, the same as a number, the owner, the group and the lock. With nothing selected it shows the current folder. On SFTP and FTP servers the inspector changes the permissions too, if the server allows it. While it is shown, the item is called Hide Info.
 
 ## Undo
 

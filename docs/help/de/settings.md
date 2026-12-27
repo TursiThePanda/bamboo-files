@@ -19,10 +19,10 @@
 
 - **Hervorhebungsfarbe**: die Farbe ausgewählter Zeilen und anderer Hervorhebungen im Fenster. Standardmäßig folgt sie der Ordnerfarbe aus den Systemeinstellungen. Die ganze App verwendet sie: Auswahl, Bedienelemente in allen Fenstern, Symbole in der Seitenleiste und Ordnersymbole, die umgefärbt werden, wenn sie von der Ordnerfarbe von macOS abweicht. Menüs, die Standardtaste in Dialogen und markierter Text behalten die Akzentfarbe aus den Systemeinstellungen, weil macOS sie zeichnet.
 - **Ansicht neuer Ordner**: die Ansicht für Ordner, die Sie noch nicht geöffnet haben.
-- **Symbolgröße in Details** und **Symbolgröße in Symbolen**: dasselbe wie Zusammenziehen und Aufziehen oder ⌘+ und ⌘−.
+- **Symbolgröße in Details, Spalten und Liste** und **Symbolgröße in Symbolen**: dasselbe wie Auf- und Zuziehen oder ⌘+ und ⌘−.
 - **Unsichtbare Dateien einblenden**: dasselbe wie ⇧⌘.
 - **Aktuelle Daten als „Heute“ und „Gestern“ zeigen**: Ausgeschaltet wird jedes Datum gleich geschrieben, sodass die Daten untereinander stehen.
-- **Tasten in der Kopfzeile**: welche Tasten in der Kopfzeile des Fensters stehen und in welcher Reihenfolge. Ziehen Sie die markierten, um sie neu anzuordnen. Was nicht markiert ist, bleibt im Menü ≡ am Ende der Kopfzeile.
+- **Weitere Tasten in der Kopfzeile**: Neuer Tab, Teilen, Neu laden, Vorschau oder Mit Server verbinden zwischen „Darstellung“ und „Zwei Bereiche“. Anfangs ist keine markiert. Bewegen Sie die markierten, um ihre Reihenfolge zu ändern. Sie erscheinen bei einem Bereich, solange der Platz reicht.
 
 ## Seitenleiste
 

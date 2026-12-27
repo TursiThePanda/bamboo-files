@@ -1,6 +1,6 @@
 # Wyszukiwanie
 
-⌘F lub lupa w nagłówku zmienia pasek ścieżki w pole wyszukiwania. Wpisz część nazwy. Bamboo przeszukuje folder, w którym jesteś, i wszystkie foldery poniżej, bez względu na wielkość liter i znaki diakrytyczne, i aktualizuje wyniki w trakcie pisania.
+⌘F lub lupa na końcu ścieżki zmienia pasek ścieżki w pole wyszukiwania. Wpisz część nazwy. Bamboo przeszukuje folder, w którym jesteś, i wszystkie foldery poniżej, bez względu na wielkość liter i znaki diakrytyczne, i aktualizuje wyniki w trakcie pisania.
 
 Na dyskach Twojego Maca wyszukiwanie korzysta z indeksu Spotlight i działa natychmiast. Foldery, których Spotlight nie zaindeksował (udziały sieciowe, foldery ukryte, dyski wyłączone z indeksu), Bamboo przegląda sam, co trwa dłużej.
 

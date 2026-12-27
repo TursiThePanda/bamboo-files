@@ -24,7 +24,7 @@
 - ⌥⌘2: activar o desactivar dos paneles
 - ⌃\`: cambiar al otro panel
 - ⌥⌘P: panel de vista previa
-- ⌘1 y ⌘2: vista Iconos y Detalles
+- ⌘1, ⌘2, ⌘3 y ⌘4: vista Iconos, Detalles, Columnas y Lista
 - ⌘+ y ⌘−: iconos más grandes y más pequeños
 - ⇧⌘.: mostrar u ocultar los archivos ocultos
 - ⌃⌘S: mostrar u ocultar la barra lateral
@@ -39,6 +39,7 @@
 - ⌃⌘N: carpeta nueva con los ítems seleccionados
 - ⌘D: duplicar
 - ⌘A: seleccionar todo
+- ⌥⌘A: no seleccionar nada
 - ⌘C, ⌘X, ⌘V: copiar, cortar, pegar
 - ⌥⌘V: mover aquí
 - ⌥⌘C: copiar ruta

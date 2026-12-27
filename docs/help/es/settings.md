@@ -19,10 +19,10 @@ Apertura:
 
 - **Color de resalte**: el color de las filas seleccionadas y de otros resaltes de la ventana. Por omisión sigue el color de carpeta de Ajustes del Sistema. La usa toda la app: selecciones, controles en todas las ventanas, iconos de la barra lateral e iconos de carpeta, que se recolorean cuando difiere del color de carpetas de macOS. Los menús, el botón predeterminado de los diálogos y el texto seleccionado conservan el color de acento de Ajustes del Sistema, porque los dibuja macOS.
 - **Las carpetas nuevas se abren en**: la vista de las carpetas que no has abierto antes.
-- **Tamaño de icono en Detalles** y **Tamaño de icono en Iconos**: lo mismo que pellizcar o ⌘+ y ⌘−.
+- **Tamaño de los iconos en Detalles, Columnas y Lista** y **Tamaño de icono en Iconos**: lo mismo que pellizcar o ⌘+ y ⌘−.
 - **Mostrar archivos ocultos**: lo mismo que ⇧⌘.
 - **Mostrar las fechas recientes como Hoy y Ayer**: desactivado escribe todas las fechas igual, así que quedan alineadas.
-- **Botones de la cabecera**: qué botones hay en la cabecera de la ventana y en qué orden. Arrastra los marcados para reordenarlos. Lo que no está marcado sigue en el menú ≡ al final de la cabecera.
+- **Más botones en la cabecera**: Nueva pestaña, Compartir, Volver a cargar, Vista previa o Conectarse al servidor entre Visualización y Dos paneles. Al principio no hay ninguno marcado. Arrastra los marcados para cambiar su orden. Se muestran con un solo panel, mientras quepan.
 
 ## Barra lateral
 

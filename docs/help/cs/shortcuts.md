@@ -24,7 +24,7 @@
 - ⌥⌘2: zapnout nebo vypnout dvě podokna
 - ⌃\`: přepnout do druhého podokna
 - ⌥⌘P: podokno náhledu
-- ⌘1 a ⌘2: zobrazení ikon a podrobností
+- ⌘1, ⌘2, ⌘3 a ⌘4: zobrazení Ikony, Podrobnosti, Sloupce a Seznam
 - ⌘+ a ⌘−: větší a menší ikony
 - ⇧⌘.: zobrazit nebo skrýt skryté soubory
 - ⌃⌘S: zobrazit nebo skrýt postranní panel
@@ -39,6 +39,7 @@
 - ⌃⌘N: nová složka s vybranými položkami
 - ⌘D: duplikovat
 - ⌘A: vybrat vše
+- ⌥⌘A: zrušit výběr
 - ⌘C, ⌘X, ⌘V: kopírovat, vyjmout, vložit
 - ⌥⌘V: přesunout sem
 - ⌥⌘C: kopírovat cestu

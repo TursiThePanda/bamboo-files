@@ -1,6 +1,6 @@
 # Hledání
 
-⌘F nebo lupa v záhlaví změní řádek cesty v pole hledání. Napište část názvu. Bamboo prohledá složku, ve které jste, i všechny složky pod ní. Nerozlišuje přitom velikost písmen ani diakritiku a výsledky aktualizuje průběžně, jak píšete.
+⌘F nebo lupa na konci cesty změní řádek cesty v pole hledání. Napište část názvu. Bamboo prohledá složku, ve které jste, i všechny složky pod ní. Nerozlišuje přitom velikost písmen ani diakritiku a výsledky aktualizuje průběžně, jak píšete.
 
 Na discích vašeho Macu hledání využívá index Spotlightu a výsledky jsou tu okamžitě. Složky, které Spotlight nemá v indexu (síťové sdílené složky, skryté složky, disky vyřazené z indexu), prochází Bamboo samo, což trvá déle.
 

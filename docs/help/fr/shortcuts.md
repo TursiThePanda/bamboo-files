@@ -24,7 +24,7 @@
 - ⌥⌘2 : activer ou désactiver les deux sous-fenêtres
 - ⌃\` : passer à l’autre sous-fenêtre
 - ⌥⌘P : sous-fenêtre d’aperçu
-- ⌘1 et ⌘2 : présentation Icônes et Détails
+- ⌘1, ⌘2, ⌘3 et ⌘4 : présentation Icônes, Détails, Colonnes et Liste
 - ⌘+ et ⌘− : icônes plus grandes et plus petites
 - ⇧⌘. : afficher ou masquer les fichiers masqués
 - ⌃⌘S : afficher ou masquer la barre latérale
@@ -39,6 +39,7 @@
 - ⌃⌘N : nouveau dossier avec les éléments sélectionnés
 - ⌘D : dupliquer
 - ⌘A : tout sélectionner
+- ⌥⌘A : ne rien sélectionner
 - ⌘C, ⌘X, ⌘V : copier, couper, coller
 - ⌥⌘V : déplacer ici
 - ⌥⌘C : copier le chemin

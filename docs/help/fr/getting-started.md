@@ -2,7 +2,7 @@
 
 ## La fenêtre
 
-À gauche se trouve la barre latérale. À droite se trouve le dossier où vous êtes, surmonté d’un en-tête : les boutons Précédent et Suivant, la barre du chemin et les boutons de présentation, de sous-fenêtres et de recherche. Le menu ≡ au bout de l’en-tête contient tout ce qui n’a pas de place dans l’en-tête.
+À gauche se trouve la barre latérale. À droite se trouve le dossier où vous êtes, surmonté d’un en-tête : les boutons Précédent et Suivant, la barre du chemin avec la loupe de recherche au bout, **+** pour un nouveau dossier ou fichier texte, le bouton **Présentation** et Deux sous-fenêtres. Le bouton Présentation montre le symbole de la présentation actuelle ; son menu contient les présentations, le tri, le groupement, les colonnes, la taille des icônes et les fichiers masqués. Dans une fenêtre très étroite, et avec deux sous-fenêtres, + et Présentation forment un seul menu ≡. Un clic droit sur un endroit vide du dossier propose la même chose.
 
 ## La barre latérale
 
@@ -30,12 +30,16 @@ La barre du chemin affiche un bouton par dossier, à partir de votre dossier de 
 
 ## Présentations
 
-- **Détails** (⌘2) : une liste en colonnes. Cliquez sur un en-tête de colonne pour trier. Présentation > Colonnes, ou un clic droit sur les en-têtes, choisit les colonnes : dates, taille, type, autorisations, propriétaire et groupe.
+- **Détails** (⌘2) : une liste en colonnes. Cliquez sur un en-tête de colonne pour trier. Présentation > Afficher les colonnes, ou un clic droit sur les en-têtes, choisit les colonnes : dates, taille, type, autorisations, propriétaire et groupe.
 - **Icônes** (⌘1) : une grille avec les vignettes des images, PDF, documents et vidéos.
+- **Colonnes** (⌘3) : les dossiers côte à côte, une colonne pour chaque étape du chemin. → entre dans le dossier sélectionné, ← revient. Pour un fichier sélectionné, la dernière colonne montre son image et ses dates. Faites glisser la ligne entre deux colonnes pour changer leur largeur.
+- **Liste** (⌘4) : les noms seuls, dans autant de colonnes qu’il y a de place. Un dossier qui contient plus d’éléments défile sur le côté.
 
 Chaque dossier mémorise sa présentation. ⌘+ et ⌘−, ou un pincement sur le trackpad, agrandissent ou réduisent les icônes.
 
-Le menu de tri de l’en-tête et Présentation > Trier par trient par nom, dates, taille ou type. Les dossiers passent avant les fichiers quel que soit le tri ; désactivez Garder les dossiers en haut dans le même menu pour les mélanger.
+Le bouton Présentation de l’en-tête et Présentation > Trier par trient par nom, dates, taille ou type. Les dossiers passent avant les fichiers quel que soit le tri ; désactivez Garder les dossiers en haut dans le même menu pour les mélanger.
+
+**Grouper par**, dans les mêmes menus, répartit le dossier en groupes avec des titres, dans les présentations Détails et Icônes : par type, date, taille ou tags. Chaque dossier mémorise son groupement. Par type et par taille, les dossiers forment un groupe à part.
 
 ## Se déplacer
 

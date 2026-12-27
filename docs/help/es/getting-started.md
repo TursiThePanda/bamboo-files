@@ -2,7 +2,7 @@
 
 ## La ventana
 
-A la izquierda está la barra lateral. A la derecha está la carpeta en la que estás, con una cabecera encima: los botones Atrás y Adelante, la barra de ruta y los botones de la vista, los paneles y la búsqueda. El menú ≡ al final de la cabecera contiene todo lo que no cabe en ella.
+A la izquierda está la barra lateral. A la derecha está la carpeta en la que estás, con una cabecera encima: los botones Atrás y Adelante, la barra de ruta con la lupa de búsqueda al final, **+** para una carpeta o un archivo de texto nuevos, el botón **Visualización** y Dos paneles. El botón Visualización muestra el símbolo de la vista actual; su menú tiene las vistas, el orden, la agrupación, las columnas, el tamaño de los iconos y los archivos ocultos. En una ventana muy estrecha, y con dos paneles, + y Visualización son un solo menú ≡. Un clic derecho en un espacio vacío de la carpeta ofrece lo mismo.
 
 ## La barra lateral
 
@@ -30,12 +30,16 @@ La barra de ruta muestra un botón por carpeta, empezando por tu carpeta de inic
 
 ## Vistas
 
-- **Detalles** (⌘2): una lista con columnas. Haz clic en la cabecera de una columna para ordenar. Visualización > Columnas, o un clic derecho en las cabeceras, elige las columnas: fechas, tamaño, clase, permisos, propietario y grupo.
+- **Detalles** (⌘2): una lista con columnas. Haz clic en la cabecera de una columna para ordenar. Visualización > Mostrar columnas, o un clic derecho en las cabeceras, elige las columnas: fechas, tamaño, clase, permisos, propietario y grupo.
 - **Iconos** (⌘1): una cuadrícula con miniaturas de imágenes, PDF, documentos y vídeos.
+- **Columnas** (⌘3): las carpetas una al lado de otra, una columna por cada paso de la ruta. → entra en la carpeta seleccionada, ← vuelve. Con un archivo seleccionado, la última columna muestra su imagen y sus fechas. Arrastra la línea entre dos columnas para cambiar su ancho.
+- **Lista** (⌘4): solo los nombres, en tantas columnas como quepan. Una carpeta con más elementos se desplaza hacia un lado.
 
 Cada carpeta recuerda su vista. ⌘+ y ⌘−, o pellizcar en el trackpad, hacen los iconos más grandes o más pequeños.
 
-El menú de orden de la cabecera y Visualización > Ordenar por ordenan por nombre, fechas, tamaño o clase. Las carpetas van antes que los archivos, ordenes por lo que ordenes; desactiva Mantener carpetas arriba en el mismo menú para mezclarlas.
+El botón Visualización de la cabecera y Visualización > Ordenar por ordenan por nombre, fechas, tamaño o clase. Las carpetas van antes que los archivos, ordenes por lo que ordenes; desactiva Mantener carpetas arriba en el mismo menú para mezclarlas.
+
+**Agrupar por**, en los mismos menús, divide la carpeta en grupos con títulos, en las vistas Detalles e Iconos: por clase, fecha, tamaño o etiquetas. Cada carpeta recuerda su agrupación. Por clase y por tamaño, las carpetas forman un grupo propio.
 
 ## Desplazarse
 
