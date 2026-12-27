@@ -6,7 +6,8 @@ HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../.." && pwd)
 SRC=${1:-$ROOT/app/MTPHelper/mtp-session.c}; MTP=${MTP_BUILD:-$ROOT/build/mtp}
 if [ ! -f "$MTP/libmtp/src/libmtp.h" ]; then echo "skip phone helper tests: no libmtp headers in $MTP (scripts/build.sh makes them)"; exit 0; fi
 T=$(mktemp -d "${TMPDIR:-/tmp}/bamboo-mtp.XXXXXX"); trap 'rm -rf "$T"' EXIT
-cc -O1 -Wall -Wno-unused-parameter -I"$MTP/libmtp/src" -I"$MTP/libusb-install/include/libusb-1.0" -I"$ROOT/app/MTPHelper" \
+# What is known counts as old at once here, so that no test has to wait for it.
+cc -O1 -Wall -Wno-unused-parameter -DGUARD_AGE_MS=0 -I"$MTP/libmtp/src" -I"$MTP/libusb-install/include/libusb-1.0" -I"$ROOT/app/MTPHelper" \
     -o "$T/session" "$SRC" "$HERE/fakephone.c" -framework CoreFoundation
 printf 'new picture' > "$T/new"
 fails=0
@@ -55,5 +56,17 @@ export FAKEPHONE_GROW=new.jpg
 check "a file listed with 0 bytes while the phone wrote it comes whole" "whole picture" "$(got "list\t$D" $D/new.jpg)"
 unset FAKEPHONE_GROW
 rm -f "$T/out"; check "an empty file is still copied" "ok 0" "$(ask "get\t$D/empty.txt\t$T/out" | tail -1) $(stat -f %z "$T/out")"
+export FAKEPHONE_PERSON=cam.jpg   # (#106)
+check "a file made on the phone after the folder was listed is known when asked" "e	cam.jpg" "$(ask "list\t$D\nstorages\nstat\t$D/cam.jpg" | tail -2 | head -1 | cut -f1,2)"
+check "one with the same name in other case is not replaced" "err	case	cam.jpg" "$(ask "list\t$D\nstorages\nput\t$T/new\t$D/CAM.jpg" | tail -1)"
+check "nor by a rename" "made by the person" "$(got "list\t$D\nstorages\nmv\t$D/new.jpg\t$D/cam.jpg" $D/cam.jpg)"
+export FAKEPHONE_PERSON=foto.jpg
+check "a file changed on the phone has its new size when asked" "18" "$(ask "list\t$D\nstorages\nstat\t$D/foto.jpg" | tail -2 | head -1 | cut -f4)"
+unset FAKEPHONE_PERSON; export FAKEPHONE_MEANWHILE=cam.jpg
+check "a file made while another of its name was sent stays" "err	exist	$D/cam.jpg made by the person" "$(ask "put\t$T/new\t$D/cam.jpg" | tail -1) $(got "put\t$T/new\t$D/cam.jpg" $D/cam.jpg)"
+check "nothing else is left of the send" "Café.txt Sub cam.jpg empty.txt foto.jpg new.jpg " "$(names "put\t$T/new\t$D/cam.jpg")"
+export FAKEPHONE_MEANWHILE=foto.jpg
+check "a file changed while it was to be replaced stays" "err	changed	$D/foto.jpg made by the person" "$(ask "put\t$T/new\t$D/foto.jpg" | tail -1) $(got "put\t$T/new\t$D/foto.jpg" $D/foto.jpg)"
+unset FAKEPHONE_MEANWHILE
 [ $fails = 0 ] || { echo "$fails FAILED"; exit 1; }
 echo "all phone helper tests passed"

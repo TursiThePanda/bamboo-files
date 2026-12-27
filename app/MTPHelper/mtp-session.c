@@ -196,7 +196,19 @@ typedef struct {
     uint32_t storage, parent;
     smtpfs_entry_t *e;
     int n;
+    uint64_t at;           /* when it was read */
 } folder_t;
+
+/* A question that decides whether something is written over ("is the name taken", "is it still the
+ * same") may be answered by a listing this old, no older: the person may have saved a file or taken a
+ * picture on the phone since (#106). Two seconds, so that a question and the request that follows it
+ * share one listing. */
+#ifndef GUARD_AGE_MS
+#define GUARD_AGE_MS 2000
+#endif
+enum { CACHED = 0, FRESH = 1, GUARD = 2 };
+static uint64_t now_ms(void) { return clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) / 1000000; }
+static int aged(uint64_t since) { return now_ms() - since >= GUARD_AGE_MS; }
 
 static folder_t g_cache[MAX_CACHE];
 static int g_ncache;
@@ -219,15 +231,16 @@ static void cache_drop(uint32_t storage, uint32_t parent)
     }
 }
 
-/* The children of a folder, from the phone (fresh = 1) or from the cache. NULL on error. */
+/* The children of a folder, from the phone (FRESH) or from the cache, for GUARD only from a new enough
+ * one. NULL on error. */
 static folder_t *children(uint32_t storage, uint32_t parent, int fresh)
 {
-    if (fresh)
-        cache_drop(storage, parent);
-    else
-        for (int i = 0; i < g_ncache; i++)
-            if (g_cache[i].storage == storage && g_cache[i].parent == parent)
-                return &g_cache[i];
+    for (int i = 0; fresh != FRESH && i < g_ncache; i++)
+        if (g_cache[i].storage == storage && g_cache[i].parent == parent) {
+            if (fresh == CACHED || !aged(g_cache[i].at)) return &g_cache[i];
+            break;
+        }
+    cache_drop(storage, parent);
 
     smtpfs_entry_t *e = NULL;
     int n = 0;
@@ -264,6 +277,7 @@ static folder_t *children(uint32_t storage, uint32_t parent, int fresh)
     c->parent = parent;
     c->e = e;
     c->n = n;
+    c->at = now_ms();
     return c;
 }
 
@@ -308,8 +322,9 @@ typedef struct {
 } place_t;
 
 /* Resolves a path. Returns 0, or -1 with *code set ("noent", "notdir", "inval", "io").
- * With `want_parent`, a missing last component is fine: exists = 0 and parent is set. */
-static int resolve(const char *path, place_t *p, int want_parent, const char **code)
+ * With `want_parent`, a missing last component is fine: exists = 0 and parent is set. With `how` GUARD
+ * the last folder is read again when what is known of it is old. */
+static int resolve(const char *path, place_t *p, int want_parent, int how, const char **code)
 {
     memset(p, 0, sizeof *p);
     p->storage_index = -1;
@@ -336,9 +351,22 @@ static int resolve(const char *path, place_t *p, int want_parent, const char **c
 
     for (int i = 1; i < np; i++) {
         if (!p->folder) { *code = "notdir"; return -1; }
-        folder_t *f = children(p->storage, p->handle, 0);
+        int last = i == np - 1;
+        for (int k = 0; last && how == GUARD && k < g_ncache; k++) {
+            if (g_cache[k].storage != p->storage || g_cache[k].parent != p->handle || !aged(g_cache[k].at)) continue;
+            /* libmtp keeps the size and the date of an object too, where a folder is not listed in one go. */
+            smtpfs_entry_t *old = find(&g_cache[k], parts[i]);
+            if (old) ptp_remove_object_from_cache((PTPParams *) g_dev->params, old->handle);
+        }
+        folder_t *f = children(p->storage, p->handle, last ? how : CACHED);
         if (!f) { *code = "io"; return -1; }
         smtpfs_entry_t *e = find(f, parts[i]);
+        if (!e) {
+            /* Not there, as far as is known. */
+            f = children(p->storage, p->handle, GUARD);
+            if (!f) { *code = "io"; return -1; }
+            e = find(f, parts[i]);
+        }
         p->parent = p->handle;
         snprintf(p->name, sizeof p->name, "%s", parts[i]);
         if (!e) {
@@ -413,7 +441,7 @@ static void do_list(const char *path)
         ok();
         return;
     }
-    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (resolve(path, &p, 0, CACHED, &code)) { fail(code, path); return; }
     if (!p.folder) { err("notdir", path); return; }
     folder_t *f = children(p.storage, p.handle, 1);
     if (!f) { fail("io", "Could not read the folder."); return; }
@@ -425,7 +453,7 @@ static void do_stat(const char *path)
 {
     place_t p;
     const char *code;
-    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (resolve(path, &p, 0, GUARD, &code)) { fail(code, path); return; }
     entry(p.storage_index < 0 ? "/" : p.name, p.folder, p.size, p.mtime);
     ok();
 }
@@ -434,7 +462,7 @@ static void do_mkdir(const char *path)
 {
     place_t p;
     const char *code;
-    if (resolve(path, &p, 1, &code)) { fail(code, path); return; }
+    if (resolve(path, &p, 1, GUARD, &code)) { fail(code, path); return; }
     if (p.exists) { err("exist", path); return; }
     if (taken_in_other_case(&p, 0)) return;
     char *name = strdup(p.name);
@@ -478,7 +506,7 @@ static void do_touch(const char *path)
 {
     place_t p;
     const char *code;
-    if (resolve(path, &p, 1, &code)) { fail(code, path); return; }
+    if (resolve(path, &p, 1, GUARD, &code)) { fail(code, path); return; }
     if (p.exists) { err("exist", path); return; }
     if (p.parent == ROOT && p.storage_index < 0) { err("inval", path); return; }
     if (taken_in_other_case(&p, 0)) return;
@@ -516,7 +544,7 @@ static void do_rm(const char *path)
 {
     place_t p;
     const char *code;
-    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (resolve(path, &p, 0, CACHED, &code)) { fail(code, path); return; }
     if (p.handle == ROOT || p.storage_index < 0) { err("inval", "A storage cannot be deleted."); return; }
     int r = remove_object(p.storage, p.handle, p.folder);
     cache_drop(p.storage, p.parent);
@@ -633,9 +661,9 @@ static void do_mv(const char *from, const char *to)
 {
     place_t a, b;
     const char *code;
-    if (resolve(from, &a, 0, &code)) { fail(code, from); return; }
+    if (resolve(from, &a, 0, CACHED, &code)) { fail(code, from); return; }
     if (a.handle == ROOT || a.storage_index < 0) { err("inval", "A storage cannot be renamed."); return; }
-    if (resolve(to, &b, 1, &code)) { fail(code, to); return; }
+    if (resolve(to, &b, 1, GUARD, &code)) { fail(code, to); return; }
     if (b.exists) { err("exist", to); return; }
     if (b.storage_index < 0) { err("inval", to); return; }
     if (taken_in_other_case(&b, a.handle)) return;
@@ -685,7 +713,7 @@ static void do_get(const char *path, const char *local)
 {
     place_t p;
     const char *code;
-    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (resolve(path, &p, 0, CACHED, &code)) { fail(code, path); return; }
     if (p.folder) { err("isdir", path); return; }
     g_cancel = 0;
     if (p.size == 0) {
@@ -694,7 +722,7 @@ static void do_get(const char *path, const char *local)
          * size too, and would give the old one without asking the phone. */
         ptp_remove_object_from_cache((PTPParams *) g_dev->params, p.handle);
         if (!children(p.storage, p.parent, 1)) { fail("io", "Could not read the folder."); return; }
-        if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+        if (resolve(path, &p, 0, CACHED, &code)) { fail(code, path); return; }
         if (p.folder) { err("isdir", path); return; }
     }
     if (p.size == 0) {
@@ -721,7 +749,7 @@ static void do_thumb(const char *path, const char *local)
 {
     place_t p;
     const char *code;
-    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (resolve(path, &p, 0, CACHED, &code)) { fail(code, path); return; }
     if (p.folder) { err("isdir", path); return; }
     LIBMTP_Clear_Errorstack(g_dev);
     unsigned char *data = NULL;
@@ -783,7 +811,7 @@ static void do_range(const char *path, const char *offset_text, const char *leng
     if (errno || !*offset_text || *end) { err("inval", "Bad offset."); return; }
     unsigned long long want = strtoull(length_text, &end, 10);
     if (errno || !*length_text || *end) { err("inval", "Bad length."); return; }
-    if (resolve(path, &p, 0, &code)) { fail(code, path); return; }
+    if (resolve(path, &p, 0, CACHED, &code)) { fail(code, path); return; }
     if (p.folder) { err("isdir", path); return; }
     uint64_t t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
     unsigned char *data = NULL;
@@ -839,7 +867,7 @@ static void do_put(const char *local, const char *path)
 {
     place_t p;
     const char *code;
-    if (resolve(path, &p, 1, &code)) { fail(code, path); return; }
+    if (resolve(path, &p, 1, GUARD, &code)) { fail(code, path); return; }
     if (p.exists && p.folder) { err("isdir", path); return; }
     if (p.storage_index < 0 || (p.parent == ROOT && p.handle == ROOT)) { err("inval", path); return; }
     if (!p.exists && taken_in_other_case(&p, 0)) return;
@@ -847,6 +875,7 @@ static void do_put(const char *local, const char *path)
     if (fd < 0) { err("io", strerror(errno)); return; }
     struct stat st;
     fstat(fd, &st);
+    uint64_t asked = now_ms();
 
     char tmp[600];
     snprintf(tmp, sizeof tmp, ".%s.bamboo-%08x", p.name, arc4random());
@@ -867,7 +896,7 @@ static void do_put(const char *local, const char *path)
             if (slash) {
                 snprintf(slash + 1, sizeof tpath - (size_t) (slash + 1 - tpath), "%s", tmp);
                 const char *c2;
-                if (resolve(tpath, &t, 0, &c2) == 0) LIBMTP_Delete_Object(g_dev, t.handle);
+                if (resolve(tpath, &t, 0, CACHED, &c2) == 0) LIBMTP_Delete_Object(g_dev, t.handle);
                 LIBMTP_Clear_Errorstack(g_dev);
             }
             cache_drop(p.storage, p.parent);
@@ -876,6 +905,21 @@ static void do_put(const char *local, const char *path)
         }
         fail("io", "Could not send the file to the phone.");
         return;
+    }
+    if (aged(asked)) {
+        /* A long send: what was found before it may no longer hold. */
+        place_t q;
+        if (p.exists) ptp_remove_object_from_cache((PTPParams *) g_dev->params, p.handle);
+        int lost = resolve(path, &q, 1, GUARD, &code);
+        int same = !lost && q.exists == p.exists && (!q.exists || (q.handle == p.handle && q.size == p.size && q.mtime == p.mtime));
+        folder_t *f = same && !q.exists ? children(q.storage, q.parent, GUARD) : NULL;
+        if (!same || (f && find_other_case(f, p.name, id))) {
+            LIBMTP_Delete_Object(g_dev, id);
+            LIBMTP_Clear_Errorstack(g_dev);
+            cache_drop(p.storage, p.parent);
+            if (lost) fail(code, path); else err(p.exists ? "changed" : "exist", path);
+            return;
+        }
     }
     if (p.exists && LIBMTP_Delete_Object(g_dev, p.handle) != 0) {
         LIBMTP_Delete_Object(g_dev, id);

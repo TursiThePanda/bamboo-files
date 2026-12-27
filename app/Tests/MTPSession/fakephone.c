@@ -7,7 +7,8 @@
  * name is remembered the same way. A move into a folder that has the name is refused, and so is a new
  * folder with the parent 0 (the top of the storage is 0xFFFFFFFF, but 0 for a move and in libmtp's send).
  * FAKEPHONE_NOMOVE=1: every move is refused. FAKEPHONE_DROP=<name>: the cable is pulled when an object
- * is to get that name. */
+ * is to get that name. FAKEPHONE_PERSON=<name>: the person changes that file in DCIM on the phone, or makes it,
+ * when the storages are asked for once more ("storages"); FAKEPHONE_MEANWHILE=<name>: while a file is sent. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,7 +21,7 @@
 #include "mtp-batch.h"
 
 #define TOP 0u
-typedef struct { uint32_t id, parent; int folder, used, listed; char name[256]; char seen[256]; char data[256]; uint64_t size; } obj_t;
+typedef struct { uint32_t id, parent; int folder, used, listed; char name[256]; char seen[256]; char data[256]; uint64_t size, seensize; } obj_t;
 static obj_t o[64];
 static uint32_t next_id = 10;
 static int gone;
@@ -40,6 +41,18 @@ static obj_t *add(uint32_t parent, const char *name, int folder, const char *dat
     abort();
 }
 
+static void person(const char *name)
+{
+    if (!name) return;
+    uint32_t dcim = o[0].id;
+    for (int i = 0; i < 64; i++) if (o[i].used && o[i].parent == dcim && !strcasecmp(o[i].name, name)) {
+        snprintf(o[i].data, sizeof o[i].data, "%s", "made by the person");
+        o[i].size = strlen(o[i].data);
+        return;
+    }
+    add(dcim, name, 0, "made by the person");
+}
+
 void LIBMTP_Init(void)
 {
     uint32_t dcim = add(TOP, "DCIM", 1, "")->id;
@@ -54,7 +67,7 @@ LIBMTP_mtpdevice_t *LIBMTP_Open_Raw_Device_Uncached(LIBMTP_raw_device_t *d) { (v
 void LIBMTP_Release_Device(LIBMTP_mtpdevice_t *d) { (void) d; }
 char *LIBMTP_Get_Modelname(LIBMTP_mtpdevice_t *d) { (void) d; return strdup("Fake"); }
 char *LIBMTP_Get_Serialnumber(LIBMTP_mtpdevice_t *d) { (void) d; return strdup("1"); }
-int LIBMTP_Get_Storage(LIBMTP_mtpdevice_t *d, int s) { (void) d; (void) s; return gone ? -1 : 0; }
+int LIBMTP_Get_Storage(LIBMTP_mtpdevice_t *d, int s) { (void) d; (void) s; static int asked; if (asked++) person(getenv("FAKEPHONE_PERSON")); return gone ? -1 : 0; }
 void LIBMTP_Clear_Errorstack(LIBMTP_mtpdevice_t *d) { (void) d; }
 LIBMTP_error_t *LIBMTP_Get_Errorstack(LIBMTP_mtpdevice_t *d) { (void) d; static LIBMTP_error_t e; return gone ? &e : NULL; }
 LIBMTP_file_t *LIBMTP_new_file_t(void) { return calloc(1, sizeof(LIBMTP_file_t)); }
@@ -69,9 +82,9 @@ LIBMTP_file_t *LIBMTP_Get_Files_And_Folders(LIBMTP_mtpdevice_t *d, uint32_t cons
     for (int i = 0; i < 64; i++) if (o[i].used && o[i].parent == (parent == LIBMTP_FILES_AND_FOLDERS_ROOT ? TOP : parent)) {
         LIBMTP_file_t *f = LIBMTP_new_file_t();
         f->item_id = o[i].id;
-        if (!*o[i].seen) snprintf(o[i].seen, sizeof o[i].seen, "%s", o[i].name);
+        if (!*o[i].seen) { snprintf(o[i].seen, sizeof o[i].seen, "%s", o[i].name); o[i].seensize = o[i].size; }
         f->filename = strdup(o[i].seen);
-        f->filesize = grow && !strcmp(grow, o[i].name) && !o[i].listed ? 0 : o[i].size;
+        f->filesize = grow && !strcmp(grow, o[i].name) && !o[i].listed ? 0 : o[i].seensize;
         f->filetype = o[i].folder ? LIBMTP_FILETYPE_FOLDER : LIBMTP_FILETYPE_UNKNOWN;
         f->next = list;
         list = f;
@@ -118,6 +131,7 @@ int LIBMTP_Send_File_From_File_Descriptor(LIBMTP_mtpdevice_t *d, int const fd, L
     (void) d; (void) cb; (void) data;
     char buf[256] = { 0 };
     if (f->filesize && read(fd, buf, sizeof buf - 1) < 0) return -1;
+    person(getenv("FAKEPHONE_MEANWHILE"));
     f->item_id = add(f->parent_id, f->filename, 0, buf)->id;
     return 0;
 }

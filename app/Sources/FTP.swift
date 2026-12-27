@@ -152,7 +152,7 @@ final class FTPSessions: @unchecked Sendable {
     }
 
     func isConnected(_ target: RemoteTarget) -> Bool {
-        lock.withLock { clients[target.key] }?.isAlive ?? false
+        lock.withLock { clients[target.key] }?.looksOpen ?? false
     }
 
     func disconnect(_ target: RemoteTarget) {
@@ -161,7 +161,7 @@ final class FTPSessions: @unchecked Sendable {
             declined.remove(target.key)
             return clients.removeValue(forKey: target.key)
         }
-        c?.close()
+        c?.hangUp()
     }
 }
 
@@ -345,6 +345,26 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         guard let control, control.isOpen else { return false }
         if Date().timeIntervalSince(lastUse) < 30 { return true }
         return (try? send("NOOP"))?.code == 200
+    }
+
+    /// As far as is known without asking the server, so it can be asked on the main thread (#109). A
+    /// connection that died in silence counts as open; the next request finds out and opens a new one.
+    var looksOpen: Bool {
+        guard lock.try() else { return true }
+        defer { lock.unlock() }
+        return control?.isOpen ?? false
+    }
+
+    /// Ends the connection at once and from any thread: with a word to the server when it is idle, and
+    /// under a listing or a transfer without waiting for it, which is when one disconnects.
+    func hangUp() {
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            guard lock.try() else { abort(); return }
+            defer { lock.unlock() }
+            control?.timeout = 2
+            if let control { _ = try? control.write(Data("QUIT\r\n".utf8)); control.close(); untrack(control) }
+            control = nil
+        }
     }
 
     func close() {

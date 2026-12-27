@@ -132,6 +132,19 @@ final class JobWorker: @unchecked Sendable {
 
     private struct JobCancelled: Error {}
 
+    /// A Move with Replace whose two sides are one item, reached by two mounts or two addresses (#103).
+    /// Neither the path nor the disk's number tells: every mount has its own. Removing the source would
+    /// remove the only copy there is.
+    struct SameItem: LocalizedError {
+        var errorDescription: String? { String(localized: "It is the same item in both places, reached in two ways, so it was not moved.") }
+    }
+
+    /// Whether the folder of `src` is the one in which `landing` has just been written: its name is made up
+    /// for this one job, so it can be seen beside `src` only if both folders are one.
+    static func isSameFolder(_ src: URL, _ landing: URL) -> Bool {
+        FileUndo.exists(src.deletingLastPathComponent().appendingPathComponent(landing.lastPathComponent, isDirectory: false))
+    }
+
     /// A link inside a folder that is merged into one on a server or a phone is left out, as in any other
     /// folder sent there: it would send what it points to, even ~/.ssh, out of a folder that only looks
     /// harmless (#112). Each item of a merge is sent on its own, and one picked on its own is followed.
@@ -184,6 +197,7 @@ final class JobWorker: @unchecked Sendable {
             // not even after a crash (#59). A rename on a phone may be a copy: there it gets its name at once.
             let direct = !replacing && Phones.contains(target)
             let landing = direct ? target : parts.name(beside: target)
+            let original = kind == .move && replacing ? FileIdentity(src) : nil
             do {
                 // Asked again, right before: copyfile would copy into a folder of that name, and it is not ours to remove.
                 if direct, FileUndo.exists(target) { throw UnfinishedCopies.NameTaken(name: target.lastPathComponent) }
@@ -199,6 +213,8 @@ final class JobWorker: @unchecked Sendable {
                 }
                 if !direct {
                     do {
+                        // Seen now, before anything is removed: the old item is the source itself, reached another way.
+                        if replacing, kind == .move, Self.isSameFolder(src, landing) { throw SameItem() }
                         if replacing { try swapIn(landing, for: target) } else { try UnfinishedCopies.rename(landing, to: target) }
                     } catch {
                         removeUnlessKept(landing, error)
@@ -212,6 +228,7 @@ final class JobWorker: @unchecked Sendable {
             // Only now, with everything copied: copy() throws when a single file failed. Links that a
             // phone cannot hold were left out: they stay, with the folders they are in (#3).
             if kind == .move {
+                if replacing, FileIdentity(src) != original { throw SameItem() }
                 if skippedLinks && !Self.isLink(src.path) {
                     try SourceItems.compare(src, with: target).takeAway(from: LocalSource())
                 } else {

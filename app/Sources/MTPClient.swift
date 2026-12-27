@@ -392,6 +392,7 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
             return RemoteError.connection(lost + " " + leftAs(reply[3]))
         case "nomove": return MTPCannotMove()
         case "left": return RemoteError.status(4, leftAs(message))
+        case "changed": return RemoteError.status(4, String(localized: "The file was changed on the phone in the meantime, so it was not replaced."))
         case "exist": return RemoteError.status(4, String(localized: "An item with this name already exists on the phone."))
         case "case": return RemoteError.status(4, String(localized: "“\(message)” is already there. A phone does not tell upper and lower case apart, so it would be replaced.", comment: "%@ is the name of a file on the phone"))
         case "isdir": return RemoteError.status(4, String(localized: "A folder with this name already exists on the phone."))

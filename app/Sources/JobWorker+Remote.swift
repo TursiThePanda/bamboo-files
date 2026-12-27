@@ -184,6 +184,16 @@ extension JobWorker {
                     try server.upload(src, to: target.path, mode: (old.permissions ?? 0) & 0o7777) { _ in true }
                 }
             }
+            // Two addresses of one item: see `SameItem`. An object store has no landing name to look for, so
+            // there the source must be as it was once the new object is in place.
+            let guarded = kind == .move && replacing
+            let original = guarded && src.isFileURL ? FileIdentity(src) : nil
+            let object = try guarded && atomic && !src.isFileURL ? client(src).stat(src.path) : nil
+            func refuseSame() throws {
+                guard guarded, !atomic else { return }
+                let beside = src.deletingLastPathComponent().appendingPathComponent(landing.lastPathComponent, isDirectory: false)
+                if try src.isFileURL ? Self.isSameFolder(src, landing) : client(src).isPresent(beside.path) { throw SameItem() }
+            }
             do {
                 var items = SourceItems()
                 switch (src.isFileURL, landing.isFileURL) {
@@ -228,6 +238,7 @@ extension JobWorker {
                 if replacing, !items.reasons.isEmpty {
                     throw RemoteError.status(4, String(localized: "Some items could not be copied: \(SourceItems.names(items.left, items.reasons))", comment: "%@ is a list of file names"))
                 }
+                try refuseSame()
                 if replacing && !atomic {
                     if target.isFileURL {
                         try swapIn(landing, for: target)
@@ -242,6 +253,11 @@ extension JobWorker {
                     errors.append("\(src.lastPathComponent): " + String(localized: "Some items could not be copied: \(SourceItems.names(items.left, items.reasons))", comment: "%@ is a list of file names"))
                 }
                 return .copied { [items] in
+                    if guarded, src.isFileURL, FileIdentity(src) != original { throw SameItem() }
+                    if let object {
+                        let now = try client(src).stat(src.path)
+                        if now.modified != object.modified || now.size != object.size { throw SameItem() }
+                    }
                     try items.takeAway(from: src.isFileURL ? LocalSource() : ServerSource(client: try client(src)))
                 }
             } catch {

@@ -27,7 +27,14 @@ final class SFTPClient: @unchecked Sendable {
         var error: Error?
     }
 
-    var isAlive: Bool { lock.withLock { closedReason == nil } && process.isRunning }
+    /// Busy sending: ssh takes data, or will say that it cannot. Waiting for the lock would hold up whoever
+    /// asks, also the main thread, for as long as the network stays silent (#109).
+    var isAlive: Bool {
+        guard process.isRunning else { return false }
+        guard lock.try() else { return true }
+        defer { lock.unlock() }
+        return closedReason == nil
+    }
 
     /// Starts ssh and waits until the server answers (a password dialog may come first).
     init(target: RemoteTarget, serverID: UUID?) throws {
@@ -483,7 +490,7 @@ final class SFTPSessions: @unchecked Sendable {
     }
 
     func isConnected(_ target: RemoteTarget) -> Bool {
-        lock.withLock { clients[target.key]?.isAlive ?? false }
+        lock.withLock { clients[target.key] }?.isAlive ?? false
     }
 
     func disconnect(_ target: RemoteTarget) {
