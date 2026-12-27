@@ -131,6 +131,15 @@ final class JobWorker: @unchecked Sendable {
     }
 
     private struct JobCancelled: Error {}
+
+    /// A link inside a folder that is merged into one on a server or a phone is left out, as in any other
+    /// folder sent there: it would send what it points to, even ~/.ssh, out of a folder that only looks
+    /// harmless (#112). Each item of a merge is sent on its own, and one picked on its own is followed.
+    static func refuseLink(_ src: URL) throws {
+        guard src.isFileURL, isLink(src.path) else { return }
+        throw CocoaError(.fileWriteUnknown, userInfo: [NSLocalizedDescriptionKey: String(localized: "It is a link, and links inside a folder are left out.")])
+    }
+
     /// Moves whose copy is whole but whose original could not be removed completely, by the target.
     /// The copy counts: it is there for Undo, and the message is about the original (#56).
     private var originalStays: [URL: String] = [:]
@@ -155,6 +164,9 @@ final class JobWorker: @unchecked Sendable {
             // On one disk nothing is copied: the item only changes its name, twice for a Replace. Never one of
             // `parts`: that is the item itself, and what those leave behind is deleted after a crash.
             let landing = replacing ? Self.temporaryName(beside: target) : target
+            // Where the item belongs, should the app end while it has the hidden name (#104).
+            let parked = replacing ? ParkedItem(landing, belongsAt: src) : nil
+            defer { parked?.settled() }
             try fm.moveItem(at: src, to: landing)
             if replacing {
                 do { try swapIn(landing, for: target) } catch {
@@ -228,8 +240,12 @@ final class JobWorker: @unchecked Sendable {
                 case .cancel: return .cancel
                 }
             },
-            transfer: { [self] s, d in try place(s, at: d, replacing: false, volume: destVolume) },
+            transfer: { [self] s, d in
+                if Phones.contains(d) { try Self.refuseLink(s) }
+                try place(s, at: d, replacing: false, volume: destVolume)
+            },
             replace: { [self] s, d in
+                if Phones.contains(d) { try Self.refuseLink(s) }
                 // The item to be replaced must not hold the one that replaces it.
                 if let id = FileIdentity(d), FileIdentity.chain(s.deletingLastPathComponent()).contains(id) {
                     throw CocoaError(.fileWriteUnknown, userInfo: [NSLocalizedDescriptionKey:
@@ -626,7 +642,10 @@ final class JobWorker: @unchecked Sendable {
         guard case .ok = result else { cleanup(); return result }
         // An archive from the internet passes its quarantine on, so an app inside it still gets
         // Gatekeeper's check. (7-Zip does not do this on its own.)
-        Quarantine.copy(from: archive, to: work)
+        let unmarked = Quarantine.copy(from: archive, to: work)
+        if !unmarked.isEmpty {
+            job.notices.append(String(localized: "These items could not be marked as downloaded, so macOS will not check them when you open them: \(SourceItems.names(unmarked))", comment: "%@ is a list of file names"))
+        }
         let items = ((try? fm.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.lastPathComponent != "__MACOSX" && $0.lastPathComponent != ".DS_Store" }
         do {

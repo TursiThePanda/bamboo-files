@@ -85,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             UnfinishedCopies.cleanAfterCrash()
+            ParkedItem.restoreAfterCrash()
             _ = VolumesStore.shared
             Quarantine.clearOwnBundle()
             _ = Updater.shared

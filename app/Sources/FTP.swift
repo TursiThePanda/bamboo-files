@@ -759,6 +759,12 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     func removeRecursively(_ path: String) throws {
         defer { forget(path) }
         if try stat(path).isDirectory {
+            // Some servers list a link to a folder as a folder, and going into it would empty the folder it
+            // points to. DELE takes a link away and refuses a real folder (#113).
+            do {
+                _ = try lock.withLock { try begin("DELE \(path)", [250]) }
+                return
+            } catch FTPError.reply {}
             for entry in try list(path) where entry.name != "." && entry.name != ".." {
                 try removeRecursively((path as NSString).appendingPathComponent(entry.name))
             }
@@ -931,7 +937,7 @@ enum FTPListing {
         }
         var attrs = RemoteAttributes(permissions: mode)
         if let s = facts["size"], let size = UInt64(s) { attrs.size = size }
-        if let m = facts["modify"], let date = time(m) { attrs.modifyTime = UInt32(date.timeIntervalSince1970) }
+        if let m = facts["modify"], let date = time(m) { attrs.modifyTime = RemoteAttributes.time(date) }
         let owner = facts["unix.ownername"] ?? facts["unix.owner"] ?? facts["unix.uid"] ?? ""
         let group = facts["unix.groupname"] ?? facts["unix.group"] ?? facts["unix.gid"] ?? ""
         let long = owner.isEmpty ? "" : "x 1 \(owner) \(group.isEmpty ? "-" : group)"
@@ -982,7 +988,7 @@ enum FTPListing {
         var attrs = RemoteAttributes(permissions: mode)
         attrs.size = UInt64(fields[4])
         if let date = lsDate(String(fields[5]), String(fields[6]), String(fields[7])) {
-            attrs.modifyTime = UInt32(date.timeIntervalSince1970)
+            attrs.modifyTime = RemoteAttributes.time(date)
         }
         return RemoteEntry(name: name, longName: "\(fields[0]) \(fields[1]) \(fields[2]) \(fields[3])", attributes: attrs)
     }
@@ -1014,7 +1020,7 @@ enum FTPListing {
         var attrs = RemoteAttributes(permissions: isDir ? 0o040000 : 0o100000)
         if !isDir { attrs.size = UInt64(fields[2]) }
         let f = fields[0].count == 8 ? dosShortFormat : dosLongFormat
-        if let date = f.date(from: "\(fields[0]) \(fields[1])") { attrs.modifyTime = UInt32(date.timeIntervalSince1970) }
+        if let date = f.date(from: "\(fields[0]) \(fields[1])") { attrs.modifyTime = RemoteAttributes.time(date) }
         return RemoteEntry(name: name, longName: "", attributes: attrs)
     }
 }

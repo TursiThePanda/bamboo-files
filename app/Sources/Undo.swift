@@ -134,6 +134,8 @@ enum FileUndo {
                 let back = inOrder(on: disks) { () -> Batch in
                     let batch = await batch.value
                     let done = (try? await offMain { () -> [Step] in
+                        RenameWork.shared.begin()
+                        defer { RenameWork.shared.end() }
                         // Undo: the folders first (private), then the files, then the folders' properties.
                         let made = restoring ? FolderMerge.EmptiedFolder.prepare(batch.folders) : []
                         let done = batch.steps.compactMap { step -> Step? in
@@ -341,53 +343,11 @@ enum FileUndo {
         var elsewhere: [Step] = []
     }
 
-    /// Renames a batch in which items may take each other's names (a→b, b→a). Only an item whose
-    /// new name another item of the batch still has steps aside to a temporary name first; every
-    /// other item is renamed in one go, so a crash, a kill or a share that drops in the middle
-    /// leaves as few items as possible under a hidden name. An item whose target is taken by
-    /// something outside the batch keeps its old name, or gets a free visible name when that is
-    /// gone too: it must never stay under the hidden temporary name.
-    /// Runs on any thread: a long batch on a share is done off the main one.
+    /// Renames a batch in which items may take each other's names (`BatchMove`). Runs on any thread: a long
+    /// batch on a share is done off the main one.
     nonisolated static func moveAll(_ steps: [Step]) -> MoveResult {
-        let fm = FileManager.default
-        // The path as it is written: standardizing gives another text for a name that is gone
-        // than for one that is there, and names go while this runs.
-        func key(_ url: URL) -> String { url.path.lowercased() }
-        var holders: [String: Int] = [:]
-        for step in steps { holders[key(step.from), default: 0] += 1 }
-        var parked: [(step: Step, temp: URL)] = []
-        var direct: [Step] = []
-        for step in steps {
-            // Its own old name does not count: a change of case only is one item, not two.
-            let others = holders[key(step.to), default: 0] - (key(step.to) == key(step.from) ? 1 : 0)
-            guard others > 0 else { direct.append(step); continue }
-            let temp = step.from.deletingLastPathComponent().appendingPathComponent(".bamboo-rename-\(UUID().uuidString)")
-            if (try? fm.moveItem(at: step.from, to: temp)) != nil { parked.append((step, temp)) }
-        }
-        var result = MoveResult()
-        for step in direct {
-            // moveItem never writes over anything. A new name that differs only in case "exists"
-            // on most disks, as the item itself.
-            if !exists(step.to) || FileIdentity.same(step.from, step.to), (try? fm.moveItem(at: step.from, to: step.to)) != nil {
-                result.done.append(step)
-            }
-        }
-        for (step, temp) in parked {
-            if !exists(step.to), (try? fm.moveItem(at: temp, to: step.to)) != nil {
-                result.done.append(step)
-            } else if !exists(step.from), (try? fm.moveItem(at: temp, to: step.from)) != nil {
-                continue
-            } else {
-                // "name 2" ... "name 999", then a name no one else can have taken.
-                let tries = (2...999).map { numbered(step.from, $0) }
-                    + [numbered(step.from, String(UUID().uuidString.prefix(8)))]
-                let free = tries.first { !exists($0) && (try? fm.moveItem(at: temp, to: $0)) != nil }
-                // If even that failed, the item is still under the hidden name: say where it is
-                // rather than leave it there without a word.
-                result.elsewhere.append(Step(from: step.from, to: free ?? temp))
-            }
-        }
-        return result
+        let result = BatchMove.run(steps.map { BatchMove.Pair(from: $0.from, to: $0.to) })
+        return MoveResult(done: result.done.map { steps[$0] }, elsewhere: result.elsewhere.map { Step(from: steps[$0.index].from, to: $0.url) })
     }
 
     /// Tells which items ended up under another name than asked.
@@ -395,13 +355,6 @@ enum FileUndo {
         let names = steps.map { "\($0.from.lastPathComponent) → \($0.to.lastPathComponent)" }.joined(separator: "\n")
         Alerts.error(String(localized: "Some items got another name"),
                      detail: String(localized: "Their names were taken meanwhile, so they were given these names:") + "\n" + names)
-    }
-
-    /// "name 2.ext" beside `url`.
-    nonisolated static func numbered(_ url: URL, _ n: some CustomStringConvertible) -> URL {
-        let ext = url.pathExtension
-        let base = url.deletingPathExtension().lastPathComponent
-        return url.deletingLastPathComponent().appendingPathComponent("\(base) \(n)" + (ext.isEmpty ? "" : ".\(ext)"))
     }
 
     /// Something has this name, a link that points nowhere included (fileExists follows links).

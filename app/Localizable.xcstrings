@@ -469,6 +469,47 @@
         }
       }
     },
+    "“%@” is a disk, not a folder" : {
+      "comment" : "%@ is a disk name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ je disk, ne složka"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist ein Volume, kein Ordner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” es un disco, no una carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est un disque, pas un dossier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è un disco, non una cartella"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” to dysk, a nie folder"
+          }
+        }
+      }
+    },
     "“%@” is already there. A phone does not tell upper and lower case apart, so it would be replaced." : {
       "comment" : "%@ is the name of a file on the phone",
       "localizations" : {
@@ -13310,6 +13351,46 @@
         }
       }
     },
+    "Deleting it would delete everything on it. To disconnect it, eject it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smazáním by se smazalo vše, co na něm je. Odpojíte ho vysunutím."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Löschen würde sein gesamter Inhalt gelöscht. Zum Trennen werfen Sie es aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al eliminarlo se borraría todo su contenido. Para desconectarlo, expúlsalo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le supprimer effacerait tout son contenu. Pour le déconnecter, éjectez-le."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminandolo si cancellerebbe tutto il suo contenuto. Per scollegarlo, espellilo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunięcie skasowałoby całą jego zawartość. Aby go odłączyć, wysuń go."
+          }
+        }
+      }
+    },
     "Descending" : {
       "localizations" : {
         "cs" : {
@@ -20289,6 +20370,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pojawi się w późniejszej wersji Bamboo."
+          }
+        }
+      }
+    },
+    "It is a link, and links inside a folder are left out." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je to odkaz a odkazy uvnitř složky se vynechávají."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist ein Link, und Links in einem Ordner werden ausgelassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es un enlace, y los enlaces dentro de una carpeta se omiten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est un lien, et les liens dans un dossier sont ignorés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È un link, e i link all’interno di una cartella vengono tralasciati."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To jest łącze, a łącza wewnątrz folderu są pomijane."
           }
         }
       }
@@ -37840,6 +37961,47 @@
         }
       }
     },
+    "The disk “%@” is connected there, and deleting would delete everything on it. Eject it first." : {
+      "comment" : "%@ is a disk name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je tam připojený disk „%@“ a smazání by smazalo vše, co na něm je. Nejdřív ho vysuňte."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dort ist das Volume „%@“ angeschlossen, und beim Löschen würde sein gesamter Inhalt gelöscht. Werfen Sie es zuerst aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahí está conectado el disco “%@”, y al eliminar se borraría todo su contenido. Expúlsalo primero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque « %@ » y est connecté, et la suppression effacerait tout son contenu. Éjectez-le d’abord."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lì è collegato il disco “%@” ed eliminando si cancellerebbe tutto il suo contenuto. Espellilo prima."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jest tam podłączony dysk „%@”, a usunięcie skasowałoby całą jego zawartość. Najpierw go wysuń."
+          }
+        }
+      }
+    },
     "The downloaded installer is not signed by the macFUSE developer, so it was not opened." : {
       "localizations" : {
         "cs" : {
@@ -41814,6 +41976,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Na tym Macu nie ma grupy „%@”."
+          }
+        }
+      }
+    },
+    "These items could not be marked as downloaded, so macOS will not check them when you open them: %@" : {
+      "comment" : "%@ is a list of file names",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tyto položky se nepodařilo označit jako stažené, takže je macOS při otevření nezkontroluje: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Objekte konnten nicht als geladen markiert werden, daher prüft macOS sie beim Öffnen nicht: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron marcar estos elementos como descargados, así que macOS no los comprobará al abrirlos: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces éléments n’ont pas pu être marqués comme téléchargés ; macOS ne les vérifiera donc pas à l’ouverture : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile contrassegnare questi elementi come scaricati, quindi macOS non li controllerà all’apertura: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tych rzeczy nie udało się oznaczyć jako pobranych, więc macOS nie sprawdzi ich przy otwieraniu: %@"
           }
         }
       }

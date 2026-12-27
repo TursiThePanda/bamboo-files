@@ -84,6 +84,14 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/unfinished-copies-tests"
 "$OUT/unfinished-copies-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/AppIdentity.swift" "$ROOT/app/Sources/UnfinishedCopies.swift" "$ROOT/app/Sources/BatchMove.swift" "$ROOT/app/Tests/BatchMove/main.swift" \
+    -o "$OUT/batch-move-tests"
+"$OUT/batch-move-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/AppIdentity.swift" "$ROOT/app/Sources/Security.swift" "$ROOT/app/Tests/Quarantine/main.swift" \
+    -o "$OUT/quarantine-tests"
+"$OUT/quarantine-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/ServerFileCache.swift" "$ROOT/app/Tests/ServerFileCache/main.swift" \
     -o "$OUT/server-file-cache-tests"
 "$OUT/server-file-cache-tests"

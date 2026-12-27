@@ -62,6 +62,9 @@ struct RemoteAttributes: Sendable {
     var isSymlink: Bool { wasLink || (permissions ?? 0) & 0o170000 == 0o120000 }
     /// A real folder, not a link to one: the only kind to merge into or to search through.
     var isRealFolder: Bool { isDirectory && !isSymlink }
+    /// A date as servers keep it. Nil for one before 1970 or after 2106, which some servers send for "no
+    /// date" (1601, 31 December 1969): it does not fit, and turning it into a number ended the app (#111).
+    static func time(_ date: Date) -> UInt32? { UInt32(exactly: date.timeIntervalSince1970.rounded(.down)) }
     var modified: Date? { modifyTime.map { Date(timeIntervalSince1970: TimeInterval($0)) } }
 }
 

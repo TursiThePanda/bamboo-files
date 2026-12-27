@@ -272,6 +272,7 @@ extension JobWorker {
                 store: store,
                 transfer: RemoteMerge.Move(
                     copy: { s, d in
+                        if !d.isFileURL || Phones.contains(d) { try Self.refuseLink(s) }
                         do { return try put(s, at: d, replacing: false) } catch {
                             if error is Cancelled || error is SafeReplace.Divided || error is UnfinishedCopies.NameTaken { throw error }
                             guard let text = incomplete(d) else { throw error }
@@ -279,6 +280,7 @@ extension JobWorker {
                         }
                     },
                     replace: { [self] s, d in
+                        if !d.isFileURL || Phones.contains(d) { try Self.refuseLink(s) }
                         // The item to be replaced must not hold the one that replaces it.
                         if holds(d, s) {
                             throw RemoteError.unexpected(String(localized: "“\(d.lastPathComponent)” cannot be replaced by an item it contains.", comment: "%@ is a file or folder name"))

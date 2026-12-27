@@ -269,6 +269,17 @@ enum MountTable {
 
     static func isMountPoint(_ path: String) -> Bool { entries()[path] != nil }
 
+    /// The name of the disk that is mounted at this item, or somewhere inside it: deleting the item would
+    /// delete everything on that disk (#105). Nil for an ordinary item. Asks only for the real path of the
+    /// folder the item is in.
+    static func disk(at url: URL) -> String? {
+        let folder = url.deletingLastPathComponent().path
+        let real = realpath(folder, nil).map { p in defer { free(p) }; return String(cString: p) } ?? folder
+        let paths = Set([url.plainPath, (real as NSString).appendingPathComponent(url.lastPathComponent)])
+        let found = entries().keys.first { mount in paths.contains { mount == $0 || mount.hasPrefix($0 + "/") } }
+        return found.map { ($0 as NSString).lastPathComponent }
+    }
+
     /// A path under /Volumes is usable when the volume it is on is mounted, and so is a path on a volume
     /// mounted anywhere else. Asked without touching the volume itself: one that sleeps or has stopped
     /// answering would hold the caller (#35, #101). Elsewhere the file system is the start-up disk and simply asked.
@@ -282,5 +293,30 @@ enum MountTable {
 
     private static func string<T>(_ tuple: T) -> String {
         withUnsafeBytes(of: tuple) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }
+}
+
+/// A disk, a share or a phone among items to delete: never deleted with everything on it (#105).
+struct MountedDisk: LocalizedError {
+    let name: String
+    var errorDescription: String? {
+        String(localized: "The disk “\(name)” is connected there, and deleting would delete everything on it. Eject it first.", comment: "%@ is a disk name")
+    }
+
+    /// Before the Trash or a delete: says that the item is a disk and offers to eject it. True when there was
+    /// one, and nothing else is to be done then. By the mount table alone, so a silent share does not hold it.
+    @MainActor static func isAmong(_ urls: [URL]) -> Bool {
+        // Both written the same way: "/private/tmp/x" is "/tmp/x" in one and not in the other.
+        let mounts = Set(MountTable.entries().keys.map { URL(fileURLWithPath: $0, isDirectory: true).plainPath })
+        let disks = urls.filter { $0.isFileURL && mounts.contains($0.plainPath) }
+        guard let first = disks.first else { return false }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "“\(first.lastPathComponent)” is a disk, not a folder", comment: "%@ is a disk name")
+        alert.informativeText = String(localized: "Deleting it would delete everything on it. To disconnect it, eject it.")
+        alert.addButton(withTitle: String(localized: "Eject"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return true }
+        for disk in disks { VolumesStore.shared.eject(disk) }
+        return true
     }
 }

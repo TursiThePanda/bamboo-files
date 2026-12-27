@@ -359,6 +359,7 @@ final class FileQueue: ObservableObject {
     /// while the question was open, BAM-154) and says so.
     static func trash(_ urls: [URL], done: (@MainActor ([URL]) -> Void)? = nil, stillSame: (@Sendable (URL) -> Bool)? = nil) {
         if let first = urls.first, !first.isFileURL { RemoteFiles.delete(urls); done?([]); return }
+        if MountedDisk.isAmong(urls) { done?([]); return }
         if let first = urls.first, TrashStore.shared.contains(first.deletingLastPathComponent()) {
             TrashStore.deletePermanently(urls, stillSame: stillSame, done: done)
             return

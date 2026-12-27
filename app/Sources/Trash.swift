@@ -139,7 +139,7 @@ final class TrashStore: ObservableObject {
 
     /// Deletes chosen items inside the Trash for good, after asking.
     static func deletePermanently(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)? = nil, done: (@MainActor ([URL]) -> Void)? = nil) {
-        guard !urls.isEmpty else { done?([]); return }
+        guard !urls.isEmpty, !MountedDisk.isAmong(urls) else { done?([]); return }
         let alert = NSAlert()
         alert.messageText = urls.count == 1
             ? String(localized: "Delete “\(urls[0].lastPathComponent)” for good?", comment: "%@ is a file name")

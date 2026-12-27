@@ -23,6 +23,7 @@ check(store.items.isEmpty, "nothing saved at first")
 check(store.add(name: nil, text: "  ", folder: "/tmp") == nil, "empty text is not saved")
 
 let a = store.add(name: nil, text: "invoice", folder: "/Users/x/Documents")!
+check(a.folderURL.hasDirectoryPath, "its folder is known as one without asking the disk (#108)")
 check(a.name == "invoice – Documents", "default name is text and folder")
 let b = store.add(name: " Taxes ", text: "tax", folder: "/Users/x")!
 check(b.name == "Taxes", "given name is trimmed")

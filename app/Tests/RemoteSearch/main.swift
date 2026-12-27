@@ -715,4 +715,12 @@ for code in [421, 425, 426] {
 }
 
 if failures > 0 { print("\(failures) FAILED"); exit(1) }
+// Dates that do not fit into a server's 32 bits ended the app (#111).
+for line in ["type=file;modify=16010101000000; old", "type=file;modify=21070101000000; far"] {
+    let entry = FTPListing.machine(line)
+    check(entry != nil && entry?.attributes.modifyTime == nil, "a date out of range is no date: \(line)")
+}
+check(FTPListing.unix("-rw-r--r--   1 u g 12 Dec 31  1969 zero")?.attributes.modifyTime == nil, "31 December 1969 in ls -l is no date")
+check(FTPListing.machine("type=file;modify=20261205101500; new")?.attributes.modifyTime == 1_796_465_700, "an ordinary date is kept")
+
 print("all passed")

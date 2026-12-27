@@ -13,7 +13,8 @@ struct SavedSearch: Identifiable, Codable, Hashable {
     /// port and path, and never a password or a key. Searches saved before servers could be searched
     /// have none and are local.
     var address: String?
-    var folderURL: URL { URL(fileURLWithPath: folder) }
+    /// Said to be a folder, else the address asks the disk, which may be a share that sleeps (#108).
+    var folderURL: URL { URL(fileURLWithPath: folder, isDirectory: true) }
     var isServer: Bool { address != nil }
     var serverURL: URL? { address.flatMap { URL(string: $0) } }
     /// Name offered when saving: the text and the folder it was searched in (and the server, if it is one).

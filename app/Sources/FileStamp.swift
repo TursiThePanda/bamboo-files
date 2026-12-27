@@ -171,6 +171,7 @@ struct FileStamp: Equatable, Sendable {
         var deleted: [URL] = [], kept: [String] = []
         var failed: [(url: URL, error: Error)] = []
         for url in urls {
+            if let disk = MountTable.disk(at: url) { failed.append((url, MountedDisk(name: disk))); continue }
             if let stillSame, !stillSame(url) { kept.append(url.lastPathComponent); continue }
             do { try FileManager.default.removeItem(at: url); deleted.append(url) } catch { failed.append((url, error)) }
         }

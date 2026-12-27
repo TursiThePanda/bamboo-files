@@ -184,7 +184,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
             // A hostile endpoint could list "..": names are filtered like object names.
             guard let name = b.child("Name")?.text, RemoteName.isSafe(name) else { return nil }
             var e = Self.folder(name)
-            e.attributes.modifyTime = b.child("CreationDate")?.text.flatMap(Self.parseDate).map { UInt32($0.timeIntervalSince1970) }
+            e.attributes.modifyTime = b.child("CreationDate")?.text.flatMap(Self.parseDate).flatMap(RemoteAttributes.time)
             return e
         }
     }
@@ -612,7 +612,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
 
     static func file(_ name: String, size: UInt64, modified: Date?) -> RemoteEntry {
         RemoteEntry(name: name, longName: "", attributes: RemoteAttributes(
-            size: size, permissions: 0o100644, modifyTime: modified.map { UInt32($0.timeIntervalSince1970) }))
+            size: size, permissions: 0o100644, modifyTime: modified.flatMap(RemoteAttributes.time)))
     }
 }
 
