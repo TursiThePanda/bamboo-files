@@ -125,6 +125,10 @@ struct MainView: View {
             // out during an unzoom (David, 2026-12-06). Lay the toolbar out again once the
             // header has its new width.
             DispatchQueue.main.async { ToolbarRelayout.run(for: window) }
+            let settled = $0
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                if geometry.detailWidth == settled { ToolbarRelayout.run(for: window, settled: true) }
+            }
         }
     }
 
@@ -324,7 +328,17 @@ private struct WindowTitle: View {
         NSApp.windows.first { NavigationGestures.windowModel(for: $0) === model }
     }
 
-    static func run(for model: WindowModel) {
+    /// No list, sidebar or text field has the keys: they are left with the window, or with SwiftUI's
+    /// view of the whole window, after the view that had them went away.
+    static func keysAreFree(in window: NSWindow) -> Bool {
+        let holder = window.firstResponder
+        return holder == nil || holder === window || holder === window.contentView
+    }
+
+    /// `settled`: the window has stopped changing its size. Then a header whose item kept its old width is
+    /// laid out again as well: a window made wider in one go (zoomed, tiled), with buttons that came back,
+    /// left the item narrow and the header hanging out of it on both sides, over the sidebar's button.
+    static func run(for model: WindowModel, settled: Bool = false) {
         guard let window = window(for: model), let toolbar = window.toolbar else { return }
         // SwiftUI gives the header's toolbar item the first button's tooltip ("Back"), so every
         // empty spot of the header showed "Back" (David, 2026-12-06). The buttons keep their own.
@@ -335,7 +349,7 @@ private struct WindowTitle: View {
               // was pushed into the » menu: a relayout on every step of a live resize made the
               // header flicker.
               let header = toolbar.items.first(where: isHeader),
-              toolbar.visibleItems?.contains(header) == false,
+              toolbar.visibleItems?.contains(header) == false || (settled && !window.inLiveResize && isStale(header)),
               let frame = window.contentView?.superview else { return }
         guard let bar = find(in: frame) else {
             // The toolbar view is found by a private class name. If a macOS update renames it,
@@ -357,6 +371,11 @@ private struct WindowTitle: View {
         func mark(_ view: NSView) { view.needsLayout = true; view.subviews.forEach(mark) }
         mark(bar)
         bar.layoutSubtreeIfNeeded()
+    }
+
+    private static func isStale(_ item: NSToolbarItem) -> Bool {
+        guard let view = item.view else { return false }
+        return abs(view.fittingSize.width - view.frame.width) > 1
     }
 
     private static var reportedMissingBar = false

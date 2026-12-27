@@ -185,7 +185,15 @@ struct DetailsView: NSViewRepresentable {
             // menus acted on the new one. The list follows the active pane.
             window.$activePaneIndex.removeDuplicates().dropFirst().receive(on: RunLoop.main)
                 .sink { [weak self] index in self?.takeKeys(ifActive: index) }.store(in: &bag)
-            DispatchQueue.main.async { [weak self] in self?.fitName() }
+            DispatchQueue.main.async { [weak self] in self?.fitName(); self?.takeKeysWhenShown() }
+        }
+
+        /// The list that comes in place of another view takes the keys that went with it, else the
+        /// arrows did nothing after a change of the view until a click.
+        private func takeKeysWhenShown() {
+            guard let table, let host = table.window, window.activePane === pane, pane.activeTab === tab,
+                  ToolbarRelayout.keysAreFree(in: host), !tab.isEditingPath, tab.searchText == nil else { return }
+            host.makeFirstResponder(table)
         }
 
         /// Makes the table first responder when its pane became the active one, unless it is

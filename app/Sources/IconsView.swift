@@ -116,6 +116,12 @@ struct IconsView: View {
                 let dragger = dragger
                 tab.visibleItems = { [weak dragger] in dragger.map { Array($0.frames.keys) } ?? [] }
                 scrollBack()
+                // The keys went with the view this one replaces (DetailsView.takeKeysWhenShown).
+                DispatchQueue.main.async {
+                    guard window.activePane === pane, pane.activeTab === tab, !tab.isEditingPath, tab.searchText == nil,
+                          let host = ToolbarRelayout.window(for: window), ToolbarRelayout.keysAreFree(in: host) else { return }
+                    focused = true
+                }
             }
             .onDisappear { dragger.stop() }
             .onChange(of: tab.url) { _, _ in
