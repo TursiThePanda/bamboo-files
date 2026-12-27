@@ -21,6 +21,39 @@ struct PathBar: View {
     @State private var gotFocus = false
 
     var body: some View {
+        HStack(spacing: 0) {
+            field
+            // The magnifier at the end of the path turns the bar into the search field, whose ✕ and Esc
+            // turn it back.
+            if inToolbar, tab.searchText == nil {
+                Button { editing = false; tab.startSearch() } label: {
+                    Image(systemName: "magnifyingglass").font(.system(size: HeaderBar<EmptyView>.iconSize))
+                        .frame(width: 30, height: HeaderBar<EmptyView>.height).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(tab.canSearch ? .secondary : .tertiary)
+                .disabled(!tab.canSearch)
+                .help(tab.canSearch ? Tips.search : Tips.searchNotHere)
+                .accessibilityLabel(String(localized: "Search"))
+                .padding(.trailing, 3)
+            }
+        }
+        .frame(height: inToolbar ? HeaderBar<EmptyView>.height : 26)
+        .background(inToolbar && !editing ? Color.clear : Color(nsColor: .textBackgroundColor).opacity(editing ? 1 : 0.6),
+                    in: RoundedRectangle(cornerRadius: inToolbar ? 13 : 6))
+        .overlay(RoundedRectangle(cornerRadius: inToolbar ? 13 : 6)
+            .stroke(invalid ? Color.red : (inToolbar ? Color.clear : Color.secondary.opacity(0.25))))
+        .onChange(of: editing) { _, now in
+            tab.isEditingPath = now
+            if !now { invalid = false; gotFocus = false }
+        }
+        .onDisappear { tab.isEditingPath = false }
+        .onReceive(NotificationCenter.default.publisher(for: .editPath)) { note in
+            if (note.object as? TabModel) === tab { startEditing() }
+        }
+    }
+
+    private var field: some View {
         Group {
             if tab.searchText != nil {
                 SearchField(tab: tab)
@@ -43,20 +76,7 @@ struct PathBar: View {
         }
         // In the header the first segment runs to the capsule's edge, so its hover tint fills it.
         .padding(.horizontal, editing || tab.searchText != nil || !inToolbar ? 8 : 0)
-        .frame(height: inToolbar ? HeaderBar<EmptyView>.height : 26)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(inToolbar && !editing ? Color.clear : Color(nsColor: .textBackgroundColor).opacity(editing ? 1 : 0.6),
-                    in: RoundedRectangle(cornerRadius: inToolbar ? 13 : 6))
-        .overlay(RoundedRectangle(cornerRadius: inToolbar ? 13 : 6)
-            .stroke(invalid ? Color.red : (inToolbar ? Color.clear : Color.secondary.opacity(0.25))))
-        .onChange(of: editing) { _, now in
-            tab.isEditingPath = now
-            if !now { invalid = false; gotFocus = false }
-        }
-        .onDisappear { tab.isEditingPath = false }
-        .onReceive(NotificationCenter.default.publisher(for: .editPath)) { note in
-            if (note.object as? TabModel) === tab { startEditing() }
-        }
     }
 
     /// Linux-style breadcrumbs (Nautilus, Dolphin): a home button, then one button per folder,
@@ -225,13 +245,17 @@ struct PathBar: View {
     private func components(of url: URL) -> [CrumbPart] {
         // BAM-151: the structure is worked out once per folder; the names of local folders are
         // read from LocalNames at every draw (memory only), so a real name arriving shows at once.
-        structure(of: url).map { part in
+        Self.structure(of: url).map { part in
             guard let folder = part.localFolder else { return part }
             return CrumbPart(name: LocalNames.shared.title(for: folder), url: part.url, symbol: part.symbol, localFolder: folder)
         }
     }
 
-    private func structure(of url: URL) -> [CrumbPart] {
+    /// The folders on the way to `url`, the ones the bar shows: from the home folder, a disk, a drive or a
+    /// server down. The Columns view has a column for each.
+    static func places(to url: URL) -> [URL] { structure(of: url).map { $0.url.normalized } }
+
+    private static func structure(of url: URL) -> [CrumbPart] {
         if let virtual = VirtualLocation(url) {
             return [CrumbPart(name: virtual.title, url: url, symbol: virtual.symbol)]
         }

@@ -1,82 +1,75 @@
 import AppKit
 import SwiftUI
 
-/// The ≡ menu at the end of the header, with one pane and with two: view, sort, columns and
-/// everything the header can show as buttons, for the active pane.
-struct HeaderMenu: View {
+/// A menu in the header behind one symbol. Its entries are made when it is drawn (ViewActions), from
+/// the tab and the settings it follows.
+struct HeaderMenuButton: View {
+    enum Kind { case new, view, more }
+    let kind: Kind
     @ObservedObject var window: WindowModel
     @ObservedObject var tab: TabModel
-    @Binding var showPreview: Bool
-    let connect: () -> Void
     @ObservedObject private var settings = Settings.shared
 
     var body: some View {
-        HeaderIcon {
+        HeaderIcon(width: kind == .view ? HeaderFit.viewSlot : HeaderIconButtonStyle.slot) {
             Menu {
-                Picker("View", selection: Binding(get: { tab.viewMode }, set: { tab.setViewMode($0) })) {
-                    ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.inline)
-                Menu("Sort By") {
-                    Picker("Sort By", selection: Binding(get: { tab.sortOrder.key }, set: { tab.sortOrder.key = $0 })) {
-                        ForEach(sortKeys) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.inline)
-                    Divider()
-                    Picker("Order", selection: Binding(get: { tab.sortOrder.ascending }, set: { tab.sortOrder.ascending = $0 })) {
-                        Text("Ascending").tag(true)
-                        Text("Descending").tag(false)
-                    }
-                    .pickerStyle(.inline)
-                    Divider()
-                    Toggle("Keep Folders on Top", isOn: Binding(get: { tab.sortOrder.foldersFirst }, set: { tab.sortOrder.foldersFirst = $0 }))
-                }
-                ColumnsMenu(pane: window.activePaneIndex)
-                Divider()
-                // Titles only. macOS drew the symbols of some items (the view picker, Settings…)
-                // and not of the others, which looked like a mistake; a menu has icons on every
-                // item or on none.
-                Button("Search") { tab.startSearch() }
-                    .disabled(!tab.canSearch)
-                Button("New Tab") { window.activePane.newTab() }
-                Button("New Folder") { FileActions.newFolder(in: tab) }
-                    .disabled(tab.isVirtual)
-                Button("New Text File") { FileActions.newTextFile(in: tab) }
-                    .disabled(tab.isVirtual)
-                Button("Reload") { tab.reloadByUser() }
-                ShareLink(items: tab.selectedURLs) { Text("Share") }
-                    .disabled(tab.selectedURLs.isEmpty)
-                Divider()
-                Toggle("Preview", isOn: $showPreview)
-                Toggle("Hidden Files", isOn: $settings.showHidden)
-                Toggle("Two Panes", isOn: $window.dualPane)
-                Divider()
-                Button("Connect to Server…", action: connect)
-                SettingsLink { Text("Settings…") }
+                LazyMenu { ActionMenuContent(actions: actions) }
             } label: {
                 // The whole slot opens the menu, not only the small glyph in its middle.
-                HeaderSymbol("line.3.horizontal", label: String(localized: "Menu")).headerSlot()
+                label.headerSlot(width: kind == .view ? HeaderFit.viewSlot : HeaderIconButtonStyle.slot)
             }
             .menuIndicator(.hidden)
             .menuStyle(.button)
             .buttonStyle(.plain)
             .fixedSize()
-            .accessibilityLabel(String(localized: "Menu"))
+            .accessibilityLabel(title)
         }
-        .help(Tips.menu)
+        .help(tip)
     }
 
-    private var sortKeys: [SortKey] {
-        if case .recents = VirtualLocation(tab.url) { return SortKey.allCases }
-        return SortKey.folderKeys
+    private var actions: [FileAction] {
+        switch kind {
+        case .new: return ViewActions.newItems(tab)
+        case .view: return ViewActions.viewMenu(tab, pane: window.activePaneIndex)
+        case .more:
+            // With one pane this stands for all three buttons, with two the Two Panes button is beside it.
+            return ViewActions.newItems(tab) + [.separator] + ViewActions.viewMenu(tab, pane: window.activePaneIndex)
+                + (window.dualPane ? [] : [.separator, ViewActions.twoPanes(window)])
+        }
+    }
+
+    @ViewBuilder private var label: some View {
+        switch kind {
+        case .new: HeaderSymbol("plus", label: title)
+        case .view:
+            HStack(spacing: 4) {
+                HeaderSymbol(tab.shownMode.symbol, label: title)
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+        case .more: HeaderSymbol("line.3.horizontal", label: title)
+        }
+    }
+
+    private var title: String {
+        switch kind {
+        case .new: return String(localized: "New", comment: "The + button of the header: New Folder, New Text File")
+        case .view: return String(localized: "View", comment: "Menu and button: how the folder is shown")
+        case .more: return String(localized: "Menu")
+        }
+    }
+
+    private var tip: String {
+        switch kind {
+        case .new: return String(localized: "New folder or text file")
+        case .view: return title
+        case .more: return Tips.menu
+        }
     }
 }
 
 /// Hover texts for the header buttons. A toggle says what a click will do now.
 @MainActor
 enum Tips {
-    static var newFolder: String { String(localized: "New folder in this folder") }
-    static var newTextFile: String { String(localized: "New empty text file in this folder") }
     static var search: String { String(localized: "Search this folder and its subfolders by name") }
     static var searchNotHere: String { String(localized: "Search works in folders on this Mac, on mounted shares and on SFTP, FTP and S3 servers") }
     static var reload: String { String(localized: "Reload this folder") }
@@ -86,10 +79,8 @@ enum Tips {
     static var onePane: String { String(localized: "Back to one pane") }
     static var previewOn: String { String(localized: "Show the preview for the selected file") }
     static var previewOff: String { String(localized: "Hide the preview") }
-    static var hiddenOn: String { String(localized: "Show hidden files") }
-    static var hiddenOff: String { String(localized: "Hide hidden files") }
     static var connect: String { String(localized: "Connect to a server: SMB, NFS, WebDAV, SFTP, FTP, S3") }
-    static var menu: String { String(localized: "Sort, view, new tab and actions for the active pane") }
+    static var menu: String { String(localized: "New items, view and sort order of the active pane") }
     static var newTab: String { String(localized: "New tab") }
 }
 
@@ -117,24 +108,8 @@ enum BambooHeader {
     static let sidebarHiddenInset: CGFloat = 150
 }
 
-/// Which details-view columns the active pane shows; the same choice as a right-click on the column headers.
-struct ColumnsMenu: View {
-    /// 0: the left (or only) pane, 1: the right pane.
-    var pane = 0
-    @ObservedObject private var settings = Settings.shared
-
-    var body: some View {
-        Menu("Columns") {
-            ForEach(Settings.optionalColumns) { key in
-                Toggle(key.title, isOn: Binding(get: { settings.columns(pane: pane).contains(key.rawValue) },
-                                                set: { _ in settings.toggleColumn(key, pane: pane) }))
-            }
-        }
-    }
-}
-
 /// The window header with two panes: each pane's arrows and path sit above that pane,
-/// and one menu at the end holds what the one-pane header shows as buttons.
+/// and at the end are the ≡ menu, for the active pane, and the button back to one pane.
 struct DualHeaderBar<Trailing: View>: View {
     @ObservedObject var window: WindowModel
     /// The panes' divider in window coordinates. The header does not start exactly where the
@@ -204,41 +179,8 @@ struct PaneAddress: View {
     }
 }
 
-/// "Sort by" for every view: the key and the direction.
-struct SortMenu: View {
-    @ObservedObject var tab: TabModel
-
-    var body: some View {
-        Menu {
-            Picker("Sort By", selection: Binding(get: { tab.sortOrder.key }, set: { tab.sortOrder.key = $0 })) {
-                ForEach(keys) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.inline)
-            Divider()
-            Picker("Order", selection: Binding(get: { tab.sortOrder.ascending }, set: { tab.sortOrder.ascending = $0 })) {
-                Text("Ascending").tag(true)
-                Text("Descending").tag(false)
-            }
-            .pickerStyle(.inline)
-        } label: {
-            Image(systemName: "arrow.up.arrow.down").font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
-                .headerSlot()
-        }
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .accessibilityLabel(String(localized: "Sort By"))
-        .help(tab.sortOrder.ascending
-              ? String(localized: "Sorting: \(tab.sortOrder.key.title), ascending", comment: "Tooltip; the placeholder is a sort key such as Name or Size.")
-              : String(localized: "Sorting: \(tab.sortOrder.key.title), descending", comment: "Tooltip; the placeholder is a sort key such as Name or Size."))
-    }
-
-    private var keys: [SortKey] {
-        if case .recents = VirtualLocation(tab.url) { return SortKey.allCases }
-        return SortKey.folderKeys
-    }
-}
-
-/// Back, forward and up for the window header. Each button carries its own accessibility label:
+/// Back and forward for the window header. (Up left it on 2026-12-27: the folder above is the path's
+/// previous part, Go > Enclosing Folder and ⌘↑.) Each button carries its own accessibility label:
 /// the toolbar item takes the first button's ("Back"), and once at launch every header button
 /// was announced with it.
 struct HeaderNavButtons: View {
@@ -253,8 +195,6 @@ struct HeaderNavButtons: View {
                 Button { tab.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
                     .disabled(!tab.canGoForward).help("Forward").accessibilityLabel(String(localized: "Forward"))
             }
-            Button { tab.goUp() } label: { Label("Up", systemImage: "arrow.up") }
-                .disabled(!tab.canGoUp).help("Enclosing folder").accessibilityLabel(String(localized: "Up"))
         }
         .labelStyle(.iconOnly)
         .font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
@@ -266,17 +206,21 @@ struct HeaderNavButtons: View {
 /// Toolbar-sized icon button: same size and colour for every header icon.
 struct HeaderIconButtonStyle: ButtonStyle {
     /// Width of one icon slot in the header.
-    static let slot: CGFloat = 32
+    static let slot: CGFloat = HeaderFit.slot
     var selected = false
+    /// On, and drawn filled with the accent colour (Two Panes).
+    var filled = false
     func makeBody(configuration: Configuration) -> some View {
-        HeaderIcon(selected: selected, pressed: configuration.isPressed) { configuration.label }
+        HeaderIcon(selected: selected, filled: filled, pressed: configuration.isPressed) { configuration.label }
     }
 }
 
 /// One header icon: a fixed slot with the same hover, press and selected highlight as the
 /// toolbar's own buttons.
 struct HeaderIcon<Content: View>: View {
+    var width: CGFloat = HeaderIconButtonStyle.slot
     var selected = false
+    var filled = false
     var pressed = false
     @ViewBuilder let content: () -> Content
     @State private var hover = false
@@ -285,11 +229,12 @@ struct HeaderIcon<Content: View>: View {
 
     var body: some View {
         content()
-            .frame(width: HeaderIconButtonStyle.slot - 4, height: HeaderBar<EmptyView>.height - 8)
-            .background(Capsule().fill(Color.primary.opacity(highlight)))
-            .frame(width: HeaderIconButtonStyle.slot)
+            .frame(width: width - 4, height: HeaderBar<EmptyView>.height - 8)
+            .background(Capsule().fill(filled ? AnyShapeStyle(Color.bambooTint.opacity(pressed ? 0.75 : hover ? 0.88 : 1))
+                                              : AnyShapeStyle(Color.primary.opacity(highlight))))
+            .frame(width: width)
             .contentShape(Rectangle())
-            .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.5))
+            .foregroundStyle(filled ? Color.white : enabled ? Color.primary : Color.secondary.opacity(0.5))
             .onHover { hover = $0 && enabled }
     }
 
@@ -302,106 +247,31 @@ struct HeaderIcon<Content: View>: View {
     }
 }
 
-/// Sort, new tab and the view switch for the window header (one pane).
-struct HeaderViewControls: View {
-    @ObservedObject var tab: TabModel
-    var newTab: (() -> Void)?
-
-    // Every control gets the same slot, so the spacing matches the file actions next to it.
-    var body: some View {
-        HStack(spacing: 0) {
-            // Plain menu: outside the toolbar a Menu draws its own bezel.
-            HeaderIcon { SortMenu(tab: tab).menuStyle(.button).buttonStyle(.plain) }
-            if let newTab {
-                // The tab symbol Safari uses: a bare + would read as "new file or folder".
-                Button(action: newTab) { Image(systemName: "plus.square.on.square").font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular)) }
-                    .buttonStyle(HeaderIconButtonStyle())
-                    .help(Tips.newTab)
-                    .accessibilityLabel("New Tab")
-            }
-            ForEach(ViewMode.allCases) { mode in
-                Button { tab.setViewMode(mode) } label: {
-                    Image(systemName: mode.symbol).font(.system(size: HeaderBar<EmptyView>.iconSize, weight: .regular))
-                }
-                .buttonStyle(HeaderIconButtonStyle(selected: tab.viewMode == mode))
-                .accessibilityLabel(mode == .details ? String(localized: "Details View") : String(localized: "Icons View"))
-                .accessibilityAddTraits(tab.viewMode == mode ? .isSelected : [])
-                .help(viewHelp(mode))
-            }
-        }
-        .foregroundStyle(.primary)
-    }
-
-    /// The view switch's hover text: what the view is, or what a click switches to.
-    private func viewHelp(_ mode: ViewMode) -> String {
-        switch (mode, tab.viewMode == mode) {
-        case (.details, true): return String(localized: "Details view")
-        case (.icons, true): return String(localized: "Icons view")
-        case (.details, false): return String(localized: "Switch to details view")
-        case (.icons, false): return String(localized: "Switch to icons view")
-        }
-    }
-}
-
-/// The window header with one pane: arrows, path, and sort / new tab / view switch,
-/// each in its own glass capsule.
-///
-/// The path keeps at least `minPathWidth`. When the window is too narrow for that, the chosen
-/// buttons leave the header from the right, then the sort / new tab / view capsule. Everything
-/// that leaves is still in the ≡ menu, which always stays.
+/// The window header with one pane: arrows, the path with the search magnifier, and one capsule with +,
+/// View, the buttons added in Settings and Two Panes. In a very narrow window ≡ takes the capsule's place.
 struct HeaderBar<Actions: View>: View {
     let window: WindowModel
     @ObservedObject var tab: TabModel
-    var newTab: (() -> Void)?
-    /// How many buttons the actions can show at most.
+    /// How many buttons were added in Settings.
     var buttonCount: Int = 0
     /// The header's width, from the window (MainView sets the same width on the header). Not
     /// measured here: a measured width arrives a frame late and the header flickered between
     /// two layouts.
     var width: CGFloat
-    /// The buttons and the ≡ menu, given how many of the buttons fit.
-    @ViewBuilder var actions: (Int) -> Actions
+    /// The capsule at the end, given what fits.
+    @ViewBuilder var actions: (HeaderFit) -> Actions
 
     /// One gap for everything: between capsules, and (via BambooHeader) at the window edges.
-    static var gap: CGFloat { 8 }
+    static var gap: CGFloat { HeaderFit.gap }
     /// Height of every capsule in the header.
     static var height: CGFloat { 32 }
     /// Point size of every header icon.
     static var iconSize: CGFloat { 13 }
-    /// The narrowest the path gets before buttons make room for it.
-    static var minPathWidth: CGFloat { 320 }
-
 
     var body: some View {
-        let (buttons, viewControls) = fit(in: width)
-        // In the narrowest window Forward goes too (it is in Go > Forward and ⌘]), so the path
-        // keeps a readable width.
-        let forward = viewControls || width - Self.gap * 4 - HeaderIconButtonStyle.slot * 4 - 16 >= 200
-        row(buttons: buttons, viewControls: viewControls, forward: forward)
-    }
-
-    /// How many buttons, and whether the sort / view capsule, fit beside a path of at least
-    /// `minPathWidth`. Plain arithmetic over the fixed slot widths: measuring every variant
-    /// (ViewThatFits) on each step of a window resize made the resize stutter.
-    private func fit(in width: CGFloat) -> (buttons: Int, viewControls: Bool) {
-        guard width > 0 else { return (buttonCount, true) }
-        let slot = HeaderIconButtonStyle.slot, gap = Self.gap
-        func capsule(_ slots: Int, spacing: CGFloat = 0) -> CGFloat {
-            CGFloat(slots) * slot + CGFloat(max(slots - 1, 0)) * spacing + 8
-        }
-        // Leading margin, back / forward / up, the path's gap, and the ≡ menu with its gap.
-        let base = gap + capsule(3, spacing: 2) + gap + gap + capsule(1)
-        let viewControls = gap + capsule(newTab == nil ? 3 : 4)
-        for shown in stride(from: buttonCount, through: 0, by: -1) {
-            let buttons = shown > 0 ? gap + capsule(shown) : 0
-            if width - base - viewControls - buttons >= Self.minPathWidth { return (shown, true) }
-        }
-        return (0, false)
-    }
-
-    private func row(buttons: Int, viewControls: Bool, forward: Bool) -> some View {
+        let fit = HeaderFit(width: width, extras: buttonCount)
         HStack(spacing: Self.gap) {
-            HeaderNavButtons(tab: tab, showForward: forward)
+            HeaderNavButtons(tab: tab, showForward: fit.forward)
                 .headerCapsule()
                 // The bar gives way, also while it is a text field: it never covers the arrows.
                 .layoutPriority(1)
@@ -412,12 +282,7 @@ struct HeaderBar<Actions: View>: View {
                 .frame(maxWidth: .infinity)
                 .clipShape(Capsule())
                 .glassEffect(.regular, in: Capsule())
-            if viewControls {
-                HeaderViewControls(tab: tab, newTab: newTab)
-                    .headerCapsule()
-            }
-            // The actions bring their own capsules (the chosen buttons, then the ≡ menu).
-            actions(buttons)
+            actions(fit).headerCapsule()
         }
         // Space from the sidebar edge, the same as between the capsules.
         .padding(.leading, Self.gap)
@@ -437,8 +302,8 @@ struct HeaderSymbol: View {
 extension View {
     /// Fills one header icon slot and makes all of it clickable (for menus, whose label is
     /// otherwise only as big as its glyph).
-    func headerSlot() -> some View {
-        self.frame(width: HeaderIconButtonStyle.slot - 4, height: HeaderBar<EmptyView>.height - 8)
+    func headerSlot(width: CGFloat = HeaderIconButtonStyle.slot) -> some View {
+        self.frame(width: width - 4, height: HeaderBar<EmptyView>.height - 8)
             .contentShape(Rectangle())
     }
 

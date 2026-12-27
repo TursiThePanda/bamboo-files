@@ -16,6 +16,14 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/saved-list-tests"
 "$OUT/saved-list-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/Groups.swift" "$ROOT/app/Tests/Groups/main.swift" \
+    -o "$OUT/groups-tests"
+"$OUT/groups-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/HeaderFit.swift" "$ROOT/app/Tests/HeaderFit/main.swift" \
+    -o "$OUT/header-fit-tests"
+"$OUT/header-fit-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/ViewerList.swift" "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Tests/ViewerList/main.swift" \
     -o "$OUT/viewer-list-tests"
 "$OUT/viewer-list-tests"

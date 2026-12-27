@@ -10,9 +10,6 @@ struct PreviewPane: View {
     /// The narrowest the pane gets; PreviewSplit and the window's minimum use the same number.
     static let minWidth: CGFloat = 240
 
-    /// Get Info's flash when ⌘I is pressed with the pane already there.
-    @State private var flash = false
-
     var body: some View {
         content.frame(minWidth: Self.minWidth, idealWidth: 300)
             // Read again when the folder was listed again: its date and tags may have changed.
@@ -21,21 +18,6 @@ struct PreviewPane: View {
                 guard url.isFileURL, !tab.isVirtual else { folderRead = nil; return }
                 if let item = (try? await VolumeGate.shared.run(on: url) { FileItem(url: url) }), !Task.isCancelled, tab.url == url { folderRead = item }
             }
-            .overlay {
-                RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 3)
-                    .opacity(flash ? 1 : 0).allowsHitTesting(false)
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .revealInspector)) { _ in
-                flash = true
-                withAnimation(.easeOut(duration: 0.9).delay(0.3)) { flash = false }
-                AccessibilityNotification.Announcement(String(localized: "Inspector")).post()
-            }
-    }
-
-    private func bigIcon(_ icon: NSImage) -> some View {
-        Image(nsImage: icon).resizable().aspectRatio(contentMode: .fit)
-            .frame(width: 128, height: 128)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// What the disk says about the tab's folder, read off the main thread.
@@ -57,27 +39,7 @@ struct PreviewPane: View {
                 // above "5 items" when the selection grew from one file.)
                 MultiSelectionInfo(items: selected)
             } else if let item = selected.first ?? folder {
-                Group {
-                    if item.url.isFileURL, !item.isBrowsable, let media = MediaStill.kind(of: item.url) {
-                        // BAM-150: the icon from memory or the type's at once; the file's own follows.
-                        LoadedIcon(path: item.url.path, modified: item.modified, themed: false, placeholder: item.quickIcon) { icon in
-                            MediaStill(url: item.url, kind: media, icon: icon)
-                        }
-                    } else if item.url.isFileURL, !item.isBrowsable {
-                        QLPreview(url: item.url)
-                    } else {
-                        // A folder: its icon in the theme colour (Quick Look draws the system's
-                        // folder, green beside blue folders in the list).
-                        // A server file: its icon; Space shows the full preview after a download.
-                        if item.url.isFileURL {
-                            LoadedIcon(path: item.url.path, modified: item.modified, themed: item.isBrowsable, placeholder: item.quickIcon) { icon in
-                                bigIcon(icon)
-                            }
-                        } else {
-                            bigIcon(item.icon)
-                        }
-                    }
-                }
+                ItemPicture(item: item)
                 .frame(maxWidth: .infinity)
                 // The same margin as the icon and the text below: a picture ran to the pane's edges.
                 .padding(12)
@@ -90,6 +52,42 @@ struct PreviewPane: View {
                 Text("Select a file to see a preview")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+}
+
+/// The big picture of an item: its Quick Look preview, a still of a film or song, or its icon. The
+/// preview pane and the last column of the Columns view show it.
+struct ItemPicture: View {
+    let item: FileItem
+
+    private func bigIcon(_ icon: NSImage) -> some View {
+        Image(nsImage: icon).resizable().aspectRatio(contentMode: .fit)
+            .frame(width: 128, height: 128)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    var body: some View {
+        Group {
+            if item.url.isFileURL, !item.isBrowsable, let media = MediaStill.kind(of: item.url) {
+                // BAM-150: the icon from memory or the type's at once; the file's own follows.
+                LoadedIcon(path: item.url.path, modified: item.modified, themed: false, placeholder: item.quickIcon) { icon in
+                    MediaStill(url: item.url, kind: media, icon: icon)
+                }
+            } else if item.url.isFileURL, !item.isBrowsable {
+                QLPreview(url: item.url)
+            } else {
+                // A folder: its icon in the theme colour (Quick Look draws the system's
+                // folder, green beside blue folders in the list).
+                // A server file: its icon; Space shows the full preview after a download.
+                if item.url.isFileURL {
+                    LoadedIcon(path: item.url.path, modified: item.modified, themed: item.isBrowsable, placeholder: item.quickIcon) { icon in
+                        bigIcon(icon)
+                    }
+                } else {
+                    bigIcon(item.icon)
+                }
             }
         }
     }
@@ -184,12 +182,11 @@ private struct QLPreview: NSViewRepresentable {
 enum InspectorAccess {
     static var isShown: Bool { UserDefaults.standard.bool(forKey: "showPreview") }
 
-    /// Shows the pane; when it is already there, makes it flash so the eye finds it.
-    @MainActor static func show() {
-        if isShown {
-            NotificationCenter.default.post(name: .revealInspector, object: nil)
-        } else {
-            UserDefaults.standard.set(true, forKey: "showPreview")
-        }
+    /// Get Info opens the pane, Hide Info closes it (David, 2026-12-27). Until 0.9.6 ⌘I only flashed
+    /// a pane that was open.
+    @MainActor static func toggle() { UserDefaults.standard.set(!isShown, forKey: "showPreview") }
+    /// What a click does now.
+    @MainActor static var title: String {
+        isShown ? String(localized: "Hide Info", comment: "Closes the panel with the preview and the details that Get Info opened") : String(localized: "Get Info")
     }
 }

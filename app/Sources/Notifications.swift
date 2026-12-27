@@ -4,7 +4,6 @@ import Foundation
 extension Notification.Name {
     static let togglePreview = Notification.Name("BambooTogglePreview")
     /// Get Info (⌘I) while the inspector is already shown: the pane flashes.
-    static let revealInspector = Notification.Name("BambooRevealInspector")
     static let editPath = Notification.Name("BambooEditPath")
     /// Tags of files changed (object: Set<URL> of their folders); tabs showing them reload.
     static let tagsChanged = Notification.Name("BambooTagsChanged")

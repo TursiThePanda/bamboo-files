@@ -39,7 +39,7 @@ enum NavigationGestures {
         installed = true
 
         NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
-            MainActor.assumeIsolated { handleScroll(event) } ? nil : event
+            MainActor.assumeIsolated { wheelSideways(event) || handleScroll(event) } ? nil : event
         }
         NSEvent.addLocalMonitorForEvents(matching: .otherMouseDown) { event in
             let used = MainActor.assumeIsolated {
@@ -56,7 +56,7 @@ enum NavigationGestures {
         NSEvent.addLocalMonitorForEvents(matching: .magnify) { event in
             let used = MainActor.assumeIsolated {
                 guard let model = model(for: event) else { return false }
-                Settings.shared.zoomIcons(model.activeTab.viewMode, by: 1 + event.magnification)
+                Settings.shared.zoomIcons(model.activeTab.shownMode, by: 1 + event.magnification)
                 return true
             }
             return used ? nil : event
@@ -73,12 +73,44 @@ enum NavigationGestures {
         }
     }
 
+    /// The scroll view under the pointer whose content is wider than it is.
+    private static func sidewaysScroll(under event: NSEvent) -> NSScrollView? {
+        guard let root = event.window?.contentView, let frame = root.superview else { return nil }
+        var view = root.hitTest(frame.convert(event.locationInWindow, from: nil))
+        while let current = view {
+            if let scroll = current as? NSScrollView, let document = scroll.documentView,
+               document.frame.width > scroll.contentView.bounds.width + 1 { return scroll }
+            view = current.superview
+        }
+        return nil
+    }
+
+    /// The wheel of a mouse turns only up and down. The List view has nothing below, so there it goes
+    /// on to the next columns. True when the event was used.
+    private static func wheelSideways(_ event: NSEvent) -> Bool {
+        guard !event.hasPreciseScrollingDeltas, event.scrollingDeltaX == 0, event.scrollingDeltaY != 0,
+              let model = model(for: event), model.panes.contains(where: { $0.activeTab.shownMode == .list }),
+              let scroll = sidewaysScroll(under: event), let document = scroll.documentView,
+              document.frame.height <= scroll.contentView.bounds.height + 1 else { return false }
+        let clip = scroll.contentView
+        let x = min(max(0, clip.bounds.minX - event.scrollingDeltaY * 40), max(0, document.frame.width - clip.bounds.width))
+        clip.scroll(to: NSPoint(x: x, y: clip.bounds.minY))
+        scroll.reflectScrolledClipView(clip)
+        return true
+    }
+
     /// Starts tracking a horizontal two-finger swipe. Returns true when the event was taken.
     private static func handleScroll(_ event: NSEvent) -> Bool {
         guard NSEvent.isSwipeTrackingFromScrollEventsEnabled,
               event.phase == .began,
               abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) * 1.5,
               let model = model(for: event) else { return false }
+        // List and Columns scroll sideways: the swipe is theirs until they stand at the end.
+        if let scroll = sidewaysScroll(under: event), let document = scroll.documentView {
+            let shown = scroll.contentView.bounds
+            if event.scrollingDeltaX > 0, shown.minX > 0.5 { return false }
+            if event.scrollingDeltaX < 0, shown.maxX < document.frame.maxX - 0.5 { return false }
+        }
         let tab = model.activeTab
         // Swiping right goes back, swiping left goes forward, like Safari.
         let canBack = tab.canGoBack, canForward = tab.canGoForward

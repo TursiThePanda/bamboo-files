@@ -22,7 +22,9 @@ final class Settings: ObservableObject {
     /// Columns of a pane: 0 is the left (or only) pane, 1 the right one.
     func columns(pane: Int) -> Set<String> { pane == 1 ? columnsRight : columns }
     private var folderViews: [String: String]
-    /// Icon size in the details list (points); pinch or ⌘+ / ⌘- changes it.
+    /// Folders shown in groups (Group By), by their address; the others have none.
+    private var folderGroups: [String: String]
+    /// Icon size in Details, Columns and List (points); pinch or ⌘+ / ⌘- changes it.
     @Published var listIconSize: CGFloat { didSet { defaults.set(Double(listIconSize), forKey: "listIconSize") } }
     /// Icon size in the icons grid.
     @Published var gridIconSize: CGFloat { didSet { defaults.set(Double(gridIconSize), forKey: "gridIconSize") } }
@@ -55,8 +57,11 @@ final class Settings: ObservableObject {
     @Published var hiddenSections: Set<String> { didSet { defaults.set(Array(hiddenSections), forKey: "hiddenSections") } }
     /// Sidebar sections folded by clicking their title. Shared by all windows and kept across launches.
     @Published var collapsedSections: Set<String> { didSet { defaults.set(Array(collapsedSections), forKey: "collapsedSections") } }
-    /// Buttons in the one-pane header, in order; the rest are in its ≡ menu.
-    @Published var headerButtons: [HeaderButton] { didSet { defaults.set(headerButtons.map(\.rawValue), forKey: "headerButtons") } }
+    /// Buttons added to the one-pane header, in order, between View and Two Panes. None by default.
+    @Published var headerButtons: [HeaderButton] { didSet { defaults.set(headerButtons.map(\.rawValue), forKey: "headerExtras") } }
+    /// Width of one column in the Columns view, shared by all of them.
+    @Published var browserColumnWidth: CGFloat { didSet { defaults.set(Double(browserColumnWidth), forKey: "browserColumnWidth") } }
+    static let browserColumnRange: ClosedRange<CGFloat> = 140...600
 
     func shows(_ section: SidebarSection) -> Bool { !hiddenSections.contains(section.rawValue) }
 
@@ -65,18 +70,16 @@ final class Settings: ObservableObject {
 
     /// Scales the icon size of a view by `factor`, inside its range.
     func zoomIcons(_ mode: ViewMode, by factor: CGFloat) {
-        switch mode {
-        case .details: listIconSize = (listIconSize * factor).clamped(to: Self.listIconRange)
-        case .icons: gridIconSize = (gridIconSize * factor).clamped(to: Self.gridIconRange)
-        }
+        if mode == .icons { gridIconSize = (gridIconSize * factor).clamped(to: Self.gridIconRange) }
+        else { listIconSize = (listIconSize * factor).clamped(to: Self.listIconRange) }
     }
 
     /// One step of ⌘+ / ⌘-: the next size in a fixed ladder.
     func stepIcons(_ mode: ViewMode, bigger: Bool) {
-        let ladder: [CGFloat] = mode == .details ? [16, 20, 24, 32, 40, 48, 64] : [32, 48, 64, 96, 128, 176, 256]
-        let current = mode == .details ? listIconSize : gridIconSize
+        let ladder: [CGFloat] = mode == .icons ? [32, 48, 64, 96, 128, 176, 256] : [16, 20, 24, 32, 40, 48, 64]
+        let current = mode == .icons ? gridIconSize : listIconSize
         let next = bigger ? ladder.first { $0 > current + 0.5 } ?? ladder.last! : ladder.last { $0 < current - 0.5 } ?? ladder.first!
-        if mode == .details { listIconSize = next } else { gridIconSize = next }
+        if mode == .icons { gridIconSize = next } else { listIconSize = next }
     }
 
     /// Optional columns, in table order. Name is always shown; Date Last Opened only in Recents.
@@ -88,6 +91,7 @@ final class Settings: ObservableObject {
         // Search results never ask for a remembered view; older versions stored one per search.
         folderViews = (defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:])
             .filter { !$0.key.hasPrefix("bamboo://search") }
+        folderGroups = defaults.dictionary(forKey: "folderGroups") as? [String: String] ?? [:]
         listIconSize = CGFloat(defaults.object(forKey: "listIconSize") as? Double ?? 16).clamped(to: Self.listIconRange)
         gridIconSize = CGFloat(defaults.object(forKey: "gridIconSize") as? Double ?? 64).clamped(to: Self.gridIconRange)
         relativeDates = defaults.bool(forKey: "relativeDates")
@@ -104,7 +108,8 @@ final class Settings: ObservableObject {
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
         collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? [])
-        headerButtons = defaults.stringArray(forKey: "headerButtons")?.compactMap(HeaderButton.init(rawValue:)) ?? HeaderButton.standard
+        headerButtons = HeaderButton.saved(defaults.stringArray(forKey: "headerExtras"), before: defaults.stringArray(forKey: "headerButtons"))
+        browserColumnWidth = CGFloat(defaults.object(forKey: "browserColumnWidth") as? Double ?? 220).clamped(to: Self.browserColumnRange)
         let left = defaults.stringArray(forKey: "columns") ?? ["modified", "size", "kind"]
         columns = Set(left)
         columnsRight = Set(defaults.stringArray(forKey: "columnsRight") ?? left)
@@ -123,6 +128,15 @@ final class Settings: ObservableObject {
 
     func viewMode(for url: URL) -> ViewMode {
         folderViews[url.absoluteString].flatMap(ViewMode.init(rawValue:)) ?? defaultViewMode
+    }
+
+    func grouping(for url: URL) -> GroupKey? { folderGroups[url.absoluteString].flatMap(GroupKey.init(rawValue:)) }
+
+    func setGrouping(_ key: GroupKey?, for url: URL) {
+        // As with the view: a search shows its folder's.
+        if case .search = VirtualLocation(url) { return }
+        folderGroups[url.absoluteString] = key?.rawValue
+        defaults.set(folderGroups, forKey: "folderGroups")
     }
 
     func setViewMode(_ mode: ViewMode, for url: URL) {
@@ -173,33 +187,33 @@ enum SidebarSection: String, CaseIterable, Identifiable {
     }
 }
 
-/// A button that can sit in the one-pane header. Whatever is not chosen stays in the ≡ menu.
+/// A button that can be added to the one-pane header (Settings > View). +, View and Two Panes are
+/// always there; everything here is in the menu bar as well.
 enum HeaderButton: String, CaseIterable, Identifiable {
-    case search, newFolder, newTextFile, share, twoPanes, preview, hiddenFiles, reload, connect
+    case newTab, share, reload, preview, connect
     var id: String { rawValue }
-    static let standard: [HeaderButton] = [.search, .newFolder, .share, .twoPanes, .preview, .hiddenFiles, .connect]
+
+    /// `before`: the list that versions up to 0.9.6 kept, when every button of the header could be
+    /// chosen. It held Share, Preview and Connect without anyone asking for them, so of those buttons
+    /// only Reload, which had to be added by hand, says that somebody wants it.
+    static func saved(_ now: [String]?, before: [String]?) -> [HeaderButton] {
+        if let now { return now.compactMap(HeaderButton.init(rawValue:)) }
+        return before?.contains("reload") == true ? [.reload] : []
+    }
     var title: String {
         switch self {
-        case .search: return String(localized: "Search")
-        case .newFolder: return String(localized: "New Folder")
-        case .newTextFile: return String(localized: "New Text File")
+        case .newTab: return String(localized: "New Tab")
         case .share: return String(localized: "Share")
-        case .twoPanes: return String(localized: "Two Panes")
         case .preview: return String(localized: "Preview", comment: "Header button that shows the preview pane")
-        case .hiddenFiles: return String(localized: "Hidden Files")
         case .reload: return String(localized: "Reload")
         case .connect: return String(localized: "Connect to Server")
         }
     }
     var symbol: String {
         switch self {
-        case .search: return "magnifyingglass"
-        case .newFolder: return "folder.badge.plus"
-        case .newTextFile: return "doc.badge.plus"
+        case .newTab: return "plus.square.on.square"
         case .share: return "square.and.arrow.up"
-        case .twoPanes: return "rectangle.split.2x1"
         case .preview: return "sidebar.right"
-        case .hiddenFiles: return "eye"
         case .reload: return "arrow.clockwise"
         case .connect: return "network"
         }

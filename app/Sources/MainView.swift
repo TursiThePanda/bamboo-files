@@ -178,21 +178,16 @@ struct MainView: View {
                     if window.dualPane {
                         // Two panes: an address bar above each pane, the buttons in one menu.
                         DualHeaderBar(window: window, dividerX: dividerX) {
-                            // The same as one pane: the two-panes button, then the ≡ menu in
-                            // a capsule of its own.
-                            HStack(spacing: HeaderBar<EmptyView>.gap) {
-                                twoPanesButton.headerCapsule()
-                                HeaderMenu(window: window, tab: window.activeTab, showPreview: $showPreview,
-                                           connect: openConnect)
-                                    .headerCapsule()
+                            HStack(spacing: 0) {
+                                HeaderMenuButton(kind: .more, window: window, tab: window.activeTab)
+                                twoPanesButton
                             }
+                            .headerCapsule()
                         }
                     } else {
-                        let pane = window.activePane
                         HeaderBar(window: window, tab: window.activeTab,
-                                  newTab: pane.tabs.count > 1 ? nil : { pane.newTab(); window.focus(pane) },
-                                  buttonCount: settings.headerButtons.count, width: headerWidth) { shown in
-                            actionButtons(shown: shown)
+                                  buttonCount: settings.headerButtons.count, width: headerWidth) { fit in
+                            actionButtons(fit)
                         }
                     }
                 }
@@ -251,20 +246,19 @@ struct MainView: View {
 }
 
 extension MainView {
-    /// The one-pane header's buttons: the ones chosen in Settings in one capsule, then the ≡ menu
-    /// with everything in a capsule of its own (David 2026-12-05). Only the first `shown` buttons
-    /// are drawn: the header drops the rest when the window is narrow.
+    /// The capsule at the end of the one-pane header: +, View, the buttons added in Settings that fit,
+    /// and Two Panes; or ≡ with all of it when the window is very narrow.
     @ViewBuilder
-    func actionButtons(shown: Int) -> some View {
-        HStack(spacing: HeaderBar<EmptyView>.gap) {
-            if shown > 0 {
-                HStack(spacing: 0) {
-                    ForEach(settings.headerButtons.prefix(shown)) { button in headerButton(button) }
-                }
-                .headerCapsule()
+    func actionButtons(_ fit: HeaderFit) -> some View {
+        HStack(spacing: 0) {
+            if fit.isMenu {
+                HeaderMenuButton(kind: .more, window: window, tab: window.activeTab)
+            } else {
+                HeaderMenuButton(kind: .new, window: window, tab: window.activeTab)
+                HeaderMenuButton(kind: .view, window: window, tab: window.activeTab)
+                ForEach(settings.headerButtons.prefix(fit.extras)) { button in headerButton(button) }
+                twoPanesButton
             }
-            HeaderMenu(window: window, tab: window.activeTab, showPreview: $showPreview, connect: openConnect)
-                .headerCapsule()
         }
     }
 
@@ -275,38 +269,18 @@ extension MainView {
     func headerButton(_ button: HeaderButton) -> some View {
         let tab = window.activeTab
         switch button {
-        case .search:
-            Button { tab.searchText == nil ? tab.startSearch() : tab.endSearch() } label: { HeaderSymbol(button.symbol, label: button.title) }
-                .accessibilityLabel(button.title)
-                .buttonStyle(HeaderIconButtonStyle(selected: tab.searchText != nil))
-                .disabled(!tab.canSearch)
-                .help(tab.canSearch ? Tips.search : Tips.searchNotHere)
-        case .newFolder:
-            Button { FileActions.newFolder(in: tab) } label: { HeaderSymbol(button.symbol, label: button.title) }
+        case .newTab:
+            Button { window.activePane.newTab() } label: { HeaderSymbol(button.symbol, label: button.title) }
                 .accessibilityLabel(button.title)
                 .buttonStyle(HeaderIconButtonStyle())
-                .disabled(tab.isVirtual)
-                .help(Tips.newFolder)
-        case .newTextFile:
-            Button { FileActions.newTextFile(in: tab) } label: { HeaderSymbol(button.symbol, label: button.title) }
-                .accessibilityLabel(button.title)
-                .buttonStyle(HeaderIconButtonStyle())
-                .disabled(tab.isVirtual)
-                .help(Tips.newTextFile)
+                .help(Tips.newTab)
         case .share:
             ShareButton(tab: tab)
-        case .twoPanes:
-            twoPanesButton
         case .preview:
             Button { showPreview.toggle() } label: { HeaderSymbol(button.symbol, label: button.title) }
                 .accessibilityLabel(button.title)
                 .buttonStyle(HeaderIconButtonStyle(selected: showPreview))
                 .help(showPreview ? Tips.previewOff : Tips.previewOn)
-        case .hiddenFiles:
-            Button { settings.showHidden.toggle() } label: { HeaderSymbol(button.symbol, label: button.title) }
-                .accessibilityLabel(button.title)
-                .buttonStyle(HeaderIconButtonStyle(selected: settings.showHidden))
-                .help(settings.showHidden ? Tips.hiddenOff : Tips.hiddenOn)
         case .reload:
             Button { tab.reloadByUser() } label: { HeaderSymbol(button.symbol, label: button.title) }
                 .accessibilityLabel(button.title)
@@ -321,9 +295,10 @@ extension MainView {
     }
 
     var twoPanesButton: some View {
-        Button { window.dualPane.toggle() } label: { HeaderSymbol("rectangle.split.2x1", label: String(localized: "Two Panes")) }
+        Button { window.dualPane.toggle() } label: { HeaderSymbol(ViewActions.Symbol.twoPanes, label: String(localized: "Two Panes")) }
             .accessibilityLabel(String(localized: "Two Panes"))
-            .buttonStyle(HeaderIconButtonStyle(selected: window.dualPane))
+            .accessibilityAddTraits(window.dualPane ? .isSelected : [])
+            .buttonStyle(HeaderIconButtonStyle(filled: window.dualPane))
             .help(window.dualPane ? Tips.onePane : Tips.twoPanes)
     }
 

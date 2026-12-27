@@ -144,7 +144,7 @@ private struct ViewSettings: View {
                 Picker("New folders open in", selection: $settings.defaultViewMode) {
                     ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
                 }
-                LabeledContent("Icon size in Details") {
+                LabeledContent("Icon size in Details, Columns and List") {
                     Slider(value: $settings.listIconSize, in: Settings.listIconRange, step: 4)
                 }
                 LabeledContent("Icon size in Icons") {
@@ -283,7 +283,7 @@ private struct HeaderSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Buttons in the header").font(.headline)
+            Text("More buttons in the header").font(.headline)
             List {
                 ForEach(settings.headerButtons) { button in
                     row(button, on: true)
@@ -298,12 +298,12 @@ private struct HeaderSettings: View {
             // As tall as its rows, so that none is hidden; the whole pane scrolls when it is too long.
             .scrollDisabled(true)
             .frame(height: CGFloat(HeaderButton.allCases.count) * 30 + 8)
-            Text("Drag the ticked buttons to change their order. Everything is also in the ≡ menu at the end of the header. With two panes only the ≡ menu is shown.")
+            Text("The header always has the arrows, the path with the search, +, View and Two Panes. Tick what you want between View and Two Panes, and drag the ticked buttons to change their order. They are shown with one pane, as long as they fit.")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
-                Button("Restore Defaults") { settings.headerButtons = HeaderButton.standard }
+                Button("Restore Defaults") { settings.headerButtons = [] }
             }
         }
         // Little room above: the form over it already has its own.

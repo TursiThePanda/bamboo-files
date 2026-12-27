@@ -20,8 +20,7 @@ extension AppDelegate: NSMenuItemValidation {
             if let editor = TextEditing.editor { editor.selectAll(nil); return }
             if Self.frontTab?.isEditingPath == true { return }
             guard let tab = Self.frontTab else { return }
-            tab.selection = Set(tab.items.map(\.url))
-            QuickLook.shared.update(tab.selectedURLs)
+            tab.selectAll()
         }
     }
 

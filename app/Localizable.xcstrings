@@ -381,6 +381,47 @@
         }
       }
     },
+    "“%@” has changes that are not on the server" : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ má změny, které nejsou na serveru"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ enthält Änderungen, die nicht auf dem Server sind"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» tiene cambios que no están en el servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » contient des modifications absentes du serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ha modifiche che non sono sul server"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” zawiera zmiany, których nie ma na serwerze"
+          }
+        }
+      }
+    },
     "“%@” in %@" : {
       "comment" : "Search results title: the search text, then a folder name",
       "localizations" : {
@@ -424,6 +465,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@” w folderze %@"
+          }
+        }
+      }
+    },
+    "“%@” is already there. A phone does not tell upper and lower case apart, so it would be replaced." : {
+      "comment" : "%@ is the name of a file on the phone",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ už tam je. Telefon nerozlišuje velká a malá písmena, takže by se přepsal."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist bereits vorhanden. Ein Telefon unterscheidet nicht zwischen Groß- und Kleinschreibung, die Datei würde also ersetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» ya está ahí. Un teléfono no distingue mayúsculas de minúsculas, así que se reemplazaría."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » s’y trouve déjà. Un téléphone ne distingue pas les majuscules des minuscules, l’élément serait donc remplacé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è già presente. Un telefono non distingue tra maiuscole e minuscole, quindi verrebbe sostituito."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” już tam jest. Telefon nie rozróżnia wielkich i małych liter, więc element zostałby zastąpiony."
           }
         }
       }
@@ -547,6 +629,129 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@” jest niedostępny"
+          }
+        }
+      }
+    },
+    "“%@” was not deleted: it was changed outside the viewer, or could not be checked." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ se nesmazal: změnil se mimo prohlížeč, nebo ho nešlo ověřit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde nicht gelöscht: Die Datei wurde außerhalb der Bildanzeige geändert oder konnte nicht geprüft werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no se ha eliminado: se modificó fuera del visor o no se pudo comprobar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’a pas été supprimé : le fichier a été modifié hors de la visionneuse ou n’a pas pu être vérifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è stato eliminato: è stato modificato fuori dal visualizzatore o non è stato possibile controllarlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie usunięto „%@”: plik zmieniono poza przeglądarką lub nie udało się go sprawdzić."
+          }
+        }
+      }
+    },
+    "“%@” was not moved: it was changed outside the viewer, or could not be checked." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ se nepřesunul: změnil se mimo prohlížeč, nebo ho nešlo ověřit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde nicht bewegt: Die Datei wurde außerhalb der Bildanzeige geändert oder konnte nicht geprüft werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no se ha movido: se modificó fuera del visor o no se pudo comprobar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’a pas été déplacé : le fichier a été modifié hors de la visionneuse ou n’a pas pu être vérifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è stato spostato: è stato modificato fuori dal visualizzatore o non è stato possibile controllarlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie przeniesiono „%@”: plik zmieniono poza przeglądarką lub nie udało się go sprawdzić."
+          }
+        }
+      }
+    },
+    "“%@” was not renamed: it was changed outside the viewer, or could not be checked." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ se nepřejmenoval: změnil se mimo prohlížeč, nebo ho nešlo ověřit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde nicht umbenannt: Die Datei wurde außerhalb der Bildanzeige geändert oder konnte nicht geprüft werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no se ha renombrado: se modificó fuera del visor o no se pudo comprobar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’a pas été renommé : le fichier a été modifié hors de la visionneuse ou n’a pas pu être vérifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è stato rinominato: è stato modificato fuori dal visualizzatore o non è stato possibile controllarlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie zmieniono nazwy „%@”: plik zmieniono poza przeglądarką lub nie udało się go sprawdzić."
           }
         }
       }
@@ -710,328 +915,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "(%lld mm pełna klatka)"
-          }
-        }
-      }
-    },
-    "A bucket name has 3 to 63 characters: lowercase letters a–z, digits, hyphens and dots. It begins and ends with a letter or a digit." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Název bucketu má 3 až 63 znaků: malá písmena a–z, číslice, pomlčky a tečky. Začíná a končí písmenem nebo číslicí."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Bucket-Name hat 3 bis 63 Zeichen: Kleinbuchstaben a–z, Ziffern, Bindestriche und Punkte. Er beginnt und endet mit einem Buchstaben oder einer Ziffer."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El nombre de un bucket tiene de 3 a 63 caracteres: letras minúsculas a–z, cifras, guiones y puntos. Empieza y termina con una letra o una cifra."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le nom d’un bucket compte de 3 à 63 caractères : lettres minuscules a–z, chiffres, traits d’union et points. Il commence et se termine par une lettre ou un chiffre."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il nome di un bucket ha da 3 a 63 caratteri: lettere minuscole a–z, cifre, trattini e punti. Inizia e finisce con una lettera o una cifra."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nazwa zasobnika ma od 3 do 63 znaków: małe litery a–z, cyfry, łączniki i kropki. Zaczyna się i kończy literą lub cyfrą."
-          }
-        }
-      }
-    },
-    "Bamboo will not try again by itself until you connect or edit the server." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo to samo znovu nezkusí, dokud se k serveru nepřipojíte ručně nebo ho neupravíte."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo versucht es nicht von selbst erneut, bis Sie den Server verbinden oder bearbeiten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo no volverá a intentarlo por sí solo hasta que conecte o edite el servidor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo ne réessaiera pas de lui-même tant que vous n’aurez pas connecté ou modifié le serveur."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo non riproverà da solo finché non colleghi o modifichi il server."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo nie spróbuje ponownie sam, dopóki nie połączysz się z serwerem lub go nie zmienisz."
-          }
-        }
-      }
-    },
-    "Could not create the bucket" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bucket se nepodařilo vytvořit"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Bucket konnte nicht erstellt werden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo crear el bucket"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de créer le bucket"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile creare il bucket"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie udało się utworzyć zasobnika"
-          }
-        }
-      }
-    },
-    "Create" : {
-      "comment" : "Button: make the bucket",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vytvořit"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstellen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crear"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utwórz"
-          }
-        }
-      }
-    },
-    "Name of the new bucket (it cannot be changed later)" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Název nového bucketu (později ho nelze změnit)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name des neuen Buckets (kann später nicht geändert werden)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nombre del nuevo bucket (no se puede cambiar después)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nom du nouveau bucket (il ne pourra pas être modifié ensuite)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nome del nuovo bucket (non si può cambiare in seguito)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nazwa nowego zasobnika (później nie można jej zmienić)"
-          }
-        }
-      }
-    },
-    "The change stopped halfway: the item may now be called “%@”, in its old folder or in the new one." : {
-      "comment" : "Phone; %@ is a file or folder name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Změna se zastavila v půlce: položka se teď může jmenovat „%@“, ve staré nebo v nové složce."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Änderung brach auf halbem Weg ab: Das Objekt heißt jetzt vielleicht „%@“, im alten oder im neuen Ordner."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El cambio se detuvo a medias: puede que el elemento se llame ahora «%@», en su carpeta anterior o en la nueva."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La modification s’est arrêtée à mi-chemin : l’élément s’appelle peut-être maintenant « %@ », dans son ancien dossier ou dans le nouveau."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La modifica si è interrotta a metà: ora l’elemento potrebbe chiamarsi “%@”, nella vecchia cartella o in quella nuova."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zmiana zatrzymała się w połowie: element może się teraz nazywać „%@”, w starym folderze lub w nowym."
-          }
-        }
-      }
-    },
-    "The viewer could not check the file on disk. Nothing was done; the picture is loaded again." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prohlížeč nemohl soubor na disku ověřit. Nic se nestalo; obrázek se načítá znovu."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Betrachter konnte die Datei auf dem Datenträger nicht prüfen. Es wurde nichts getan; das Bild wird neu geladen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El visor no pudo comprobar el archivo en el disco. No se hizo nada; la imagen se vuelve a cargar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le visualiseur n’a pas pu vérifier le fichier sur le disque. Rien n’a été fait ; l’image est rechargée."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il visualizzatore non ha potuto controllare il file sul disco. Non è stato fatto nulla; l’immagine viene ricaricata."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przeglądarka nie mogła sprawdzić pliku na dysku. Nic nie zostało zrobione; obraz jest ładowany ponownie."
-          }
-        }
-      }
-    },
-    "This file was changed or replaced outside the viewer. Nothing was done; the picture is loaded again." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soubor byl mimo prohlížeč změněn nebo nahrazen. Nic se nestalo; obrázek se načítá znovu."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Datei wurde außerhalb des Betrachters geändert oder ersetzt. Es wurde nichts getan; das Bild wird neu geladen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este archivo se modificó o se sustituyó fuera del visor. No se hizo nada; la imagen se vuelve a cargar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce fichier a été modifié ou remplacé en dehors du visualiseur. Rien n’a été fait ; l’image est rechargée."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo file è stato modificato o sostituito al di fuori del visualizzatore. Non è stato fatto nulla; l’immagine viene ricaricata."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plik został zmieniony lub zastąpiony poza przeglądarką. Nic nie zostało zrobione; obraz jest ładowany ponownie."
           }
         }
       }
@@ -3225,6 +3108,12 @@
         }
       }
     },
+    "1 GB and More" : {
+      "comment" : "Heading of a group of files by size"
+    },
+    "1 MB to 100 MB" : {
+      "comment" : "Heading of a group of files by size"
+    },
     "1:1" : {
       "shouldTranslate" : false
     },
@@ -3268,6 +3157,9 @@
         }
       }
     },
+    "100 MB to 1 GB" : {
+      "comment" : "Heading of a group of files by size"
+    },
     "A bucket cannot be renamed." : {
       "localizations" : {
         "cs" : {
@@ -3304,6 +3196,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie można zmienić nazwy zasobnika."
+          }
+        }
+      }
+    },
+    "A bucket name has 3 to 63 characters: lowercase letters a–z, digits, hyphens and dots. It begins and ends with a letter or a digit." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Název bucketu má 3 až 63 znaků: malá písmena a–z, číslice, pomlčky a tečky. Začíná a končí písmenem nebo číslicí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Bucket-Name hat 3 bis 63 Zeichen: Kleinbuchstaben a–z, Ziffern, Bindestriche und Punkte. Er beginnt und endet mit einem Buchstaben oder einer Ziffer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nombre de un bucket tiene de 3 a 63 caracteres: letras minúsculas a–z, cifras, guiones y puntos. Empieza y termina con una letra o una cifra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom d’un bucket compte de 3 à 63 caractères : lettres minuscules a–z, chiffres, traits d’union et points. Il commence et se termine par une lettre ou un chiffre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome di un bucket ha da 3 a 63 caratteri: lettere minuscole a–z, cifre, trattini e punti. Inizia e finisce con una lettera o una cifra."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa zasobnika ma od 3 do 63 znaków: małe litery a–z, cyfry, łączniki i kropki. Zaczyna się i kończy literą lub cyfrą."
           }
         }
       }
@@ -3464,6 +3396,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folder o tej nazwie już istnieje w telefonie."
+          }
+        }
+      }
+    },
+    "A link inside leads back into the folder itself, so it cannot be copied: %@" : {
+      "comment" : "%@ is the path of the link on the server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odkaz uvnitř vede zpět do téže složky, proto ji nelze zkopírovat: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Link darin führt zurück in den Ordner selbst, deshalb lässt er sich nicht kopieren: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un enlace dentro vuelve a la propia carpeta, por eso no se puede copiar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un lien à l’intérieur ramène au dossier lui-même, il ne peut donc pas être copié : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un collegamento all’interno riporta alla cartella stessa, quindi non può essere copiata: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dowiązanie wewnątrz prowadzi z powrotem do tego samego folderu, więc nie można go skopiować: %@"
           }
         }
       }
@@ -3865,6 +3838,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reguła o nazwie „%@” już istnieje"
+          }
+        }
+      }
+    },
+    "A server on the way asks:" : {
+      "comment" : "Title when a ProxyJump host, not the opened server, asks; its question follows",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mezilehlý server se ptá:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Server auf dem Weg fragt:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un servidor intermedio pregunta:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un serveur intermédiaire demande :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un server intermedio chiede:"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer pośredni pyta:"
           }
         }
       }
@@ -4752,6 +4766,49 @@
         }
       }
     },
+    "After the question they could not be confirmed as the same files (changed, replaced, gone or not reachable), so they were kept:" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po dotazu se nepodařilo potvrdit, že jde o tytéž soubory (změněné, nahrazené, zmizelé nebo nedostupné), proto zůstaly:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach der Rückfrage ließ sich nicht bestätigen, dass es noch dieselben Dateien sind (geändert, ersetzt, verschwunden oder nicht erreichbar); sie wurden deshalb behalten:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tras la pregunta no se pudo confirmar que fueran los mismos archivos (modificados, reemplazados, desaparecidos o inaccesibles), así que se conservaron:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après la question, il n’a pas été possible de confirmer qu’il s’agissait des mêmes fichiers (modifiés, remplacés, disparus ou inaccessibles) ; ils ont donc été conservés :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo la domanda non è stato possibile confermare che fossero gli stessi file (modificati, sostituiti, scomparsi o non raggiungibili), quindi sono stati conservati:"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po pytaniu nie udało się potwierdzić, że to te same pliki (zmienione, zastąpione, zniknęły lub są niedostępne), więc je zachowano:"
+          }
+        }
+      }
+    },
+    "After Today" : {
+      "comment" : "Heading of a group of files by date: the date is in the future"
+    },
     "Album" : {
       "localizations" : {
         "cs" : {
@@ -4831,6 +4888,9 @@
           }
         }
       }
+    },
+    "All" : {
+      "comment" : "Select menu: select every item"
     },
     "Allow its file system extension" : {
       "localizations" : {
@@ -5029,47 +5089,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "W międzyczasie pojawiła się tam rzecz o nazwie „%@”. Pozostała bez zmian, a ta nie została skopiowana."
-          }
-        }
-      }
-    },
-    "“%@” is already there. A phone does not tell upper and lower case apart, so it would be replaced." : {
-      "comment" : "%@ is the name of a file on the phone",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ už tam je. Telefon nerozlišuje velká a malá písmena, takže by se přepsal."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ ist bereits vorhanden. Ein Telefon unterscheidet nicht zwischen Groß- und Kleinschreibung, die Datei würde also ersetzt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» ya está ahí. Un teléfono no distingue mayúsculas de minúsculas, así que se reemplazaría."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » s’y trouve déjà. Un téléphone ne distingue pas les majuscules des minuscules, l’élément serait donc remplacé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” è già presente. Un telefono non distingue tra maiuscole e minuscole, quindi verrebbe sostituito."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@” już tam jest. Telefon nie rozróżnia wielkich i małych liter, więc element zostałby zastąpiony."
           }
         }
       }
@@ -6640,6 +6659,46 @@
         }
       }
     },
+    "Bamboo Files is still working. Quit anyway?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files ještě pracuje. Přesto ukončit?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files arbeitet noch. Trotzdem beenden?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files todavía está trabajando. ¿Salir de todos modos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files est encore en train de travailler. Quitter quand même ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files sta ancora lavorando. Uscire comunque?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo Files jeszcze pracuje. Zakończyć mimo to?"
+          }
+        }
+      }
+    },
     "Bamboo Files on GitHub" : {
       "localizations" : {
         "cs" : {
@@ -6837,6 +6896,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bamboo zachował kopię nieczytelnych danych. Dopóki pozostają nieczytelne, zmiany nie są zapisywane. Zaczęcie nowej listy zastąpi zapisane dane."
+          }
+        }
+      }
+    },
+    "Bamboo will not try again by itself until you connect or edit the server." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo to samo znovu nezkusí, dokud se k serveru nepřipojíte ručně nebo ho neupravíte."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo versucht es nicht von selbst erneut, bis Sie den Server verbinden oder bearbeiten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo no volverá a intentarlo por sí solo hasta que conecte o edite el servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo ne réessaiera pas de lui-même tant que vous n’aurez pas connecté ou modifié le serveur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo non riproverà da solo finché non colleghi o modifichi il server."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bamboo nie spróbuje ponownie sam, dopóki nie połączysz się z serwerem lub go nie zmienisz."
           }
         }
       }
@@ -7725,6 +7824,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie można otworzyć tego folderu"
+          }
+        }
+      }
+    },
+    "Cannot tell where the link leads: %@ (%@)" : {
+      "comment" : "%@ is the path of a link on the server, then the reason",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelze zjistit, kam odkaz vede: %@ (%@)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es lässt sich nicht feststellen, wohin der Link führt: %@ (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede saber a dónde lleva el enlace: %@ (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de savoir où mène le lien : %@ (%@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile stabilire dove porta il collegamento: %@ (%@)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można ustalić, dokąd prowadzi dowiązanie: %@ (%@)"
           }
         }
       }
@@ -8815,6 +8955,7 @@
       }
     },
     "Columns" : {
+      "comment" : "View mode: one column per folder on the way, as in Finder",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -10965,6 +11106,46 @@
         }
       }
     },
+    "Could not create the bucket" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bucket se nepodařilo vytvořit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bucket konnte nicht erstellt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear el bucket"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le bucket"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile creare il bucket"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się utworzyć zasobnika"
+          }
+        }
+      }
+    },
     "Could not delete “%@”" : {
       "comment" : "%@ is a file name",
       "localizations" : {
@@ -11506,6 +11687,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CR (klasyczny Mac OS)"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "comment" : "Button: make the bucket",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvořit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz"
           }
         }
       }
@@ -14671,6 +14893,9 @@
         }
       }
     },
+    "Empty Files" : {
+      "comment" : "Heading of a group of files by size: 0 bytes"
+    },
     "Empty folder" : {
       "localizations" : {
         "cs" : {
@@ -16134,46 +16359,6 @@
         }
       }
     },
-    "Files and requests travel unencrypted. Anyone on the network can read them and repeat a request for 15 minutes. The secret key itself is never sent." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soubory i požadavky jdou nešifrovaně. Kdokoli v síti je může číst a požadavek po dobu 15 minut zopakovat. Samotný tajný klíč se nikdy neposílá."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dateien und Anfragen werden unverschlüsselt übertragen. Jeder im Netzwerk kann sie lesen und eine Anfrage 15 Minuten lang wiederholen. Der geheime Schlüssel selbst wird nie gesendet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los archivos y las solicitudes viajan sin cifrar. Cualquiera en la red puede leerlos y repetir una solicitud durante 15 minutos. La clave secreta nunca se envía."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les fichiers et les requêtes circulent sans chiffrement. Toute personne sur le réseau peut les lire et répéter une requête pendant 15 minutes. La clé secrète elle-même n’est jamais envoyée."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File e richieste viaggiano senza crittografia. Chiunque sulla rete può leggerli e ripetere una richiesta per 15 minuti. La chiave segreta non viene mai inviata."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pliki i żądania są przesyłane bez szyfrowania. Każdy w sieci może je odczytać i powtórzyć żądanie przez 15 minut. Sam klucz tajny nigdy nie jest wysyłany."
-          }
-        }
-      }
-    },
     "Files and requests travel unencrypted, and so does the password if the server signs in with Basic. Anyone on the network can read them." : {
       "comment" : "Warning under the plain-HTTP switch for WebDAV",
       "localizations" : {
@@ -16211,6 +16396,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pliki i żądania są przesyłane bez szyfrowania, a przy logowaniu metodą Basic także hasło. Każdy w sieci może je odczytać."
+          }
+        }
+      }
+    },
+    "Files and requests travel unencrypted. Anyone on the network can read them and repeat a request for 15 minutes. The secret key itself is never sent." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubory i požadavky jdou nešifrovaně. Kdokoli v síti je může číst a požadavek po dobu 15 minut zopakovat. Samotný tajný klíč se nikdy neposílá."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien und Anfragen werden unverschlüsselt übertragen. Jeder im Netzwerk kann sie lesen und eine Anfrage 15 Minuten lang wiederholen. Der geheime Schlüssel selbst wird nie gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos y las solicitudes viajan sin cifrar. Cualquiera en la red puede leerlos y repetir una solicitud durante 15 minutos. La clave secreta nunca se envía."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers et les requêtes circulent sans chiffrement. Toute personne sur le réseau peut les lire et répéter une requête pendant 15 minutes. La clé secrète elle-même n’est jamais envoyée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File e richieste viaggiano senza crittografia. Chiunque sulla rete può leggerli e ripetere una richiesta per 15 minuti. La chiave segreta non viene mai inviata."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki i żądania są przesyłane bez szyfrowania. Każdy w sieci może je odczytać i powtórzyć żądanie przez 15 minut. Sam klucz tajny nigdy nie jest wysyłany."
           }
         }
       }
@@ -16498,6 +16723,47 @@
         }
       }
     },
+    "First connection to a server on the way" : {
+      "comment" : "Title when a ProxyJump host, not the opened server, asks about its key",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "První připojení k mezilehlému serveru"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erste Verbindung zu einem Server auf dem Weg"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primera conexión con un servidor intermedio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Première connexion à un serveur intermédiaire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima connessione a un server intermedio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pierwsze połączenie z serwerem pośrednim"
+          }
+        }
+      }
+    },
     "First letter capitalised" : {
       "localizations" : {
         "cs" : {
@@ -16698,6 +16964,9 @@
           }
         }
       }
+    },
+    "Folders" : {
+      "comment" : "Heading of a group: the folders"
     },
     "Folders deeper than %lld levels were not searched." : {
       "comment" : "Search on a server stopped: the depth limit",
@@ -18020,6 +18289,9 @@
         }
       }
     },
+    "Group By" : {
+      "comment" : "Menu: split the folder into groups by kind, date…"
+    },
     "Group name" : {
       "localizations" : {
         "cs" : {
@@ -18424,6 +18696,7 @@
       }
     },
     "Hide Info" : {
+      "comment" : "Closes the panel with the preview and the details that Get Info opened",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -18824,6 +19097,9 @@
           }
         }
       }
+    },
+    "Icon size in Details, Columns and List" : {
+
     },
     "Icon size in Icons" : {
       "localizations" : {
@@ -19555,6 +19831,12 @@
         }
       }
     },
+    "Invert" : {
+      "comment" : "Select menu: select what is not selected and the other way round"
+    },
+    "Invert Selection" : {
+
+    },
     "It comes in a later build of Bamboo." : {
       "localizations" : {
         "cs" : {
@@ -19726,6 +20008,46 @@
         }
       }
     },
+    "It was deleted outside Bamboo Files. The window is closed because there is nothing left to show." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Byl smazán mimo Bamboo Files. Okno se zavřelo, protože už není co zobrazit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie wurde außerhalb von Bamboo Files gelöscht. Das Fenster wird geschlossen, weil nichts mehr anzuzeigen ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminó fuera de Bamboo Files. La ventana se cierra porque ya no queda nada que mostrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il a été supprimé en dehors de Bamboo Files. La fenêtre se ferme, car il n’y a plus rien à afficher."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È stato eliminato fuori da Bamboo Files. La finestra si chiude perché non c’è più nulla da mostrare."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Został usunięty poza Bamboo Files. Okno się zamyka, bo nie ma już nic do pokazania."
+          }
+        }
+      }
+    },
     "Items that could not be renamed: %lld" : {
       "localizations" : {
         "cs" : {
@@ -19846,6 +20168,47 @@
         }
       }
     },
+    "Keep “.%@”" : {
+      "comment" : "Button; %@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechat „.%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„.%@“ beibehalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener “.%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver « .%@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni “.%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachowaj „.%@”"
+          }
+        }
+      }
+    },
     "Keep Both" : {
       "localizations" : {
         "cs" : {
@@ -19922,6 +20285,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pozostaw foldery na górze"
+          }
+        }
+      }
+    },
+    "Keep the extension “.%@”?" : {
+      "comment" : "%@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechat příponu „.%@“?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateiendung „.%@“ beibehalten?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Mantener la extensión “.%@”?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver l’extension « .%@ » ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenere l’estensione “.%@”?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachować rozszerzenie „.%@”?"
           }
         }
       }
@@ -20410,6 +20814,47 @@
         }
       }
     },
+    "Later" : {
+      "comment" : "Button: do not upload now",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Později"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più tardi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Później"
+          }
+        }
+      }
+    },
     "leave empty to keep the saved one" : {
       "comment" : "Password field placeholder",
       "localizations" : {
@@ -20490,6 +20935,9 @@
           }
         }
       }
+    },
+    "Less than 1 MB" : {
+      "comment" : "Heading of a group of files by size"
     },
     "Let Bamboo Files open all your folders?" : {
       "localizations" : {
@@ -20650,6 +21098,9 @@
           }
         }
       }
+    },
+    "List" : {
+      "comment" : "View mode: names only, flowing on into the next column"
     },
     "Location" : {
       "localizations" : {
@@ -21697,6 +22148,9 @@
         }
       }
     },
+    "More buttons in the header" : {
+
+    },
     "More Options" : {
       "localizations" : {
         "cs" : {
@@ -22687,6 +23141,46 @@
         }
       }
     },
+    "Name of the new bucket (it cannot be changed later)" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Název nového bucketu (později ho nelze změnit)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name des neuen Buckets (kann später nicht geändert werden)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del nuevo bucket (no se puede cambiar después)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du nouveau bucket (il ne pourra pas être modifié ensuite)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome del nuovo bucket (non si può cambiare in seguito)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa nowego zasobnika (później nie można jej zmienić)"
+          }
+        }
+      }
+    },
     "Names that change: %lld of %lld" : {
       "localizations" : {
         "cs" : {
@@ -22847,6 +23341,9 @@
         }
       }
     },
+    "New" : {
+      "comment" : "The + button of the header: New Folder, New Text File"
+    },
     "New empty text file in this folder" : {
       "localizations" : {
         "cs" : {
@@ -22967,6 +23464,9 @@
           }
         }
       }
+    },
+    "New folder or text file" : {
+
     },
     "New Folder With Items" : {
       "comment" : "Name of a folder made from selected items",
@@ -23129,6 +23629,9 @@
           }
         }
       }
+    },
+    "New items, view and sort order of the active pane" : {
+
     },
     "New Name" : {
       "localizations" : {
@@ -23652,6 +24155,9 @@
         }
       }
     },
+    "No Date" : {
+      "comment" : "Heading of a group of files by date: the date is not known"
+    },
     "No file has it." : {
       "comment" : "No file has this tag",
       "localizations" : {
@@ -24056,6 +24562,9 @@
         }
       }
     },
+    "No Tags" : {
+      "comment" : "Heading of a group: items without a tag"
+    },
     "none" : {
       "localizations" : {
         "cs" : {
@@ -24097,7 +24606,7 @@
       }
     },
     "None" : {
-      "comment" : "Tag colour: no colour",
+      "comment" : "Group By menu: no groups\nSelect menu: select nothing\nTag colour: no colour",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -24855,6 +25364,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nic nie przepadło: kopia jest w Niewysłanych plikach. Kliknij, aby otworzyć je w Bamboo Files."
+          }
+        }
+      }
+    },
+    "Nothing was copied, because Bamboo could not check whether an item of this name is already there. %@" : {
+      "comment" : "%@ is the reason, a sentence of its own",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic se nezkopírovalo, protože Bamboo nemohlo ověřit, jestli tam už položka s tímto názvem není. %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts kopiert, weil Bamboo nicht prüfen konnte, ob dort schon ein Objekt mit diesem Namen liegt. %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se copió nada, porque Bamboo no pudo comprobar si ya hay un elemento con ese nombre. %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’a été copié, car Bamboo n’a pas pu vérifier si un élément de ce nom existe déjà. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato copiato nulla, perché Bamboo non ha potuto verificare se esiste già un elemento con questo nome. %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie skopiowano, ponieważ Bamboo nie mogło sprawdzić, czy element o tej nazwie już tam jest. %@"
           }
         }
       }
@@ -25620,6 +26170,47 @@
         }
       }
     },
+    "Open Mine" : {
+      "comment" : "Button: open the edited local copy of a server file",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít moji"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la mía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la mienne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la mia"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz moją"
+          }
+        }
+      }
+    },
     "Open Settings" : {
       "localizations" : {
         "cs" : {
@@ -25696,6 +26287,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwórz Ustawienia systemowe"
+          }
+        }
+      }
+    },
+    "Open the Server's" : {
+      "comment" : "Button: open the server's version of a file",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít ze serveru"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version vom Server öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la del servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir celle du serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri quella del server"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz z serwera"
           }
         }
       }
@@ -25856,6 +26488,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwórz za pomocą: %@"
+          }
+        }
+      }
+    },
+    "Open your version and upload it, or open the one on the server? Your version then goes to the Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít vaši verzi a nahrát ji, nebo otevřít tu ze serveru? Vaše verze se pak přesune do koše."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Version öffnen und hochladen oder die auf dem Server öffnen? Ihre Version kommt dann in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Abrir tu versión y subirla, o abrir la del servidor? En ese caso, tu versión irá a la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir votre version et l’envoyer, ou ouvrir celle du serveur ? Votre version ira alors à la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprire la tua versione e caricarla, o aprire quella sul server? In quel caso la tua versione va nel Cestino."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otworzyć Twoją wersję i ją wysłać, czy otworzyć tę z serwera? Twoja wersja trafi wtedy do Kosza."
+          }
+        }
+      }
+    },
+    "Open your version, or the one on the server? Your version then goes to the Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít vaši verzi, nebo tu ze serveru? Vaše verze se pak přesune do koše."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Version öffnen oder die auf dem Server? Ihre Version kommt dann in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Abrir tu versión o la del servidor? En ese caso, tu versión irá a la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir votre version ou celle du serveur ? Votre version ira alors à la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprire la tua versione o quella sul server? In quel caso la tua versione va nel Cestino."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otworzyć Twoją wersję czy tę z serwera? Twoja wersja trafi wtedy do Kosza."
           }
         }
       }
@@ -26102,7 +26814,7 @@
       }
     },
     "Other" : {
-      "comment" : "Colour group of the space map",
+      "comment" : "Heading of a group: items of an unknown kind",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -26420,6 +27132,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hasło dla %@"
+          }
+        }
+      }
+    },
+    "Password for a server on the way" : {
+      "comment" : "Title when a ProxyJump host, not the opened server, asks; ssh's own question follows",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heslo pro mezilehlý server"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort für einen Server auf dem Weg"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseña para un servidor intermedio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe pour un serveur intermédiaire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password per un server intermedio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasło do serwera pośredniego"
           }
         }
       }
@@ -27600,6 +28353,12 @@
         }
       }
     },
+    "Previous 7 Days" : {
+      "comment" : "Heading of a group of files by date"
+    },
+    "Previous 30 Days" : {
+      "comment" : "Heading of a group of files by date"
+    },
     "Previous picture" : {
       "localizations" : {
         "cs" : {
@@ -27958,6 +28717,87 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Szybki przegląd"
+          }
+        }
+      }
+    },
+    "Quit" : {
+      "comment" : "Button: quit the app although work is going on",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esci"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończ"
+          }
+        }
+      }
+    },
+    "Quit before your changes are on the server?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit dřív, než budou vaše změny na serveru?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden, bevor Ihre Änderungen auf dem Server sind?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Salir antes de que tus cambios estén en el servidor?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter avant que vos modifications soient sur le serveur ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uscire prima che le tue modifiche siano sul server?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończyć, zanim zmiany trafią na serwer?"
           }
         }
       }
@@ -28762,6 +29602,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń"
+          }
+        }
+      }
+    },
+    "Remove “.%@”" : {
+      "comment" : "Button; %@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odebrat „.%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„.%@“ entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar “.%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer « .%@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi “.%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń „.%@”"
           }
         }
       }
@@ -31969,6 +32850,9 @@
         }
       }
     },
+    "Select" : {
+      "comment" : "Context menu: Select > All, None, Invert"
+    },
     "Select a file to see a preview" : {
       "localizations" : {
         "cs" : {
@@ -32008,6 +32892,9 @@
           }
         }
       }
+    },
+    "Select None" : {
+
     },
     "Separator" : {
       "localizations" : {
@@ -32539,6 +33426,9 @@
           }
         }
       }
+    },
+    "Show Columns" : {
+      "comment" : "Menu: which columns the Details view has"
     },
     "Show hidden files" : {
       "localizations" : {
@@ -33465,6 +34355,88 @@
         }
       }
     },
+    "Some items could not be copied, so they were left in the original folder: %@" : {
+      "comment" : "After a move; %@ is a list of file names",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky nešlo zkopírovat, proto zůstaly v původní složce: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte konnten nicht kopiert werden und wurden im ursprünglichen Ordner belassen: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos no se pudieron copiar y se dejaron en la carpeta original: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments n’ont pas pu être copiés et ont été laissés dans le dossier d’origine : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi non sono stati copiati e sono rimasti nella cartella originale: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektórych elementów nie udało się skopiować, dlatego zostały w pierwotnym folderze: %@"
+          }
+        }
+      }
+    },
+    "Some items could not be copied: %@" : {
+      "comment" : "%@ is a list of file names",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky nešlo zkopírovat: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte konnten nicht kopiert werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos no se pudieron copiar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments n’ont pas pu être copiés : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi non sono stati copiati: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektórych elementów nie udało się skopiować: %@"
+          }
+        }
+      }
+    },
     "Some items could not be deleted" : {
       "localizations" : {
         "cs" : {
@@ -33741,6 +34713,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niektóre rzeczy pozostały na miejscu"
+          }
+        }
+      }
+    },
+    "Some items were not deleted" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky nebyly smazány"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte wurden nicht gelöscht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos no se eliminaron"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments n’ont pas été supprimés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi non sono stati eliminati"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektóre elementy nie zostały usunięte"
           }
         }
       }
@@ -35478,6 +36490,87 @@
         }
       }
     },
+    "The change stopped halfway: the item may now be called “%@”, in its old folder or in the new one." : {
+      "comment" : "Phone; %@ is a file or folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změna se zastavila v půlce: položka se teď může jmenovat „%@“, ve staré nebo v nové složce."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Änderung brach auf halbem Weg ab: Das Objekt heißt jetzt vielleicht „%@“, im alten oder im neuen Ordner."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cambio se detuvo a medias: puede que el elemento se llame ahora «%@», en su carpeta anterior o en la nueva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La modification s’est arrêtée à mi-chemin : l’élément s’appelle peut-être maintenant « %@ », dans son ancien dossier ou dans le nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La modifica si è interrotta a metà: ora l’elemento potrebbe chiamarsi “%@”, nella vecchia cartella o in quella nuova."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmiana zatrzymała się w połowie: element może się teraz nazywać „%@”, w starym folderze lub w nowym."
+          }
+        }
+      }
+    },
+    "The changes were saved on this Mac but did not reach the server. Until they do, your version is kept here." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Změny se uložily na tomto Macu, ale na server nedorazily. Dokud tam nebudou, vaše verze zůstává tady."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Änderungen wurden auf diesem Mac gesichert, haben den Server aber nicht erreicht. Bis dahin bleibt Ihre Version hier erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cambios se guardaron en este Mac, pero no llegaron al servidor. Hasta entonces, tu versión se conserva aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications ont été enregistrées sur ce Mac, mais ne sont pas arrivées sur le serveur. En attendant, votre version est conservée ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche sono state salvate su questo Mac ma non sono arrivate al server. Fino ad allora la tua versione resta qui."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmiany zapisano na tym Macu, ale nie dotarły na serwer. Do tego czasu Twoja wersja pozostaje tutaj."
+          }
+        }
+      }
+    },
     "The checksums are different" : {
       "localizations" : {
         "cs" : {
@@ -35800,6 +36893,47 @@
         }
       }
     },
+    "The copy is incomplete. What arrived is left in %@" : {
+      "comment" : "%@ is the path of the unfinished copy",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie je neúplná. To, co se stihlo zkopírovat, zůstalo v: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kopie ist unvollständig. Was angekommen ist, bleibt hier liegen: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia está incompleta. Lo que llegó se ha dejado en: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie est incomplète. Ce qui est arrivé est resté dans : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia è incompleta. Ciò che è arrivato è rimasto in: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia jest niekompletna. To, co zdążyło dotrzeć, zostało w: %@"
+          }
+        }
+      }
+    },
     "The downloaded installer is not signed by the macFUSE developer, so it was not opened." : {
       "localizations" : {
         "cs" : {
@@ -36038,6 +37172,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obecny plik trafi do kosza."
+          }
+        }
+      }
+    },
+    "The file on the server may be incomplete now (%@). Your version is complete beside it, as %@." : {
+      "comment" : "First %@ is an error, second a file name on a server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor na serveru teď může být neúplný (%1$@). Vaše verze je celá vedle něj jako %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei auf dem Server ist jetzt möglicherweise unvollständig (%1$@). Ihre Version liegt vollständig daneben als %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que el archivo del servidor esté ahora incompleto (%1$@). Tu versión está completa junto a él, como %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier sur le serveur est peut-être incomplet maintenant (%1$@). Votre version est complète à côté, sous le nom %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file sul server ora potrebbe essere incompleto (%1$@). La tua versione è completa accanto, come %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik na serwerze może być teraz niekompletny (%1$@). Twoja wersja jest w całości obok niego jako %2$@."
+          }
+        }
+      }
+    },
+    "The file on the server may be incomplete now (%@). Your version is complete on this Mac." : {
+      "comment" : "%@ is an error",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor na serveru teď může být neúplný (%@). Vaše verze je celá na tomto Macu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei auf dem Server ist jetzt möglicherweise unvollständig (%@). Ihre Version liegt vollständig auf diesem Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que el archivo del servidor esté ahora incompleto (%@). Tu versión está completa en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier sur le serveur est peut-être incomplet maintenant (%@). Votre version est complète sur ce Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file sul server ora potrebbe essere incompleto (%@). La tua versione è completa su questo Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik na serwerze może być teraz niepełny (%@). Twoja wersja jest kompletna na tym Macu."
           }
         }
       }
@@ -36324,6 +37540,9 @@
         }
       }
     },
+    "The header always has the arrows, the path with the search, +, View and Two Panes. Tick what you want between View and Two Panes, and drag the ticked buttons to change their order. They are shown with one pane, as long as they fit." : {
+
+    },
     "The item was moved or deleted since, or you may not change it." : {
       "localizations" : {
         "cs" : {
@@ -36360,6 +37579,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Element został w międzyczasie przeniesiony lub usunięty albo nie możesz go zmieniać."
+          }
+        }
+      }
+    },
+    "The items arrived, but the original folder “%@” could not be removed. There may be items in it that Bamboo cannot show." : {
+      "comment" : "After a move; %@ is a folder name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položky dorazily, ale původní složku „%@“ nešlo odstranit. Mohou v ní být položky, které Bamboo neumí zobrazit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Objekte sind angekommen, aber der ursprüngliche Ordner „%@“ konnte nicht entfernt werden. Er enthält möglicherweise Objekte, die Bamboo nicht anzeigen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los elementos llegaron, pero no se pudo eliminar la carpeta original «%@». Puede contener elementos que Bamboo no puede mostrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les éléments sont arrivés, mais le dossier d’origine « %@ » n’a pas pu être supprimé. Il contient peut-être des éléments que Bamboo ne peut pas afficher."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli elementi sono arrivati, ma non è stato possibile rimuovere la cartella originale “%@”. Potrebbe contenere elementi che Bamboo non può mostrare."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementy dotarły, ale nie udało się usunąć pierwotnego folderu „%@”. Mogą w nim być elementy, których Bamboo nie potrafi pokazać."
           }
         }
       }
@@ -36564,6 +37824,47 @@
         }
       }
     },
+    "The move did not finish (%@). A part may be in %@, the rest is in %@. Nothing was deleted." : {
+      "comment" : "First %@ is an error, the other two are paths on a server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přesun se nedokončil (%1$@). Část může být v %2$@, zbytek je v %3$@. Nic se nesmazalo."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bewegen wurde nicht abgeschlossen (%1$@). Ein Teil liegt möglicherweise in %2$@, der Rest in %3$@. Es wurde nichts gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El traslado no ha terminado (%1$@). Una parte puede estar en %2$@ y el resto está en %3$@. No se ha eliminado nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le déplacement ne s’est pas terminé (%1$@). Une partie est peut-être dans %2$@, le reste est dans %3$@. Rien n’a été supprimé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo spostamento non è terminato (%1$@). Una parte potrebbe essere in %2$@, il resto è in %3$@. Non è stato eliminato nulla."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenoszenie nie zostało ukończone (%1$@). Część może być w %2$@, reszta jest w %3$@. Niczego nie usunięto."
+          }
+        }
+      }
+    },
     "The name is empty." : {
       "localizations" : {
         "cs" : {
@@ -36687,6 +37988,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nowa kopia jest kompletna, ale nie udało się zmienić jej nazwy (%1$@). Pozostała pod nazwą %2$@."
+          }
+        }
+      }
+    },
+    "The new name “%@” has a different extension. The file may no longer open in the right app." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nový název „%@“ má jinou příponu. Soubor se už nemusí otevřít ve správné aplikaci."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der neue Name „%@“ hat eine andere Dateiendung. Die Datei lässt sich möglicherweise nicht mehr mit dem richtigen Programm öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nuevo nombre “%@” tiene otra extensión. El archivo puede dejar de abrirse con la app correcta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nouveau nom « %@ » a une autre extension. Le fichier risque de ne plus s’ouvrir dans la bonne app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nuovo nome “%@” ha un’estensione diversa. Il file potrebbe non aprirsi più con l’app giusta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowa nazwa „%@” ma inne rozszerzenie. Plik może się już nie otworzyć w odpowiedniej aplikacji."
+          }
+        }
+      }
+    },
+    "The new name “%@” has no extension. Without it the file may not open in the right app." : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nový název „%@“ nemá příponu. Bez ní se soubor nemusí otevřít ve správné aplikaci."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der neue Name „%@“ hat keine Dateiendung. Ohne sie lässt sich die Datei möglicherweise nicht mit dem richtigen Programm öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nuevo nombre “%@” no tiene extensión. Sin ella, el archivo puede no abrirse con la app correcta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nouveau nom « %@ » n’a pas d’extension. Sans elle, le fichier risque de ne pas s’ouvrir dans la bonne app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nuovo nome “%@” non ha estensione. Senza, il file potrebbe non aprirsi con l’app giusta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowa nazwa „%@” nie ma rozszerzenia. Bez niego plik może się nie otworzyć w odpowiedniej aplikacji."
           }
         }
       }
@@ -37048,6 +38431,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się przekonwertować obrazu."
+          }
+        }
+      }
+    },
+    "The replaced item could not be removed completely. What is left of it: %@" : {
+      "comment" : "%@ is a path on a server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrazenou položku se nepodařilo úplně odstranit. Zbylo z ní: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ersetzte Objekt konnte nicht vollständig entfernt werden. Übrig ist: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido eliminar por completo el ítem sustituido. Queda: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’élément remplacé n’a pas pu être entièrement supprimé. Il en reste : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile rimuovere del tutto l’elemento sostituito. Ne resta: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się całkowicie usunąć zastąpionego elementu. Pozostało: %@"
+          }
+        }
+      }
+    },
+    "The replacement could not be finished (%@). The new version is complete as %@. If the old one is missing, it is %@." : {
+      "comment" : "First %@ is an error, the other two are paths on a server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrazení se nepodařilo dokončit (%1$@). Nová verze je celá jako %2$@. Pokud stará chybí, je to %3$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Ersetzen konnte nicht abgeschlossen werden (%1$@). Die neue Version liegt vollständig als %2$@ vor. Falls die alte fehlt, ist sie %3$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido terminar la sustitución (%1$@). La versión nueva está completa como %2$@. Si falta la antigua, es %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le remplacement n’a pas pu être terminé (%1$@). La nouvelle version est complète sous le nom %2$@. Si l’ancienne manque, c’est %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sostituzione non è stata completata (%1$@). La nuova versione è completa come %2$@. Se manca quella vecchia, è %3$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się dokończyć zastępowania (%1$@). Nowa wersja jest kompletna jako %2$@. Jeśli brakuje starej, jest to %3$@."
           }
         }
       }
@@ -39289,6 +40754,46 @@
         }
       }
     },
+    "The viewer could not check the file on disk. Nothing was done; the picture is loaded again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prohlížeč nemohl soubor na disku ověřit. Nic se nestalo; obrázek se načítá znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Betrachter konnte die Datei auf dem Datenträger nicht prüfen. Es wurde nichts getan; das Bild wird neu geladen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El visor no pudo comprobar el archivo en el disco. No se hizo nada; la imagen se vuelve a cargar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le visualiseur n’a pas pu vérifier le fichier sur le disque. Rien n’a été fait ; l’image est rechargée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il visualizzatore non ha potuto controllare il file sul disco. Non è stato fatto nulla; l’immagine viene ricaricata."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeglądarka nie mogła sprawdzić pliku na dysku. Nic nie zostało zrobione; obraz jest ładowany ponownie."
+          }
+        }
+      }
+    },
     "Their names were taken meanwhile, so they were given these names:" : {
       "localizations" : {
         "cs" : {
@@ -39606,6 +41111,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta kopia Bamboo Files została zbudowana bez obsługi telefonów z Androidem."
+          }
+        }
+      }
+    },
+    "This file no longer exists" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento soubor už neexistuje"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei existiert nicht mehr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo ya no existe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’existe plus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non esiste più"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik już nie istnieje"
+          }
+        }
+      }
+    },
+    "This file no longer exists. It was taken out of the strip." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento soubor už neexistuje. Byl vyřazen z pásu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei existiert nicht mehr. Sie wurde aus der Leiste entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo ya no existe. Se quitó de la tira."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’existe plus. Il a été retiré de la bande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non esiste più. È stato tolto dalla striscia."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik już nie istnieje. Usunięto go z paska."
+          }
+        }
+      }
+    },
+    "This file was changed or replaced outside the viewer. Nothing was done; the picture is loaded again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor byl mimo prohlížeč změněn nebo nahrazen. Nic se nestalo; obrázek se načítá znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei wurde außerhalb des Betrachters geändert oder ersetzt. Es wurde nichts getan; das Bild wird neu geladen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo se modificó o se sustituyó fuera del visor. No se hizo nada; la imagen se vuelve a cargar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier a été modifié ou remplacé en dehors du visualiseur. Rien n’a été fait ; l’image est rechargée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file è stato modificato o sostituito al di fuori del visualizzatore. Non è stato fatto nulla; l’immagine viene ricaricata."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik został zmieniony lub zastąpiony poza przeglądarką. Nic nie zostało zrobione; obraz jest ładowany ponownie."
           }
         }
       }
@@ -39932,6 +41557,87 @@
         }
       }
     },
+    "This picture is still being checked, moved or renamed. Wait until it is done." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento obrázek se ještě kontroluje, přesouvá nebo přejmenovává. Počkejte, až to skončí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Bild wird noch geprüft, verschoben oder umbenannt. Warten Sie, bis es fertig ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta imagen aún se está comprobando, moviendo o renombrando. Espere a que termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette image est encore en cours de vérification, de déplacement ou de renommage. Attendez la fin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa immagine è ancora in fase di controllo, spostamento o rinomina. Attendi che finisca."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten obraz jest jeszcze sprawdzany, przenoszony lub przemianowywany. Poczekaj, aż się skończy."
+          }
+        }
+      }
+    },
+    "This server asks for a user name and password. Enter them and connect again. (%d)" : {
+      "comment" : "The number is an error code",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server chce uživatelské jméno a heslo. Zadejte je a připojte se znovu. (%d)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server verlangt einen Benutzernamen und ein Passwort. Geben Sie sie ein und verbinden Sie sich erneut. (%d)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor pide un nombre de usuario y una contraseña. Introdúzcalos y vuelva a conectar. (%d)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur demande un nom d’utilisateur et un mot de passe. Saisissez-les et reconnectez-vous. (%d)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server richiede nome utente e password. Inseriscili e connettiti di nuovo. (%d)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer wymaga nazwy użytkownika i hasła. Wpisz je i połącz się ponownie. (%d)"
+          }
+        }
+      }
+    },
     "This version of Bamboo Files is signed with a certificate. Full Disk Access given to an earlier version still follows the old, weaker signature. In System Settings > Privacy & Security > Full Disk Access, remove Bamboo Files with the minus button, then add it again." : {
       "localizations" : {
         "cs" : {
@@ -40174,6 +41880,9 @@
           }
         }
       }
+    },
+    "Today" : {
+      "comment" : "Heading of a group of files by date"
     },
     "Trash" : {
       "localizations" : {
@@ -40576,6 +42285,9 @@
         }
       }
     },
+    "Unknown Size" : {
+      "comment" : "Heading of a group of files by size"
+    },
     "Unlock %@" : {
       "comment" : "Notification title; the placeholder is a phone's name.",
       "localizations" : {
@@ -40777,6 +42489,47 @@
         }
       }
     },
+    "Upload" : {
+      "comment" : "Button: send edited files to the server",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrát"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochladen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyślij"
+          }
+        }
+      }
+    },
     "Upload “%@”?" : {
       "comment" : "%@ is a file name",
       "localizations" : {
@@ -40898,6 +42651,87 @@
         }
       }
     },
+    "Upload your changes to “%@”?" : {
+      "comment" : "%@ is a file name",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrát vaše změny v souboru „%@“?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Änderungen an „%@“ hochladen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Subir tus cambios en «%@»?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer vos modifications de « %@ » ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricare le tue modifiche a “%@”?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysłać zmiany w pliku „%@”?"
+          }
+        }
+      }
+    },
+    "Upload your changes to %lld files?" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrát vaše změny do %lld souborů?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Änderungen an %lld Dateien hochladen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Subir tus cambios en %lld archivos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer vos modifications de %lld fichiers ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricare le tue modifiche a %lld file?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysłać zmiany w %lld plikach?"
+          }
+        }
+      }
+    },
     "UPPER CASE" : {
       "localizations" : {
         "cs" : {
@@ -40934,6 +42768,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WIELKIE LITERY"
+          }
+        }
+      }
+    },
+    "Use “.%@”" : {
+      "comment" : "Button; %@ is a file extension without its dot",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít „.%@“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„.%@“ verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar “.%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser « .%@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa “.%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj „.%@”"
           }
         }
       }
@@ -41347,6 +43222,7 @@
       }
     },
     "View" : {
+      "comment" : "Menu and button: how the folder is shown",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -41422,6 +43298,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oczekuje"
+          }
+        }
+      }
+    },
+    "What is not finished stops, and its incomplete copy is removed. What was already copied or moved stays so." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co není hotové, se zastaví a neúplná kopie se odstraní. Co už se zkopírovalo nebo přesunulo, tak zůstane."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was nicht fertig ist, wird angehalten und die unvollständige Kopie entfernt. Bereits Kopiertes oder Bewegtes bleibt so."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que no ha terminado se detiene y su copia incompleta se elimina. Lo ya copiado o movido se queda así."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui n’est pas terminé s’arrête et sa copie incomplète est supprimée. Ce qui a déjà été copié ou déplacé reste ainsi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che non è finito si interrompe e la copia incompleta viene rimossa. Ciò che è già stato copiato o spostato resta così."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To, co nieukończone, zostanie zatrzymane, a niepełna kopia usunięta. To, co już skopiowano lub przeniesiono, tak zostanie."
           }
         }
       }
@@ -41749,6 +43665,47 @@
         }
       }
     },
+    "Wrong password for a server on the way. Try again." : {
+      "comment" : "Title when a ProxyJump host refused the password and asks again; ssh's own question follows",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chybné heslo pro mezilehlý server. Zkuste to znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falsches Passwort für einen Server auf dem Weg. Versuchen Sie es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseña incorrecta para un servidor intermedio. Inténtelo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe incorrect pour un serveur intermédiaire. Réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password errata per un server intermedio. Riprova."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieprawidłowe hasło do serwera pośredniego. Spróbuj ponownie."
+          }
+        }
+      }
+    },
     "Wrong user name or password, or no access to this share. (%d)" : {
       "comment" : "The number is an error code",
       "localizations" : {
@@ -41786,47 +43743,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Błędna nazwa użytkownika lub hasło albo brak dostępu do tego udziału. (%d)"
-          }
-        }
-      }
-    },
-    "This server asks for a user name and password. Enter them and connect again. (%d)" : {
-      "comment" : "The number is an error code",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server chce uživatelské jméno a heslo. Zadejte je a připojte se znovu. (%d)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Server verlangt einen Benutzernamen und ein Passwort. Geben Sie sie ein und verbinden Sie sich erneut. (%d)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El servidor pide un nombre de usuario y una contraseña. Introdúzcalos y vuelva a conectar. (%d)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le serveur demande un nom d’utilisateur et un mot de passe. Saisissez-les et reconnectez-vous. (%d)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il server richiede nome utente e password. Inseriscili e connettiti di nuovo. (%d)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serwer wymaga nazwy użytkownika i hasła. Wpisz je i połącz się ponownie. (%d)"
           }
         }
       }
@@ -41908,6 +43824,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tak"
+          }
+        }
+      }
+    },
+    "Yesterday" : {
+      "comment" : "Heading of a group of files by date"
+    },
+    "Your answer is sent to the server on the way, not to the server you opened." : {
+      "comment" : "Shown under ssh's own password question when a ProxyJump host asks",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše odpověď jde mezilehlému serveru, ne serveru, který jste otevřeli."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Antwort geht an den Server auf dem Weg, nicht an den Server, den Sie geöffnet haben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su respuesta se envía al servidor intermedio, no al servidor que abrió."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre réponse est envoyée au serveur intermédiaire, pas au serveur que vous avez ouvert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta viene inviata al server intermedio, non al server che hai aperto."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoja odpowiedź trafia do serwera pośredniego, a nie do serwera, który otworzyłeś."
           }
         }
       }
@@ -42152,6 +44112,46 @@
         }
       }
     },
+    "Your version is kept on this Mac, and Bamboo Files offers to upload it at the next start." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše verze zůstane na tomto Macu a Bamboo Files ji při příštím spuštění nabídne k nahrání."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Version bleibt auf diesem Mac, und Bamboo Files bietet beim nächsten Start an, sie hochzuladen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu versión se conserva en este Mac y Bamboo Files ofrecerá subirla la próxima vez que se abra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre version est conservée sur ce Mac et Bamboo Files proposera de l’envoyer au prochain lancement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua versione resta su questo Mac e Bamboo Files proporrà di caricarla al prossimo avvio."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoja wersja pozostaje na tym Macu, a Bamboo Files zaproponuje jej wysłanie przy następnym uruchomieniu."
+          }
+        }
+      }
+    },
     "ZIP keeps macOS details (tags, extended attributes) and opens everywhere. 7z and tar.xz are the smallest. The other formats are always in the Compress As menu, and Compress… adds a password and splitting into parts." : {
       "localizations" : {
         "cs" : {
@@ -42308,1919 +44308,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dopasuj do okna"
-          }
-        }
-      }
-    },
-    "A link inside leads back into the folder itself, so it cannot be copied: %@" : {
-      "comment" : "%@ is the path of the link on the server",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odkaz uvnitř vede zpět do téže složky, proto ji nelze zkopírovat: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Link darin führt zurück in den Ordner selbst, deshalb lässt er sich nicht kopieren: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un enlace dentro vuelve a la propia carpeta, por eso no se puede copiar: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un lien à l’intérieur ramène au dossier lui-même, il ne peut donc pas être copié : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un collegamento all’interno riporta alla cartella stessa, quindi non può essere copiata: %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dowiązanie wewnątrz prowadzi z powrotem do tego samego folderu, więc nie można go skopiować: %@"
-          }
-        }
-      }
-    },
-    "Cannot tell where the link leads: %@ (%@)" : {
-      "comment" : "%@ is the path of a link on the server, then the reason",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nelze zjistit, kam odkaz vede: %@ (%@)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es lässt sich nicht feststellen, wohin der Link führt: %@ (%@)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se puede saber a dónde lleva el enlace: %@ (%@)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de savoir où mène le lien : %@ (%@)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile stabilire dove porta il collegamento: %@ (%@)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie można ustalić, dokąd prowadzi dowiązanie: %@ (%@)"
-          }
-        }
-      }
-    },
-    "Keep “.%@”" : {
-      "comment" : "Button; %@ is a file extension without its dot",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ponechat „.%@“"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„.%@“ beibehalten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantener “.%@”"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conserver « .%@ »"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantieni “.%@”"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zachowaj „.%@”"
-          }
-        }
-      }
-    },
-    "Keep the extension “.%@”?" : {
-      "comment" : "%@ is a file extension without its dot",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ponechat příponu „.%@“?"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dateiendung „.%@“ beibehalten?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Mantener la extensión “.%@”?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conserver l’extension « .%@ » ?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantenere l’estensione “.%@”?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zachować rozszerzenie „.%@”?"
-          }
-        }
-      }
-    },
-    "Remove “.%@”" : {
-      "comment" : "Button; %@ is a file extension without its dot",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odebrat „.%@“"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„.%@“ entfernen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitar “.%@”"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retirer « .%@ »"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rimuovi “.%@”"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usuń „.%@”"
-          }
-        }
-      }
-    },
-    "The copy is incomplete. What arrived is left in %@" : {
-      "comment" : "%@ is the path of the unfinished copy",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopie je neúplná. To, co se stihlo zkopírovat, zůstalo v: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Kopie ist unvollständig. Was angekommen ist, bleibt hier liegen: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La copia está incompleta. Lo que llegó se ha dejado en: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La copie est incomplète. Ce qui est arrivé est resté dans : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La copia è incompleta. Ciò che è arrivato è rimasto in: %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopia jest niekompletna. To, co zdążyło dotrzeć, zostało w: %@"
-          }
-        }
-      }
-    },
-    "The new name “%@” has a different extension. The file may no longer open in the right app." : {
-      "comment" : "%@ is a file name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nový název „%@“ má jinou příponu. Soubor se už nemusí otevřít ve správné aplikaci."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der neue Name „%@“ hat eine andere Dateiendung. Die Datei lässt sich möglicherweise nicht mehr mit dem richtigen Programm öffnen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El nuevo nombre “%@” tiene otra extensión. El archivo puede dejar de abrirse con la app correcta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le nouveau nom « %@ » a une autre extension. Le fichier risque de ne plus s’ouvrir dans la bonne app."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il nuovo nome “%@” ha un’estensione diversa. Il file potrebbe non aprirsi più con l’app giusta."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nowa nazwa „%@” ma inne rozszerzenie. Plik może się już nie otworzyć w odpowiedniej aplikacji."
-          }
-        }
-      }
-    },
-    "The new name “%@” has no extension. Without it the file may not open in the right app." : {
-      "comment" : "%@ is a file name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nový název „%@“ nemá příponu. Bez ní se soubor nemusí otevřít ve správné aplikaci."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der neue Name „%@“ hat keine Dateiendung. Ohne sie lässt sich die Datei möglicherweise nicht mit dem richtigen Programm öffnen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El nuevo nombre “%@” no tiene extensión. Sin ella, el archivo puede no abrirse con la app correcta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le nouveau nom « %@ » n’a pas d’extension. Sans elle, le fichier risque de ne pas s’ouvrir dans la bonne app."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il nuovo nome “%@” non ha estensione. Senza, il file potrebbe non aprirsi con l’app giusta."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nowa nazwa „%@” nie ma rozszerzenia. Bez niego plik może się nie otworzyć w odpowiedniej aplikacji."
-          }
-        }
-      }
-    },
-    "Use “.%@”" : {
-      "comment" : "Button; %@ is a file extension without its dot",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Použít „.%@“"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„.%@“ verwenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar “.%@”"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utiliser « .%@ »"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa “.%@”"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Użyj „.%@”"
-          }
-        }
-      }
-    },
-    "First connection to a server on the way" : {
-      "comment" : "Title when a ProxyJump host, not the opened server, asks about its key",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "První připojení k mezilehlému serveru"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erste Verbindung zu einem Server auf dem Weg"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primera conexión con un servidor intermedio"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Première connexion à un serveur intermédiaire"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prima connessione a un server intermedio"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pierwsze połączenie z serwerem pośrednim"
-          }
-        }
-      }
-    },
-    "Password for a server on the way" : {
-      "comment" : "Title when a ProxyJump host, not the opened server, asks; ssh's own question follows",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heslo pro mezilehlý server"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passwort für einen Server auf dem Weg"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contraseña para un servidor intermedio"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mot de passe pour un serveur intermédiaire"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Password per un server intermedio"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hasło do serwera pośredniego"
-          }
-        }
-      }
-    },
-    "A server on the way asks:" : {
-      "comment" : "Title when a ProxyJump host, not the opened server, asks; its question follows",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mezilehlý server se ptá:"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Server auf dem Weg fragt:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un servidor intermedio pregunta:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un serveur intermédiaire demande :"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un server intermedio chiede:"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serwer pośredni pyta:"
-          }
-        }
-      }
-    },
-    "Your answer is sent to the server on the way, not to the server you opened." : {
-      "comment" : "Shown under ssh's own password question when a ProxyJump host asks",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vaše odpověď jde mezilehlému serveru, ne serveru, který jste otevřeli."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ihre Antwort geht an den Server auf dem Weg, nicht an den Server, den Sie geöffnet haben."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su respuesta se envía al servidor intermedio, no al servidor que abrió."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre réponse est envoyée au serveur intermédiaire, pas au serveur que vous avez ouvert."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La risposta viene inviata al server intermedio, non al server che hai aperto."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twoja odpowiedź trafia do serwera pośredniego, a nie do serwera, który otworzyłeś."
-          }
-        }
-      }
-    },
-    "Wrong password for a server on the way. Try again." : {
-      "comment" : "Title when a ProxyJump host refused the password and asks again; ssh's own question follows",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chybné heslo pro mezilehlý server. Zkuste to znovu."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falsches Passwort für einen Server auf dem Weg. Versuchen Sie es erneut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contraseña incorrecta para un servidor intermedio. Inténtelo de nuevo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mot de passe incorrect pour un serveur intermédiaire. Réessayez."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Password errata per un server intermedio. Riprova."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieprawidłowe hasło do serwera pośredniego. Spróbuj ponownie."
-          }
-        }
-      }
-    },
-    "This file no longer exists. It was taken out of the strip." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tento soubor už neexistuje. Byl vyřazen z pásu."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Datei existiert nicht mehr. Sie wurde aus der Leiste entfernt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este archivo ya no existe. Se quitó de la tira."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce fichier n’existe plus. Il a été retiré de la bande."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo file non esiste più. È stato tolto dalla striscia."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ten plik już nie istnieje. Usunięto go z paska."
-          }
-        }
-      }
-    },
-    "This picture is still being checked, moved or renamed. Wait until it is done." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tento obrázek se ještě kontroluje, přesouvá nebo přejmenovává. Počkejte, až to skončí."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Bild wird noch geprüft, verschoben oder umbenannt. Warten Sie, bis es fertig ist."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta imagen aún se está comprobando, moviendo o renombrando. Espere a que termine."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette image est encore en cours de vérification, de déplacement ou de renommage. Attendez la fin."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questa immagine è ancora in fase di controllo, spostamento o rinomina. Attendi che finisca."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ten obraz jest jeszcze sprawdzany, przenoszony lub przemianowywany. Poczekaj, aż się skończy."
-          }
-        }
-      }
-    },
-    "Some items were not deleted" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Některé položky nebyly smazány"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einige Objekte wurden nicht gelöscht"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos elementos no se eliminaron"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certains éléments n’ont pas été supprimés"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alcuni elementi non sono stati eliminati"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niektóre elementy nie zostały usunięte"
-          }
-        }
-      }
-    },
-    "After the question they could not be confirmed as the same files (changed, replaced, gone or not reachable), so they were kept:" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Po dotazu se nepodařilo potvrdit, že jde o tytéž soubory (změněné, nahrazené, zmizelé nebo nedostupné), proto zůstaly:"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nach der Rückfrage ließ sich nicht bestätigen, dass es noch dieselben Dateien sind (geändert, ersetzt, verschwunden oder nicht erreichbar); sie wurden deshalb behalten:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tras la pregunta no se pudo confirmar que fueran los mismos archivos (modificados, reemplazados, desaparecidos o inaccesibles), así que se conservaron:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Après la question, il n’a pas été possible de confirmer qu’il s’agissait des mêmes fichiers (modifiés, remplacés, disparus ou inaccessibles) ; ils ont donc été conservés :"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dopo la domanda non è stato possibile confermare che fossero gli stessi file (modificati, sostituiti, scomparsi o non raggiungibili), quindi sono stati conservati:"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Po pytaniu nie udało się potwierdzić, że to te same pliki (zmienione, zastąpione, zniknęły lub są niedostępne), więc je zachowano:"
-          }
-        }
-      }
-    },
-    "This file no longer exists" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tento soubor už neexistuje"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Datei existiert nicht mehr"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este archivo ya no existe"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce fichier n’existe plus"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo file non esiste più"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ten plik już nie istnieje"
-          }
-        }
-      }
-    },
-    "It was deleted outside Bamboo Files. The window is closed because there is nothing left to show." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Byl smazán mimo Bamboo Files. Okno se zavřelo, protože už není co zobrazit."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie wurde außerhalb von Bamboo Files gelöscht. Das Fenster wird geschlossen, weil nichts mehr anzuzeigen ist."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se eliminó fuera de Bamboo Files. La ventana se cierra porque ya no queda nada que mostrar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il a été supprimé en dehors de Bamboo Files. La fenêtre se ferme, car il n’y a plus rien à afficher."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "È stato eliminato fuori da Bamboo Files. La finestra si chiude perché non c’è più nulla da mostrare."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Został usunięty poza Bamboo Files. Okno się zamyka, bo nie ma już nic do pokazania."
-          }
-        }
-      }
-    },
-    "“%@” was not deleted: it was changed outside the viewer, or could not be checked." : {
-      "comment" : "%@ is a file name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ se nesmazal: změnil se mimo prohlížeč, nebo ho nešlo ověřit."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ wurde nicht gelöscht: Die Datei wurde außerhalb der Bildanzeige geändert oder konnte nicht geprüft werden."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» no se ha eliminado: se modificó fuera del visor o no se pudo comprobar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » n’a pas été supprimé : le fichier a été modifié hors de la visionneuse ou n’a pas pu être vérifié."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” non è stato eliminato: è stato modificato fuori dal visualizzatore o non è stato possibile controllarlo."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie usunięto „%@”: plik zmieniono poza przeglądarką lub nie udało się go sprawdzić."
-          }
-        }
-      }
-    },
-    "“%@” was not moved: it was changed outside the viewer, or could not be checked." : {
-      "comment" : "%@ is a file name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ se nepřesunul: změnil se mimo prohlížeč, nebo ho nešlo ověřit."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ wurde nicht bewegt: Die Datei wurde außerhalb der Bildanzeige geändert oder konnte nicht geprüft werden."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» no se ha movido: se modificó fuera del visor o no se pudo comprobar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » n’a pas été déplacé : le fichier a été modifié hors de la visionneuse ou n’a pas pu être vérifié."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” non è stato spostato: è stato modificato fuori dal visualizzatore o non è stato possibile controllarlo."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie przeniesiono „%@”: plik zmieniono poza przeglądarką lub nie udało się go sprawdzić."
-          }
-        }
-      }
-    },
-    "“%@” was not renamed: it was changed outside the viewer, or could not be checked." : {
-      "comment" : "%@ is a file name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ se nepřejmenoval: změnil se mimo prohlížeč, nebo ho nešlo ověřit."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ wurde nicht umbenannt: Die Datei wurde außerhalb der Bildanzeige geändert oder konnte nicht geprüft werden."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» no se ha renombrado: se modificó fuera del visor o no se pudo comprobar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » n’a pas été renommé : le fichier a été modifié hors de la visionneuse ou n’a pas pu être vérifié."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” non è stato rinominato: è stato modificato fuori dal visualizzatore o non è stato possibile controllarlo."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie zmieniono nazwy „%@”: plik zmieniono poza przeglądarką lub nie udało się go sprawdzić."
-          }
-        }
-      }
-    },
-    "Some items could not be copied, so they were left in the original folder: %@" : {
-      "comment" : "After a move; %@ is a list of file names",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Některé položky nešlo zkopírovat, proto zůstaly v původní složce: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einige Objekte konnten nicht kopiert werden und wurden im ursprünglichen Ordner belassen: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos elementos no se pudieron copiar y se dejaron en la carpeta original: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certains éléments n’ont pas pu être copiés et ont été laissés dans le dossier d’origine : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alcuni elementi non sono stati copiati e sono rimasti nella cartella originale: %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niektórych elementów nie udało się skopiować, dlatego zostały w pierwotnym folderze: %@"
-          }
-        }
-      }
-    },
-    "The items arrived, but the original folder “%@” could not be removed. There may be items in it that Bamboo cannot show." : {
-      "comment" : "After a move; %@ is a folder name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Položky dorazily, ale původní složku „%@“ nešlo odstranit. Mohou v ní být položky, které Bamboo neumí zobrazit."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Objekte sind angekommen, aber der ursprüngliche Ordner „%@“ konnte nicht entfernt werden. Er enthält möglicherweise Objekte, die Bamboo nicht anzeigen kann."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los elementos llegaron, pero no se pudo eliminar la carpeta original «%@». Puede contener elementos que Bamboo no puede mostrar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les éléments sont arrivés, mais le dossier d’origine « %@ » n’a pas pu être supprimé. Il contient peut-être des éléments que Bamboo ne peut pas afficher."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gli elementi sono arrivati, ma non è stato possibile rimuovere la cartella originale “%@”. Potrebbe contenere elementi che Bamboo non può mostrare."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elementy dotarły, ale nie udało się usunąć pierwotnego folderu „%@”. Mogą w nim być elementy, których Bamboo nie potrafi pokazać."
-          }
-        }
-      }
-    },
-    "The file on the server may be incomplete now (%@). Your version is complete beside it, as %@." : {
-      "comment" : "First %@ is an error, second a file name on a server",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soubor na serveru teď může být neúplný (%1$@). Vaše verze je celá vedle něj jako %2$@."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Datei auf dem Server ist jetzt möglicherweise unvollständig (%1$@). Ihre Version liegt vollständig daneben als %2$@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es posible que el archivo del servidor esté ahora incompleto (%1$@). Tu versión está completa junto a él, como %2$@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le fichier sur le serveur est peut-être incomplet maintenant (%1$@). Votre version est complète à côté, sous le nom %2$@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il file sul server ora potrebbe essere incompleto (%1$@). La tua versione è completa accanto, come %2$@."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plik na serwerze może być teraz niekompletny (%1$@). Twoja wersja jest w całości obok niego jako %2$@."
-          }
-        }
-      }
-    },
-    "Some items could not be copied: %@" : {
-      "comment" : "%@ is a list of file names",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Některé položky nešlo zkopírovat: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einige Objekte konnten nicht kopiert werden: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Algunos elementos no se pudieron copiar: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certains éléments n’ont pas pu être copiés : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alcuni elementi non sono stati copiati: %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niektórych elementów nie udało się skopiować: %@"
-          }
-        }
-      }
-    },
-    "Nothing was copied, because Bamboo could not check whether an item of this name is already there. %@" : {
-      "comment" : "%@ is the reason, a sentence of its own",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nic se nezkopírovalo, protože Bamboo nemohlo ověřit, jestli tam už položka s tímto názvem není. %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es wurde nichts kopiert, weil Bamboo nicht prüfen konnte, ob dort schon ein Objekt mit diesem Namen liegt. %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se copió nada, porque Bamboo no pudo comprobar si ya hay un elemento con ese nombre. %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien n’a été copié, car Bamboo n’a pas pu vérifier si un élément de ce nom existe déjà. %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non è stato copiato nulla, perché Bamboo non ha potuto verificare se esiste già un elemento con questo nome. %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nic nie skopiowano, ponieważ Bamboo nie mogło sprawdzić, czy element o tej nazwie już tam jest. %@"
-          }
-        }
-      }
-    },
-    "Upload your changes to “%@”?" : {
-      "comment" : "%@ is a file name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahrát vaše změny v souboru „%@“?"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ihre Änderungen an „%@“ hochladen?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Subir tus cambios en «%@»?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer vos modifications de « %@ » ?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Caricare le tue modifiche a “%@”?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wysłać zmiany w pliku „%@”?"
-          }
-        }
-      }
-    },
-    "Upload your changes to %lld files?" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahrát vaše změny do %lld souborů?"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ihre Änderungen an %lld Dateien hochladen?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Subir tus cambios en %lld archivos?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer vos modifications de %lld fichiers ?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Caricare le tue modifiche a %lld file?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wysłać zmiany w %lld plikach?"
-          }
-        }
-      }
-    },
-    "The changes were saved on this Mac but did not reach the server. Until they do, your version is kept here." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Změny se uložily na tomto Macu, ale na server nedorazily. Dokud tam nebudou, vaše verze zůstává tady."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Änderungen wurden auf diesem Mac gesichert, haben den Server aber nicht erreicht. Bis dahin bleibt Ihre Version hier erhalten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los cambios se guardaron en este Mac, pero no llegaron al servidor. Hasta entonces, tu versión se conserva aquí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les modifications ont été enregistrées sur ce Mac, mais ne sont pas arrivées sur le serveur. En attendant, votre version est conservée ici."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le modifiche sono state salvate su questo Mac ma non sono arrivate al server. Fino ad allora la tua versione resta qui."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zmiany zapisano na tym Macu, ale nie dotarły na serwer. Do tego czasu Twoja wersja pozostaje tutaj."
-          }
-        }
-      }
-    },
-    "Upload" : {
-      "comment" : "Button: send edited files to the server",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahrát"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hochladen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carica"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wyślij"
-          }
-        }
-      }
-    },
-    "Later" : {
-      "comment" : "Button: do not upload now",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Později"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Später"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más tarde"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus tard"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Più tardi"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Później"
-          }
-        }
-      }
-    },
-    "“%@” has changes that are not on the server" : {
-      "comment" : "%@ is a file name",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ má změny, které nejsou na serveru"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ enthält Änderungen, die nicht auf dem Server sind"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«%@» tiene cambios que no están en el servidor"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » contient des modifications absentes du serveur"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” ha modifiche che non sono sul server"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@” zawiera zmiany, których nie ma na serwerze"
-          }
-        }
-      }
-    },
-    "Open your version and upload it, or open the one on the server? Your version then goes to the Trash." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevřít vaši verzi a nahrát ji, nebo otevřít tu ze serveru? Vaše verze se pak přesune do koše."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ihre Version öffnen und hochladen oder die auf dem Server öffnen? Ihre Version kommt dann in den Papierkorb."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Abrir tu versión y subirla, o abrir la del servidor? En ese caso, tu versión irá a la papelera."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir votre version et l’envoyer, ou ouvrir celle du serveur ? Votre version ira alors à la corbeille."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aprire la tua versione e caricarla, o aprire quella sul server? In quel caso la tua versione va nel Cestino."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otworzyć Twoją wersję i ją wysłać, czy otworzyć tę z serwera? Twoja wersja trafi wtedy do Kosza."
-          }
-        }
-      }
-    },
-    "Open your version, or the one on the server? Your version then goes to the Trash." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevřít vaši verzi, nebo tu ze serveru? Vaše verze se pak přesune do koše."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ihre Version öffnen oder die auf dem Server? Ihre Version kommt dann in den Papierkorb."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Abrir tu versión o la del servidor? En ese caso, tu versión irá a la papelera."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir votre version ou celle du serveur ? Votre version ira alors à la corbeille."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aprire la tua versione o quella sul server? In quel caso la tua versione va nel Cestino."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otworzyć Twoją wersję czy tę z serwera? Twoja wersja trafi wtedy do Kosza."
-          }
-        }
-      }
-    },
-    "Open Mine" : {
-      "comment" : "Button: open the edited local copy of a server file",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevřít moji"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meine öffnen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir la mía"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir la mienne"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri la mia"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwórz moją"
-          }
-        }
-      }
-    },
-    "Open the Server's" : {
-      "comment" : "Button: open the server's version of a file",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevřít ze serveru"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version vom Server öffnen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir la del servidor"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir celle du serveur"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri quella del server"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwórz z serwera"
-          }
-        }
-      }
-    },
-    "Quit before your changes are on the server?" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ukončit dřív, než budou vaše změny na serveru?"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beenden, bevor Ihre Änderungen auf dem Server sind?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Salir antes de que tus cambios estén en el servidor?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitter avant que vos modifications soient sur le serveur ?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uscire prima che le tue modifiche siano sul server?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zakończyć, zanim zmiany trafią na serwer?"
-          }
-        }
-      }
-    },
-    "Your version is kept on this Mac, and Bamboo Files offers to upload it at the next start." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vaše verze zůstane na tomto Macu a Bamboo Files ji při příštím spuštění nabídne k nahrání."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ihre Version bleibt auf diesem Mac, und Bamboo Files bietet beim nächsten Start an, sie hochzuladen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu versión se conserva en este Mac y Bamboo Files ofrecerá subirla la próxima vez que se abra."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre version est conservée sur ce Mac et Bamboo Files proposera de l’envoyer au prochain lancement."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La tua versione resta su questo Mac e Bamboo Files proporrà di caricarla al prossimo avvio."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twoja wersja pozostaje na tym Macu, a Bamboo Files zaproponuje jej wysłanie przy następnym uruchomieniu."
-          }
-        }
-      }
-    },
-    "Bamboo Files is still working. Quit anyway?" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files ještě pracuje. Přesto ukončit?"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files arbeitet noch. Trotzdem beenden?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files todavía está trabajando. ¿Salir de todos modos?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files est encore en train de travailler. Quitter quand même ?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files sta ancora lavorando. Uscire comunque?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bamboo Files jeszcze pracuje. Zakończyć mimo to?"
-          }
-        }
-      }
-    },
-    "Quit" : {
-      "comment" : "Button: quit the app although work is going on",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ukončit"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitter"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esci"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zakończ"
-          }
-        }
-      }
-    },
-    "What is not finished stops, and its incomplete copy is removed. What was already copied or moved stays so." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Co není hotové, se zastaví a neúplná kopie se odstraní. Co už se zkopírovalo nebo přesunulo, tak zůstane."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was nicht fertig ist, wird angehalten und die unvollständige Kopie entfernt. Bereits Kopiertes oder Bewegtes bleibt so."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que no ha terminado se detiene y su copia incompleta se elimina. Lo ya copiado o movido se queda así."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce qui n’est pas terminé s’arrête et sa copie incomplète est supprimée. Ce qui a déjà été copié ou déplacé reste ainsi."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ciò che non è finito si interrompe e la copia incompleta viene rimossa. Ciò che è già stato copiato o spostato resta così."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To, co nieukończone, zostanie zatrzymane, a niepełna kopia usunięta. To, co już skopiowano lub przeniesiono, tak zostanie."
-          }
-        }
-      }
-    },
-    "The replacement could not be finished (%@). The new version is complete as %@. If the old one is missing, it is %@." : {
-      "comment" : "First %@ is an error, the other two are paths on a server",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahrazení se nepodařilo dokončit (%1$@). Nová verze je celá jako %2$@. Pokud stará chybí, je to %3$@."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Ersetzen konnte nicht abgeschlossen werden (%1$@). Die neue Version liegt vollständig als %2$@ vor. Falls die alte fehlt, ist sie %3$@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se ha podido terminar la sustitución (%1$@). La versión nueva está completa como %2$@. Si falta la antigua, es %3$@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le remplacement n’a pas pu être terminé (%1$@). La nouvelle version est complète sous le nom %2$@. Si l’ancienne manque, c’est %3$@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La sostituzione non è stata completata (%1$@). La nuova versione è completa come %2$@. Se manca quella vecchia, è %3$@."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie udało się dokończyć zastępowania (%1$@). Nowa wersja jest kompletna jako %2$@. Jeśli brakuje starej, jest to %3$@."
-          }
-        }
-      }
-    },
-    "The file on the server may be incomplete now (%@). Your version is complete on this Mac." : {
-      "comment" : "%@ is an error",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soubor na serveru teď může být neúplný (%@). Vaše verze je celá na tomto Macu."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Datei auf dem Server ist jetzt möglicherweise unvollständig (%@). Ihre Version liegt vollständig auf diesem Mac."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es posible que el archivo del servidor esté ahora incompleto (%@). Tu versión está completa en este Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le fichier sur le serveur est peut-être incomplet maintenant (%@). Votre version est complète sur ce Mac."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il file sul server ora potrebbe essere incompleto (%@). La tua versione è completa su questo Mac."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plik na serwerze może być teraz niepełny (%@). Twoja wersja jest kompletna na tym Macu."
-          }
-        }
-      }
-    },
-    "The move did not finish (%@). A part may be in %@, the rest is in %@. Nothing was deleted." : {
-      "comment" : "First %@ is an error, the other two are paths on a server",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přesun se nedokončil (%1$@). Část může být v %2$@, zbytek je v %3$@. Nic se nesmazalo."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Bewegen wurde nicht abgeschlossen (%1$@). Ein Teil liegt möglicherweise in %2$@, der Rest in %3$@. Es wurde nichts gelöscht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El traslado no ha terminado (%1$@). Una parte puede estar en %2$@ y el resto está en %3$@. No se ha eliminado nada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le déplacement ne s’est pas terminé (%1$@). Une partie est peut-être dans %2$@, le reste est dans %3$@. Rien n’a été supprimé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo spostamento non è terminato (%1$@). Una parte potrebbe essere in %2$@, il resto è in %3$@. Non è stato eliminato nulla."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przenoszenie nie zostało ukończone (%1$@). Część może być w %2$@, reszta jest w %3$@. Niczego nie usunięto."
-          }
-        }
-      }
-    },
-    "The replaced item could not be removed completely. What is left of it: %@" : {
-      "comment" : "%@ is a path on a server",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahrazenou položku se nepodařilo úplně odstranit. Zbylo z ní: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das ersetzte Objekt konnte nicht vollständig entfernt werden. Übrig ist: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se ha podido eliminar por completo el ítem sustituido. Queda: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’élément remplacé n’a pas pu être entièrement supprimé. Il en reste : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non è stato possibile rimuovere del tutto l’elemento sostituito. Ne resta: %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie udało się całkowicie usunąć zastąpionego elementu. Pozostało: %@"
           }
         }
       }

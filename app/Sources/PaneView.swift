@@ -44,11 +44,16 @@ private struct TabContent: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                switch tab.viewMode {
+                switch tab.shownMode {
                 case .details: DetailsView(tab: tab, window: window, pane: pane)
                 case .icons: IconsView(tab: tab, window: window, pane: pane)
+                case .list: IconsView(tab: tab, window: window, pane: pane, isList: true)
+                case .columns: ColumnsView(tab: tab, window: window, pane: pane)
                 }
-                if tab.error != nil, TrashStore.shared.contains(tab.url) {
+                if tab.shownMode == .columns {
+                    // Every column says it for itself.
+                    EmptyView()
+                } else if tab.error != nil, TrashStore.shared.contains(tab.url) {
                     ContentUnavailableView {
                         Label("Bamboo Files cannot read the Trash", systemImage: "trash")
                     } description: {

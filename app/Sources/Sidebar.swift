@@ -198,18 +198,10 @@ struct Sidebar: View {
                     }
                 }
             } header: {
-                HStack {
+                HStack(spacing: 4) {
                     Text("Servers")
-                    Spacer()
-                    Button { window.connect() } label: {
-                        Image(systemName: "plus").font(.caption.weight(.semibold))
-                            .accessibilityLabel(String(localized: "Add Server"))
-                    }
-                    .buttonStyle(.borderless)
-                    // Same column as the eject buttons in the rows below.
-                    .frame(width: ProtocolBadge.statusWidth)
-                    .padding(.trailing, 14)
-                    .help("Add a server: SMB, NFS, WebDAV, SFTP, FTP, S3")
+                    AddServerButton { window.connect() }
+                    Spacer(minLength: 0)
                 }
             }
 
@@ -898,5 +890,28 @@ private struct SourceListSelectionOff: NSViewRepresentable {
                 stack.append(contentsOf: view.subviews)
             }
         }
+    }
+}
+
+/// The + beside the heading of the servers. It is the one place in the window for a new server, now that
+/// the header has no Connect button, so it stands by the word it belongs to, in full strength, with room
+/// to hit it. (It was a caption-sized grey sign at the far edge, beside the arrow that folds the section.)
+private struct AddServerButton: View {
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Color.primary.opacity(hovering ? 1 : 0.75))
+                .frame(width: 20, height: 18)
+                .background(Color.primary.opacity(hovering ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 5))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help("Add a server: SMB, NFS, WebDAV, SFTP, FTP, S3")
+        .accessibilityLabel(String(localized: "Add Server"))
     }
 }

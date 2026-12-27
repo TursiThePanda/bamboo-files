@@ -8,8 +8,11 @@ struct FileAction {
     var title: String
     var children: [FileAction] = []
     var isSeparator = false
-    /// Shown with a checkmark when true (tag menu).
+    /// Shown with a checkmark when true.
     var isChecked: Bool? = nil
+    /// A tag: the entry carries the tag's colour. (Told by the title before, so a tag called "Size"
+    /// would put its dot on the sort key of that name.)
+    var isTag = false
     /// Set on the Share entry: the system share menu for these files.
     var shareURLs: [URL]? = nil
     /// An SF Symbol shown before the title.
@@ -21,17 +24,9 @@ struct FileAction {
 
 @MainActor
 enum FileActions {
-    /// Show or Hide Hidden Files, whichever a click does now.
-    static var toggleHidden: FileAction {
-        FileAction(title: Settings.shared.showHidden ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files")) {
-            Settings.shared.showHidden.toggle()
-        }
-    }
-
-    /// Get Info: shows the inspector. Only while the inspector is hidden; ⌘I and the File menu
-    /// item work always (David, 2026-12-14).
-    private static var getInfo: FileAction? {
-        InspectorAccess.isShown ? nil : FileAction(title: String(localized: "Get Info")) { InspectorAccess.show() }
+    /// Get Info, or Hide Info while the inspector is open (David, 2026-12-27).
+    private static var getInfo: FileAction {
+        FileAction(title: InspectorAccess.title, symbol: "info.circle") { InspectorAccess.toggle() }
     }
 
     private static var emptyTrash: FileAction {
@@ -43,11 +38,12 @@ enum FileActions {
     static func folderBasics(_ tab: TabModel) -> [FileAction] {
         var paste = FileAction(title: String(localized: "Paste"), handler: nil)
         if Clipboard.canPaste { paste.handler = { Clipboard.paste(into: tab.url) } }
-        return [FileAction(title: String(localized: "New Folder")) { newFolder(in: tab) },
-         FileAction(title: String(localized: "New Text File")) { newTextFile(in: tab) },
-         .separator,
-         paste,
-         .separator]
+        return ViewActions.newItems(tab) + [.separator, paste, ViewActions.select(tab), .separator]
+            + ViewActions.forBackground(tab) + [.separator, reload(tab)]
+    }
+
+    private static func reload(_ tab: TabModel) -> FileAction {
+        FileAction(title: String(localized: "Reload"), symbol: "arrow.clockwise") { tab.reloadByUser() }
     }
 
     /// Menu for the clicked items, or for the folder background when `items` is empty.
@@ -69,11 +65,11 @@ enum FileActions {
             String(localized: "Show Space Map", comment: "Context menu: disk usage map of this folder"): "square.grid.3x3.fill",
             String(localized: "Rename"): "pencil",
             String(localized: "Duplicate"): "plus.square.on.square",
-            String(localized: "Get Info"): "info.circle",
             String(localized: "Rotate Left"): "rotate.left",
             String(localized: "Rotate Right"): "rotate.right",
             String(localized: "Show Older Versions", comment: "Context menu: Time Machine versions of the file or folder"): "clock.arrow.circlepath",
             String(localized: "Extract Here"): "arrow.up.bin",
+            String(localized: "Extract to Other Pane"): "arrow.up.bin",
             String(localized: "Compress with Options…"): "archivebox",
             String(localized: "Convert Image…", comment: "Context menu: change the format or size of the selected pictures"): "photo.on.rectangle",
             String(localized: "Tags"): "tag",
@@ -89,9 +85,6 @@ enum FileActions {
             String(localized: "Move to Trash"): "trash",
             String(localized: "Delete Permanently…"): "trash.slash",
             String(localized: "Empty Trash…"): "trash",
-            String(localized: "New Folder"): "folder.badge.plus",
-            String(localized: "New Text File"): "doc.badge.plus",
-            String(localized: "Reload"): "arrow.clockwise",
             String(localized: "Download to Downloads"): "arrow.down.circle",
             String(localized: "Change Permissions…"): "lock",
         ]
@@ -106,18 +99,16 @@ enum FileActions {
         let urls = items.map(\.url)
         var list: [FileAction] = []
         if items.isEmpty && tab.isVirtual {
-            list.append(toggleHidden)
-            return list
+            return [ViewActions.select(tab), .separator] + ViewActions.forBackground(tab) + [.separator, reload(tab)]
         }
         if items.isEmpty {
             list += folderBasics(tab)
             list.append(FileAction(title: String(localized: "Copy Path")) { Clipboard.copyPaths([tab.url]) })
-            if let info = getInfo { list.append(info) }
+            list.append(getInfo)
             list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
             if tab.url.isFileURL {
                 list.append(FileAction(title: String(localized: "Show Space Map", comment: "Context menu: disk usage map of this folder")) { SpaceMapLauncher.show(tab.url) })
             }
-            list.append(toggleHidden)
             if !FavoritesStore.shared.contains(tab.url) {
                 list.append(FileAction(title: String(localized: "Add Folder to Favourites")) { FavoritesStore.shared.add(tab.url) })
             }
@@ -163,7 +154,7 @@ enum FileActions {
             list.append(FileAction(title: String(localized: "Rotate Left")) { ImageViewer.rotateFiles(urls, clockwise: false) })
             list.append(FileAction(title: String(localized: "Rotate Right")) { ImageViewer.rotateFiles(urls, clockwise: true) })
         }
-        if let info = getInfo { list.append(info) }
+        list.append(getInfo)
         if items.count == 1, urls[0].isFileURL, !tab.isVirtual {
             list.append(FileAction(title: String(localized: "Show Older Versions", comment: "Context menu: Time Machine versions of the file or folder")) { TimeMachineWork.shared.show(items[0], in: tab) })
         }
@@ -212,11 +203,9 @@ enum FileActions {
         if items.isEmpty {
             list += folderBasics(tab)
             list.append(FileAction(title: String(localized: "Copy Address")) { Clipboard.copyPaths([tab.url]) })
-            list.append(FileAction(title: String(localized: "Reload")) { tab.reloadByUser() })
             if tab.url.isSFTP {
                 list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
             }
-            list.append(toggleHidden)
             return list
         }
         list.append(FileAction(title: String(localized: "Open", comment: "Context menu: open the selected items")) { tab.selection = Set(urls); tab.openSelection() })
@@ -237,7 +226,7 @@ enum FileActions {
         if items.count == 1 {
             list.append(FileAction(title: String(localized: "Rename")) { tab.renameRequest = urls[0] })
         }
-        if let info = getInfo { list.append(info) }
+        list.append(getInfo)
         if canChangePermissions(tab.url) {
             list.append(FileAction(title: String(localized: "Change Permissions…")) { RemoteFiles.changePermissions(items) })
         }
@@ -261,7 +250,7 @@ enum FileActions {
     /// draws, and asking the files there held the window when their share did not answer (#101).
     static func tagActions(_ urls: [URL], known: [URL: [String]] = [:]) -> [FileAction] {
         var list = TagStore.shared.tags.map { tag in
-            FileAction(title: tag.name, isChecked: urls.allSatisfy { (known[$0] ?? TagStore.tags(of: $0)).contains(tag.name) }) {
+            FileAction(title: tag.name, isChecked: urls.allSatisfy { (known[$0] ?? TagStore.tags(of: $0)).contains(tag.name) }, isTag: true) {
                 TagStore.toggle(tag.name, on: urls)
             }
         }
@@ -353,7 +342,7 @@ enum FileActions {
             if let symbol = action.symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
             if let checked = action.isChecked {
                 item.state = checked ? .on : .off
-                if let color = TagStore.shared.color(for: action.title) { item.image = TagDot.image(color) }
+                if action.isTag, let color = TagStore.shared.color(for: action.title) { item.image = TagDot.image(color) }
             }
             if !action.children.isEmpty {
                 item.submenu = nsMenu(action.children)
@@ -391,7 +380,7 @@ struct ActionMenuContent: View {
                 Menu { ActionMenuContent(actions: action.children) } label: { label(action) }
             } else if let checked = action.isChecked {
                 let binding = Binding(get: { checked }, set: { _ in action.handler?() })
-                if let color = TagStore.shared.color(for: action.title) {
+                if action.isTag, let color = TagStore.shared.color(for: action.title) {
                     // Tag entries carry their colour, as in the details view's menu and in Finder.
                     Toggle(isOn: binding) {
                         Label {
@@ -401,7 +390,7 @@ struct ActionMenuContent: View {
                         }
                     }
                 } else {
-                    Toggle(action.title, isOn: binding)
+                    Toggle(isOn: binding) { label(action) }.disabled(action.handler == nil)
                 }
             } else {
                 Button { action.handler?() } label: { label(action) }.disabled(action.handler == nil)

@@ -7,6 +7,8 @@ final class TabModel: ObservableObject, Identifiable {
     let id = UUID()
     @Published private(set) var url: URL
     @Published private(set) var items: [FileItem] = []
+    /// The headings of `items` while Group By is on, in order; always set together with `items`.
+    private(set) var groups: [ItemGroup] = []
     @Published private(set) var isLoading = false
     @Published private(set) var error: String?
     /// macOS itself refused the folder, and Full Disk Access is off: the pane offers the settings (#24).
@@ -23,7 +25,11 @@ final class TabModel: ObservableObject, Identifiable {
             if !isVirtual { Settings.shared.sortOrder = sortOrder }
         }
     }
-    @Published var viewMode: ViewMode
+    @Published var viewMode: ViewMode {
+        didSet { if grouping != nil, viewMode != oldValue { rebuildShown() } }
+    }
+    /// Group By, remembered per folder as the view is.
+    @Published private(set) var grouping: GroupKey?
     /// Set by the app when an item should go straight into rename mode.
     @Published var renameRequest: URL?
     /// True while the path bar is a text field. Not published: the panes only read it to leave the keys alone.
@@ -173,6 +179,7 @@ final class TabModel: ObservableObject, Identifiable {
     private var remoteObserver: AnyCancellable?
     private var tagObserver: AnyCancellable?
     private var unmountObserver: AnyCancellable?
+    private var dayObserver: AnyCancellable?
 
     var canGoBack: Bool { !back.isEmpty }
     var canGoForward: Bool { !forward.isEmpty }
@@ -191,6 +198,7 @@ final class TabModel: ObservableObject, Identifiable {
     init(url: URL) {
         self.url = url
         self.viewMode = Settings.shared.viewMode(for: url)
+        self.grouping = Settings.shared.grouping(for: url)
         if case .recents = VirtualLocation(url) { sortOrder = SortOrder(key: .lastOpened, ascending: false) }
         settingsObserver = Settings.shared.$showHidden.dropFirst().sink { [weak self] _ in
             Task { @MainActor in self?.reload() }
@@ -231,6 +239,10 @@ final class TabModel: ObservableObject, Identifiable {
                 if folders.contains(self.url) || self.isVirtual { self.reload() }
             }
         }
+        // "Today" is another day after midnight.
+        dayObserver = NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main).sink { [weak self] _ in
+            MainActor.assumeIsolated { if self?.grouping != nil { self?.rebuildShown() } }
+        }
         serverSearchObserver = serverSearch.$hits.sink { [weak self] hits in
             MainActor.assumeIsolated {
                 self?.serverHits = hits
@@ -242,7 +254,9 @@ final class TabModel: ObservableObject, Identifiable {
 
     // MARK: Navigation
 
-    func go(to newURL: URL, recordHistory: Bool = true, keepSearch: Bool = false) {
+    /// `listing`: what the folder holds, when a column shows it already: it is there at once and is read
+    /// again behind it.
+    func go(to newURL: URL, recordHistory: Bool = true, keepSearch: Bool = false, listing: [FileItem]? = nil) {
         let target = newURL.normalized
         // Going anywhere else from the search field ends the search.
         if !keepSearch, searchText != nil, VirtualLocation(target).map({ if case .search = $0 { return false }; return true }) ?? true {
@@ -265,7 +279,13 @@ final class TabModel: ObservableObject, Identifiable {
         url = target
         scrollTop = 0
         restoreTop = nil
-        if case .search = VirtualLocation(target) {} else { viewMode = Settings.shared.viewMode(for: target) }
+        if case .search = VirtualLocation(target) {} else {
+            grouping = Settings.shared.grouping(for: target)
+            // Columns shows the folders above and below in one picture: a step up or down inside it is
+            // no reason to leave it, whatever view that folder has by itself.
+            let inColumns = viewMode == .columns && VirtualLocation(previous) == nil && Self.isOnOnePath(previous, target)
+            if !inColumns { viewMode = Settings.shared.viewMode(for: target) }
+        }
         if case .recents = VirtualLocation(target) {
             sortOrder = SortOrder(key: .lastOpened, ascending: false)
         } else if VirtualLocation(previous) != nil {
@@ -273,7 +293,18 @@ final class TabModel: ObservableObject, Identifiable {
         }
         // Going up selects the folder we came from, like Finder and Explorer.
         selection = previous.deletingLastPathComponent().normalized == target ? [previous] : []
-        load()
+        if let listing {
+            folderItems = listing
+            rebuildShown()
+        }
+        load(keepSelection: listing != nil)
+    }
+
+    /// One of the two lies in the other.
+    private static func isOnOnePath(_ a: URL, _ b: URL) -> Bool {
+        guard a.scheme == b.scheme, a.host == b.host, a.port == b.port, a.user == b.user else { return false }
+        let x = a.pathComponents, y = b.pathComponents
+        return zip(x, y).allSatisfy { $0 == $1 }
     }
 
     func goBack() {
@@ -303,6 +334,30 @@ final class TabModel: ObservableObject, Identifiable {
     func goUp() {
         guard canGoUp else { return }
         go(to: url.deletingLastPathComponent())
+    }
+
+    /// The view on screen. Columns shows folders on a path; a search, a tag and Recents have none, and a
+    /// search on a server filters the one folder that is open, so they are shown in Details.
+    var shownMode: ViewMode { viewMode == .columns && !canShowColumns ? .details : viewMode }
+    var canShowColumns: Bool { !isVirtual && !isServerSearch }
+
+    func selectAll() { select(Set(items.map(\.url))) }
+    func selectNone() { select([]) }
+    /// What was not selected is, among the items that are shown.
+    func invertSelection() { select(Set(items.map(\.url)).subtracting(selection)) }
+    private func select(_ urls: Set<URL>) {
+        selection = urls
+        QuickLook.shared.update(selectedURLs)
+    }
+
+    /// Details and Icons can draw headings; Columns and List show the plain order.
+    var canShowGroups: Bool { shownMode == .details || shownMode == .icons }
+
+    func setGrouping(_ key: GroupKey?) {
+        guard key != grouping else { return }
+        grouping = key
+        Settings.shared.setGrouping(key, for: url)
+        rebuildShown()
     }
 
     func setViewMode(_ mode: ViewMode) {
@@ -364,42 +419,14 @@ final class TabModel: ObservableObject, Identifiable {
         let order = sortOrder
         isLoading = true
         error = nil
-        if !keepSelection { folderItems = []; items = [] }
+        if !keepSelection { folderItems = []; groups = []; items = [] }
         // Listing runs off the main thread: a slow network share must not freeze the window.
         loadTask = Task { [weak self] in
             // On a Dispatch thread, and a listing of a phone gives up its place when the tab goes elsewhere:
             // each one that waited for a copy to end held a thread of the cooperative pool, until no
             // folder at all could load (#8).
             let work: @Sendable (@escaping @Sendable () -> Bool) -> Result<[FileItem], Error> = { cancelled in
-                if let virtual = VirtualLocation(target) {
-                    return .success(order.sort(virtual.items(showHidden: showHidden, cancelled: cancelled)))
-                }
-                if target.isRemote {
-                    do {
-                        let client = try RemoteSessions.client(for: target)
-                        // sftp://host/~ and sftp://host/~/folder: the account's home folder.
-                        if let sftp = client as? SFTPClient, target.path == "/~" || target.path.hasPrefix("/~/") {
-                            let home = try sftp.realPath(".")
-                            let rest = String(target.path.dropFirst(2))
-                            return .failure(HomeResolved(url: RemoteTarget(target)!.url(path: home + rest)))
-                        }
-                        let entries = try (client as? MTPClient)?.list(target.path, cancelled: cancelled) ?? client.list(target.path)
-                        let items = entries.filter { showHidden || !$0.name.hasPrefix(".") }
-                            .map { FileItem(remote: target.appendingPathComponent($0.name), entry: $0) }
-                        return .success(order.sort(items))
-                    } catch {
-                        return .failure(error)
-                    }
-                }
-                do {
-                    var options: FileManager.DirectoryEnumerationOptions = []
-                    if !showHidden { options.insert(.skipsHiddenFiles) }
-                    let urls = try FileManager.default.contentsOfDirectory(
-                        at: target, includingPropertiesForKeys: FileItem.resourceKeys, options: options)
-                    return .success(order.sort(urls.map { FileItem(url: $0) }))
-                } catch {
-                    return .failure(error)
-                }
+                FolderListing.read(target, showHidden: showHidden, order: order, cancelled: cancelled)
             }
             // Through the volume's line: reloading a folder on a share that does not answer must not
             // take one more thread each time (#101).
@@ -410,12 +437,9 @@ final class TabModel: ObservableObject, Identifiable {
         }
     }
 
-    /// Not an error: the address had ~ in it, and this is where it really is.
-    private struct HomeResolved: Error { let url: URL }
-
     private func finishLoad(_ target: URL, _ result: Result<[FileItem], Error>, order: SortOrder) {
         guard url == target, !Task.isCancelled else { return }
-        if case .failure(let home as HomeResolved) = result {
+        if case .failure(let home as FolderListing.HomeResolved) = result {
             url = home.url.normalized
             load()
             return
@@ -430,6 +454,7 @@ final class TabModel: ObservableObject, Identifiable {
             if !sorted, list.count > Self.manyItems { sortInBackground() }
         case .failure(let err):
             folderItems = []
+            groups = []
             items = []
             // The privacy rules answer EPERM; a folder of another account answers EACCES, which no setting opens.
             refusedByMacOS = target.isFileURL && ((err as NSError).userInfo[NSUnderlyingErrorKey] as? NSError)?.code == Int(EPERM)
@@ -540,7 +565,15 @@ final class TabModel: ObservableObject, Identifiable {
             }
         }
         shownFinds = finds
-        items = (resort || added) ? sortOrder.sort(list) : list
+        if resort || added { list = sortOrder.sort(list) }
+        var headings: [ItemGroup] = []
+        if let grouping, canShowGroups {
+            (list, headings) = Grouper(grouping, tagOrder: TagStore.shared.tags.map(\.name)).split(list) {
+                GroupFacts(isFolder: $0.isBrowsable, kind: $0.kind, modified: $0.modified, created: $0.created, added: $0.added, size: $0.size, tags: $0.tags)
+            }
+        }
+        groups = headings
+        items = list
         let present = Set(items.map(\.url))
         selection = selection.filter { present.contains($0) }
     }
@@ -570,6 +603,44 @@ final class TabModel: ObservableObject, Identifiable {
         // A folder that was deleted or renamed is watched by nobody any more, whatever has its name now (#32).
         if lost, watcher?.isDead == false { return }
         watcher = DirectoryWatcher(url: url, again: lost) { [weak self] in self?.reloadAfterChange() }
+    }
+}
+
+/// Reads a folder, on this Mac or on a server, sorted. Never on the main thread.
+enum FolderListing {
+    /// Not an error: the address had ~ in it, and this is where it really is.
+    struct HomeResolved: Error { let url: URL }
+
+    static func read(_ target: URL, showHidden: Bool, order: SortOrder, cancelled: @escaping @Sendable () -> Bool) -> Result<[FileItem], Error> {
+        if let virtual = VirtualLocation(target) {
+            return .success(order.sort(virtual.items(showHidden: showHidden, cancelled: cancelled)))
+        }
+        if target.isRemote {
+            do {
+                let client = try RemoteSessions.client(for: target)
+                // sftp://host/~ and sftp://host/~/folder: the account's home folder.
+                if let sftp = client as? SFTPClient, target.path == "/~" || target.path.hasPrefix("/~/") {
+                    let home = try sftp.realPath(".")
+                    let rest = String(target.path.dropFirst(2))
+                    return .failure(HomeResolved(url: RemoteTarget(target)!.url(path: home + rest)))
+                }
+                let entries = try (client as? MTPClient)?.list(target.path, cancelled: cancelled) ?? client.list(target.path)
+                let items = entries.filter { showHidden || !$0.name.hasPrefix(".") }
+                    .map { FileItem(remote: target.appendingPathComponent($0.name), entry: $0) }
+                return .success(order.sort(items))
+            } catch {
+                return .failure(error)
+            }
+        }
+        do {
+            var options: FileManager.DirectoryEnumerationOptions = []
+            if !showHidden { options.insert(.skipsHiddenFiles) }
+            let urls = try FileManager.default.contentsOfDirectory(
+                at: target, includingPropertiesForKeys: FileItem.resourceKeys, options: options)
+            return .success(order.sort(urls.map { FileItem(url: $0) }))
+        } catch {
+            return .failure(error)
+        }
     }
 }
 

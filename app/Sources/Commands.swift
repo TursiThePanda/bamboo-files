@@ -12,6 +12,9 @@ struct MenuState: Equatable {
     let url: URL
     let selection: Set<URL>
     let viewMode: ViewMode
+    let grouping: GroupKey?
+    /// Columns is dimmed where there is no path (a search on a server is told by this alone).
+    let canShowColumns: Bool
     /// For the ticks in View > Sort By after a click on a column header.
     let sortOrder: SortOrder
     let itemCount: Int
@@ -20,7 +23,9 @@ struct MenuState: Equatable {
         self.tab = ObjectIdentifier(tab)
         url = tab.url
         selection = tab.selection
-        viewMode = tab.viewMode
+        viewMode = tab.shownMode
+        grouping = tab.grouping
+        canShowColumns = tab.canShowColumns
         sortOrder = tab.sortOrder
         itemCount = tab.items.count
     }
@@ -124,7 +129,21 @@ struct BambooCommands: Commands {
                 .keyboardShortcut("w", modifiers: [.command, .shift])
         }
 
+        // Select All is the system's own item (EditResponder answers it); these two follow it.
         CommandGroup(after: .pasteboard) {
+            Button {
+                // ⌥⌘A while a name or a path is typed is not for the files behind it.
+                if TextEditing.editor != nil { return }
+                window?.activeTab.selectNone()
+            } label: { Label("Select None", systemImage: ViewActions.Symbol.selectNone) }
+                .keyboardShortcut("a", modifiers: [.command, .option])
+                .disabled(state?.selection.isEmpty != false)
+            Button {
+                if TextEditing.editor != nil { return }
+                window?.activeTab.invertSelection()
+            } label: { Label("Invert Selection", systemImage: ViewActions.Symbol.invert) }
+                .disabled((state?.itemCount ?? 0) == 0)
+            Divider()
             Button { if let w = window { Clipboard.copyPaths(w.activeTab.selectedURLs.isEmpty ? [w.activeTab.url] : w.activeTab.selectedURLs) } } label: {
                 Label("Copy Path", systemImage: "link")
             }
@@ -236,6 +255,8 @@ private struct FileCommands: View {
     @ObservedObject private var volumesStore = VolumesStore.shared
     /// The format in the title of Compress to ZIP.
     @ObservedObject private var settings = Settings.shared
+    /// The title of Get Info follows the panel.
+    @AppStorage("showPreview") private var showPreview = false
     /// Open With gets the file's own apps once the disk has answered.
     @ObservedObject private var openWithApps = OpenWithApps.shared
 
@@ -357,7 +378,10 @@ private struct FileCommands: View {
         Divider()
         if let window { OtherPaneCommands(window: window, urls: urls) } else { OtherPaneCommands.dimmed }
         Divider()
-        Button { InspectorAccess.show() } label: { Label("Get Info", systemImage: "info.circle") }
+        Button { InspectorAccess.toggle() } label: {
+            // One Label with a changing title, as for Rename.
+            Label(showPreview ? String(localized: "Hide Info") : String(localized: "Get Info"), systemImage: "info.circle")
+        }
             .keyboardShortcut("i")
             .disabled(tab == nil)
         Button { if let tab, let one { TimeMachineWork.shared.show(one, in: tab) } } label: { Label("Show Older Versions", systemImage: "clock.arrow.circlepath") }
@@ -432,55 +456,59 @@ private struct ViewCommands: View {
     @ObservedObject private var keys = DigitShortcuts.shared
 
     var body: some View {
-        // Icons ⌘1, list ⌘2, in the order Finder uses.
-        Toggle("Icons", isOn: Binding(get: { tab?.viewMode == .icons }, set: { _ in tab?.setViewMode(.icons) }))
-            .keyboardShortcut(DigitShortcuts.one)
-            .disabled(tab == nil)
-        Toggle("Details", isOn: Binding(get: { tab?.viewMode == .details }, set: { _ in tab?.setViewMode(.details) }))
-            .keyboardShortcut(DigitShortcuts.two)
-            .disabled(tab == nil)
-        Button("Bigger Icons") { if let tab { settings.stepIcons(tab.viewMode, bigger: true) } }
+        ForEach(ViewMode.allCases) { mode in
+            Toggle(isOn: Binding(get: { tab?.shownMode == mode }, set: { _ in tab?.setViewMode(mode) })) {
+                Label(mode.title, systemImage: mode.symbol)
+            }
+            .keyboardShortcut(Self.key(mode))
+            .disabled(tab == nil || (mode == .columns && tab?.canShowColumns != true))
+        }
+        Divider()
+        // The same entries as in the header and the context menu. (.disabled on a submenu does not dim
+        // it in the menu bar, so one that has nothing to offer is a plain dimmed item.)
+        submenu(tab.map(ViewActions.sortBy), String(localized: "Sort By"), ViewActions.Symbol.sort)
+        submenu(tab.flatMap { $0.canShowGroups ? ViewActions.groupBy($0) : nil }, String(localized: "Group By"), ViewActions.Symbol.group)
+        submenu(tab?.shownMode == .details ? ViewActions.showColumns(pane: window?.activePaneIndex ?? 0) : nil,
+                String(localized: "Show Columns"), ViewActions.Symbol.columns)
+        Divider()
+        Button { if let tab { settings.stepIcons(tab.shownMode, bigger: true) } } label: { Label("Bigger Icons", systemImage: ViewActions.Symbol.bigger) }
             .keyboardShortcut(keys.bigger)
             .disabled(tab == nil)
-        Button("Smaller Icons") { if let tab { settings.stepIcons(tab.viewMode, bigger: false) } }
+        Button { if let tab { settings.stepIcons(tab.shownMode, bigger: false) } } label: { Label("Smaller Icons", systemImage: ViewActions.Symbol.smaller) }
             .keyboardShortcut("-")
             .disabled(tab == nil)
         Divider()
+        Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: ViewActions.Symbol.hidden) }
+            .keyboardShortcut(".", modifiers: [.command, .shift])
+        Divider()
         // Toggles with a checkmark, so the menu says which is on.
         if let window { PaneToggles(window: window) } else {
-            Toggle("Two Panes", isOn: .constant(false)).disabled(true)
+            Toggle(isOn: .constant(false)) { Label("Two Panes", systemImage: ViewActions.Symbol.twoPanes) }.disabled(true)
             Button("Switch Pane") {}.disabled(true)
-            Toggle("Preview", isOn: .constant(false)).disabled(true)
+            Toggle(isOn: .constant(false)) { Label("Preview", systemImage: ViewActions.Symbol.preview) }.disabled(true)
         }
-        Button(settings.showHidden ? "Hide Hidden Files" : "Show Hidden Files") { settings.showHidden.toggle() }
-            .keyboardShortcut(".", modifiers: [.command, .shift])
-        Button("Reload") { tab?.reloadByUser() }
+        Divider()
+        Button { tab?.reloadByUser() } label: { Label("Reload", systemImage: "arrow.clockwise") }
             .keyboardShortcut("r")
             .disabled(tab == nil)
-        ColumnsMenu(pane: window?.activePaneIndex ?? 0)
-            .disabled(tab == nil)
-        Menu("Sort By") {
-            if let tab {
-                Picker("Sort By", selection: Binding(get: { tab.sortOrder.key }, set: { tab.sortOrder.key = $0 })) {
-                    ForEach(sortKeys(tab)) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.inline)
-                Divider()
-                Picker("Order", selection: Binding(get: { tab.sortOrder.ascending }, set: { tab.sortOrder.ascending = $0 })) {
-                    Text("Ascending").tag(true)
-                    Text("Descending").tag(false)
-                }
-                .pickerStyle(.inline)
-                Divider()
-                Toggle("Keep Folders on Top", isOn: Binding(get: { tab.sortOrder.foldersFirst }, set: { tab.sortOrder.foldersFirst = $0 }))
-            }
-        }
-        .disabled(tab == nil)
+        Divider()
     }
 
-    private func sortKeys(_ tab: TabModel) -> [SortKey] {
-        if case .recents = VirtualLocation(tab.url) { return SortKey.allCases }
-        return SortKey.folderKeys
+    private static func key(_ mode: ViewMode) -> KeyboardShortcut {
+        switch mode {
+        case .icons: return DigitShortcuts.one
+        case .details: return DigitShortcuts.two
+        case .columns: return DigitShortcuts.three
+        case .list: return DigitShortcuts.four
+        }
+    }
+
+    @ViewBuilder private func submenu(_ action: FileAction?, _ title: String, _ symbol: String) -> some View {
+        if let action {
+            Menu { ActionMenuContent(actions: action.children) } label: { Label(title, systemImage: symbol) }
+        } else {
+            Button {} label: { Label(title, systemImage: symbol) }.disabled(true)
+        }
     }
 }
 
@@ -490,11 +518,11 @@ private struct PaneToggles: View {
     @AppStorage("showPreview") private var showPreview = false
 
     var body: some View {
-        Toggle("Two Panes", isOn: $window.dualPane).keyboardShortcut("2", modifiers: [.command, .option])
+        Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: ViewActions.Symbol.twoPanes) }.keyboardShortcut("2", modifiers: [.command, .option])
         Button("Switch Pane") { window.switchPane() }
             .keyboardShortcut("`", modifiers: .control)
             .disabled(!window.dualPane)
-        Toggle("Preview", isOn: $showPreview).keyboardShortcut("p", modifiers: [.command, .option])
+        Toggle(isOn: $showPreview) { Label("Preview", systemImage: ViewActions.Symbol.preview) }.keyboardShortcut("p", modifiers: [.command, .option])
     }
 }
 

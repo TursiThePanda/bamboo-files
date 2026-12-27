@@ -3,11 +3,14 @@ import QuickLookThumbnailing
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Icons with thumbnails, in a grid.
+/// Icons with thumbnails, in a grid; and the List view, which is the same grid turned on its side: names
+/// only, down and then on in the next column, scrolled sideways.
 struct IconsView: View {
     @ObservedObject var tab: TabModel
     let window: WindowModel
     let pane: PaneModel
+    /// The List view.
+    var isList = false
     @State private var anchor: URL?
     /// What has been typed for type-select, and when the last key came.
     @State private var typed = ""
@@ -36,59 +39,45 @@ struct IconsView: View {
     @State private var scroll = ScrollPosition()
     @State private var isPlaced = false
     @State private var visible = CGRect.zero
+    /// How long the content is in the direction it scrolls.
     @State private var contentHeight: CGFloat = 0
     /// Height of the visible area, so empty space below the icons can start a selection drag too.
     @State private var viewHeight: CGFloat = 0
     nonisolated private static let gridSpace = "iconGrid"
+
+    private var mode: ViewMode { isList ? .list : .icons }
+    private var iconSize: CGFloat { isList ? settings.listIconSize : settings.gridIconSize }
+    private var lineHeight: CGFloat { max(22, settings.listIconSize + 6) }
+    /// Width of the names in the List view: the longest one, within reason.
+    @State private var nameWidth: CGFloat = 160
+    /// Items in one line of the grid: a row of icons, or a column of the list.
+    private var perLine: Int { isList ? max(1, Int((viewHeight - 24) / lineHeight)) : perRow }
+
+    /// The headings with the items under them; one part without a heading when there are no groups.
+    private struct Part: Identifiable {
+        let id: Int
+        let group: ItemGroup?
+        let items: ArraySlice<FileItem>
+    }
+    private var parts: [Part] {
+        let items = tab.items, groups = tab.groups
+        guard !isList, !groups.isEmpty, groups.reduce(0, { $0 + $1.count }) == items.count else { return [Part(id: 0, group: nil, items: items[...])] }
+        var from = 0
+        return groups.enumerated().map { index, group in
+            defer { from += group.count }
+            return Part(id: index, group: group, items: items[from..<from + group.count])
+        }
+    }
 
     private var cellWidth: CGFloat { max(104, settings.gridIconSize + 40) }
     private var columns: [GridItem] { [GridItem(.adaptive(minimum: cellWidth, maximum: cellWidth * 1.35), spacing: 8)] }
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(tab.items) { item in
-                        IconCell(item: item, selected: tab.selection.contains(item.url), size: settings.gridIconSize,
-                                 renaming: renaming.map { Self.same($0, item.url) } ?? false, onRename: { finishRename(item, $0) },
-                                 onHover: { inside in
-                                     if inside { dragger.hovered = item } else if dragger.hovered?.url == item.url { dragger.hovered = nil }
-                                 })
-                            .id(item.url)
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.gridSpace)) } action: { dragger.frames[item.url] = $0 }
-                            // A cell that left the grid (scrolled away, then sorted or resized
-                            // to somewhere else) must not keep its old place: the selection
-                            // rectangle also selected the icons that used to be under it.
-                            .onDisappear { dragger.frames[item.url] = nil }
-                            .onTapGesture(count: 2) { tab.open(item) }
-                            .simultaneousGesture(TapGesture().onEnded { select(item) })
-                            .contextMenu {
-                                // BAM-147: SwiftUI evaluates this block when it draws the cell, not
-                                // when the menu opens; the items are built in the body of a small
-                                // view, which only a menu that opens evaluates.
-                                LazyMenu {
-                                    ActionMenuContent(actions: FileActions.menu(
-                                        for: tab.selection.contains(item.url) ? tab.selectedItems : [item],
-                                        tab: tab, window: window))
-                                }
-                            }
-                            // Drags start in IconDragger (AppKit), so they carry the whole selection.
-                            .onDrop(of: Self.dropTypes, isTargeted: Binding(get: { false }, set: { over in
-                                // Held over a folder, the drag opens it.
-                                if over && item.isBrowsable {
-                                    spring.hover(item.url, stillOver: { true }, open: { tab.go(to: $0) })
-                                } else {
-                                    spring.leave(item.url)
-                                }
-                            })) { providers in
-                                spring.cancel()
-                                guard item.isBrowsable else { return false }
-                                return dropped(providers, into: item.url)
-                            }
-                    }
-                }
+            ScrollView(isList ? .horizontal : .vertical) {
+                grid(proxy)
                 .padding(12)
-                .frame(maxWidth: .infinity, minHeight: viewHeight, alignment: .topLeading)
+                .frame(minWidth: isList ? gridWidth : nil, maxWidth: .infinity, minHeight: viewHeight, alignment: .topLeading)
                 .contentShape(Rectangle())
                 .coordinateSpace(.named(Self.gridSpace))
                 .overlay(alignment: .topLeading) {
@@ -108,10 +97,10 @@ struct IconsView: View {
                 visible = rect
                 // The first call comes before the view knows where its tab stood.
                 guard isPlaced, !tab.items.isEmpty, tab.restoreTop == nil else { return }
-                tab.scrollTop = rect.minY
-                tab.scrollMode = .icons
+                tab.scrollTop = isList ? rect.minX : rect.minY
+                tab.scrollMode = mode
             }
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, h in contentHeight = h }
+            .onScrollGeometryChange(for: CGFloat.self) { isList ? $0.contentSize.width : $0.contentSize.height } action: { _, h in contentHeight = h }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { gridWidth = $0.width; viewHeight = $0.height }
             .contentShape(Rectangle())
             .onTapGesture { tab.selection = []; focused = true }
@@ -122,14 +111,22 @@ struct IconsView: View {
             }
             .onAppear {
                 dragger.tab = tab; dragger.start()
-                tab.restorePlace(in: .icons)
+                tab.restorePlace(in: mode)
                 isPlaced = true
                 let dragger = dragger
                 tab.visibleItems = { [weak dragger] in dragger.map { Array($0.frames.keys) } ?? [] }
                 scrollBack()
             }
             .onDisappear { dragger.stop() }
-            .onChange(of: tab.url) { _, _ in dragger.tab = tab; dragger.frames = [:] }
+            .onChange(of: tab.url) { _, _ in
+                dragger.tab = tab
+                dragger.frames = [:]
+                // The item under the pointer was one of the folder that was left (#228).
+                dragger.forget()
+                // A name field that went with its folder never says that it is done, and every key
+                // was ignored from then on (#227).
+                renaming = nil
+            }
             .focusable()
             .focusEffectDisabled()
             .focused($focused)
@@ -197,7 +194,7 @@ struct IconsView: View {
             // ⌘A, ⌘C, ⌘X and ⌘V: the app delegate (EditResponder.swift).
             // A new folder shows up in the listing a moment after it is made.
             // (The listing as it is published, not an array of every address compared on each redraw.)
-            .onReceive(tab.$items) { selectListed(in: $0); if !$0.isEmpty { scrollBack() } }
+            .onReceive(tab.$items) { measureNames($0); selectListed(in: $0); if !$0.isEmpty { scrollBack() } }
             .onChange(of: tab.renameRequest) { _, url in
                 // The name turns into a text field under the icon, as in Finder.
                 guard let url else { return }
@@ -209,17 +206,95 @@ struct IconsView: View {
         }
     }
 
+    @ViewBuilder private func grid(_ proxy: ScrollViewProxy) -> some View {
+        if isList {
+            LazyHGrid(rows: Array(repeating: GridItem(.fixed(lineHeight), spacing: 0), count: perLine), alignment: .top, spacing: 12) {
+                ForEach(tab.items) { cell($0) }
+            }
+        } else {
+            LazyVGrid(columns: columns, spacing: 10) {
+                ForEach(parts) { part in
+                    if let group = part.group {
+                        Section {
+                            ForEach(part.items) { cell($0) }
+                        } header: {
+                            GroupHeading(group: group)
+                        }
+                    } else {
+                        ForEach(part.items) { cell($0) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func cell(_ item: FileItem) -> some View {
+        IconCell(item: item, selected: tab.selection.contains(item.url), size: iconSize, listWidth: isList ? nameWidth : nil,
+                 renaming: renaming.map { Self.same($0, item.url) } ?? false, onRename: { finishRename(item, $0) },
+                 onHover: { inside in
+                     if inside { dragger.hovered = item } else if dragger.hovered?.url == item.url { dragger.hovered = nil }
+                 })
+            .id(item.url)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.gridSpace)) } action: { dragger.frames[item.url] = $0 }
+            // A cell that left the grid (scrolled away, then sorted or resized
+            // to somewhere else) must not keep its old place: the selection
+            // rectangle also selected the icons that used to be under it.
+            .onDisappear { dragger.frames[item.url] = nil }
+            .onTapGesture(count: 2) { tab.open(item) }
+            .simultaneousGesture(TapGesture().onEnded { select(item) })
+            .contextMenu {
+                // BAM-147: SwiftUI evaluates this block when it draws the cell, not
+                // when the menu opens; the items are built in the body of a small
+                // view, which only a menu that opens evaluates.
+                LazyMenu {
+                    ActionMenuContent(actions: FileActions.menu(
+                        for: tab.selection.contains(item.url) ? tab.selectedItems : [item],
+                        tab: tab, window: window))
+                }
+            }
+            // Drags start in IconDragger (AppKit), so they carry the whole selection.
+            .onDrop(of: Self.dropTypes, isTargeted: Binding(get: { false }, set: { over in
+                // Held over a folder, the drag opens it.
+                if over && item.isBrowsable {
+                    spring.hover(item.url, stillOver: { true }, open: { tab.go(to: $0) })
+                } else {
+                    spring.leave(item.url)
+                }
+            })) { providers in
+                spring.cancel()
+                guard item.isBrowsable else { return false }
+                return dropped(providers, into: item.url)
+            }
+    }
+
+    /// The width of a column of the List view: as wide as the longest name, so that columns are not cut,
+    /// but no name takes the whole window. Only the longest ones are measured.
+    private func measureNames(_ items: [FileItem]) {
+        guard isList else { return }
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        var longest: [(name: String, length: Int)] = []
+        for item in items {
+            let length = item.displayName.utf16.count
+            if longest.count < 24 { longest.append((item.displayName, length)); longest.sort { $0.length > $1.length }; continue }
+            guard length > longest[23].length else { continue }
+            longest[23] = (item.displayName, length)
+            longest.sort { $0.length > $1.length }
+        }
+        let widest = longest.map { ceil(($0.name as NSString).size(withAttributes: [.font: font]).width) }.max() ?? 0
+        nameWidth = min(max(widest, 110), 340)
+    }
+
     /// To the place the tab or the step of the history had (#43), once the grid is laid out.
     private func scrollBack() {
         guard tab.restoreTop != nil else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(50))
             guard let top = tab.restoreTop, !tab.items.isEmpty else { return }
-            scroll.scrollTo(y: top)
+            if isList { scroll.scrollTo(x: top) } else { scroll.scrollTo(y: top) }
             try? await Task.sleep(for: .milliseconds(100))
             // The scrolling itself was not noted while there was a place to go to.
             tab.scrollTop = top
-            tab.scrollMode = .icons
+            tab.scrollMode = mode
             tab.restoreTop = nil
         }
     }
@@ -272,12 +347,9 @@ struct IconsView: View {
     private var edgeSpeed: CGFloat {
         guard band != nil, visible.height > 0 else { return 0 }
         let margin: CGFloat = 24
-        if bandEnd.y < visible.minY + margin, visible.minY > 0 {
-            return -min(40, max(2, (visible.minY + margin - bandEnd.y) / 3))
-        }
-        if bandEnd.y > visible.maxY - margin, visible.maxY < contentHeight {
-            return min(40, max(2, (bandEnd.y - (visible.maxY - margin)) / 3))
-        }
+        let (corner, from, to) = isList ? (bandEnd.x, visible.minX, visible.maxX) : (bandEnd.y, visible.minY, visible.maxY)
+        if corner < from + margin, from > 0 { return -min(40, max(2, (from + margin - corner) / 3)) }
+        if corner > to - margin, to < contentHeight { return min(40, max(2, (corner - (to - margin)) / 3)) }
         return 0
     }
 
@@ -287,19 +359,20 @@ struct IconsView: View {
         autoscroll = Task {
             // The corner follows the offset the scroll view reports, not the one asked for: a
             // request can be clamped, coalesced or not applied yet, and the corner would drift.
-            var shown = visible.minY
+            var offset: CGFloat { isList ? visible.minX : visible.minY }
+            var shown = offset
             while !Task.isCancelled {
-                let moved = visible.minY - shown
+                let moved = offset - shown
                 if moved != 0 {
-                    shown = visible.minY
-                    bandEnd.y += moved
+                    shown = offset
+                    if isList { bandEnd.x += moved } else { bandEnd.y += moved }
                     updateBand()
                 }
                 let speed = edgeSpeed
                 if speed == 0 { break }
-                let top = min(max(0, visible.minY + speed), max(0, contentHeight - visible.height))
-                if top == visible.minY { break }
-                scroll.scrollTo(y: top)
+                let next = min(max(0, offset + speed), max(0, contentHeight - (isList ? visible.width : visible.height)))
+                if next == offset { break }
+                if isList { scroll.scrollTo(x: next) } else { scroll.scrollTo(y: next) }
                 try? await Task.sleep(for: .milliseconds(16))
             }
             autoscroll = nil
@@ -342,20 +415,21 @@ struct IconsView: View {
         QuickLook.shared.update(tab.selectedURLs)
     }
 
-    /// Arrow keys: left/right by one, up/down by a row. With Shift the selection grows from
+    /// Arrow keys: left/right by one, up/down by a row (in the List view the other way round). With Shift the selection grows from
     /// the anchor instead of moving.
     private func moveSelection(_ key: KeyEquivalent, extend: Bool, proxy: ScrollViewProxy) {
         guard !tab.items.isEmpty else { return }
         let leadIndex = anchorLead
         let current = leadIndex ?? tab.items.firstIndex { tab.selection.contains($0.url) } ?? -1
-        var next = current
+        // In the List view the lines run down, so the arrows change places.
+        let direction: GridStep.Direction
         switch key {
-        case .leftArrow: next -= 1
-        case .rightArrow: next += 1
-        case .upArrow: next -= perRow
-        default: next += perRow
+        case .leftArrow: direction = isList ? .lineUp : .back
+        case .rightArrow: direction = isList ? .lineDown : .on
+        case .upArrow: direction = isList ? .back : .lineUp
+        default: direction = isList ? .on : .lineDown
         }
-        next = max(0, min(tab.items.count - 1, next))
+        let next = GridStep.next(from: current, direction, perLine: perLine, count: tab.items.count, groups: parts.compactMap(\.group))
         let url = tab.items[next].url
         if extend, let anchor, let a = tab.items.firstIndex(where: { $0.url == anchor }) {
             tab.selection = Set(tab.items[min(a, next)...max(a, next)].map(\.url))
@@ -439,10 +513,28 @@ struct IconsView: View {
     }
 }
 
+/// The heading of a group in the grid.
+private struct GroupHeading: View {
+    let group: ItemGroup
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(group.title).font(.headline)
+            Text(group.count, format: .number).font(.subheadline).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
 private struct IconCell: View {
     let item: FileItem
     let selected: Bool
     let size: CGFloat
+    /// The room for the name in the List view; nil in the grid of icons.
+    let listWidth: CGFloat?
     let renaming: Bool
     let onRename: (String?) -> Void
     let onHover: (Bool) -> Void
@@ -476,7 +568,7 @@ private struct IconCell: View {
         selected ? (contrast == .increased ? 0.45 : 0.25) : hovering ? (contrast == .increased ? 0.22 : 0.12) : 0
     }
 
-    var body: some View {
+    private var gridCell: some View {
         VStack(spacing: 4) {
             Image(nsImage: thumbnail ?? shownIcon)
                 .resizable()
@@ -505,6 +597,30 @@ private struct IconCell: View {
             }
         }
         .frame(width: max(104, size + 40), height: size + 56, alignment: .top)
+    }
+
+    /// One line of the List view: the icon, the tag dots, the name.
+    private func listCell(_ width: CGFloat) -> some View {
+        HStack(spacing: 6) {
+            Image(nsImage: thumbnail ?? shownIcon).resizable().aspectRatio(contentMode: .fit).frame(width: size, height: size)
+            if renaming {
+                RenameField(name: item.name, isFolder: item.isDirectory, alignment: .leading, done: onRename)
+            } else {
+                ForEach(tagStore.colors(of: item), id: \.self) { color in
+                    Circle().fill(Color(nsColor: color)).frame(width: 8, height: 8)
+                }
+                Text(item.displayName).lineLimit(1).truncationMode(.middle)
+                    .foregroundStyle(item.isHidden ? .secondary : .primary)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.horizontal, 6)
+        .frame(width: size + 6 + width + 24, height: max(22, size + 6), alignment: .leading)
+        .background(Color.bambooTint.opacity(selected ? 0.42 : hovering ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 5))
+    }
+
+    var body: some View {
+        Group { if let listWidth { listCell(listWidth) } else { gridCell } }
         .contentShape(Rectangle())
         .onHover { hovering = $0; onHover($0) }
         // A find of a search below the folder: where it lies.
@@ -534,6 +650,7 @@ private struct IconCell: View {
 private struct RenameField: View {
     let name: String
     let isFolder: Bool
+    var alignment: TextAlignment = .center
     let done: (String?) -> Void
     @State private var text = ""
     @State private var selection: TextSelection?
@@ -544,7 +661,7 @@ private struct RenameField: View {
         TextField("", text: $text, selection: $selection)
             .textFieldStyle(.roundedBorder)
             .font(.callout)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(alignment)
             .focused($focused)
             .onAppear {
                 text = name
@@ -588,6 +705,12 @@ final class IconDragger: NSObject, ObservableObject, NSDraggingSource {
         }
     }
 
+    /// Nothing is under the pointer or pressed any more: the folder changed.
+    func forget() {
+        hovered = nil
+        pressed = nil
+    }
+
     func stop() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
@@ -612,7 +735,7 @@ final class IconDragger: NSObject, ObservableObject, NSDraggingSource {
     }
 
     private func begin(with item: FileItem, event: NSEvent, in window: NSWindow) {
-        guard let tab, let view = window.contentView else { return }
+        guard let tab, let view = window.contentView, tab.items.contains(where: { $0.url == item.url }) else { return }
         // Dragging an item outside the selection drags that item alone, as in Finder.
         if !tab.selection.contains(item.url) { tab.selection = [item.url] }
         let items = tab.selectedItems.isEmpty ? [item] : tab.selectedItems

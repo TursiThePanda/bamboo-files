@@ -134,11 +134,26 @@ struct FileItem: Identifiable, Hashable {
     }
 }
 
+/// How a folder is shown, in the order of the menus and of ⌘1 to ⌘4.
 enum ViewMode: String, CaseIterable, Identifiable, Codable {
-    case details, icons
+    case icons, details, columns, list
     var id: String { rawValue }
-    var title: String { self == .details ? String(localized: "Details", comment: "View mode: a list with columns") : String(localized: "Icons", comment: "View mode: a grid of icons") }
-    var symbol: String { self == .details ? "list.bullet" : "square.grid.2x2" }
+    var title: String {
+        switch self {
+        case .icons: return String(localized: "Icons", comment: "View mode: a grid of icons")
+        case .details: return String(localized: "Details", comment: "View mode: a list with columns")
+        case .columns: return String(localized: "Columns", comment: "View mode: one column per folder on the way, as in Finder")
+        case .list: return String(localized: "List", comment: "View mode: names only, flowing on into the next column")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .icons: return "square.grid.2x2"
+        case .details: return "list.bullet.rectangle"
+        case .columns: return "rectangle.split.3x1"
+        case .list: return "list.bullet"
+        }
+    }
 }
 
 enum SortKey: String, Codable, CaseIterable, Identifiable {

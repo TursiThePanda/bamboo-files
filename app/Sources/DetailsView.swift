@@ -87,12 +87,16 @@ struct DetailsView: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NSMenuDelegate {
+    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NSMenuDelegate, FileTableOwner {
         weak var table: BambooTableView?
         var tab: TabModel!
         var window: WindowModel!
         var pane: PaneModel!
         private var items: [FileItem] = []
+        /// Which row holds which item: with Group By on there are heading rows between them. No place
+        /// here takes a row number as an index into `items`.
+        private var rows = GroupedRows()
+        private func item(atRow row: Int) -> FileItem? { rows.item(at: row).map { items[$0] } }
         private var bag: [AnyCancellable] = []
         private var syncingSelection = false
         private var renaming: URL?
@@ -120,9 +124,12 @@ struct DetailsView: NSViewRepresentable {
                 restoring = false
             }
             bag = []
-            tab.$items.receive(on: RunLoop.main).sink { [weak self] list in self?.reload(list) }.store(in: &bag)
-            tab.$selection.receive(on: RunLoop.main).sink { [weak self] sel in self?.applySelection(sel) }.store(in: &bag)
-            tab.$renameRequest.receive(on: RunLoop.main).sink { [weak self] url in
+            // The main queue, not the run loop: that one delivers in the default mode only, so a folder
+            // that sprang open under a drag kept the parent's rows until the drop (#159). All three the
+            // same way, so they arrive in the order they were sent.
+            tab.$items.receive(on: DispatchQueue.main).sink { [weak self] list in self?.reload(list) }.store(in: &bag)
+            tab.$selection.receive(on: DispatchQueue.main).sink { [weak self] sel in self?.applySelection(sel) }.store(in: &bag)
+            tab.$renameRequest.receive(on: DispatchQueue.main).sink { [weak self] url in
                 if url != nil { self?.startRenameWhenReady() }
             }.store(in: &bag)
             tab.$sortOrder.receive(on: RunLoop.main).sink { [weak self] order in self?.showSort(order) }.store(in: &bag)
@@ -156,7 +163,7 @@ struct DetailsView: NSViewRepresentable {
             tab.visibleItems = { [weak self] in
                 guard let self, let table = self.table else { return [] }
                 let rows = table.rows(in: table.visibleRect)
-                return (rows.location..<rows.location + rows.length).compactMap { $0 < self.items.count ? self.items[$0].url : nil }
+                return (rows.location..<rows.location + rows.length).compactMap { self.item(atRow: $0)?.url }
             }
             if let clip = table.enclosingScrollView?.contentView {
                 clip.postsBoundsChangedNotifications = true
@@ -342,7 +349,7 @@ struct DetailsView: NSViewRepresentable {
             measuring = true
             defer { measuring = false }
             var width = col.headerCell.cellSize.width + 12
-            for row in 0..<min(items.count, 3000) {
+            for row in 0..<min(rows.count, 3000) where rows.item(at: row) != nil {
                 guard let cell = self.tableView(tableView, viewFor: col, row: row) as? NSTableCellView,
                       let text = cell.textField else { continue }
                 var needed = text.intrinsicContentSize.width + 6
@@ -395,7 +402,9 @@ struct DetailsView: NSViewRepresentable {
             }
         }
 
-        private func reload(_ list: [FileItem]) {
+        private func reload(_ published: [FileItem]) {
+            // The tab's list as it is now: its headings belong to that one, not to one still on its way.
+            let list = tab.items
             if renaming != nil {
                 if tab.url == renamingIn { changedWhileRenaming = true; return }
                 // The tab shows another folder now: what was typed belongs to none of its items.
@@ -407,22 +416,29 @@ struct DetailsView: NSViewRepresentable {
                 field?.isSelectable = false
             }
             changedWhileRenaming = false
-            guard let table else { items = list; return }
+            let groups = tab.groups
+            let next = GroupedRows(itemCount: list.count, groups: groups)
+            guard let table else { items = list; rows = next; return }
             // The same files with another size or date: only their rows are drawn again.
-            if !list.isEmpty, tab.restoreTop == nil, list.count == items.count, zip(list, items).allSatisfy({ $0.url == $1.url }), table.numberOfRows == list.count {
-                let rows = IndexSet(list.indices.filter { list[$0] != items[$0] })
+            if !list.isEmpty, tab.restoreTop == nil, list.count == items.count, next == rows, zip(list, items).allSatisfy({ $0.url == $1.url }), table.numberOfRows == next.count {
+                let changed = IndexSet(list.indices.filter { list[$0] != items[$0] }.map { next.row(of: $0) })
                 items = list
                 showColumns()
-                table.reloadData(forRowIndexes: rows, columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
+                table.reloadData(forRowIndexes: changed, columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
                 applySelection(tab.selection)
                 startRenameWhenReady()
                 return
             }
             loadingRows = true
+            // Only the selection by address counts: rows that are gone made the table report what was left
+            // of its old row numbers, read in the new list, and another file was selected (#127).
+            syncingSelection = true
             items = list
+            rows = next
             // Recents shows when each file was last opened; real folders do not have that column.
             showColumns()
             table.reloadData()
+            syncingSelection = false
             applySelection(tab.selection)
             loadingRows = false
             if !list.isEmpty {
@@ -466,18 +482,51 @@ struct DetailsView: NSViewRepresentable {
         private func applySelection(_ selection: Set<URL>) {
             guard let table, !syncingSelection else { return }
             if renaming != nil { changedWhileRenaming = true; return }
-            let rows = IndexSet(items.indices.filter { selection.contains(items[$0].url) })
-            if rows != table.selectedRowIndexes {
+            let chosen = IndexSet(items.indices.filter { selection.contains(items[$0].url) }.map { rows.row(of: $0) })
+            if chosen != table.selectedRowIndexes {
                 syncingSelection = true
-                table.selectRowIndexes(rows, byExtendingSelection: false)
-                if let first = rows.first { table.scrollRowToVisible(first) }
+                table.selectRowIndexes(chosen, byExtendingSelection: false)
+                if let first = chosen.first { table.scrollRowToVisible(first) }
                 syncingSelection = false
             }
         }
 
         // MARK: Data
 
-        func numberOfRows(in tableView: NSTableView) -> Int { items.count }
+        func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+
+        func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool { rows.heading(at: row) != nil }
+
+        func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool { rows.item(at: row) != nil }
+
+        func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
+            // A heading stays as tall as a line of text, however big the icons are.
+            rows.heading(at: row) != nil ? 26 : tableView.rowHeight
+        }
+
+        private func headingCell(_ group: ItemGroup, in tableView: NSTableView) -> NSView {
+            let cell = tableView.makeView(withIdentifier: .groupHeading, owner: self) as? NSTableCellView ?? {
+                let cell = NSTableCellView()
+                cell.identifier = .groupHeading
+                let text = NSTextField(labelWithString: "")
+                text.translatesAutoresizingMaskIntoConstraints = false
+                text.lineBreakMode = .byTruncatingTail
+                cell.addSubview(text)
+                cell.textField = text
+                NSLayoutConstraint.activate([
+                    text.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
+                    text.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -2),
+                    text.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                ])
+                return cell
+            }()
+            let text = NSMutableAttributedString(string: group.title, attributes: [
+                .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), .foregroundColor: NSColor.labelColor])
+            text.append(NSAttributedString(string: "  " + group.count.formatted(), attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular), .foregroundColor: NSColor.secondaryLabelColor]))
+            cell.textField?.attributedStringValue = text
+            return cell
+        }
 
         /// The picture tasks of the cells, by cell, so a cell that leaves the screen or is used for another file stops its own.
         private var thumbnailTasks: [ObjectIdentifier: Task<Void, Never>] = [:]
@@ -530,7 +579,7 @@ struct DetailsView: NSViewRepresentable {
                 // is used again for another file, which then got this file's picture.
                 @MainActor func stillShows() -> Bool {
                     guard !Task.isCancelled, let self, let cell else { return false }
-                    let shown = row < self.items.count ? self.items[row].url : nil
+                    let shown = self.item(atRow: row)?.url
                     let cellAtRow = tableView.view(atColumn: tableView.column(withIdentifier: id), row: row, makeIfNecessary: false)
                     return FileIcons.mayWrite(asked: url, shown: shown, cellIsAtRow: cellAtRow === cell)
                 }
@@ -541,8 +590,8 @@ struct DetailsView: NSViewRepresentable {
                     gotPicture = true
                 }
                 guard url.isFileURL, FileIcons.asksForRealIcon(isDirectory: isDirectory, gotPicture: gotPicture) else { return }
-                if let icon = await FileIcons.real(path: url.path, modified: modified), stillShows(), let self {
-                    imageView.image = self.items[row].themedIcon(icon)
+                if let icon = await FileIcons.real(path: url.path, modified: modified), stillShows() {
+                    imageView.image = item.themedIcon(icon)
                 }
             }
         }
@@ -557,19 +606,19 @@ struct DetailsView: NSViewRepresentable {
             // would keep the old icon until scrolled (BAM-150).
             let identifier = table.tableColumns[column].identifier
             table.enumerateAvailableRowViews { rowView, row in
-                guard row < items.count, let cell = rowView.view(atColumn: column) as? NSTableCellView else { return }
-                loadIcons(cell: cell, row: row, item: items[row], tableView: table, column: identifier)
+                guard let item = item(atRow: row), let cell = rowView.view(atColumn: column) as? NSTableCellView else { return }
+                loadIcons(cell: cell, row: row, item: item, tableView: table, column: identifier)
             }
         }
 
         func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
-            guard let column, row < items.count else { return nil }
-            let item = items[row]
+            if let group = rows.heading(at: row) { return headingCell(group, in: tableView) }
+            guard let column, let item = item(atRow: row) else { return nil }
             let id = column.identifier
             let cell = tableView.makeView(withIdentifier: id, owner: self) as? NSTableCellView ?? makeCell(id)
             switch id.rawValue {
             case "name":
-                cell.textField?.attributedStringValue = nameWithTags(item)
+                cell.textField?.attributedStringValue = FileNameText.make(item)
                 // VoiceOver reads the name and the tag names, not the dots drawn before the name.
                 // BAM-148: the tags come from the listing, not from a question to the file.
                 let tags = item.tags
@@ -604,39 +653,6 @@ struct DetailsView: NSViewRepresentable {
                 cell.textField?.stringValue = item.kind
             }
             return cell
-        }
-
-        /// Tag dots, then the file name: the colour is the first thing after the icon (David's choice;
-        /// Finder puts the dots after the name, where long names push them out of sight).
-        private func nameWithTags(_ item: FileItem) -> NSAttributedString {
-            let paragraph = NSMutableParagraphStyle()
-            paragraph.lineBreakMode = .byTruncatingMiddle
-            let text = NSMutableAttributedString()
-            let colors = TagStore.shared.colors(of: item)
-            for (i, color) in colors.enumerated() {
-                let attachment = NSTextAttachment()
-                attachment.image = TagDot.image(color, size: 9)
-                attachment.bounds = NSRect(x: 0, y: -0.5, width: 9, height: 9)
-                text.append(NSAttributedString(attachment: attachment))
-                // Several tags overlap a little, like Finder's stack of dots.
-                if i < colors.count - 1 { text.append(NSAttributedString(string: "\u{2009}")) }
-            }
-            if !colors.isEmpty { text.append(NSAttributedString(string: " ")) }
-            text.append(NSAttributedString(string: item.displayName))
-            text.addAttributes([
-                .foregroundColor: item.isHidden ? NSColor.secondaryLabelColor : NSColor.labelColor,
-                .font: NSFont.systemFont(ofSize: NSFont.systemFontSize),
-                .paragraphStyle: paragraph,
-            ], range: NSRange(location: 0, length: text.length))
-            // A find in a folder below: where it lies, after the name.
-            if let folder = item.foundIn {
-                text.append(NSAttributedString(string: "  " + folder, attributes: [
-                    .foregroundColor: NSColor.secondaryLabelColor,
-                    .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
-                    .paragraphStyle: paragraph,
-                ]))
-            }
-            return text
         }
 
         private func makeCell(_ id: NSUserInterfaceItemIdentifier) -> NSTableCellView {
@@ -681,7 +697,7 @@ struct DetailsView: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
-            tableColumn?.identifier.rawValue == "name" ? items[row].displayName : nil
+            tableColumn?.identifier.rawValue == "name" ? item(atRow: row)?.displayName : nil
         }
 
         /// True while the table reads its saved columns; the sort it saved is not the folder's.
@@ -693,28 +709,28 @@ struct DetailsView: NSViewRepresentable {
         }
 
         func tableViewSelectionDidChange(_ notification: Notification) {
-            guard let table, !syncingSelection else { return }
+            guard !syncingSelection else { return }
             syncingSelection = true
-            tab.selection = Set(table.selectedRowIndexes.compactMap { $0 < items.count ? items[$0].url : nil })
+            tab.selection = Set(selectedURLs)
             syncingSelection = false
             QuickLook.shared.update(selectedURLs)
         }
 
         var selectedURLs: [URL] {
             guard let table else { return [] }
-            return table.selectedRowIndexes.compactMap { $0 < items.count ? items[$0].url : nil }
+            return table.selectedRowIndexes.compactMap { item(atRow: $0)?.url }
         }
 
         @objc func doubleClicked() {
-            guard let table, table.clickedRow >= 0, table.clickedRow < items.count else { return }
-            tab.open(items[table.clickedRow])
+            guard let table, let item = item(atRow: table.clickedRow) else { return }
+            tab.open(item)
         }
 
         func focused() { window.focus(pane) }
 
         func menu(forRow row: Int) -> NSMenu {
             var chosen: [FileItem] = []
-            if row >= 0, row < items.count {
+            if item(atRow: row) != nil {
                 if let table, !table.selectedRowIndexes.contains(row) {
                     table.selectRowIndexes([row], byExtendingSelection: false)
                 }
@@ -726,9 +742,17 @@ struct DetailsView: NSViewRepresentable {
         // MARK: Rename (F2, or right after New Folder)
 
         private func startRenameWhenReady() {
-            guard let url = tab.renameRequest, let table,
-                  let row = items.firstIndex(where: { $0.url == url }) else { return }
+            guard let url = tab.renameRequest, let table, items.contains(where: { $0.url == url }) else { return }
             tab.renameRequest = nil
+            if let open = renaming {
+                // Rename in the context menu, for the row that is being edited already.
+                if open == url { return }
+                // Another name is still being typed: it is given to its own file first, and not to this one (#157).
+                table.window?.makeFirstResponder(table)
+                guard renaming == nil else { return }
+            }
+            guard let index = items.firstIndex(where: { $0.url == url }) else { return }
+            let row = rows.row(of: index)
             let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier("name"))
             guard column >= 0 else { return }
             table.selectRowIndexes([row], byExtendingSelection: false)
@@ -752,7 +776,7 @@ struct DetailsView: NSViewRepresentable {
             }
             // Select the name without the extension, like Finder.
             let name = field.stringValue as NSString
-            let length = items[row].isBrowsable ? name.length : (NameExtension.stem(name as String) as NSString).length
+            let length = items[index].isBrowsable ? name.length : (NameExtension.stem(name as String) as NSString).length
             field.currentEditor()?.selectedRange = NSRange(location: 0, length: length)
         }
 
@@ -770,6 +794,11 @@ struct DetailsView: NSViewRepresentable {
                 showName(in: field, of: url)
             }
             table?.window?.makeFirstResponder(table)
+            catchUpAfterRename()
+        }
+
+        /// The list as it is now, when it changed while a name was typed.
+        private func catchUpAfterRename() {
             guard changedWhileRenaming else { return }
             // Not from here: the field that ends its editing is one of the table's own cells.
             DispatchQueue.main.async { [weak self] in
@@ -781,8 +810,18 @@ struct DetailsView: NSViewRepresentable {
 
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
             if selector == #selector(NSResponder.cancelOperation(_:)) {
-                if let url = renaming, let field = control as? NSTextField { showName(in: field, of: url) }
+                // The rename is over before the field changes: its end used to take the text put back
+                // here, with the characters that stand for the tag dots, for a new name (#158).
+                let url = renaming
+                renaming = nil
+                control.abortEditing()
+                if let url, let field = control as? NSTextField {
+                    field.isEditable = false
+                    field.isSelectable = false
+                    showName(in: field, of: url)
+                }
                 table?.window?.makeFirstResponder(table)
+                catchUpAfterRename()
                 return true
             }
             return false
@@ -792,7 +831,7 @@ struct DetailsView: NSViewRepresentable {
         /// for a folder, its localized name (the field held the name on disk while editing).
         private func showName(in field: NSTextField, of url: URL) {
             if let item = items.first(where: { $0.url == url }) {
-                field.attributedStringValue = nameWithTags(item)
+                field.attributedStringValue = FileNameText.make(item)
             } else {
                 field.stringValue = url.lastPathComponent
             }
@@ -801,33 +840,40 @@ struct DetailsView: NSViewRepresentable {
         // MARK: Drag and drop
 
         private let springLoader = SpringLoader()
+        /// The folder the drag was last told it would go to. The drop goes there: a list that changed just
+        /// before it has another folder in that row (#215).
+        private var dropTarget: URL?
 
         func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
             // As in Finder, only a drag that starts on an icon or a name moves files; from
             // anywhere else in the row it selects rows.
             if let table = tableView as? BambooTableView, !table.pressOnItem { return nil }
+            guard let item = item(atRow: row) else { return nil }
             // A server file goes out as a promise: Finder downloads it where it is dropped.
-            return items[row].url.isFileURL ? items[row].url as NSURL : RemoteDragItem(items[row])
+            return item.url.isFileURL ? item.url as NSURL : RemoteDragItem(item)
         }
 
         func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
                        proposedDropOperation op: NSTableView.DropOperation) -> NSDragOperation {
-            if tab.isVirtual && !(op == .on && row < items.count && items[row].isBrowsable) { springLoader.cancel(); return [] }
+            let folder = op == .on ? item(atRow: row).flatMap { $0.isBrowsable ? $0.url : nil } : nil
+            dropTarget = nil
+            if tab.isVirtual && folder == nil { springLoader.cancel(); return [] }
             var target = tab.url
-            if op == .on, row < items.count, items[row].isBrowsable {
-                target = items[row].url
+            if let folder {
+                target = folder
             } else {
                 tableView.setDropRow(-1, dropOperation: .on)
             }
             let operation = DropRules.operation(info, into: target)
             // Held over a folder, the drag opens it.
-            let over = (op == .on && row >= 0 && row < items.count && items[row].isBrowsable && !operation.isEmpty) ? target : nil
+            let over = operation.isEmpty ? nil : folder
+            dropTarget = operation.isEmpty ? nil : target
             springLoader.hover(over, stillOver: { [weak self, weak tableView] in
                 guard let self, let tableView, let window = tableView.window else { return false }
                 // Global location: the window's own is not kept current while a drag session runs.
                 let point = window.convertPoint(fromScreen: NSEvent.mouseLocation)
                 let hit = tableView.row(at: tableView.convert(point, from: nil))
-                return hit >= 0 && hit < self.items.count && self.items[hit].url == target
+                return self.item(atRow: hit)?.url == target
             }, open: { [weak self] url in self?.tab?.go(to: url) })
             return operation
         }
@@ -835,20 +881,82 @@ struct DetailsView: NSViewRepresentable {
         func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int,
                        dropOperation: NSTableView.DropOperation) -> Bool {
             springLoader.cancel()
-            let target = (row >= 0 && row < items.count && items[row].isBrowsable) ? items[row].url : tab.url
+            guard let target = dropTarget else { return false }
+            dropTarget = nil
             return DropRules.perform(info, into: target)
         }
     }
 }
 
+/// The name of a file as the tables show it.
+@MainActor
+enum FileNameText {
+    /// Tag dots, then the file name: the colour is the first thing after the icon (David's choice;
+    /// Finder puts the dots after the name, where long names push them out of sight).
+    static func make(_ item: FileItem) -> NSAttributedString {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingMiddle
+        let text = NSMutableAttributedString()
+        let colors = TagStore.shared.colors(of: item)
+        for (i, color) in colors.enumerated() {
+            let attachment = NSTextAttachment()
+            attachment.image = TagDot.image(color, size: 9)
+            attachment.bounds = NSRect(x: 0, y: -0.5, width: 9, height: 9)
+            text.append(NSAttributedString(attachment: attachment))
+            // Several tags overlap a little, like Finder's stack of dots.
+            if i < colors.count - 1 { text.append(NSAttributedString(string: "\u{2009}")) }
+        }
+        if !colors.isEmpty { text.append(NSAttributedString(string: " ")) }
+        text.append(NSAttributedString(string: item.displayName))
+        text.addAttributes([
+            .foregroundColor: item.isHidden ? NSColor.secondaryLabelColor : NSColor.labelColor,
+            .font: NSFont.systemFont(ofSize: NSFont.systemFontSize),
+            .paragraphStyle: paragraph,
+        ], range: NSRange(location: 0, length: text.length))
+        // A find in a folder below: where it lies, after the name.
+        if let folder = item.foundIn {
+            text.append(NSAttributedString(string: "  " + folder, attributes: [
+                .foregroundColor: NSColor.secondaryLabelColor,
+                .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+                .paragraphStyle: paragraph,
+            ]))
+        }
+        return text
+    }
+}
+
+/// What a table of files needs from the view it is in (Details, and each column of Columns).
+@MainActor
+protocol FileTableOwner: AnyObject {
+    var tab: TabModel! { get }
+    var window: WindowModel! { get }
+    var selectedURLs: [URL] { get }
+    /// The table took the keyboard.
+    func focused()
+    func menu(forRow row: Int) -> NSMenu
+    /// After every layout of the table.
+    func laidOut()
+    /// ← and → where they lead somewhere. False: the table does what it always does.
+    func step(right: Bool) -> Bool
+}
+
+extension FileTableOwner {
+    func laidOut() {}
+    func step(right: Bool) -> Bool { false }
+}
+
+extension DetailsView.Coordinator {
+    func laidOut() { fitName() }
+}
+
 /// The table with Bamboo's keys, menus, clipboard and Quick Look.
 final class BambooTableView: NSTableView {
-    weak var coordinator: DetailsView.Coordinator?
+    weak var coordinator: (any FileTableOwner)?
 
     /// Every layout pass re-fits the columns: the first one comes after the saved widths are read.
     override func layout() {
         super.layout()
-        MainActor.assumeIsolated { coordinator?.fitName() }
+        MainActor.assumeIsolated { coordinator?.laidOut() }
     }
 
     override func becomeFirstResponder() -> Bool {
@@ -891,6 +999,8 @@ final class BambooTableView: NSTableView {
             case 125 where cmd: tab.openSelection(); return true                // ⌘↓
             case 126 where cmd: tab.goUp(); return true                         // ⌘↑
             case 51 where cmd, 117 where cmd: FileQueue.trash(c.selectedURLs); return true // ⌘⌫, ⌘ forward delete
+            case 123 where event.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]): return c.step(right: false) // ←
+            case 124 where event.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]): return c.step(right: true)  // →
             case 51: tab.goUp(); return true                                    // ⌫ goes up, like Explorer
             case 120 where event.modifierFlags.contains(.shift): // ⇧F2: the batch rename sheet, for one item too
                 if tab.url.isFileURL, !tab.isVirtual, !tab.selectedItems.isEmpty { c.window.batchRename = BatchRenameRequest(tab: tab, items: tab.selectedItems) }
@@ -934,4 +1044,5 @@ final class BambooTableView: NSTableView {
 
 extension NSUserInterfaceItemIdentifier {
     static let tintedRow = NSUserInterfaceItemIdentifier("tintedRow")
+    static let groupHeading = NSUserInterfaceItemIdentifier("groupHeading")
 }
