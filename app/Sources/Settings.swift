@@ -97,6 +97,9 @@ final class Settings: ObservableObject {
         if mode == .icons { gridIconSize = next } else { listIconSize = next }
     }
 
+    /// What folders in the Icons view show of what is in them.
+    @Published var folderPreviews: FolderPreviewStyle { didSet { defaults.set(folderPreviews.rawValue, forKey: "folderPreviews") } }
+
     /// Optional columns, in table order. Name is always shown; Date Last Opened only in Recents.
     static let optionalColumns: [SortKey] = [.modified, .created, .added, .size, .kind, .permissions, .owner, .group]
 
@@ -113,6 +116,7 @@ final class Settings: ObservableObject {
         folderGroups = defaults.dictionary(forKey: "folderGroups") as? [String: String] ?? [:]
         listIconSize = CGFloat(defaults.object(forKey: "listIconSize") as? Double ?? 16).clamped(to: Self.listIconRange)
         gridIconSize = CGFloat(defaults.object(forKey: "gridIconSize") as? Double ?? 64).clamped(to: Self.gridIconRange)
+        folderPreviews = FolderPreviewStyle(rawValue: defaults.string(forKey: "folderPreviews") ?? "") ?? .open
         relativeDates = defaults.bool(forKey: "relativeDates")
         archiveFormat = defaults.string(forKey: "archiveFormat") ?? "zip"
         trashArchiveAfterExtract = defaults.bool(forKey: "trashArchiveAfterExtract")

@@ -20,6 +20,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/groups-tests"
 "$OUT/groups-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/FolderPeek.swift" "$ROOT/app/Sources/MountTable.swift" "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Tests/FolderPeek/main.swift" \
+    -o "$OUT/folder-peek-tests"
+"$OUT/folder-peek-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/HeaderFit.swift" "$ROOT/app/Tests/HeaderFit/main.swift" \
     -o "$OUT/header-fit-tests"
 "$OUT/header-fit-tests"

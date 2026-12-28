@@ -25,14 +25,18 @@ private final class JobState<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<T?, Error>?
     private var cancel: (@Sendable () -> Void)?
-    private var done: Result<T?, Error>?
+    private var ended = false
+    /// Only a result nobody waited for yet. The timer of `cancellableJob` holds this object until `timeout`: a result kept
+    /// here stayed in memory all that time, a megabyte for each folder preview that was scrolled past.
+    private var early: Result<T?, Error>?
 
     /// False when the job was already ended (cancelled) before the continuation arrived.
     func install(_ c: CheckedContinuation<T?, Error>) -> Bool {
         lock.lock()
-        if let done {
+        if let result = early {
+            early = nil
             lock.unlock()
-            c.resume(with: done)
+            c.resume(with: result)
             return false
         }
         continuation = c
@@ -42,7 +46,7 @@ private final class JobState<T: Sendable>: @unchecked Sendable {
 
     func setCancel(_ f: @escaping @Sendable () -> Void) {
         lock.lock()
-        let already = done != nil
+        let already = ended
         if !already { cancel = f }
         lock.unlock()
         if already { f() }   // ended while starting: cancel what just began
@@ -50,9 +54,10 @@ private final class JobState<T: Sendable>: @unchecked Sendable {
 
     func finish(_ result: Result<T?, Error>, cancelJob: Bool) {
         lock.lock()
-        if done != nil { lock.unlock(); return }
-        done = result
+        if ended { lock.unlock(); return }
+        ended = true
         let c = continuation
+        if c == nil { early = result }
         continuation = nil
         let f = cancelJob ? cancel : nil
         cancel = nil

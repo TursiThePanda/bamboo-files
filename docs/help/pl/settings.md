@@ -21,6 +21,7 @@ Otwieranie:
 - **Ścieżka w nagłówku**: sposób rysowania ścieżki: jako strzałki (domyślnie), jako łodyga bambusa albo z krótkimi liniami podziału. Mapa miejsca wygląda tak samo.
 - **Widok, sortowanie i grupy**: takie same we wszystkich folderach (domyślnie) albo osobne dla każdego folderu. Przy drugiej opcji widać też **Nowe foldery otwieraj w**: widok dla folderów, które nie były jeszcze otwierane.
 - **Wielkość ikon w widokach Szczegóły, Kolumny i Lista** oraz **Wielkość ikon w widoku ikon**: to samo co zsunięcie palców albo ⌘+ i ⌘−.
+- **Podglądy folderów**: w widoku Ikony folder pokazuje niektóre ze swoich plików, najpierw obrazy i filmy: w otwartym folderze (domyślnie), jako siatkę czterech albo jako jeden obraz; Wyłączone pozostawia zwykłe foldery. Mały folder wśród nich oznacza, że w środku są kolejne foldery. Ikony muszą mieć wielkość co najmniej 48. Foldery na serwerach, udziałach sieciowych i telefonach oraz foldery z własną ikoną pozostają zwykłe. Na Biurku, w Dokumentach, Pobranych i na dyskach zewnętrznych Bamboo Files potrzebuje do tego pełnego dostępu do dysku.
 - **Pokazuj ukryte pliki**: to samo co ⇧⌘.
 - **Pokazuj ostatnie daty jako Dzisiaj i Wczoraj**: gdy opcja jest wyłączona, każda data jest zapisana tak samo, więc daty układają się równo.
 - **Więcej przycisków w nagłówku**: Nowa karta, Udostępnij, Wczytaj ponownie, Podgląd lub Połącz z serwerem między Widokiem a Dwoma panelami. Na początku żaden nie jest zaznaczony. Przeciągnij zaznaczone, aby zmienić ich kolejność. Są widoczne przy jednym panelu, o ile się mieszczą.

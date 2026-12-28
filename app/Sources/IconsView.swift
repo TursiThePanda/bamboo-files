@@ -548,6 +548,10 @@ private struct IconCell: View {
     let onRename: (String?) -> Void
     let onHover: (Bool) -> Void
     @State private var thumbnail: NSImage?
+    /// The folder with a look inside, in the grid only.
+    @State private var folderPicture: NSImage?
+    @ObservedObject private var tint = IconTint.shared
+    @ObservedObject private var settings = Settings.shared
     /// BAM-147: the file's own icon, once loaded off the main thread.
     /// With the modification date it was loaded for; an icon of older content is not shown.
     @State private var realIcon: (modified: Date?, generation: Int, image: NSImage)?
@@ -566,6 +570,9 @@ private struct IconCell: View {
         return item.quickIcon
     }
 
+    private var showsFolder: Bool { listWidth == nil && FolderPreview.applies(to: item, size: size) }
+    private var shownFolder: NSImage? { showsFolder ? folderPicture ?? FolderPreview.cached(item, size: size) : nil }
+
     fileprivate func loadRealIcon() async {
         guard item.url.isFileURL else { return }
         if let icon = await FileIcons.real(path: item.url.path, modified: item.modified), !Task.isCancelled { realIcon = (item.modified, refresh.generation, icon) }
@@ -579,7 +586,7 @@ private struct IconCell: View {
 
     private var gridCell: some View {
         VStack(spacing: 4) {
-            Image(nsImage: thumbnail ?? shownIcon)
+            Image(nsImage: thumbnail ?? shownFolder ?? shownIcon)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: size, height: size)
@@ -650,6 +657,10 @@ private struct IconCell: View {
         // A folder, app or package has no picture to wait for: its own icon at once.
         .task(id: "\(item.url.absoluteString)#\(item.modified?.timeIntervalSinceReferenceDate ?? 0)#\(refresh.generation)") {
             if item.isDirectory { await loadRealIcon() }
+        }
+        .task(id: showsFolder ? FolderPreview.key(item, size: size) : "") {
+            let loaded = showsFolder ? await FolderPreview.image(for: item, size: size) : nil
+            if !Task.isCancelled { folderPicture = loaded }
         }
     }
 }
@@ -790,7 +801,8 @@ enum Thumbnails {
     /// `modified`: the file's date from the listing, when the caller has it. Without it the
     /// file is asked, off the main thread (a sleeping share must not stall the window).
     /// `byteSize`: the file's size from the listing, which a phone's thumbnail is looked up by.
-    static func image(for url: URL, size: CGFloat = 64, modified: Date? = nil, byteSize: Int64? = nil) async -> NSImage? {
+    /// `keep`: false for a caller that keeps what it makes of the thumbnail.
+    static func image(for url: URL, size: CGFloat = 64, modified: Date? = nil, byteSize: Int64? = nil, keep: Bool = true) async -> NSImage? {
         if url.isMTP { return await phoneImage(for: url, size: size, modified: modified, byteSize: byteSize) }
         // No thumbnails from servers yet: their files show their type's icon.
         guard url.isFileURL else { return nil }
@@ -824,7 +836,7 @@ enum Thumbnails {
             rep = box.rep
         } catch { return nil }
         let image = isPage(type) ? framed(rep.nsImage) : rep.nsImage
-        cache.setObject(image, forKey: key)
+        if keep { cache.setObject(image, forKey: key) }
         return image
     }
 

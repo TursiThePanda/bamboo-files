@@ -16,7 +16,7 @@ enum FileAccess {
     /// The privacy database used to be that data, but since macOS 27 it cannot be opened even
     /// with the grant, so these folders are tried too. Reading the folder's list (not just
     /// access(2), which knows nothing of these rules) is what tells.
-    static var hasFullDiskAccess: Bool {
+    nonisolated static var hasFullDiskAccess: Bool {
         let library = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library")
         let protected = ["Safari", "Mail", "Messages", "Application Support/com.apple.TCC"]
         return protected.contains { name in

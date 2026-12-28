@@ -162,6 +162,11 @@ private struct ViewSettings: View {
                 LabeledContent("Icon size in Icons") {
                     Slider(value: $settings.gridIconSize, in: Settings.gridIconRange, step: 16)
                 }
+                Picker("Folder previews", selection: $settings.folderPreviews) {
+                    ForEach(FolderPreviewStyle.allCases) { Text($0.title).tag($0) }
+                }
+                Text("In Icons, a folder shows some of the files in it. Folders on servers, network shares and phones, and those with an icon of their own, stay plain.")
+                    .font(.callout).foregroundStyle(.secondary)
                 Text("Pinch on the trackpad or choose View > Bigger Icons or Smaller Icons to change the icon size of the view you are in.")
                     .font(.callout).foregroundStyle(.secondary)
                 Toggle("Show hidden files", isOn: $settings.showHidden)

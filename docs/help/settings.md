@@ -23,6 +23,7 @@ Then:
 - **Path in the header**: how the path is drawn: as arrows (the default), as a stalk of bamboo or with short dividing lines. The space map uses the same look.
 - **View, sorting and groups**: the same in all folders (the default), or separate for each folder. **New folders open in**, shown with the second choice, is the view for folders you have not opened before.
 - **Icon size in Details, Columns and List** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.
+- **Folder previews**: in Icons, a folder shows some of the files in it, pictures and films first: standing in an open folder (the default), as a grid of four or as a single picture; Off keeps plain folders. A small folder among them says that there are more folders inside. It needs an icon size of 48 or more. Folders on servers, network shares and phones, and folders with an icon of their own, stay plain. In Desktop, Documents, Downloads and on external disks, Bamboo Files needs Full Disk Access for it.
 - **Show hidden files**: the same as ⇧⌘.
 - **Show recent dates as Today and Yesterday**: off writes every date the same way, so dates line up.
 - **More buttons in the header**: New Tab, Share, Reload, Preview or Connect to Server between View and Two Panes. None is ticked at first. Drag the ticked ones to reorder them. They are shown with one pane, as long as they fit.
