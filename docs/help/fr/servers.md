@@ -2,7 +2,7 @@
 
 ## Se connecter
 
-Fichier > Se connecter au serveur… (⌘K), ou le + de la section Serveurs de la barre latérale, ouvre la fenêtre de connexion. Choisissez le protocole, renseignez le serveur et le reste, puis cliquez sur Se connecter. Si « Enregistrer dans Serveurs dans la barre latérale » est coché, le serveur reste dans la barre latérale et un clic le reconnecte. Un nouveau serveur est enregistré une fois la connexion établie. Vous pouvez coller une adresse entière, comme smb://nas/photos, dans Serveur ; Bamboo Files en répartit les parties dans les bons champs. Le nom, l’icône et le groupe se trouvent sous Plus d’options. Cliquez avec le bouton droit sur un serveur enregistré pour le modifier, le renommer dans la barre latérale ou le supprimer.
+Fichier > Se connecter au serveur… (⌘K), ou Se connecter au serveur… dans la section Serveurs de la barre latérale, ouvre la fenêtre de connexion. Choisissez le protocole, renseignez le serveur et le reste, puis cliquez sur Se connecter. Si « Enregistrer dans Serveurs dans la barre latérale » est coché, le serveur reste dans la barre latérale et un clic le reconnecte. Un nouveau serveur est enregistré une fois la connexion établie. Vous pouvez coller une adresse entière, comme smb://nas/photos, dans Serveur ; Bamboo Files en répartit les parties dans les bons champs. Le nom, l’icône et le groupe se trouvent sous Plus d’options. Cliquez avec le bouton droit sur un serveur enregistré pour le modifier, le renommer dans la barre latérale ou le supprimer.
 
 Les mots de passe sont conservés dans votre trousseau de session, jamais dans un fichier.
 

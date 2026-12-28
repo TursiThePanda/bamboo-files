@@ -2,7 +2,7 @@
 
 ## Connettersi
 
-File > Connessione al server… (⌘K), o il pulsante + nella sezione Server della barra laterale, apre la finestra di connessione. Scegli il protocollo, compila il server e il resto, e fai clic su Connetti. Con "Salva in Server nella barra laterale" selezionato, il server resta nella barra laterale e un clic lo riconnette. Un nuovo server viene salvato quando la connessione è riuscita. In Server si può incollare un indirizzo intero, come smb://nas/photos; Bamboo Files ne mette le parti nei campi giusti. Nome, icona e gruppo sono sotto Altre opzioni. Fai clic con il tasto destro su un server salvato per modificarlo, rinominarlo nella barra laterale o rimuoverlo.
+File > Connessione al server… (⌘K), o Connessione al server… nella sezione Server della barra laterale, apre la finestra di connessione. Scegli il protocollo, compila il server e il resto, e fai clic su Connetti. Con "Salva in Server nella barra laterale" selezionato, il server resta nella barra laterale e un clic lo riconnette. Un nuovo server viene salvato quando la connessione è riuscita. In Server si può incollare un indirizzo intero, come smb://nas/photos; Bamboo Files ne mette le parti nei campi giusti. Nome, icona e gruppo sono sotto Altre opzioni. Fai clic con il tasto destro su un server salvato per modificarlo, rinominarlo nella barra laterale o rimuoverlo.
 
 Le password vengono conservate nel tuo portachiavi login, mai in un file.
 

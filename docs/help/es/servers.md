@@ -2,7 +2,7 @@
 
 ## Conectarse
 
-Archivo > Conectarse al servidor… (⌘K), o el botón + de la sección Servidores de la barra lateral, abre el cuadro de diálogo de conexión. Elige el protocolo, rellena el servidor y lo demás, y haz clic en Conectar. Con "Guardar en Servidores en la barra lateral" marcado, el servidor se queda en la barra lateral y un clic lo vuelve a conectar. Un servidor nuevo se guarda cuando se ha conectado. En Servidor se puede pegar una dirección completa, como smb://nas/photos, y Bamboo Files reparte sus partes en los campos correctos. El nombre, el icono y el grupo están en Más opciones. Haz clic con el botón derecho en un servidor guardado para editarlo, renombrarlo en la barra lateral o eliminarlo.
+Archivo > Conectarse al servidor… (⌘K), o Conectarse al servidor… en la sección Servidores de la barra lateral, abre el cuadro de diálogo de conexión. Elige el protocolo, rellena el servidor y lo demás, y haz clic en Conectar. Con "Guardar en Servidores en la barra lateral" marcado, el servidor se queda en la barra lateral y un clic lo vuelve a conectar. Un servidor nuevo se guarda cuando se ha conectado. En Servidor se puede pegar una dirección completa, como smb://nas/photos, y Bamboo Files reparte sus partes en los campos correctos. El nombre, el icono y el grupo están en Más opciones. Haz clic con el botón derecho en un servidor guardado para editarlo, renombrarlo en la barra lateral o eliminarlo.
 
 Las contraseñas se guardan en tu llavero de inicio de sesión, nunca en un archivo.
 

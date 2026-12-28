@@ -2,7 +2,7 @@
 
 ## Łączenie
 
-Plik > Połącz z serwerem… (⌘K) lub przycisk + w sekcji Serwery na pasku bocznym otwiera okno łączenia. Wybierz protokół, podaj serwer i pozostałe dane, a potem kliknij Połącz. Gdy zaznaczona jest opcja „Zachowaj wśród serwerów na pasku bocznym”, serwer zostaje na pasku bocznym, a kliknięcie go łączy ponownie. Nowy serwer zostaje zachowany dopiero po udanym połączeniu. W polu Serwer można wkleić cały adres, na przykład smb://nas/photos, a Bamboo Files rozdzieli go na właściwe pola. Nazwa, ikona i grupa są w sekcji Więcej opcji. Kliknij zachowany serwer prawym przyciskiem, aby go edytować, zmienić jego nazwę na pasku bocznym lub go usunąć.
+Plik > Połącz z serwerem… (⌘K) lub wiersz Połącz z serwerem… w sekcji Serwery na pasku bocznym otwiera okno łączenia. Wybierz protokół, podaj serwer i pozostałe dane, a potem kliknij Połącz. Gdy zaznaczona jest opcja „Zachowaj wśród serwerów na pasku bocznym”, serwer zostaje na pasku bocznym, a kliknięcie go łączy ponownie. Nowy serwer zostaje zachowany dopiero po udanym połączeniu. W polu Serwer można wkleić cały adres, na przykład smb://nas/photos, a Bamboo Files rozdzieli go na właściwe pola. Nazwa, ikona i grupa są w sekcji Więcej opcji. Kliknij zachowany serwer prawym przyciskiem, aby go edytować, zmienić jego nazwę na pasku bocznym lub go usunąć.
 
 Hasła są przechowywane w pęku kluczy login, nigdy w pliku.
 

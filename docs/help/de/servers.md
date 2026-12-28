@@ -2,7 +2,7 @@
 
 ## Verbinden
 
-„Ablage > Mit Server verbinden …“ (⌘K) oder das + im Abschnitt „Server“ der Seitenleiste öffnet den Verbindungsdialog. Wählen Sie das Protokoll, geben Sie den Server und die übrigen Angaben ein und klicken Sie auf „Verbinden“. Ist „Unter ‚Server‘ in der Seitenleiste sichern“ markiert, bleibt der Server in der Seitenleiste, und ein Klick verbindet ihn erneut. Ein neuer Server wird gesichert, sobald die Verbindung steht. In das Feld „Server“ können Sie eine ganze Adresse wie smb://nas/photos einsetzen; Bamboo Files verteilt sie auf die richtigen Felder. Name, Symbol und Gruppe stehen unter „Weitere Optionen“. Klicken Sie einen gesicherten Server mit der rechten Maustaste an, um ihn zu bearbeiten, in der Seitenleiste umzubenennen oder zu entfernen.
+„Ablage > Mit Server verbinden …“ (⌘K) oder „Mit Server verbinden …“ im Abschnitt „Server“ der Seitenleiste öffnet den Verbindungsdialog. Wählen Sie das Protokoll, geben Sie den Server und die übrigen Angaben ein und klicken Sie auf „Verbinden“. Ist „Unter ‚Server‘ in der Seitenleiste sichern“ markiert, bleibt der Server in der Seitenleiste, und ein Klick verbindet ihn erneut. Ein neuer Server wird gesichert, sobald die Verbindung steht. In das Feld „Server“ können Sie eine ganze Adresse wie smb://nas/photos einsetzen; Bamboo Files verteilt sie auf die richtigen Felder. Name, Symbol und Gruppe stehen unter „Weitere Optionen“. Klicken Sie einen gesicherten Server mit der rechten Maustaste an, um ihn zu bearbeiten, in der Seitenleiste umzubenennen oder zu entfernen.
 
 Passwörter werden in Ihrem Schlüsselbund „Anmeldung“ aufbewahrt, nie in einer Datei.
 

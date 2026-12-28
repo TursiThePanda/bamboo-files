@@ -222,12 +222,19 @@ struct Sidebar: View {
                         ForEach(members) { serverRow($0).padding(.leading, 28) }
                     }
                 }
-            } header: {
-                HStack(spacing: 4) {
-                    Text("Servers")
-                    AddServerButton { window.connect() }
-                    Spacer(minLength: 0)
+                // Always the last row, in words: a + beside the heading was easy to miss, and in the header's
+                // + menu it stood among things made in the folder (David, 2026-12-28).
+                Button { window.connect() } label: {
+                    symbolRow(String(localized: "Connect to Server…"), symbol: "network", tinted: false)
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help(Tips.connect)
+            } header: {
+                Text("Servers")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .contextMenu { Button("Connect to Server…") { window.connect() } }
             }
 
             // Computers found on the network that are not saved: a section of their own, folded by itself,
@@ -898,28 +905,5 @@ private struct SourceListSelectionOff: NSViewRepresentable {
                 stack.append(contentsOf: view.subviews)
             }
         }
-    }
-}
-
-/// The + beside the heading of the servers. It is the one place in the window for a new server, now that
-/// the header has no Connect button, so it stands by the word it belongs to, in full strength, with room
-/// to hit it. (It was a caption-sized grey sign at the far edge, beside the arrow that folds the section.)
-private struct AddServerButton: View {
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Color.primary.opacity(hovering ? 1 : 0.75))
-                .frame(width: 20, height: 18)
-                .background(Color.primary.opacity(hovering ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 5))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help("Add a server: SMB, NFS, WebDAV, SFTP, FTP, S3")
-        .accessibilityLabel(String(localized: "Add Server"))
     }
 }

@@ -2,7 +2,7 @@
 
 ## Connecting
 
-File > Connect to Server… (⌘K), or the + in the Servers section of the sidebar, opens the connect dialog. Choose the protocol, fill in the server and the rest, and click Connect. With "Save to Servers in the sidebar" ticked, the server stays in the sidebar and a click connects it again. A new server is saved once it has connected. A whole address, such as smb://nas/photos, can be pasted into Server; Bamboo Files puts its parts into the right fields. The name, icon and group are under More Options. Right-click a saved server to edit it, rename it in the sidebar or remove it.
+File > Connect to Server… (⌘K), or Connect to Server… in the Servers section of the sidebar, opens the connect dialog. Choose the protocol, fill in the server and the rest, and click Connect. With "Save to Servers in the sidebar" ticked, the server stays in the sidebar and a click connects it again. A new server is saved once it has connected. A whole address, such as smb://nas/photos, can be pasted into Server; Bamboo Files puts its parts into the right fields. The name, icon and group are under More Options. Right-click a saved server to edit it, rename it in the sidebar or remove it.
 
 Passwords are kept in your login Keychain, never in a file.
 

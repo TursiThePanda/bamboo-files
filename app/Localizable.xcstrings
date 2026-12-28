@@ -4401,46 +4401,6 @@
         }
       }
     },
-    "Add a server: SMB, NFS, WebDAV, SFTP, FTP, S3" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přidat server: SMB, NFS, WebDAV, SFTP, FTP, S3"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server hinzufügen: SMB, NFS, WebDAV, SFTP, FTP, S3"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir un servidor: SMB, NFS, WebDAV, SFTP, FTP, S3"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter un serveur : SMB, NFS, WebDAV, SFTP, FTP, S3"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi un server: SMB, NFS, WebDAV, SFTP, FTP, S3"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj serwer: SMB, NFS, WebDAV, SFTP, FTP, S3"
-          }
-        }
-      }
-    },
     "Add Folder to Favourites" : {
       "localizations" : {
         "cs" : {
@@ -4517,46 +4477,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodaj grupę"
-          }
-        }
-      }
-    },
-    "Add Server" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přidat server"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server hinzufügen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir servidor"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter un serveur"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi server"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj serwer"
           }
         }
       }

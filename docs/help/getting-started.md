@@ -10,7 +10,7 @@ On the left is the sidebar. On the right is the folder you are in, with a header
 - **Recents**: files you opened in the last 30 days, newest first.
 - **This Mac**: the disks, USB sticks and the Trash. The eject button unmounts a disk.
 - **Cloud**: iCloud Drive and the drives of apps such as Google Drive or Dropbox. See [Cloud drives](cloud.md).
-- **Servers**: saved servers and shares mounted by other apps. **On This Network** below it has the computers your local network announces; each of the two folds by itself. The + adds a server. See [Servers and network folders](servers.md).
+- **Servers**: saved servers and shares mounted by other apps. **On This Network** below it has the computers your local network announces; each of the two folds by itself. Connect to Server… at its end adds a server. See [Servers and network folders](servers.md).
 - **Tags**: Finder's tags. A click lists every file with that tag.
 - **Searches**: the searches you saved. A click runs one again. See [Search](search.md).
 

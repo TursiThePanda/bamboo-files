@@ -2,7 +2,7 @@
 
 ## Připojení
 
-Soubor > Připojit k serveru… (⌘K) nebo tlačítko + v sekci Servery v postranním panelu otevře dialog pro připojení. Zvolte protokol, vyplňte server a další údaje a klikněte na Připojit. Když je zaškrtnutá volba „Uložit mezi servery v postranním panelu“, server v postranním panelu zůstane a kliknutím na něj se znovu připojíte. Nový server se uloží, až když se k němu podaří připojit. Do pole Server můžete vložit celou adresu, například smb://nas/photos, a Bamboo Files ji rozdělí do správných polí. Název, ikona a skupina jsou pod Další volby. Uložený server můžete po kliknutí pravým tlačítkem upravit, přejmenovat v postranním panelu nebo odstranit.
+Soubor > Připojit k serveru… (⌘K) nebo řádek Připojit k serveru… v sekci Servery v postranním panelu otevře dialog pro připojení. Zvolte protokol, vyplňte server a další údaje a klikněte na Připojit. Když je zaškrtnutá volba „Uložit mezi servery v postranním panelu“, server v postranním panelu zůstane a kliknutím na něj se znovu připojíte. Nový server se uloží, až když se k němu podaří připojit. Do pole Server můžete vložit celou adresu, například smb://nas/photos, a Bamboo Files ji rozdělí do správných polí. Název, ikona a skupina jsou pod Další volby. Uložený server můžete po kliknutí pravým tlačítkem upravit, přejmenovat v postranním panelu nebo odstranit.
 
 Hesla se ukládají do vaší přihlašovací klíčenky, nikdy do souboru.
 
