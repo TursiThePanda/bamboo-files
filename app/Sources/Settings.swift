@@ -21,7 +21,16 @@ final class Settings: ObservableObject {
 
     /// Columns of a pane: 0 is the left (or only) pane, 1 the right one.
     func columns(pane: Int) -> Set<String> { pane == 1 ? columnsRight : columns }
+    /// Off: one view, sort order and grouping for all folders; a tab keeps its own while it goes through
+    /// folders and a new one starts with the last choice. On: each folder remembers its own. What folders
+    /// remembered stays saved while this is off (David, 2026-12-28).
+    @Published var viewPerFolder: Bool { didSet { defaults.set(viewPerFolder, forKey: "viewPerFolder") } }
+    /// The last choice made while all folders share one.
+    private var sharedView: ViewMode?
+    private var sharedGrouping: GroupKey?
     private var folderViews: [String: String]
+    /// Sort orders by folder address, encoded as `sortOrder` is; the others use `sortOrder`.
+    private var folderSorts: [String: Data]
     /// Folders shown in groups (Group By), by their address; the others have none.
     private var folderGroups: [String: String]
     /// Icon size in Details, Columns and List (points); pinch or ⌘+ / ⌘- changes it.
@@ -94,6 +103,10 @@ final class Settings: ObservableObject {
     private init() {
         showHidden = defaults.bool(forKey: "showHidden")
         defaultViewMode = ViewMode(rawValue: defaults.string(forKey: "defaultViewMode") ?? "") ?? .details
+        viewPerFolder = defaults.bool(forKey: "viewPerFolder")
+        sharedView = defaults.string(forKey: "sharedView").flatMap(ViewMode.init(rawValue:))
+        sharedGrouping = defaults.string(forKey: "sharedGrouping").flatMap(GroupKey.init(rawValue:))
+        folderSorts = defaults.dictionary(forKey: "folderSorts") as? [String: Data] ?? [:]
         // Search results never ask for a remembered view; older versions stored one per search.
         folderViews = (defaults.dictionary(forKey: "folderViews") as? [String: String] ?? [:])
             .filter { !$0.key.hasPrefix("bamboo://search") }
@@ -143,12 +156,33 @@ final class Settings: ObservableObject {
     }
 
     func viewMode(for url: URL) -> ViewMode {
-        folderViews[url.absoluteString].flatMap(ViewMode.init(rawValue:)) ?? defaultViewMode
+        guard viewPerFolder else { return sharedView ?? defaultViewMode }
+        return folderViews[url.absoluteString].flatMap(ViewMode.init(rawValue:)) ?? defaultViewMode
     }
 
-    func grouping(for url: URL) -> GroupKey? { folderGroups[url.absoluteString].flatMap(GroupKey.init(rawValue:)) }
+    func sortOrder(for url: URL) -> SortOrder {
+        guard viewPerFolder, let data = folderSorts[url.absoluteString] else { return sortOrder }
+        return (try? JSONDecoder().decode(SortOrder.self, from: data)) ?? sortOrder
+    }
+
+    func setSortOrder(_ order: SortOrder, for url: URL) {
+        guard viewPerFolder else { sortOrder = order; return }
+        guard let data = try? JSONEncoder().encode(order) else { return }
+        folderSorts[url.absoluteString] = data
+        defaults.set(folderSorts, forKey: "folderSorts")
+    }
+
+    func grouping(for url: URL) -> GroupKey? {
+        guard viewPerFolder else { return sharedGrouping }
+        return folderGroups[url.absoluteString].flatMap(GroupKey.init(rawValue:))
+    }
 
     func setGrouping(_ key: GroupKey?, for url: URL) {
+        guard viewPerFolder else {
+            sharedGrouping = key
+            defaults.set(key?.rawValue, forKey: "sharedGrouping")
+            return
+        }
         // As with the view: a search shows its folder's.
         if case .search = VirtualLocation(url) { return }
         folderGroups[url.absoluteString] = key?.rawValue
@@ -156,6 +190,11 @@ final class Settings: ObservableObject {
     }
 
     func setViewMode(_ mode: ViewMode, for url: URL) {
+        guard viewPerFolder else {
+            sharedView = mode
+            defaults.set(mode.rawValue, forKey: "sharedView")
+            return
+        }
         // A search shows its folder's view (TabModel.go), so nothing is kept for its address.
         if case .search = VirtualLocation(url) { return }
         // The list is written whole on every change and grew by one folder each time, for good.

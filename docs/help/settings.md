@@ -21,7 +21,7 @@ Then:
 
 - **Highlight colour**: the colour of selected rows and other highlights in the window. By default it follows the folder colour from System Settings. The whole app uses it: selections, controls in every window, sidebar icons and folder icons, which are recoloured when it differs from the folder colour of macOS. Menus, the default button in dialogs and text selection keep the accent colour from System Settings, because macOS draws them.
 - **Path in the header**: how the path is drawn: as arrows (the default), as a stalk of bamboo or with short dividing lines. The space map uses the same look.
-- **New folders open in**: the view for folders you have not opened before.
+- **View, sorting and groups**: the same in all folders (the default), or separate for each folder. **New folders open in**, shown with the second choice, is the view for folders you have not opened before.
 - **Icon size in Details, Columns and List** and **Icon size in Icons**: the same as a pinch or ⌘+ and ⌘−.
 - **Show hidden files**: the same as ⇧⌘.
 - **Show recent dates as Today and Yesterday**: off writes every date the same way, so dates line up.

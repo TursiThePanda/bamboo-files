@@ -35,11 +35,11 @@ La barra del percorso mostra un pulsante per ogni cartella, a partire dalla tua 
 - **Colonne** (⌘3): le cartelle una accanto all’altra, una colonna per ogni passo del percorso. → entra nella cartella selezionata, ← torna indietro. Per un file selezionato l’ultima colonna mostra immagine e date. Trascina la linea tra due colonne per cambiarne la larghezza.
 - **Elenco** (⌘4): solo i nomi, in tante colonne quante ne entrano. Una cartella con più elementi scorre di lato.
 
-Ogni cartella ricorda la sua vista. ⌘+ e ⌘−, o un pizzico sul trackpad, ingrandiscono o rimpiccioliscono le icone.
+La vista, l’ordinamento e i gruppi restano gli stessi da una cartella all’altra; in Impostazioni > Vista ogni cartella può ricordare i propri. ⌘+ e ⌘−, o un pizzico sul trackpad, ingrandiscono o rimpiccioliscono le icone.
 
 Il pulsante Vista nell’intestazione e Vista > Ordina per ordinano per nome, date, dimensione o tipo. Le cartelle vengono prima dei file, qualunque sia l’ordinamento; disattiva Mantieni le cartelle in alto nello stesso menu per mescolarle.
 
-**Raggruppa per**, negli stessi menu, divide la cartella in gruppi con titoli, nelle viste Dettagli e Icone: per tipo, data, dimensione o tag. Ogni cartella ricorda il suo raggruppamento. Per tipo e per dimensione le cartelle formano un gruppo a sé.
+**Raggruppa per**, negli stessi menu, divide la cartella in gruppi con titoli, nelle viste Dettagli e Icone: per tipo, data, dimensione o tag. Per tipo e per dimensione le cartelle formano un gruppo a sé.
 
 ## Spostarsi
 

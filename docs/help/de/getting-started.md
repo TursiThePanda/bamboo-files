@@ -35,11 +35,11 @@ Die Pfadleiste zeigt für jeden Ordner eine Taste, beginnend bei Ihrem Benutzero
 - **Spalten** (⌘3): die Ordner nebeneinander, eine Spalte für jeden Schritt des Pfads. → öffnet den ausgewählten Ordner, ← führt zurück. Bei einer ausgewählten Datei zeigt die letzte Spalte ihr Bild und ihre Daten. Ziehen Sie die Linie zwischen zwei Spalten, um die Breite zu ändern.
 - **Liste** (⌘4): nur die Namen, in so vielen Spalten, wie Platz haben. Ein Ordner mit mehr Objekten wird seitwärts gescrollt.
 
-Jeder Ordner merkt sich seine Ansicht. ⌘+ und ⌘− oder ein Aufziehen und Zusammenziehen auf dem Trackpad machen die Symbole größer oder kleiner.
+Ansicht, Sortierung und Gruppen bleiben von Ordner zu Ordner gleich; unter Einstellungen > Darstellung kann sich jeder Ordner seine eigenen merken. ⌘+ und ⌘− oder ein Aufziehen und Zusammenziehen auf dem Trackpad machen die Symbole größer oder kleiner.
 
 Die Taste „Darstellung“ in der Kopfzeile und „Darstellung > Sortieren nach“ sortieren nach Name, Datum, Größe oder Art. Ordner stehen unabhängig von der Sortierung vor Dateien; schalten Sie im selben Menü „Ordner oben behalten“ aus, um sie zu mischen.
 
-**Gruppieren nach** in denselben Menüs teilt den Ordner in Gruppen mit Überschriften, in den Ansichten Details und Symbole: nach Art, Datum, Größe oder Tags. Jeder Ordner merkt sich seine Gruppierung. Bei Art und Größe bilden die Ordner eine eigene Gruppe.
+**Gruppieren nach** in denselben Menüs teilt den Ordner in Gruppen mit Überschriften, in den Ansichten Details und Symbole: nach Art, Datum, Größe oder Tags. Bei Art und Größe bilden die Ordner eine eigene Gruppe.
 
 ## Navigieren
 

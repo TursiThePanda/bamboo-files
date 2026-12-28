@@ -16,19 +16,23 @@ final class TabModel: ObservableObject, Identifiable {
     @Published var selection: Set<URL> = []
     @Published var sortOrder = Settings.shared.sortOrder {
         didSet {
-            guard sortOrder != oldValue else { return }
+            // On the way to another folder: its list is not here yet, and nobody chose this order just now.
+            guard sortOrder != oldValue, !isArriving else { return }
             if folderItems.count > Self.manyItems { sortInBackground() } else {
                 folderItems = sortOrder.sort(folderItems)
                 rebuildShown(resort: true)
             }
-            // Recents keeps its own order; real folders share one remembered order.
-            if !isVirtual { Settings.shared.sortOrder = sortOrder }
+            // Recents keeps its own order.
+            if !isVirtual { Settings.shared.setSortOrder(sortOrder, for: url) }
         }
     }
+    private var isArriving = false
+    /// The order of the last real folder, for the way back from Recents, a tag or a search.
+    private var realSort: SortOrder?
     @Published var viewMode: ViewMode {
         didSet { if grouping != nil, viewMode != oldValue { rebuildShown() } }
     }
-    /// Group By, remembered per folder as the view is.
+    /// Group By, remembered as the view is (Settings.viewPerFolder).
     @Published private(set) var grouping: GroupKey?
     /// Set by the app when an item should go straight into rename mode.
     @Published var renameRequest: URL?
@@ -200,6 +204,7 @@ final class TabModel: ObservableObject, Identifiable {
         self.viewMode = Settings.shared.viewMode(for: url)
         self.grouping = Settings.shared.grouping(for: url)
         if case .recents = VirtualLocation(url) { sortOrder = SortOrder(key: .lastOpened, ascending: false) }
+        else { sortOrder = Settings.shared.sortOrder(for: url) }
         settingsObserver = Settings.shared.$showHidden.dropFirst().sink { [weak self] _ in
             Task { @MainActor in self?.reload() }
         }
@@ -279,18 +284,23 @@ final class TabModel: ObservableObject, Identifiable {
         url = target
         scrollTop = 0
         restoreTop = nil
-        if case .search = VirtualLocation(target) {} else {
+        if VirtualLocation(previous) == nil { realSort = sortOrder }
+        isArriving = true
+        var keepsSort = !Settings.shared.viewPerFolder
+        if case .search = VirtualLocation(target) { keepsSort = true } else if Settings.shared.viewPerFolder {
             grouping = Settings.shared.grouping(for: target)
             // Columns shows the folders above and below in one picture: a step up or down inside it is
-            // no reason to leave it, whatever view that folder has by itself.
+            // no reason to leave it or to sort it anew, whatever that folder has by itself.
             let inColumns = viewMode == .columns && VirtualLocation(previous) == nil && Self.isOnOnePath(previous, target)
-            if !inColumns { viewMode = Settings.shared.viewMode(for: target) }
+            if inColumns { keepsSort = true } else { viewMode = Settings.shared.viewMode(for: target) }
         }
+        // With one view for all folders the tab just keeps its own: the other pane may show another.
         if case .recents = VirtualLocation(target) {
             sortOrder = SortOrder(key: .lastOpened, ascending: false)
-        } else if VirtualLocation(previous) != nil {
-            sortOrder = Settings.shared.sortOrder
+        } else if !keepsSort || VirtualLocation(previous) != nil {
+            sortOrder = (keepsSort ? realSort : nil) ?? Settings.shared.sortOrder(for: target)
         }
+        isArriving = false
         // Going up selects the folder we came from, like Finder and Explorer.
         selection = previous.deletingLastPathComponent().normalized == target ? [previous] : []
         if let listing {

@@ -144,8 +144,17 @@ private struct ViewSettings: View {
                 Picker("Path in the header", selection: $settings.pathLook) {
                     ForEach(PathLook.allCases) { Text($0.title).tag($0) }
                 }
-                Picker("New folders open in", selection: $settings.defaultViewMode) {
-                    ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
+                Picker("View, sorting and groups", selection: $settings.viewPerFolder) {
+                    Text("Same in all folders").tag(false)
+                    Text("Separate for each folder").tag(true)
+                }
+                if settings.viewPerFolder {
+                    Picker("New folders open in", selection: $settings.defaultViewMode) {
+                        ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
+                    }
+                } else {
+                    Text("What you choose stays when you go to another folder. A new tab or window starts with your last choice.")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
                 LabeledContent("Icon size in Details, Columns and List") {
                     Slider(value: $settings.listIconSize, in: Settings.listIconRange, step: 4)

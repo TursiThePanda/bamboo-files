@@ -19,7 +19,7 @@ Apertura:
 
 - **Colore evidenziazione**: il colore delle righe selezionate e delle altre evidenziazioni nella finestra. Per impostazione predefinita segue il colore delle cartelle di Impostazioni di Sistema. La usa tutta l’app: selezioni, controlli in tutte le finestre, icone della barra laterale e icone delle cartelle, ricolorate quando differisce dal colore delle cartelle di macOS. I menu, il pulsante predefinito nelle finestre di dialogo e il testo selezionato mantengono il colore di accento delle Impostazioni di Sistema, perché li disegna macOS.
 - **Percorso nell’intestazione**: come viene disegnato il percorso: come frecce (predefinito), come una canna di bambù o con brevi linee divisorie. La mappa dello spazio ha lo stesso aspetto.
-- **Le nuove cartelle si aprono in**: la vista per le cartelle che non hai mai aperto.
+- **Vista, ordinamento e gruppi**: uguali in tutte le cartelle (predefinito) o propri di ogni cartella. Con la seconda scelta compare **Le nuove cartelle si aprono in**: la vista per le cartelle che non hai mai aperto.
 - **Dimensione delle icone in Dettagli, Colonne ed Elenco** e **Dimensione icone in Icone**: come un pizzico o ⌘+ e ⌘−.
 - **Mostra i file nascosti**: come ⇧⌘.
 - **Mostra le date recenti come Oggi e Ieri**: se disattivato, tutte le date sono scritte allo stesso modo, così restano allineate.

@@ -35,11 +35,11 @@ Pasek ścieżki pokazuje po jednym przycisku dla każdego folderu, zaczynając o
 - **Kolumny** (⌘3): foldery obok siebie, jedna kolumna na każdy krok ścieżki. → wchodzi do zaznaczonego folderu, ← wraca. Dla zaznaczonego pliku ostatnia kolumna pokazuje jego obraz i daty. Przeciągnij linię między kolumnami, aby zmienić ich szerokość.
 - **Lista** (⌘4): same nazwy, w tylu kolumnach, ile się zmieści. Folder z większą liczbą rzeczy przewija się na boki.
 
-Każdy folder pamięta swój widok. ⌘+ i ⌘− albo zsunięcie palców na gładziku powiększają lub zmniejszają ikony.
+Widok, sortowanie i grupy pozostają takie same w kolejnych folderach; w Ustawieniach > Widok można włączyć zapamiętywanie osobno dla każdego folderu. ⌘+ i ⌘− albo zsunięcie palców na gładziku powiększają lub zmniejszają ikony.
 
 Przycisk Widok w nagłówku oraz Widok > Sortuj według sortują według nazwy, dat, wielkości lub rodzaju. Foldery są przed plikami niezależnie od sortowania; wyłącz Pozostaw foldery na górze w tym samym menu, aby je wymieszać.
 
-**Grupuj według** w tych samych menu dzieli folder na grupy z nagłówkami, w widokach Szczegóły i Ikony: według rodzaju, daty, wielkości lub tagów. Każdy folder pamięta swoje grupowanie. Przy rodzaju i wielkości foldery tworzą osobną grupę.
+**Grupuj według** w tych samych menu dzieli folder na grupy z nagłówkami, w widokach Szczegóły i Ikony: według rodzaju, daty, wielkości lub tagów. Przy rodzaju i wielkości foldery tworzą osobną grupę.
 
 ## Poruszanie się
 

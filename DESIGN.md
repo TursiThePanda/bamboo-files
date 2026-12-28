@@ -37,7 +37,7 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
   - Saved searches (stage 3).
 - Tabs in every pane.
 - A path bar in the Linux style (Nautilus, Dolphin): a house button for home, one button per folder, the current folder highlighted, left-aligned. Clicking the empty part turns it into a text field like Windows Explorer's address bar. Typing a path with ~, a /Volumes path or an smb:// address works.
-- Views: list, details (columns you can choose and sort), icons with thumbnails, and Finder-style columns. Remembered per folder.
+- Views: list, details (columns you can choose and sort), icons with thumbnails, and Finder-style columns. The view, the sort order and Group By are the same in all folders; Settings > View can make each folder remember its own (`viewPerFolder`, David 2026-12-28; before, view and groups were per folder and the sort order was shared).
 - Thumbnails for images, PDFs, documents and video, from Quick Look, the way Windows Explorer shows them.
 - A preview pane on the right (⌥⌘P), like Explorer's: a large preview of the selected file plus its kind, size and date.
 - One or two panes, switched with a toolbar button.
@@ -456,8 +456,9 @@ Dropped from the header: the Up arrow (⌘↑ and the path do it), Sort, New Tab
 Rejected: ≡ as a place for everything (it had grown without an order); a separate button for each view; a Sort button of its own; the overflow symbol for sorting and grouping (nobody could tell what it was).
 
 ### Four views and groups (David 2026-12-27)
+With one view for all folders a tab keeps its own while it goes through folders, so two panes can show two views; a new tab or window starts with the last choice. Per-folder records stay saved while the setting is off. Recents always has its own order.
 ⌘1 Icons, ⌘2 Details, ⌘3 Columns, ⌘4 List. The four keys are handled in the window (DigitShortcuts.changeView) and only shown in the menu: a ticked item of the menu bar keeps its old action and its dimmed state until the menu is opened. A key that the Picture menu has too belongs to it only while a viewer is in front. The header and context menus ask for their symbols (macOS 27 hides them otherwise); the menu bar follows the system. Columns are Finder's: one column for each step of the path and a preview of the selected file at the end (hidden while the inspector is open). The tab's folder is the column that holds the selection, so Paste and New Folder act there; Finder acts in the selected folder instead. Recents, a tag and search results have no path, so they show Details. List is names only in several columns, filled downwards and scrolled sideways, for folders with many items.
-Group By (kind, dates, size, tags) is remembered for each folder (`folderGroups`) and works in Details and Icons. Keep Folders on Top holds inside each group; Kind and Size put the folders in a group of their own at the top. An item with several tags stands once, under the tag that comes first in the sidebar. Groups cannot be folded.
+Group By (kind, dates, size, tags) is remembered as the view is and works in Details and Icons. Keep Folders on Top holds inside each group; Kind and Size put the folders in a group of their own at the top. An item with several tags stands once, under the tag that comes first in the sidebar. Groups cannot be folded.
 Select has All, None (⌥⌘A) and Invert. Get Info becomes Hide Info while the inspector is shown.
 
 ### Path as a stalk of bamboo (David 2026-12-28)

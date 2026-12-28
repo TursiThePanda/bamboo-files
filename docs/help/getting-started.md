@@ -35,11 +35,11 @@ The path bar shows one button per folder, starting at your home folder or at the
 - **Columns** (⌘3): the folders side by side, one column for each step of the path. → goes into the selected folder, ← back. A selected file shows its picture and dates in the last column. Drag the line between two columns to change their width.
 - **List** (⌘4): names only, in as many columns as fit. A folder with more items scrolls sideways.
 
-Each folder remembers its view. ⌘+ and ⌘−, or a pinch on the trackpad, make the icons bigger or smaller.
+The view, the sort order and the groups stay the same from folder to folder; Settings > View can make each folder remember its own. ⌘+ and ⌘−, or a pinch on the trackpad, make the icons bigger or smaller.
 
 The View button in the header and View > Sort By sort by name, dates, size or kind. Folders come before files whatever you sort by; turn off Keep Folders on Top in the same menu to mix them.
 
-**Group By** in the same menus splits the folder into groups with headings, in the Details and Icons views: by kind, date, size or tags. Each folder remembers its grouping. With Kind and Size the folders are a group of their own.
+**Group By** in the same menus splits the folder into groups with headings, in the Details and Icons views: by kind, date, size or tags. With Kind and Size the folders are a group of their own.
 
 ## Moving around
 

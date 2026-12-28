@@ -35,11 +35,11 @@ Každé podokno má panely. ⌘T otevře nový panel, ⌘W ho zavře, ⌃Tab a �
 - **Sloupce** (⌘3): složky vedle sebe, pro každý krok cesty jeden sloupec. → vstoupí do vybrané složky, ← se vrátí. U vybraného souboru ukáže poslední sloupec obrázek a data. Šířku sloupců změníte tažením čáry mezi nimi.
 - **Seznam** (⌘4): jen názvy, v tolika sloupcích, kolik se vejde. Složka s více položkami se posouvá do strany.
 
-Každá složka si pamatuje svoje zobrazení. ⌘+ a ⌘− nebo sevření prstů na trackpadu ikony zvětší nebo zmenší.
+Zobrazení, řazení a skupiny zůstávají stejné ve všech složkách; v Nastavení > Zobrazení jde zapnout, aby si každá složka pamatovala vlastní. ⌘+ a ⌘− nebo sevření prstů na trackpadu ikony zvětší nebo zmenší.
 
 Tlačítko Zobrazení v záhlaví a Zobrazení > Řadit podle řadí podle názvu, data, velikosti nebo druhu. Složky jsou před soubory, ať řadíte podle čehokoli; když ve stejné nabídce vypnete Ponechat složky nahoře, zařadí se mezi soubory.
 
-**Seskupit podle** ve stejných nabídkách rozdělí složku na skupiny s nadpisy, a to v Podrobnostech a Ikonách: podle druhu, data, velikosti nebo štítků. Každá složka si svoje seskupení pamatuje. Při seskupení podle druhu a velikosti tvoří složky vlastní skupinu.
+**Seskupit podle** ve stejných nabídkách rozdělí složku na skupiny s nadpisy, a to v Podrobnostech a Ikonách: podle druhu, data, velikosti nebo štítků. Při seskupení podle druhu a velikosti tvoří složky vlastní skupinu.
 
 ## Pohyb mezi složkami
 

@@ -35,11 +35,11 @@ La barre du chemin affiche un bouton par dossier, à partir de votre dossier de 
 - **Colonnes** (⌘3) : les dossiers côte à côte, une colonne pour chaque étape du chemin. → entre dans le dossier sélectionné, ← revient. Pour un fichier sélectionné, la dernière colonne montre son image et ses dates. Faites glisser la ligne entre deux colonnes pour changer leur largeur.
 - **Liste** (⌘4) : les noms seuls, dans autant de colonnes qu’il y a de place. Un dossier qui contient plus d’éléments défile sur le côté.
 
-Chaque dossier mémorise sa présentation. ⌘+ et ⌘−, ou un pincement sur le trackpad, agrandissent ou réduisent les icônes.
+La présentation, le tri et les groupes restent les mêmes d’un dossier à l’autre ; dans Réglages > Présentation, chaque dossier peut mémoriser les siens. ⌘+ et ⌘−, ou un pincement sur le trackpad, agrandissent ou réduisent les icônes.
 
 Le bouton Présentation de l’en-tête et Présentation > Trier par trient par nom, dates, taille ou type. Les dossiers passent avant les fichiers quel que soit le tri ; désactivez Garder les dossiers en haut dans le même menu pour les mélanger.
 
-**Grouper par**, dans les mêmes menus, répartit le dossier en groupes avec des titres, dans les présentations Détails et Icônes : par type, date, taille ou tags. Chaque dossier mémorise son groupement. Par type et par taille, les dossiers forment un groupe à part.
+**Grouper par**, dans les mêmes menus, répartit le dossier en groupes avec des titres, dans les présentations Détails et Icônes : par type, date, taille ou tags. Par type et par taille, les dossiers forment un groupe à part.
 
 ## Se déplacer
 

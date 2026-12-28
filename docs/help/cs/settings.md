@@ -19,7 +19,7 @@ Otevírání:
 
 - **Barva zvýraznění**: barva vybraných řádků a dalšího zvýraznění v okně. Ve výchozím stavu se řídí barvou složek z Nastavení systému. Používá ji celá aplikace: výběr, ovládací prvky ve všech oknech, ikony v postranním panelu i ikony složek, které se přebarví, když se liší od barvy složek v macOS. Nabídky, výchozí tlačítko v dialozích a výběr textu si nechávají barvu zvýraznění z Nastavení systému, protože je kreslí macOS.
 - **Cesta v záhlaví**: jak se kreslí cesta: jako šipky (výchozí), jako stéblo bambusu, nebo s krátkými dělicími čarami. Stejně vypadá i v mapě místa.
-- **Nové složky otevírat v**: zobrazení pro složky, které jste ještě neotevřeli.
+- **Zobrazení, řazení a skupiny**: stejné ve všech složkách (výchozí), nebo pro každou složku zvlášť. S druhou možností se ukáže i **Nové složky otevírat v**: zobrazení pro složky, které jste ještě neotevřeli.
 - **Velikost ikon v Podrobnostech, Sloupcích a Seznamu** a **Velikost ikon v zobrazení ikon**: totéž co sevření prstů nebo ⌘+ a ⌘−.
 - **Zobrazovat skryté soubory**: totéž co ⇧⌘.
 - **Zobrazovat nedávná data jako Dnes a Včera**: když je volba vypnutá, mají všechna data stejný tvar a jsou pod sebou zarovnaná.

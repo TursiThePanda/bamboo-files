@@ -35,11 +35,11 @@ La barra de ruta muestra un botón por carpeta, empezando por tu carpeta de inic
 - **Columnas** (⌘3): las carpetas una al lado de otra, una columna por cada paso de la ruta. → entra en la carpeta seleccionada, ← vuelve. Con un archivo seleccionado, la última columna muestra su imagen y sus fechas. Arrastra la línea entre dos columnas para cambiar su ancho.
 - **Lista** (⌘4): solo los nombres, en tantas columnas como quepan. Una carpeta con más elementos se desplaza hacia un lado.
 
-Cada carpeta recuerda su vista. ⌘+ y ⌘−, o pellizcar en el trackpad, hacen los iconos más grandes o más pequeños.
+La vista, el orden y los grupos se mantienen de una carpeta a otra; en Ajustes > Visualización puedes hacer que cada carpeta recuerde los suyos. ⌘+ y ⌘−, o pellizcar en el trackpad, hacen los iconos más grandes o más pequeños.
 
 El botón Visualización de la cabecera y Visualización > Ordenar por ordenan por nombre, fechas, tamaño o clase. Las carpetas van antes que los archivos, ordenes por lo que ordenes; desactiva Mantener carpetas arriba en el mismo menú para mezclarlas.
 
-**Agrupar por**, en los mismos menús, divide la carpeta en grupos con títulos, en las vistas Detalles e Iconos: por clase, fecha, tamaño o etiquetas. Cada carpeta recuerda su agrupación. Por clase y por tamaño, las carpetas forman un grupo propio.
+**Agrupar por**, en los mismos menús, divide la carpeta en grupos con títulos, en las vistas Detalles e Iconos: por clase, fecha, tamaño o etiquetas. Por clase y por tamaño, las carpetas forman un grupo propio.
 
 ## Desplazarse
 
