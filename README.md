@@ -23,11 +23,14 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 
 **Browsing**
 - One or two panes, each with tabs
-- Details view with columns you choose (dates, size, kind, permissions, owner, group) and an icons view with thumbnails
-- Preview pane with an inspector (⌘I), Quick Look on Space, pinch or ⌘+ and ⌘− for icon size
+- Four views (⌘1 to ⌘4): Icons with thumbnails, Details with columns you choose (dates, size, kind, permissions, owner, group), Columns as in Finder, and List with names only
+- Folders in Icons show some of the files in them
+- Groups by kind, date, size or tags, and one view for all folders or a separate one for each
+- Preview pane with an inspector (⌘I), which shows what is in a folder too, Quick Look on Space, pinch or ⌘+ and ⌘− for icon size
 - Select by dragging a rectangle over icons or rows
 - Sidebar with favourites, recent files, disks, the Trash, cloud drives, servers and Finder tags
 - Hold a dragged item over a folder and it opens
+- A header with few buttons: the path with the search in it, + for a new folder, one View menu and Two Panes; you can add more, and give the path the look of a bamboo stalk
 - Back and forward with a two-finger swipe or the side buttons of a mouse
 - Search by name: Spotlight on your disks, its own walk on network shares and in folders Spotlight does not index
 - Saved searches in the sidebar, run again with a click
