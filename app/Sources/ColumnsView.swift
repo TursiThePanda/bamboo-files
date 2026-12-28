@@ -20,33 +20,54 @@ struct ColumnsView: View {
         let folders = ColumnsModel.folders(of: tab)
         // With the panel open the preview is there already.
         let preview = showPreview ? nil : ColumnsModel.previewItem(of: tab)
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(Array(folders.enumerated()), id: \.element) { index, folder in
-                        column(folder, next: index + 1 < folders.count ? folders[index + 1] : nil)
-                            .frame(width: settings.browserColumnWidth)
-                        divider
+        GeometryReader { geo in
+            let width = settings.browserColumnWidth
+            let last = Self.lastWidth(in: geo.size.width, columns: folders.count, column: width,
+                                      preview: preview == nil ? nil : max(width, Self.previewWidth))
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) {
+                        ForEach(Array(folders.enumerated()), id: \.element) { index, folder in
+                            let isLast = preview == nil && index == folders.count - 1
+                            column(folder, next: index + 1 < folders.count ? folders[index + 1] : nil)
+                                .frame(width: isLast ? last.width : width)
+                            // At the edge of the pane there is nothing to divide.
+                            if !(isLast && last.fills) { divider }
+                        }
+                        if let preview {
+                            ColumnPreview(item: preview)
+                                .frame(width: last.width)
+                                .id(preview.url)
+                            if !last.fills { Divider() }
+                        }
+                        Color.clear.frame(width: Self.endWidth).id("end")
                     }
-                    if let preview {
-                        ColumnPreview(item: preview)
-                            .frame(width: max(settings.browserColumnWidth, 260))
-                            .id(preview.url)
-                        Divider()
-                    }
-                    Color.clear.frame(width: 1).id("end")
+                    .frame(maxHeight: .infinity)
                 }
-                .frame(maxHeight: .infinity)
+                .onAppear {
+                    model.start(tab)
+                    model.show(folders)
+                    toEnd(proxy)
+                }
+                .onDisappear { model.stop() }
+                .onChange(of: folders) { _, now in model.show(now); toEnd(proxy) }
+                .onChange(of: preview?.url) { _, now in if now != nil { toEnd(proxy) } }
+                // The pane got narrower (Get Info, the window): the last column stays in sight.
+                .onChange(of: last.fills) { _, fills in if !fills, widthAtDrag == nil { toEnd(proxy) } }
             }
-            .onAppear {
-                model.start(tab)
-                model.show(folders)
-                toEnd(proxy)
-            }
-            .onDisappear { model.stop() }
-            .onChange(of: folders) { _, now in model.show(now); toEnd(proxy) }
-            .onChange(of: preview?.url) { _, now in if now != nil { toEnd(proxy) } }
         }
+    }
+
+    private static let previewWidth: CGFloat = 260
+    private static let endWidth: CGFloat = 1
+
+    /// The last column (or the preview) takes what is left of the pane, so no empty strip stays beside it
+    /// (David, 2026-12-28). The others keep the width that was set, so nothing moves under the pointer
+    /// when a column is added. `fills` is false when the columns are wider than the pane, which then scrolls.
+    static func lastWidth(in pane: CGFloat, columns: Int, column: CGFloat, preview: CGFloat?) -> (width: CGFloat, fills: Bool) {
+        let before = CGFloat(preview == nil ? columns - 1 : columns) * (column + 1)
+        let own = preview ?? column, left = pane - before - endWidth
+        return left >= own ? (left, true) : (own, false)
     }
 
     /// The last column in sight, once it is laid out.
