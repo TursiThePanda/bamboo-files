@@ -10,8 +10,9 @@ struct PaneView: View {
     var body: some View {
         VStack(spacing: 0) {
             // The tab bar appears from the second tab on; with one tab the + sits in the window
-            // header. With two panes both always show it, so their files start at the same height.
-            if pane.tabs.count > 1 || window.dualPane {
+            // header. With two panes both show it as soon as one of them has a second tab, so their
+            // files start at the same height.
+            if pane.tabs.count > 1 || window.dualPane && window.panes.contains(where: { $0.tabs.count > 1 }) {
                 TabStrip(pane: pane, window: window)
             }
             TabContent(tab: pane.activeTab, pane: pane, window: window)
