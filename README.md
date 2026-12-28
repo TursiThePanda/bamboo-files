@@ -4,6 +4,8 @@ A file manager for macOS that works like a cross between Windows Explorer and Fi
 
 David designs, decides and tests Bamboo Files. The code is written by an AI (Claude).
 
+If you like Bamboo Files, please give it a star. It helps other people find it and motivates me to keep making Bamboo Files better for everyone. Found a bug, or missing a feature? [Open an issue](https://github.com/TursiThePanda/bamboo-files/issues/new) and tell me. Wishes for future releases are welcome.
+
 ![The same window in each theme colour: the folders with some of their files showing, the path, sidebar icons, the selection and the checkboxes follow it](docs/screenshots/theme-colours.gif)
 
 ## Why not just Finder
