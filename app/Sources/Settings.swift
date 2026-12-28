@@ -31,7 +31,7 @@ final class Settings: ObservableObject {
     /// Dates in the details list as "Today at 15:25" (on) or always as digits that line up (off).
     @Published var relativeDates: Bool { didSet { defaults.set(relativeDates, forKey: "relativeDates") } }
     /// Highlight colour: an AppColor raw value ("folder" follows the macOS folder colour).
-    /// The path in the header: a stalk of bamboo or arrows.
+    /// The path in the header: a stalk of bamboo, arrows or dividing lines.
     @Published var pathLook: PathLook { didSet { defaults.set(pathLook.rawValue, forKey: "pathLook") } }
     @Published var appColor: String { didSet { defaults.set(appColor, forKey: "appColor") } }
     /// Format of File > Compress: an ArchiveFormat raw value.

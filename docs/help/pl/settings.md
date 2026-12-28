@@ -18,7 +18,7 @@ Otwieranie:
 ## Widok
 
 - **Kolor wyróżnienia**: kolor zaznaczonych wierszy i innych wyróżnień w oknie. Domyślnie jest to kolor folderów z Ustawień systemowych. Używa go cała aplikacja: zaznaczenia, kontrolki we wszystkich oknach, ikony na pasku bocznym i ikony folderów, przekolorowywane, gdy różni się od koloru folderów w macOS. Menu, domyślny przycisk w oknach dialogowych i zaznaczony tekst zachowują kolor akcentu z Ustawień systemowych, bo rysuje je macOS.
-- **Ścieżka w nagłówku**: sposób rysowania ścieżki: jako łodyga bambusa albo jako strzałki. Mapa miejsca wygląda tak samo.
+- **Ścieżka w nagłówku**: sposób rysowania ścieżki: jako łodyga bambusa, jako strzałki albo z krótkimi liniami podziału. Mapa miejsca wygląda tak samo.
 - **Nowe foldery otwieraj w**: widok dla folderów, które nie były jeszcze otwierane.
 - **Wielkość ikon w widokach Szczegóły, Kolumny i Lista** oraz **Wielkość ikon w widoku ikon**: to samo co zsunięcie palców albo ⌘+ i ⌘−.
 - **Pokazuj ukryte pliki**: to samo co ⇧⌘.

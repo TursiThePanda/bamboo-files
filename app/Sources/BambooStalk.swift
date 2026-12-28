@@ -2,23 +2,30 @@ import SwiftUI
 
 /// How the path is drawn (Settings > View; David, 2026-12-28).
 enum PathLook: String, CaseIterable, Identifiable {
-    case bamboo, arrows
+    case bamboo, arrows, lines
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .bamboo: return String(localized: "Bamboo stalk", comment: "Look of the path in the header: a stalk of bamboo")
         case .arrows: return String(localized: "Arrows", comment: "Look of the path in the header: a row of arrows")
+        case .lines: return String(localized: "Dividing lines", comment: "Look of the path in the header: plain names with short vertical lines between them")
         }
     }
     /// Between two pieces. Arrows overlap by the tip, which leaves 2 pt between them.
-    var spacing: CGFloat { self == .bamboo ? StalkSegment.gap : 2 - ArrowSegment.tip }
+    var spacing: CGFloat {
+        switch self {
+        case .bamboo: return StalkSegment.gap
+        case .arrows: return 2 - ArrowSegment.tip
+        case .lines: return DividedPiece.line
+        }
+    }
     /// Space before and after the text of a piece.
-    func lead(first: Bool) -> CGFloat { first ? 14 : self == .bamboo ? 11 : ArrowSegment.tip + 7 }
-    var trail: CGFloat { self == .bamboo ? 11 : ArrowSegment.tip + 6 }
+    func lead(first: Bool) -> CGFloat { first ? 14 : self == .arrows ? ArrowSegment.tip + 7 : 11 }
+    var trail: CGFloat { self == .arrows ? ArrowSegment.tip + 6 : 11 }
     /// Where a piece takes the mouse.
     func hitShape(first: Bool) -> AnyShape {
-        self == .bamboo ? AnyShape(Rectangle()) : AnyShape(ArrowSegment(notched: !first))
+        self == .arrows ? AnyShape(ArrowSegment(notched: !first)) : AnyShape(Rectangle())
     }
 }
 
@@ -36,6 +43,7 @@ struct PathPiece: View {
         case .arrows:
             ArrowSegment(notched: !isFirst)
                 .fill(isCurrent ? Color.bambooTint.opacity(hover ? 0.36 : 0.28) : ArrowSegment.pieceFill(scheme, hover: hover))
+        case .lines: DividedPiece(isLast: isCurrent, hover: hover)
         }
     }
 }
@@ -100,6 +108,30 @@ struct StalkPiece: View {
         if isCurrent { return hover ? 0.46 : 0.38 }
         // Light glass takes more colour before it shows.
         return scheme == .dark ? (hover ? 0.2 : 0.08) : (hover ? 0.26 : 0.14)
+    }
+}
+
+/// Plain names with a short vertical line between two folders, clear of the edges of the bar. No tint:
+/// the current folder is the bold one.
+struct DividedPiece: View {
+    nonisolated static let line: CGFloat = 1
+    static let height: CGFloat = 14
+
+    var isLast = false
+    var hover = false
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 7)
+            .fill(Color.primary.opacity(hover ? 0.1 : 0))
+            .padding(.horizontal, 3).padding(.vertical, 4)
+            .overlay(alignment: .trailing) {
+                if !isLast {
+                    Rectangle().fill(Color.primary.opacity(contrast == .increased ? 0.8 : 0.3))
+                        .frame(width: Self.line, height: Self.height)
+                        .offset(x: Self.line)
+                }
+            }
     }
 }
 
