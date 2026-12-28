@@ -18,7 +18,7 @@ Apertura:
 ## Visualización
 
 - **Color de resalte**: el color de las filas seleccionadas y de otros resaltes de la ventana. Por omisión sigue el color de carpeta de Ajustes del Sistema. La usa toda la app: selecciones, controles en todas las ventanas, iconos de la barra lateral e iconos de carpeta, que se recolorean cuando difiere del color de carpetas de macOS. Los menús, el botón predeterminado de los diálogos y el texto seleccionado conservan el color de acento de Ajustes del Sistema, porque los dibuja macOS.
-- **Ruta en la cabecera**: cómo se dibuja la ruta: como una caña de bambú, como flechas o con líneas divisorias cortas. El mapa de espacio usa el mismo aspecto.
+- **Ruta en la cabecera**: cómo se dibuja la ruta: como flechas (por omisión), como una caña de bambú o con líneas divisorias cortas. El mapa de espacio usa el mismo aspecto.
 - **Las carpetas nuevas se abren en**: la vista de las carpetas que no has abierto antes.
 - **Tamaño de los iconos en Detalles, Columnas y Lista** y **Tamaño de icono en Iconos**: lo mismo que pellizcar o ⌘+ y ⌘−.
 - **Mostrar archivos ocultos**: lo mismo que ⇧⌘.

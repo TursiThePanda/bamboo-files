@@ -31,7 +31,8 @@ final class Settings: ObservableObject {
     /// Dates in the details list as "Today at 15:25" (on) or always as digits that line up (off).
     @Published var relativeDates: Bool { didSet { defaults.set(relativeDates, forKey: "relativeDates") } }
     /// Highlight colour: an AppColor raw value ("folder" follows the macOS folder colour).
-    /// The path in the header: a stalk of bamboo, arrows or dividing lines.
+    /// The path in the header: arrows, a stalk of bamboo or dividing lines. Arrows until another look is
+    /// chosen, so an update changes nobody's header.
     @Published var pathLook: PathLook { didSet { defaults.set(pathLook.rawValue, forKey: "pathLook") } }
     @Published var appColor: String { didSet { defaults.set(appColor, forKey: "appColor") } }
     /// Format of File > Compress: an ArchiveFormat raw value.
@@ -107,7 +108,7 @@ final class Settings: ObservableObject {
         terminalApp = defaults.string(forKey: "terminalApp") ?? Terminals.appleTerminal
         imageApp = defaults.string(forKey: "imageApp") ?? "bamboo"
         viewerGlass = defaults.object(forKey: "viewerGlass") as? Bool ?? true
-        pathLook = PathLook(rawValue: defaults.string(forKey: "pathLook") ?? "") ?? .bamboo
+        pathLook = PathLook(rawValue: defaults.string(forKey: "pathLook") ?? "") ?? .arrows
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
         collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? [])

@@ -459,8 +459,8 @@ Group By (kind, dates, size, tags) is remembered for each folder (`folderGroups`
 Select has All, None (⌥⌘A) and Invert. Get Info becomes Hide Info while the inspector is shown.
 
 ### Path as a stalk of bamboo (David 2026-12-28)
-Settings > View > Path in the header chooses between **Bamboo stalk** (default), **Arrows** (the look below, unchanged) and **Dividing lines**. All live in BambooStalk.swift; `PathLook` holds their sizes, so folding and hit areas follow the look. The space map's path uses the same choice.
-Bamboo stalk: every folder is a piece of the stalk, 2 pt thinner between the joints, with a 1.5 pt ring at each joint. Pieces have a faint tint in the highlight colour, the current folder a clear one, and two small leaves close the stalk when the whole path fits. Picked from drawings as "2a": the full green stalk was too loud, and joints without the tint were too close to the plain dividing lines rejected below.
+Settings > View > Path in the header chooses between **Arrows** (default: the look below, with the gaps between the arrows in the highlight colour), **Bamboo stalk** and **Dividing lines**. Arrows stay the default so that an update does not change what people have (David). All live in BambooStalk.swift; `PathLook` holds their sizes, so folding and hit areas follow the look. The space map's path uses the same choice.
+Bamboo stalk: every folder is a piece of the stalk, 2 pt thinner between the joints, with a 1.5 pt ring at each joint. Pieces are tinted in the highlight colour, the current folder more strongly (David asked for more colour after the first, fainter version), and two small leaves close the stalk when the whole path fits. Picked from drawings as "2a": the full green stalk was too loud, and joints without the tint were too close to the plain dividing lines rejected below.
 Dividing lines (David, the same day): plain names with a 1 pt vertical line, 14 pt high in the 32 pt bar, so it stays clear of the edges. No tint; the current folder is bold. The rejected version of 2026-12-05 had lines over the full height.
 
 ### Path bar look (David 2026-12-05)

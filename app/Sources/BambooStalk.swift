@@ -2,7 +2,7 @@ import SwiftUI
 
 /// How the path is drawn (Settings > View; David, 2026-12-28).
 enum PathLook: String, CaseIterable, Identifiable {
-    case bamboo, arrows, lines
+    case arrows, bamboo, lines
     var id: String { rawValue }
 
     var title: String {
@@ -12,6 +12,9 @@ enum PathLook: String, CaseIterable, Identifiable {
         case .lines: return String(localized: "Dividing lines", comment: "Look of the path in the header: plain names with short vertical lines between them")
         }
     }
+    /// The names of the folders before the current one: darker on the tint of the stalk, where the usual
+    /// grey is hard to read.
+    var nameColor: Color { self == .bamboo ? Color.primary.opacity(0.78) : .secondary }
     /// Between two pieces. Arrows overlap by the tip, which leaves 2 pt between them.
     var spacing: CGFloat {
         switch self {
@@ -43,6 +46,13 @@ struct PathPiece: View {
         case .arrows:
             ArrowSegment(notched: !isFirst)
                 .fill(isCurrent ? Color.bambooTint.opacity(hover ? 0.36 : 0.28) : ArrowSegment.pieceFill(scheme, hover: hover))
+                .overlay {
+                    // The gap to the next folder, in the highlight colour (David, 2026-12-28).
+                    if !isCurrent {
+                        ArrowJoint().stroke(Color.bambooTint.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, lineJoin: .miter))
+                            .offset(x: 1)
+                    }
+                }
         case .lines: DividedPiece(isLast: isCurrent, hover: hover)
         }
     }
@@ -98,16 +108,16 @@ struct StalkPiece: View {
             .fill(Color.bambooTint.opacity(tint))
             .overlay(alignment: .trailing) {
                 Capsule()
-                    .fill(Color.bambooTint.opacity(contrast == .increased ? 1 : scheme == .dark ? 0.6 : 0.75))
+                    .fill(Color.bambooTint.opacity(contrast == .increased ? 1 : 0.95))
                     .frame(width: StalkSegment.gap)
                     .offset(x: StalkSegment.gap)
             }
     }
 
     private var tint: Double {
-        if isCurrent { return hover ? 0.46 : 0.38 }
+        if isCurrent { return hover ? 0.68 : 0.6 }
         // Light glass takes more colour before it shows.
-        return scheme == .dark ? (hover ? 0.2 : 0.08) : (hover ? 0.26 : 0.14)
+        return scheme == .dark ? (hover ? 0.34 : 0.22) : (hover ? 0.42 : 0.3)
     }
 }
 
@@ -141,8 +151,8 @@ struct StalkLeaves: View {
 
     var body: some View {
         ZStack {
-            Leaf(from: CGPoint(x: 0.04, y: 0.49), to: CGPoint(x: 0.96, y: 0.2)).fill(Color.bambooTint.opacity(0.55))
-            Leaf(from: CGPoint(x: 0.04, y: 0.53), to: CGPoint(x: 0.76, y: 0.86)).fill(Color.bambooTint.opacity(0.4))
+            Leaf(from: CGPoint(x: 0.04, y: 0.49), to: CGPoint(x: 0.96, y: 0.2)).fill(Color.bambooTint.opacity(0.95))
+            Leaf(from: CGPoint(x: 0.04, y: 0.53), to: CGPoint(x: 0.76, y: 0.86)).fill(Color.bambooTint.opacity(0.7))
         }
         .frame(width: Self.width)
         .allowsHitTesting(false)
@@ -163,6 +173,17 @@ struct StalkLeaves: View {
             p.addQuadCurve(to: a, control: side(-1))
             return p
         }
+    }
+}
+
+/// The line between two arrows: the pointed right edge of an `ArrowSegment`.
+private struct ArrowJoint: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.maxX - ArrowSegment.tip, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX - ArrowSegment.tip, y: rect.maxY))
+        return p
     }
 }
 

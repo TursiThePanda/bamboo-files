@@ -18,7 +18,7 @@
 ## Darstellung
 
 - **Hervorhebungsfarbe**: die Farbe ausgewählter Zeilen und anderer Hervorhebungen im Fenster. Standardmäßig folgt sie der Ordnerfarbe aus den Systemeinstellungen. Die ganze App verwendet sie: Auswahl, Bedienelemente in allen Fenstern, Symbole in der Seitenleiste und Ordnersymbole, die umgefärbt werden, wenn sie von der Ordnerfarbe von macOS abweicht. Menüs, die Standardtaste in Dialogen und markierter Text behalten die Akzentfarbe aus den Systemeinstellungen, weil macOS sie zeichnet.
-- **Pfad in der Kopfzeile**: wie der Pfad gezeichnet wird: als Bambushalm, als Pfeile oder mit kurzen Trennlinien. Die Speicherplatzkarte sieht genauso aus.
+- **Pfad in der Kopfzeile**: wie der Pfad gezeichnet wird: als Pfeile (Standard), als Bambushalm oder mit kurzen Trennlinien. Die Speicherplatzkarte sieht genauso aus.
 - **Ansicht neuer Ordner**: die Ansicht für Ordner, die Sie noch nicht geöffnet haben.
 - **Symbolgröße in Details, Spalten und Liste** und **Symbolgröße in Symbolen**: dasselbe wie Auf- und Zuziehen oder ⌘+ und ⌘−.
 - **Unsichtbare Dateien einblenden**: dasselbe wie ⇧⌘.

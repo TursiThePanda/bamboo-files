@@ -379,7 +379,7 @@ struct PathCrumb: View {
             .padding(.trailing, look.trail)
             .frame(maxHeight: .infinity)
             .background { PathPiece(look: look, isFirst: isFirst, isCurrent: isCurrent, hover: hover) }
-            .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
+            .foregroundStyle(isCurrent ? Color.primary : look.nameColor)
             .fontWeight(isCurrent ? .semibold : .regular)
             .contentShape(look.hitShape(first: isFirst))
         }
@@ -409,7 +409,7 @@ private struct FoldedCrumbs: View {
                 .padding(.trailing, look.trail)
                 .frame(maxHeight: .infinity)
                 .background { PathPiece(look: look, isFirst: isFirst, hover: hover) }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(look.nameColor)
                 .contentShape(look.hitShape(first: isFirst))
         }
         .menuIndicator(.hidden)
