@@ -73,12 +73,12 @@ enum NavigationGestures {
         }
     }
 
-    /// The scroll view under the pointer whose content is wider than it is.
+    /// The innermost scroll view under the pointer, when its content is wider than it is. Not one further
+    /// out: over a column of Columns the wheel belongs to that column.
     private static func sidewaysScroll(under event: NSEvent) -> NSScrollView? {
-        guard let window = event.window else { return nil }
-        return scrolls(in: window, at: event.locationInWindow).first {
-            ($0.documentView?.frame.width ?? 0) > $0.contentView.bounds.width + 1
-        }
+        guard let window = event.window, let scroll = scrolls(in: window, at: event.locationInWindow).first,
+              (scroll.documentView?.frame.width ?? 0) > scroll.contentView.bounds.width + 1 else { return nil }
+        return scroll
     }
 
     /// The point is over a List or Columns view, whether its content fits or not.

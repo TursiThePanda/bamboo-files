@@ -152,6 +152,9 @@ final class SpaceMapModel: ObservableObject {
         guard removed else {
             // Cancelled or failed: the item stays where it was.
             trashed.remove(at: i)
+            // Its undo step is off the list again: the newest one there is not the map's.
+            undoSerial = nil
+            refreshUndo()
             return
         }
         if tree.remove(at: path) != nil {

@@ -525,6 +525,8 @@ final class JobWorker: @unchecked Sendable {
     }
 
     func removeForReplace(_ url: URL) throws {
+        // As with a delete (#105): what is on a disk mounted there would go with it.
+        if url.isFileURL, let disk = MountTable.disk(at: url) { throw MountedDisk(name: disk) }
         do {
             var result: NSURL?
             try FileManager.default.trashItem(at: url, resultingItemURL: &result)

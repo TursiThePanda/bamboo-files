@@ -33,7 +33,8 @@ struct HeaderMenuButton: View {
         case .view: return ViewActions.viewMenu(tab, pane: window.activePaneIndex)
         case .more:
             // With one pane this stands for all three buttons, with two the Two Panes button is beside it.
-            return ViewActions.newItems(tab) + [.separator] + ViewActions.viewMenu(tab, pane: window.activePaneIndex)
+            // Two panes with one tab each have no tab strip, and so no button for a new one.
+            return (window.dualPane ? [ViewActions.newTab(window), .separator] : []) + ViewActions.newItems(tab) + [.separator] + ViewActions.viewMenu(tab, pane: window.activePaneIndex)
                 + (window.dualPane ? [] : [.separator, ViewActions.twoPanes(window)])
         }
     }
@@ -234,7 +235,7 @@ struct HeaderIcon<Content: View>: View {
                                               : AnyShapeStyle(Color.primary.opacity(highlight))))
             .frame(width: width)
             .contentShape(Rectangle())
-            .foregroundStyle(filled ? Color.white : enabled ? Color.primary : Color.secondary.opacity(0.5))
+            .foregroundStyle(filled ? Color.onBambooTint : enabled ? Color.primary : Color.secondary.opacity(0.5))
             .onHover { hover = $0 && enabled }
     }
 

@@ -91,7 +91,9 @@ enum FolderPeek {
             let isFolder = entry.pointee.d_type == UInt8(DT_DIR)
             guard entry.pointee.d_type == UInt8(DT_REG) || (isFolder && !look.hasFolders) else { continue }
             let length = Int(entry.pointee.d_namlen)
-            let name = withUnsafeBytes(of: entry.pointee.d_name) { String(decoding: $0.prefix(length), as: UTF8.self) }
+            // By the address: the entry is only as long as its name, not as the whole field.
+            guard let start = MemoryLayout<dirent>.offset(of: \.d_name) else { continue }
+            let name = String(decoding: UnsafeRawBufferPointer(start: UnsafeRawPointer(entry) + start, count: length), as: UTF8.self)
             if isFolder { look.hasFolders = isPlainFolder(name) } else { names.append(name) }
         }
         for name in ordered(names) where look.files.count < limit {

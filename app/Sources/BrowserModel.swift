@@ -34,6 +34,22 @@ final class TabModel: ObservableObject, Identifiable {
     }
     /// Group By, remembered as the view is (Settings.viewPerFolder).
     @Published private(set) var grouping: GroupKey?
+    /// For the next start (WindowRestore).
+    var look: WindowState.Look {
+        WindowState.Look(view: viewMode.rawValue, group: grouping?.rawValue, sort: isVirtual ? realSort : sortOrder)
+    }
+
+    /// Back as it was, without making it the choice for new tabs. With a view for each folder those say it.
+    func restore(_ look: WindowState.Look) {
+        guard !Settings.shared.viewPerFolder else { return }
+        if let mode = ViewMode(rawValue: look.view) { viewMode = mode }
+        grouping = look.group.flatMap(GroupKey.init(rawValue:))
+        guard let sort = look.sort else { return }
+        isArriving = true
+        if isVirtual { realSort = sort } else { sortOrder = sort }
+        isArriving = false
+    }
+
     /// Set by the app when an item should go straight into rename mode.
     @Published var renameRequest: URL?
     /// True while the path bar is a text field. Not published: the panes only read it to leave the keys alone.
@@ -762,7 +778,8 @@ final class WindowModel: ObservableObject {
     var state: WindowState {
         WindowState(panes: panes.map { pane in
             WindowState.Pane(tabs: pane.tabs.map { WindowState.address(of: $0.url) },
-                             active: pane.tabs.firstIndex { $0.id == pane.activeTabID } ?? 0)
+                             active: pane.tabs.firstIndex { $0.id == pane.activeTabID } ?? 0,
+                             looks: pane.tabs.map(\.look))
         }, activePane: activePaneIndex, dualPane: dualPane)
     }
 
@@ -776,6 +793,7 @@ final class WindowModel: ObservableObject {
             for (index, address) in saved.tabs.enumerated() {
                 guard let url = WindowState.url(from: address) else { continue }
                 let tab = TabModel(url: url)
+                if let looks = saved.looks, looks.indices.contains(index) { tab.restore(looks[index]) }
                 tabs.append(tab)
                 if index <= saved.active { active = tab }
             }

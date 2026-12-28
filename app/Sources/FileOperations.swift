@@ -370,13 +370,13 @@ final class FileQueue: ObservableObject {
         let urls = urls.filter { !trashing.contains($0) }
         guard let first = urls.first else { done?([]); return }
         trashing.formUnion(urls)
-        let manager = FileUndo.current
+        // A share that does not answer, or thousands of items, must not hold the window (#107).
+        let work = Task { try? await VolumeGate.shared.run(on: first, .listing) { moveToTrash(urls) } }
+        FileUndo.moving(urls, Task { await work.value?.0 ?? [] }, action: String(localized: "Move to Trash", comment: "Undo action name (Edit > Undo Move to Trash)"))
         Task {
-            // A share that does not answer, or thousands of items, must not hold the window (#107).
-            let moved = try? await VolumeGate.shared.run(on: first, .listing) { moveToTrash(urls) }
+            let moved = await work.value
             trashing.subtract(urls)
             guard let (trashed, noTrash, failed) = moved else { done?([]); return }
-            FileUndo.moved(trashed, action: String(localized: "Move to Trash", comment: "Undo action name (Edit > Undo Move to Trash)"), in: manager)
             // The Trash of another disk does not report changes the way the home one does.
             TrashStore.shared.refresh()
             reportNotTrashed(failed)
@@ -389,6 +389,9 @@ final class FileQueue: ObservableObject {
 
     /// The disk's part of `trash`: what went, what has no Trash to go to, and what failed.
     private nonisolated static func moveToTrash(_ urls: [URL]) -> ([FileUndo.Step], [URL], [(url: URL, error: Error)]) {
+        // Quitting waits for it: the items that went would have no Put Back.
+        RenameWork.shared.begin()
+        defer { RenameWork.shared.end() }
         var noTrash: [URL] = []
         var trashed: [FileUndo.Step] = []
         var failed: [(url: URL, error: Error)] = []
@@ -495,8 +498,11 @@ final class FileQueue: ObservableObject {
     /// the items moved into it. One undo step takes them out again and trashes the folder, if it
     /// is empty by then.
     static func newFolder(with urls: [URL], in folder: URL) async -> URL? {
-        let urls = urls.filter(\.isFileURL)
+        // Pressed twice while a slow disk works on the first: the items would end up in two folders.
+        let urls = urls.filter { $0.isFileURL && !gathering.contains($0) }
         guard !urls.isEmpty else { return nil }
+        gathering.formUnion(urls)
+        defer { gathering.subtract(urls) }
         let action = String(localized: "New Folder with Selection", comment: "Undo action name and File menu item")
         let manager = FileUndo.current
         // The mark is taken while the folder is empty: Undo trashes it only when it is empty again, so an
@@ -509,7 +515,9 @@ final class FileQueue: ObservableObject {
             return nil
         }
         let steps = (try? await VolumeGate.shared.run(on: folder, .listing) { () -> [FileUndo.Step] in
-            urls.compactMap { url in
+            RenameWork.shared.begin()   // quitting waits for it
+            defer { RenameWork.shared.end() }
+            return urls.compactMap { url in
                 let to = target.appendingPathComponent(url.lastPathComponent, isDirectory: false)
                 return (try? FileManager.default.moveItem(at: url, to: to)) == nil ? nil : FileUndo.Step(from: url, to: to)
             }
@@ -527,6 +535,9 @@ final class FileQueue: ObservableObject {
         }
         return target
     }
+
+    /// On their way into a new folder.
+    private static var gathering: Set<URL> = []
 
     static func newTextFile(in folder: URL) async -> URL? {
         let manager = FileUndo.current
@@ -552,12 +563,20 @@ final class FileQueue: ObservableObject {
         guard clean != url.lastPathComponent else { return nil }
         if !url.isFileURL { return RemoteFiles.rename(url, to: clean) }
         let target = url.deletingLastPathComponent().appendingPathComponent(clean, isDirectory: url.hasDirectoryPath)
-        let manager = FileUndo.current
-        Task {
+        let work = Task { () -> Result<Void, Error> in
             do {
-                try await VolumeGate.shared.run(on: url, .listing) { try FileManager.default.moveItem(at: url, to: target) }
-                FileUndo.moved([FileUndo.Step(from: url, to: target)], action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"), in: manager)
-            } catch {
+                try await VolumeGate.shared.run(on: url, .listing) {
+                    RenameWork.shared.begin()   // a rename on a share may be a copy: quitting waits for it
+                    defer { RenameWork.shared.end() }
+                    try FileManager.default.moveItem(at: url, to: target)
+                }
+                return .success(())
+            } catch { return .failure(error) }
+        }
+        FileUndo.moving([url], Task { if case .success = await work.value { return [FileUndo.Step(from: url, to: target)] } else { return [] } },
+                        action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"))
+        Task {
+            if case .failure(let error) = await work.value {
                 failed?()
                 Alerts.error(String(localized: "Could not rename “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
             }

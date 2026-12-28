@@ -93,6 +93,23 @@ enum FileUndo {
     /// One line for each disk: a share that does not answer holds up only what touches it (#81).
     private static var newest: [String: Task<Void, Never>] = [:]
 
+    /// `moved` for work that has only just begun: ⌘Z in the meantime waits for it and takes it back, not the
+    /// step before it. A step that came to nothing is taken off the list again.
+    static func moving(_ urls: [URL], _ steps: Task<[Step], Never>, action: String, in given: UndoManager? = nil) {
+        guard let manager = given ?? current else {
+            Task { announce(await steps.value) }
+            return
+        }
+        record(manager)
+        let own = Target()
+        moved(later: Task { Batch(steps: await steps.value, folders: []) }, on: disks(urls), restoring: true, action: action, in: manager, target: own)
+        Task {
+            let done = await steps.value
+            announce(done)
+            if done.isEmpty { manager.removeAllActions(withTarget: own) }
+        }
+    }
+
     private static func inOrder<T: Sendable>(on disks: Set<String>, _ work: @escaping @MainActor () async -> T) -> Task<T, Never> {
         let before = disks.compactMap { newest[$0] }
         let task = Task { @MainActor () -> T in
@@ -128,8 +145,11 @@ enum FileUndo {
     /// back runs off the main thread (across volumes or on a share it is a copy that takes a
     /// while), so the step that undoes it is registered at once and waits for that result.
     /// `restoring`: this one is an undo, which makes the emptied folders again; a redo removes them.
-    private static func moved(later batch: Task<Batch, Never>, on disks: Set<String>, restoring: Bool, action: String, in manager: UndoManager) {
-        manager.registerUndo(withTarget: target) { _ in
+    private static func moved(later batch: Task<Batch, Never>, on disks: Set<String>, restoring: Bool, action: String, in manager: UndoManager,
+                              target: Target = target) {
+        // The manager does not keep its target: the step does.
+        manager.registerUndo(withTarget: target) { [target] _ in
+            _ = target
             MainActor.assumeIsolated {
                 let back = inOrder(on: disks) { () -> Batch in
                     let batch = await batch.value

@@ -35,11 +35,11 @@ enum FileActions {
     }
 
     /// The top of the menu on a folder's background, local or on a server.
-    static func folderBasics(_ tab: TabModel) -> [FileAction] {
+    static func folderBasics(_ tab: TabModel, window: WindowModel) -> [FileAction] {
         var paste = FileAction(title: String(localized: "Paste"), handler: nil)
         if Clipboard.canPaste { paste.handler = { Clipboard.paste(into: tab.url) } }
         return ViewActions.newItems(tab) + [.separator, paste, ViewActions.select(tab), .separator]
-            + ViewActions.forBackground(tab) + [.separator, reload(tab)]
+            + ViewActions.forBackground(tab, window: window) + [.separator, reload(tab)]
     }
 
     private static func reload(_ tab: TabModel) -> FileAction {
@@ -99,10 +99,10 @@ enum FileActions {
         let urls = items.map(\.url)
         var list: [FileAction] = []
         if items.isEmpty && tab.isVirtual {
-            return [ViewActions.select(tab), .separator] + ViewActions.forBackground(tab) + [.separator, reload(tab)]
+            return [ViewActions.select(tab), .separator] + ViewActions.forBackground(tab, window: window) + [.separator, reload(tab)]
         }
         if items.isEmpty {
-            list += folderBasics(tab)
+            list += folderBasics(tab, window: window)
             list.append(FileAction(title: String(localized: "Copy Path")) { Clipboard.copyPaths([tab.url]) })
             list.append(getInfo)
             list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })
@@ -201,7 +201,7 @@ enum FileActions {
         let urls = items.map(\.url)
         var list: [FileAction] = []
         if items.isEmpty {
-            list += folderBasics(tab)
+            list += folderBasics(tab, window: window)
             list.append(FileAction(title: String(localized: "Copy Address")) { Clipboard.copyPaths([tab.url]) })
             if tab.url.isSFTP {
                 list.append(FileAction(title: String(localized: "Open in Terminal")) { openInTerminal(tab.url) })

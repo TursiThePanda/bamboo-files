@@ -229,7 +229,7 @@ final class ColumnsModel: ObservableObject {
         tab.$sortOrder.dropFirst().removeDuplicates().sink { [weak self] order in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                for (folder, listing) in self.listings where folder != self.home { self.set(order.sort(listing.items), for: folder) }
+                for (folder, listing) in self.listings where folder != self.home { self.sort(folder, listing, by: order) }
             }
         }.store(in: &bag)
         Settings.shared.$showHidden.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.reloadOthers() }.store(in: &bag)
@@ -300,6 +300,19 @@ final class ColumnsModel: ObservableObject {
                 self.listings[folder] = Listing()
                 self.errors[folder] = error.localizedDescription
             }
+        }
+    }
+
+    /// Short lists at once, long ones off the main thread, as the tab does with its own.
+    private func sort(_ folder: URL, _ listing: Listing, by order: SortOrder) {
+        guard listing.items.count > 4000 else { set(order.sort(listing.items), for: folder); return }
+        let list = listing.items, version = listing.version
+        Task { [weak self] in
+            guard let sorted = try? await offMain({ order.sort(list) }), let self, self.tab?.sortOrder == order,
+                  let now = self.listings[folder] else { return }
+            // Listed again meanwhile.
+            guard now.version == version else { self.sort(folder, now, by: order); return }
+            self.set(sorted, for: folder)
         }
     }
 
@@ -397,6 +410,20 @@ private struct ColumnTable: NSViewRepresentable {
                 guard let self, self.isActive, window.dualPane, window.panes.indices.contains(index), window.panes[index] === pane else { return }
                 self.takeKeys()
             }.store(in: &bag)
+            // The items are the same then, so `update` would leave the rows as they are.
+            IconTint.shared.$color.combineLatest(IconTint.shared.$folderColor).dropFirst().map { _ in }
+                .merge(with: TagStore.shared.$tags.dropFirst().map { _ in }, FileIconsRefresh.shared.$generation.dropFirst().map { _ in })
+                .receive(on: DispatchQueue.main).sink { [weak self] in
+                    guard let self, let table = self.table else { return }
+                    if self.renaming != nil { self.redrawAfterRename = true } else { self.redraw(table) }
+                }.store(in: &bag)
+        }
+
+        private var redrawAfterRename = false
+        private func redraw(_ table: NSTableView) {
+            redrawAfterRename = false
+            table.enumerateAvailableRowViews { row, _ in row.needsDisplay = true }
+            table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<table.numberOfRows), columnIndexes: [0])
         }
 
         func stop() {
@@ -465,7 +492,11 @@ private struct ColumnTable: NSViewRepresentable {
 
         // MARK: FileTableOwner
 
-        var selectedURLs: [URL] { table?.selectedRowIndexes.compactMap { item(atRow: $0)?.url } ?? [] }
+        /// What the keys and the Edit menu act on: what is selected in the tab. A column that only has the focus
+        /// (⇧Tab) marks the folder that is open beside it, and ⌘⌫ there trashed that folder.
+        var selectedURLs: [URL] { tab.url.asColumn == folder ? markedURLs : tab.selectedURLs }
+
+        private var markedURLs: [URL] { table?.selectedRowIndexes.compactMap { item(atRow: $0)?.url } ?? [] }
 
         func focused() { window.focus(pane) }
 
@@ -475,7 +506,7 @@ private struct ColumnTable: NSViewRepresentable {
             if let table, clicked != nil, !table.selectedRowIndexes.contains(row) {
                 table.selectRowIndexes([row], byExtendingSelection: false)
             }
-            let chosen = Set(selectedURLs)
+            let chosen = Set(markedURLs)
             if tab.url.asColumn != folder {
                 model.activate(folder)
                 tab.selection = clicked == nil ? [] : chosen
@@ -534,7 +565,7 @@ private struct ColumnTable: NSViewRepresentable {
 
         /// What is selected here is the tab's selection, and this column its folder.
         private func choose() {
-            let chosen = Set(selectedURLs)
+            let chosen = Set(markedURLs)
             model.activate(folder)
             if tab.selection != chosen { tab.selection = chosen }
             QuickLook.shared.update(tab.selectedURLs)
@@ -605,6 +636,7 @@ private struct ColumnTable: NSViewRepresentable {
             field.isSelectable = false
             if let unchanged, let item = items.first(where: { $0.url == unchanged }) { field.attributedStringValue = FileNameText.make(item) }
             table?.window?.makeFirstResponder(table)
+            if redrawAfterRename { DispatchQueue.main.async { [weak self] in if let self, self.renaming == nil, let table = self.table { self.redraw(table) } } }
             guard let later = waiting else { return }
             waiting = nil
             DispatchQueue.main.async { later() }
@@ -618,6 +650,15 @@ private struct ColumnTable: NSViewRepresentable {
             return item.url.isFileURL ? item.url as NSURL : RemoteDragItem(item)
         }
 
+        /// The press gave this column the keys, but no selection changed: ⌘⌫ would act on the column that was
+        /// active before, while the dragged row stands out here.
+        func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let table = self.table, table.window?.firstResponder === table, self.tab.url.asColumn != self.folder else { return }
+                self.choose()
+            }
+        }
+
         func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
                        proposedDropOperation op: NSTableView.DropOperation) -> NSDragOperation {
             let inner = op == .on ? item(atRow: row).flatMap { $0.isBrowsable ? $0.url : nil } : nil
@@ -629,7 +670,12 @@ private struct ColumnTable: NSViewRepresentable {
                 guard let self, let tableView, let window = tableView.window else { return false }
                 let point = window.convertPoint(fromScreen: NSEvent.mouseLocation)
                 return self.item(atRow: tableView.row(at: tableView.convert(point, from: nil)))?.url == target
-            }, open: { [weak self] url in self?.tab.go(to: url) })
+            }, open: { [weak self] url in
+                guard let self else { return }
+                // As a click does: from this column on it is a step down, which stays in Columns.
+                self.model.activate(self.folder)
+                self.tab.go(to: url)
+            })
             return operation
         }
 

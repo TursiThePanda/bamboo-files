@@ -68,6 +68,11 @@ final class IconTint: ObservableObject {
 extension Color {
     /// Bamboo's highlight colour: the same as the folder icons in macOS.
     @MainActor static var bambooTint: Color { Color(nsColor: IconTint.shared.color) }
+    /// A symbol on a surface filled with it: white, but black on yellow, where white cannot be seen.
+    @MainActor static var onBambooTint: Color {
+        guard let c = IconTint.shared.color.usingColorSpace(.sRGB) else { return .white }
+        return 0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent > 0.72 ? .black : .white
+    }
 }
 
 /// The colours Settings offers for highlights.

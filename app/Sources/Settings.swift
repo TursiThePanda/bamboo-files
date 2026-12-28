@@ -172,6 +172,11 @@ final class Settings: ObservableObject {
     func setSortOrder(_ order: SortOrder, for url: URL) {
         guard viewPerFolder else { sortOrder = order; return }
         guard let data = try? JSONEncoder().encode(order) else { return }
+        // Trimmed as folderViews is: an entry equal to the shared one reads the same without it.
+        if folderSorts.count >= 2000 {
+            let same = try? JSONEncoder().encode(sortOrder)
+            folderSorts = folderSorts.filter { $0.value != same }
+        }
         folderSorts[url.absoluteString] = data
         defaults.set(folderSorts, forKey: "folderSorts")
     }
@@ -253,11 +258,12 @@ enum HeaderButton: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// `before`: the list that versions up to 0.9.6 kept, when every button of the header could be
-    /// chosen. It held Share, Preview and Connect without anyone asking for them, so of those buttons
-    /// only Reload, which had to be added by hand, says that somebody wants it.
+    /// chosen. It was written only when somebody changed it, so what is left of a list of their own stays.
+    /// The default list, also saved by Restore Defaults, asks for nothing.
     static func saved(_ now: [String]?, before: [String]?) -> [HeaderButton] {
         if let now { return now.compactMap(HeaderButton.init(rawValue:)) }
-        return before?.contains("reload") == true ? [.reload] : []
+        guard let before, before != ["search", "newFolder", "share", "twoPanes", "preview", "hiddenFiles", "connect"] else { return [] }
+        return before.compactMap(HeaderButton.init(rawValue:))
     }
     var title: String {
         switch self {

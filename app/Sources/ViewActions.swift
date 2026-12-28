@@ -88,6 +88,10 @@ enum ViewActions {
         return modes(tab) + [.separator] + middle + [.separator] + sizes(tab) + [.separator, hiddenFiles]
     }
 
+    static func newTab(_ window: WindowModel) -> FileAction {
+        FileAction(title: String(localized: "New Tab"), symbol: "plus.square.on.square") { window.activePane.newTab() }
+    }
+
     static func twoPanes(_ window: WindowModel) -> FileAction {
         FileAction(title: String(localized: "Two Panes"), isChecked: window.dualPane, symbol: Symbol.twoPanes) { window.dualPane.toggle() }
     }
@@ -105,10 +109,11 @@ enum ViewActions {
         return FileAction(title: String(localized: "Select", comment: "Context menu: Select > All, None, Invert"), children: [all, none, invert], symbol: Symbol.select)
     }
 
-    /// View, Sort By and Group By in the context menu of a folder's background.
-    static func forBackground(_ tab: TabModel) -> [FileAction] {
+    /// View, Sort By, Group By and Show Columns in the context menu of a folder's background.
+    static func forBackground(_ tab: TabModel, window: WindowModel) -> [FileAction] {
+        let pane = window.panes.firstIndex { $0.tabs.contains { $0 === tab } } ?? window.activePaneIndex
         let view = FileAction(title: String(localized: "View", comment: "Menu and button: how the folder is shown"),
                               children: modes(tab) + [.separator] + sizes(tab) + [.separator, hiddenFiles], symbol: Symbol.view)
-        return [view, sortBy(tab)] + (tab.canShowGroups ? [groupBy(tab)] : [])
+        return [view, sortBy(tab)] + (tab.canShowGroups ? [groupBy(tab)] : []) + (tab.shownMode == .details ? [showColumns(pane: pane)] : [])
     }
 }

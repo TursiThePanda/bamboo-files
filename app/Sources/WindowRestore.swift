@@ -6,6 +6,14 @@ struct WindowState: Codable {
         /// Tab addresses (absoluteString), left to right.
         var tabs: [String]
         var active: Int
+        /// How each tab shows its folder, in the order of `tabs`. Missing in states saved up to 0.9.6.
+        var looks: [Look]?
+    }
+    /// With one view for all folders a tab keeps its own while it is open, so two panes can differ.
+    struct Look: Codable, Equatable {
+        var view: String
+        var group: String?
+        var sort: SortOrder?
     }
     var panes: [Pane]
     var activePane: Int
