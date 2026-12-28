@@ -37,7 +37,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Search on SFTP, FTP and S3 servers too, with progress, and saved in the sidebar
 - Space map: what takes the room in a folder or a disk, as cards you can open
 
-![Two panes with their own tabs: pictures as icons on the left, a folder as a list on the right](docs/screenshots/two-panes.png)
+![Two panes: pictures as icons on the left, a folder as a list on the right](docs/screenshots/two-panes.png)
 
 **Files**
 - Copy and move through a queue with progress, pause, stop and a conflict dialog that compares both items, merges folders and can apply a rule to all
