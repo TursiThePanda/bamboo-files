@@ -4,7 +4,7 @@ A file manager for macOS that works like a cross between Windows Explorer and Fi
 
 David designs, decides and tests Bamboo Files. The code is written by an AI (Claude).
 
-![The same window in each theme colour: folders, sidebar icons, the selection and the checkboxes follow it](docs/screenshots/theme-colours.gif)
+![The same window in each theme colour: the folders with some of their files showing, the path, sidebar icons, the selection and the checkboxes follow it](docs/screenshots/theme-colours.gif)
 
 ## Why not just Finder
 
@@ -60,7 +60,7 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Where a file came from, and the app that opens it, which you can change
 - Time Machine: the older versions of a file or folder (Show Older Versions in the context menu), to look at, restore beside the file or put back in its place
 
-![A picture selected, and beside it the inspector with its preview, the General section and the permissions](docs/screenshots/inspector.png)
+![A picture selected, and beside it the inspector with its preview, the facts about the file, the app that opens it and the permissions](docs/screenshots/inspector.png)
 
 **Pictures**
 - A viewer of its own for the pictures in a folder: arrow keys, zoom, a strip of thumbnails, full screen
