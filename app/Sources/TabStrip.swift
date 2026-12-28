@@ -145,16 +145,22 @@ private struct TabButton: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            if let place = VirtualLocation(tab.url) {
-                Image(systemName: place.symbol).font(.system(size: 11)).frame(width: 14, height: 14)
-            } else {
-                folderIcon
+            HStack(spacing: 6) {
+                if let place = VirtualLocation(tab.url) {
+                    Image(systemName: place.symbol).font(.system(size: 11)).frame(width: 14, height: 14)
+                } else {
+                    folderIcon
+                }
+                Text(tab.title).lineLimit(1).truncationMode(.middle).font(.callout)
+                if let hint {
+                    Text(hint).lineLimit(1).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
             }
-            Text(tab.title).lineLimit(1).truncationMode(.middle).font(.callout)
-            if let hint {
-                Text(hint).lineLimit(1).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            // Not on the whole tab: there it covered the text of the close button.
+            .help(tab.url.isFileURL ? tab.url.path : tab.title)
             if canClose {
                 Button(action: close) {
                     Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).frame(width: 16, height: 16)
@@ -187,7 +193,6 @@ private struct TabButton: View {
                 Rectangle().fill(TabColors.edge).frame(width: 1, height: 14)
             }
         }
-        .helpBehind(tab.url.isFileURL ? tab.url.path : tab.title)
         .contentShape(Rectangle())
         .onHover { hover = $0 }
         .onTapGesture(perform: select)

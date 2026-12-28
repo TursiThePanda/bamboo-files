@@ -792,13 +792,18 @@ private struct ServerRow<Name: View>: View {
     var body: some View {
         _ = shownURL
         _ = shownSearch
+        // Like the other Remote rows: the full name, then the protocol and the address (BAM-40). On the parts
+        // and not on the row: there it covered the text of the status.
+        let about = server.name + "\n" + server.proto.title + ": " + server.displayAddress
         return HStack(spacing: 6) {
             // A Label like the other sidebar rows, so names start in the same column.
             Label { name() } icon: {
                 ServerIcon(server: server, selected: selected())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            ProtocolBadge(text: server.proto.title)
+            .contentShape(Rectangle())
+            .help(about)
+            ProtocolBadge(text: server.proto.title).help(about)
             Group {
                 switch state {
                 case .connecting: ProgressView().controlSize(.mini)
@@ -809,8 +814,6 @@ private struct ServerRow<Name: View>: View {
             }
             .frame(width: ProtocolBadge.statusWidth)
         }
-        // Like the other Remote rows: the full name, then the protocol and the address (BAM-40).
-        .helpBehind(server.name + "\n" + server.proto.title + ": " + server.displayAddress)
         .contentShape(Rectangle())
         .onReceive(tab.$url) { if $0 != shownURL { shownURL = $0 } }
         .onReceive(tab.$searchText) { if $0 != shownSearch { shownSearch = $0 } }

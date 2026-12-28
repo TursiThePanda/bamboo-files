@@ -301,14 +301,6 @@ struct HeaderSymbol: View {
 }
 
 extension View {
-    /// The hover text of a row that has buttons or marks with texts of their own. `help` on the row itself
-    /// covers theirs: the close button of a tab showed the folder's path, a server's warning its address.
-    /// Goes before the row's `contentShape`, which would cover this one.
-    func helpBehind(_ text: String) -> some View {
-        self.background { Color.clear.contentShape(Rectangle()).help(text).accessibilityHidden(true) }
-            .accessibilityHint(text)
-    }
-
     /// Fills one header icon slot and makes all of it clickable (for menus, whose label is
     /// otherwise only as big as its glyph).
     func headerSlot(width: CGFloat = HeaderIconButtonStyle.slot) -> some View {
