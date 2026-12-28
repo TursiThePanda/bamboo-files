@@ -93,9 +93,12 @@ struct PathBar: View {
                     // The last piece keeps clear of the capsule's round end, also when scrolled.
                     .padding(.trailing, 12)
                     .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: startEditing)
-                    .help("Click to type a path or copy the full path")
+                    // Behind the names: on the row itself this text covered theirs and that of "…".
+                    .background {
+                        Color.clear.contentShape(Rectangle())
+                            .onTapGesture(perform: startEditing)
+                            .help("Click to type a path or copy the full path")
+                    }
             }
             .defaultScrollAnchor(.trailing)
         }

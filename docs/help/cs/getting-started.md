@@ -18,7 +18,7 @@ Sekce, které nepoužíváte, skryjete v Nastavení > Postranní panel. Šipkou 
 
 ## Panely a podokna
 
-Každé podokno má panely. ⌘T otevře nový panel, ⌘W ho zavře, ⌃Tab a ⌃⇧Tab přepínají mezi panely. Složku otevřete v novém panelu příkazem Soubor > Otevřít v novém panelu.
+Každé podokno má panely. ⌘T otevře nový panel, ⌘W ho zavře, ⌃Tab a ⌃⇧Tab přepínají mezi panely. Se dvěma podokny je Nový panel také v nabídce ≡ v záhlaví. Složku otevřete v novém panelu příkazem Soubor > Otevřít v novém panelu.
 
 ⌥⌘2 (nebo tlačítko Dvě podokna) zobrazí vedle prvního podokna druhé, jak to znáte z Total Commanderu a dalších dvoupanelových správců. ⌃\` přepíná mezi podokny. F5 zkopíruje výběr do druhého podokna a F6 ho tam přesune. Šířku podoken změníte přetažením dělicí čáry. Dvojitým kliknutím na ni nastavíte obě podokna na stejnou šířku.
 

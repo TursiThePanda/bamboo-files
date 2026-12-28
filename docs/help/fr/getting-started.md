@@ -18,7 +18,7 @@ Réglages > Barre latérale masque les sections que vous n’utilisez pas. Cliqu
 
 ## Onglets et sous-fenêtres
 
-Chaque sous-fenêtre a des onglets. ⌘T ouvre un nouvel onglet, ⌘W le ferme, ⌃Tab et ⌃⇧Tab passent d’un onglet à l’autre. Fichier > Ouvrir dans un nouvel onglet ouvre un dossier dans un nouvel onglet.
+Chaque sous-fenêtre a des onglets. ⌘T ouvre un nouvel onglet, ⌘W le ferme, ⌃Tab et ⌃⇧Tab passent d’un onglet à l’autre. Avec deux sous-fenêtres, Nouvel onglet est aussi dans le menu ≡ de l’en-tête. Fichier > Ouvrir dans un nouvel onglet ouvre un dossier dans un nouvel onglet.
 
 ⌥⌘2 (ou le bouton Deux sous-fenêtres) affiche une seconde sous-fenêtre à côté de la première, comme Total Commander et d’autres gestionnaires à deux volets. ⌃\` passe d’une sous-fenêtre à l’autre. F5 copie la sélection dans l’autre sous-fenêtre et F6 l’y déplace. Faites glisser le séparateur pour changer les largeurs ; un double-clic dessus rend les deux sous-fenêtres égales.
 

@@ -18,7 +18,7 @@ Settings > Sidebar hides the sections you do not use. Click the arrow next to a 
 
 ## Tabs and panes
 
-Every pane has tabs. ⌘T opens a new tab, ⌘W closes it, ⌃Tab and ⌃⇧Tab move between tabs. Folders open in a new tab with File > Open in New Tab.
+Every pane has tabs. ⌘T opens a new tab, ⌘W closes it, ⌃Tab and ⌃⇧Tab move between tabs. With two panes, New Tab is also in the ≡ menu of the header. Folders open in a new tab with File > Open in New Tab.
 
 ⌥⌘2 (or the Two Panes button) shows a second pane next to the first, the way Total Commander and other two-pane managers do. ⌃\` switches between the panes. F5 copies the selection to the other pane and F6 moves it there. Drag the divider to change the widths; a double-click on it makes both panes equal.
 

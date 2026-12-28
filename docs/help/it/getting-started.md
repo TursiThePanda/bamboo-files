@@ -18,7 +18,7 @@ Impostazioni > Barra laterale nasconde le sezioni che non usi. Fai clic sulla fr
 
 ## Schede e pannelli
 
-Ogni pannello ha delle schede. ⌘T apre una nuova scheda, ⌘W la chiude, ⌃Tab e ⌃⇧Tab passano da una scheda all’altra. Le cartelle si aprono in una nuova scheda con File > Apri in una nuova scheda.
+Ogni pannello ha delle schede. ⌘T apre una nuova scheda, ⌘W la chiude, ⌃Tab e ⌃⇧Tab passano da una scheda all’altra. Con due pannelli, Nuova scheda è anche nel menu ≡ dell’intestazione. Le cartelle si aprono in una nuova scheda con File > Apri in una nuova scheda.
 
 ⌥⌘2 (o il pulsante Due pannelli) mostra un secondo pannello accanto al primo, come fanno Total Commander e gli altri gestori a due pannelli. ⌃\` passa da un pannello all’altro. F5 copia la selezione nell’altro pannello e F6 la sposta lì. Trascina il divisore per cambiare le larghezze; un doppio clic sul divisore rende uguali i due pannelli.
 

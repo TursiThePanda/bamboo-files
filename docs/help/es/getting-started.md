@@ -18,7 +18,7 @@ Ajustes > Barra lateral oculta las secciones que no usas. Haz clic en la flecha 
 
 ## Pestañas y paneles
 
-Cada panel tiene pestañas. ⌘T abre una pestaña nueva, ⌘W la cierra, y ⌃Tab y ⌃⇧Tab pasan de una pestaña a otra. Las carpetas se abren en una pestaña nueva con Archivo > Abrir en una pestaña nueva.
+Cada panel tiene pestañas. ⌘T abre una pestaña nueva, ⌘W la cierra, y ⌃Tab y ⌃⇧Tab pasan de una pestaña a otra. Con dos paneles, Nueva pestaña está también en el menú ≡ de la cabecera. Las carpetas se abren en una pestaña nueva con Archivo > Abrir en una pestaña nueva.
 
 ⌥⌘2 (o el botón Dos paneles) muestra un segundo panel junto al primero, como en Total Commander y otros gestores de dos paneles. ⌃\` cambia de un panel a otro. F5 copia la selección al otro panel y F6 la mueve allí. Arrastra el divisor para cambiar el ancho; un doble clic en él iguala los dos paneles.
 

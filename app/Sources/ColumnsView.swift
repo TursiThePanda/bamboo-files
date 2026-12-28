@@ -712,6 +712,8 @@ private final class ColumnCell: NSTableCellView {
         identifier = .fileName
         let text = NSTextField(labelWithString: "")
         text.lineBreakMode = .byTruncatingMiddle
+        // A name cut short shows whole under the pointer.
+        text.allowsExpansionToolTips = true
         text.delegate = delegate
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         arrow.symbolConfiguration = .init(pointSize: 9, weight: .semibold)

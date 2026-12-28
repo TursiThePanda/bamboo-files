@@ -18,7 +18,7 @@ Links ist die Seitenleiste. Rechts ist der Ordner, in dem Sie sich befinden, mit
 
 ## Tabs und Bereiche
 
-Jeder Bereich hat Tabs. ⌘T öffnet einen neuen Tab, ⌘W schließt ihn, ⌃Tab und ⌃⇧Tab wechseln zwischen den Tabs. Mit „Ablage > In neuem Tab öffnen“ öffnen sich Ordner in einem neuen Tab.
+Jeder Bereich hat Tabs. ⌘T öffnet einen neuen Tab, ⌘W schließt ihn, ⌃Tab und ⌃⇧Tab wechseln zwischen den Tabs. Mit zwei Bereichen steht „Neuer Tab“ auch im Menü ≡ der Kopfzeile. Mit „Ablage > In neuem Tab öffnen“ öffnen sich Ordner in einem neuen Tab.
 
 ⌥⌘2 (oder die Taste „Zwei Bereiche“) zeigt neben dem ersten einen zweiten Bereich, wie in Total Commander und anderen Dateimanagern mit zwei Bereichen. ⌃\` wechselt zwischen den Bereichen. F5 kopiert die Auswahl in den anderen Bereich, F6 bewegt sie dorthin. Ziehen Sie die Trennlinie, um die Breiten zu ändern; ein Doppelklick darauf macht beide Bereiche gleich breit.
 

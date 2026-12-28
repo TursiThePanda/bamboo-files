@@ -73,9 +73,9 @@ struct Sidebar: View {
                 ForEach(volumes.local.filter { !$0.isPhone }) { vol in
                     HStack {
                         pathRow(vol.name, path: vol.url.path, themed: false, placeholder: NSWorkspace.shared.icon(for: .volume))
+                            .help(vol.url.path) // not on the row: it would cover the eject button's
                         if vol.isEjectable { ejectButton(vol.url) }
                     }
-                    .help(vol.url.path)
                     .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Open in New Tab") { window.activePane.newTab(vol.url) }
@@ -93,10 +93,9 @@ struct Sidebar: View {
                     switch item {
                     case .disk(let vol):
                         HStack {
-                            symbolRow(vol.name, symbol: "smartphone")
+                            symbolRow(vol.name, symbol: "smartphone").help(vol.url.path)
                             ejectButton(vol.url)
                         }
-                        .help(vol.url.path)
                         .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                         .contextMenu {
                             Button("Open in New Tab") { window.activePane.newTab(vol.url) }
@@ -124,6 +123,7 @@ struct Sidebar: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .foregroundStyle(.secondary)
+                                .help("Eject “\(phone.name)”")
                             }
                         }
                         .sidebarTag(Row.phone(phone.key), tab: window.activeTab) { selectedRow }
@@ -193,16 +193,17 @@ struct Sidebar: View {
                 ForEach(unsavedVolumes) { vol in
                     HStack(spacing: 6) {
                         let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
+                        // The full name, which may be cut short, the protocol (BAM-40), and that the row goes away
+                        // when it is disconnected unless it is added to the servers. Not on the row: it would
+                        // cover the eject button's.
+                        let about = [names.name(key, default: vol.name), vol.protocolName, Self.mountedNote].compactMap { $0 }.joined(separator: "\n")
                         // A symbol, not the volume's own icon: reading that touches the share.
                         symbolRow(names.name(key, default: vol.name), symbol: "externaldrive.connected.to.line.below",
                                   rename: key) { names.set(key, $0) }
-                        if let kind = vol.protocolName { ProtocolBadge(text: kind) }
+                            .help(about)
+                        if let kind = vol.protocolName { ProtocolBadge(text: kind).help(about) }
                         ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
                     }
-                    // The full name, which may be cut short, the protocol (BAM-40), and that the row
-                    // goes away when it is disconnected unless it is added to the servers.
-                    .help([names.name("volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)", default: vol.name),
-                           vol.protocolName, Self.mountedNote].compactMap { $0 }.joined(separator: "\n"))
                     .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
                     .contextMenu {
                         Button("Rename") {
@@ -808,9 +809,9 @@ private struct ServerRow<Name: View>: View {
             }
             .frame(width: ProtocolBadge.statusWidth)
         }
-        .contentShape(Rectangle())
         // Like the other Remote rows: the full name, then the protocol and the address (BAM-40).
-        .help(server.name + "\n" + server.proto.title + ": " + server.displayAddress)
+        .helpBehind(server.name + "\n" + server.proto.title + ": " + server.displayAddress)
+        .contentShape(Rectangle())
         .onReceive(tab.$url) { if $0 != shownURL { shownURL = $0 } }
         .onReceive(tab.$searchText) { if $0 != shownSearch { shownSearch = $0 } }
     }

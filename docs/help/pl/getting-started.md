@@ -18,7 +18,7 @@ Sekcje, których nie używasz, ukryjesz w Ustawieniach > Pasek boczny. Strzałk�
 
 ## Karty i panele
 
-Każdy panel ma karty. ⌘T otwiera nową kartę, ⌘W ją zamyka, ⌃Tab i ⌃⇧Tab przełączają między kartami. Folder otworzysz w nowej karcie poleceniem Plik > Otwórz w nowej karcie.
+Każdy panel ma karty. ⌘T otwiera nową kartę, ⌘W ją zamyka, ⌃Tab i ⌃⇧Tab przełączają między kartami. Przy dwóch panelach Nowa karta jest też w menu ≡ w nagłówku. Folder otworzysz w nowej karcie poleceniem Plik > Otwórz w nowej karcie.
 
 ⌥⌘2 (lub przycisk Dwa panele) pokazuje drugi panel obok pierwszego, tak jak w Total Commanderze i innych menedżerach dwupanelowych. ⌃\` przełącza między panelami. F5 kopiuje zaznaczenie do drugiego panelu, a F6 je tam przenosi. Przeciągnij separator, aby zmienić szerokość paneli. Dwukrotne kliknięcie separatora wyrównuje ich szerokość.
 

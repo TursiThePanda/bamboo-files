@@ -670,6 +670,8 @@ struct DetailsView: NSViewRepresentable {
             // Names keep their start and their extension; for everything else the start says the
             // most ("JPEG im…", not "JP…age").
             text.lineBreakMode = id.rawValue == "name" ? .byTruncatingMiddle : .byTruncatingTail
+            // A name cut short shows whole under the pointer.
+            text.allowsExpansionToolTips = true
             text.translatesAutoresizingMaskIntoConstraints = false
             text.delegate = self
             cell.addSubview(text)

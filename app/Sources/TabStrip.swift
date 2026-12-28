@@ -187,10 +187,10 @@ private struct TabButton: View {
                 Rectangle().fill(TabColors.edge).frame(width: 1, height: 14)
             }
         }
+        .helpBehind(tab.url.isFileURL ? tab.url.path : tab.title)
         .contentShape(Rectangle())
         .onHover { hover = $0 }
         .onTapGesture(perform: select)
-        .help(tab.url.isFileURL ? tab.url.path : tab.title)
         // For VoiceOver one button per tab: its name, whether it is the active one, and Close.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(hint.map { "\(tab.title), \($0)" } ?? tab.title)
