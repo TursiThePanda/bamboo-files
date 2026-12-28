@@ -1,0 +1,160 @@
+# Publishes a release from the finished build of a Release run, on a macOS 26 runner.
+#
+# For the case when the build job of release.yml succeeded and its publish job gets no xcode-27
+# runner. Nothing is built here: the DMG and the sources come from that run's artifact. The steps
+# from signing on are the ones of the publish job in release.yml; keep the two the same.
+#
+# Actions > Publish from a run > Run workflow, or
+#   gh workflow run publish-from-run.yml -f run_id=<run> -f tag=v<version> -f sha256=<DMG> -f publish=false
+# sha256 is the checksum the build job printed. With publish off everything is signed and checked
+# and nothing is uploaded. Cancel the waiting Release run before publishing.
+name: Publish from a run
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Release run whose build job succeeded"
+        required: true
+      tag:
+        description: "Tag that run was started for (e.g. v0.10.0)"
+        required: true
+      sha256:
+        description: "SHA-256 of the DMG, from the log of the build job"
+        required: true
+      publish:
+        description: "Create the release (off = sign and check only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: publish-from-run
+
+jobs:
+  publish:
+    runs-on: macos-26
+    permissions:
+      contents: write
+      actions: read
+    env:
+      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.run_id }}
+      WANT_SHA256: ${{ inputs.sha256 }}
+    steps:
+      - name: The run built this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          sha=$(gh api "$api/commits/refs%2Ftags%2F$TAG" -q .sha)
+          run=$(gh api "$api/actions/runs/$RUN_ID" -q '.path + " " + .event + " " + .head_branch + " " + .head_sha')
+          if [ "$run" != ".github/workflows/release.yml push $TAG $sha" ]; then
+            echo "::error::run $RUN_ID is not the release run of $TAG at $sha: $run"; exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+
+      - name: Version matches the tag
+        run: |
+          v=$(cat VERSION)
+          if [ "v$v" != "$TAG" ]; then echo "::error::VERSION says v$v but the tag is $TAG"; exit 1; fi
+          echo "V=$v" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Bamboo-Files-${{ inputs.tag }}
+          path: build
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: The DMG is the one the build made
+        run: |
+          got=$(shasum -a 256 "build/Bamboo-Files-$V.dmg" | cut -d' ' -f1)
+          if [ "$got" != "$WANT_SHA256" ]; then echo "::error::DMG checksum differs from the build's: $got"; exit 1; fi
+
+      # The build job signs ad hoc (it runs third-party code and must not see the certificate).
+      # Here the app is taken out of the checked DMG, signed with the release certificate (a
+      # self-signed code signing identity, secrets BAMBOO_SIGN_P12 = base64 of the .p12 and
+      # BAMBOO_SIGN_P12_PASSWORD) in a throwaway keychain, and the DMG is made again.
+      # scripts/sign.sh explains why.
+      - name: Sign the app with the release certificate
+        env:
+          P12: ${{ secrets.BAMBOO_SIGN_P12 }}
+          P12_PASSWORD: ${{ secrets.BAMBOO_SIGN_P12_PASSWORD }}
+        run: |
+          if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ]; then
+            echo "::error::secrets BAMBOO_SIGN_P12 and BAMBOO_SIGN_P12_PASSWORD are not set"; exit 1
+          fi
+          kc="$RUNNER_TEMP/bamboo-sign.keychain-db"
+          kcpw=$(uuidgen)
+          printf '%s' "$P12" | base64 -D > "$RUNNER_TEMP/sign.p12"
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$RUNNER_TEMP/sign.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/sign.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" >/dev/null
+          # the one identity in the throwaway keychain, by its SHA-1 fingerprint
+          ident=$(security find-identity -p codesigning "$kc" | sed -n 's/^ *1) \([0-9A-F]\{40\}\) .*/\1/p')
+          if [ -z "$ident" ]; then echo "::error::no code signing identity in the .p12"; exit 1; fi
+          mnt="$RUNNER_TEMP/dmg"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mnt" "build/Bamboo-Files-$V.dmg" >/dev/null
+          rm -rf "build/Bamboo Files.app"
+          ditto "$mnt/Bamboo Files.app" "build/Bamboo Files.app"
+          hdiutil detach "$mnt" >/dev/null
+          BAMBOO_SIGN_IDENTITY="$ident" BAMBOO_SIGN_KEYCHAIN="$kc" sh scripts/sign.sh "build/Bamboo Files.app"
+          sh scripts/check-fuse-helpers.sh "build/Bamboo Files.app"
+          # self-signed: codesign writes the certificate as "root" (the leaf is its own root)
+          want=$(printf '%s' "$ident" | tr 'A-F' 'a-f')
+          codesign -d -r- "build/Bamboo Files.app" 2>&1 | grep -Eq "certificate (leaf|root) = H\"$want\"" \
+            || { echo "::error::the app's requirement is not pinned to the release certificate"; exit 1; }
+          sh scripts/make-dmg.sh
+          security delete-keychain "$kc"
+
+      - name: Sparkle's tools, checked again
+        run: |
+          ver=$(sed -n 's/^SPARKLE_VER=//p' scripts/build.sh)
+          sum=$(sed -n 's/^SPARKLE_SHA256=//p' scripts/build.sh)
+          txz="$RUNNER_TEMP/Sparkle-$ver.tar.xz"
+          curl -fsSL -o "$txz" "https://github.com/sparkle-project/Sparkle/releases/download/$ver/Sparkle-$ver.tar.xz"
+          if [ "$(shasum -a 256 "$txz" | cut -d' ' -f1)" != "$sum" ]; then echo "::error::Sparkle checksum mismatch"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/sparkle"
+          tar -xJf "$txz" -C "$RUNNER_TEMP/sparkle"
+
+      # Sparkle update feed: sign the DMG with our EdDSA key and describe it in appcast.xml
+      # (with the release notes rendered to HTML for Sparkle's window).
+      - name: Signed update feed (appcast.xml)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then
+            echo "::error::secret SPARKLE_ED_PRIVATE_KEY is not set"; exit 1
+          fi
+          v="$V"
+          mkdir -p build/feed
+          cp "build/Bamboo-Files-$v.dmg" build/feed/
+          gh api markdown -f mode=gfm -f text="$(cat "docs/release-notes/$v.md")" > "build/feed/Bamboo-Files-$v.html"
+          printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | "$RUNNER_TEMP/sparkle/bin/generate_appcast" \
+            --ed-key-file - --embed-release-notes \
+            --download-url-prefix "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/" \
+            --link "https://github.com/${GITHUB_REPOSITORY}" \
+            -o build/appcast.xml build/feed
+          grep -q 'sparkle:edSignature=' build/appcast.xml
+
+      - name: Attach to the release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Bamboo Files ${TAG#v}" \
+              --notes-file "docs/release-notes/${TAG#v}.md" --verify-tag
+          fi
+          gh release upload "$TAG" "build/Bamboo-Files-$V.dmg" "build/Bamboo-Files-$V.dmg.sha256" \
+            build/appcast.xml build/sources/* --clobber
