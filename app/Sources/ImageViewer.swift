@@ -1790,30 +1790,31 @@ struct PictureCommands: Commands {
 
 private struct PictureMenu: View {
     let model: ViewerModel?
-    @ObservedObject private var keys = DigitShortcuts.shared
 
     var body: some View {
         if let model {
             Items(model: model)
         } else {
             // The same items, dimmed: the menu keeps its shape with no viewer in front.
+            // Without their keys: SwiftUI leaves a key that two items share to one of them, and these dimmed
+            // items took ⌘1, ⌘+, ⌘- and ⌘R from the View menu.
             Group {
                 Button("Previous Picture") {}
                 Button("Next Picture") {}
                 Divider()
-                Button("Zoom In") {}.keyboardShortcut(keys.bigger)
-                Button("Zoom Out") {}.keyboardShortcut("-")
-                Button("Zoom to Fit") {}.keyboardShortcut(DigitShortcuts.zero)
-                Button("Actual Size") {}.keyboardShortcut(DigitShortcuts.one)
+                Button("Zoom In") {}
+                Button("Zoom Out") {}
+                Button("Zoom to Fit") {}
+                Button("Actual Size") {}
                 Divider()
-                Button("Rotate Left") {}.keyboardShortcut("l")
-                Button("Rotate Right") {}.keyboardShortcut("r")
+                Button("Rotate Left") {}
+                Button("Rotate Right") {}
                 Divider()
                 Button("Rename…") {}
                 Button("Move to Folder…") {}
-                Button("Move to Trash") {}.keyboardShortcut(.delete, modifiers: .command)
+                Button("Move to Trash") {}
                 Divider()
-                Button("Show Info") {}.keyboardShortcut("i")
+                Button("Show Info") {}
                 Button("Show Thumbnails") {}
             }
             .disabled(true)

@@ -100,7 +100,7 @@ struct BambooCommands: Commands {
                 .disabled(window == nil || window?.activeTab.isVirtual == true)
             Divider()
             // Everything the context menus offer is in the menu bar too (Apple's guidelines).
-            FileCommands(window: window, tab: window?.activeTab, state: state)
+            FileCommands(window: window, state: state)
             Divider()
             Button { window?.connect() } label: { Label("Connect to Server…", systemImage: "network") }
                 .keyboardShortcut("k")
@@ -218,7 +218,7 @@ struct BambooCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
-            ViewCommands(window: window, tab: window?.activeTab, state: state)
+            ViewCommands(window: window, state: state)
         }
     }
 
@@ -248,7 +248,8 @@ private struct EmptyTrashCommand: View {
 /// for the clipboard.
 private struct FileCommands: View {
     let window: WindowModel?
-    let tab: TabModel?
+    /// Worked out when it is asked for, so a command acts on the pane that is active when it is chosen.
+    private var tab: TabModel? { window?.activeTab }
     /// Not read: a change of it is what rebuilds this menu content (see MenuState).
     let state: MenuState?
     /// Eject follows disks that come and go while the tab stays as it is.
@@ -449,18 +450,27 @@ private struct OtherPaneCommands: View {
 /// View menu items that follow the active tab and the settings.
 private struct ViewCommands: View {
     let window: WindowModel?
-    let tab: TabModel?
+    /// Worked out when it is asked for, so a command acts on the pane that is active when it is chosen.
+    private var tab: TabModel? { window?.activeTab }
     /// Not read: a change of it is what rebuilds this menu content (see MenuState).
     let state: MenuState?
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var keys = DigitShortcuts.shared
+    @ObservedObject private var viewer = ViewerFocus.shared
+
+    /// The Picture menu has the same keys while a viewer is in front, and one key can belong to one item only.
+    private func unlessViewer(_ key: KeyboardShortcut) -> KeyboardShortcut? { viewer.model == nil ? key : nil }
+
+    /// The tab in front at the moment a command is chosen: a Toggle in the menu bar can keep the action it
+    /// was made with, for a pane that is no longer active (see DigitShortcuts.changeView).
+    private var live: TabModel? { (NSApp.keyWindow.flatMap { NavigationGestures.windowModel(for: $0) } ?? window)?.activeTab }
 
     var body: some View {
         ForEach(ViewMode.allCases) { mode in
-            Toggle(isOn: Binding(get: { tab?.shownMode == mode }, set: { _ in tab?.setViewMode(mode) })) {
+            Toggle(isOn: Binding(get: { tab?.shownMode == mode }, set: { _ in live?.setViewMode(mode) })) {
                 Label(mode.title, systemImage: mode.symbol)
             }
-            .keyboardShortcut(Self.key(mode))
+            .keyboardShortcut(unlessViewer(Self.key(mode)))
             .disabled(tab == nil || (mode == .columns && tab?.canShowColumns != true))
         }
         Divider()
@@ -471,11 +481,11 @@ private struct ViewCommands: View {
         submenu(tab?.shownMode == .details ? ViewActions.showColumns(pane: window?.activePaneIndex ?? 0) : nil,
                 String(localized: "Show Columns"), ViewActions.Symbol.columns)
         Divider()
-        Button { if let tab { settings.stepIcons(tab.shownMode, bigger: true) } } label: { Label("Bigger Icons", systemImage: ViewActions.Symbol.bigger) }
-            .keyboardShortcut(keys.bigger)
+        Button { if let live { settings.stepIcons(live.shownMode, bigger: true) } } label: { Label("Bigger Icons", systemImage: ViewActions.Symbol.bigger) }
+            .keyboardShortcut(unlessViewer(keys.bigger))
             .disabled(tab == nil)
-        Button { if let tab { settings.stepIcons(tab.shownMode, bigger: false) } } label: { Label("Smaller Icons", systemImage: ViewActions.Symbol.smaller) }
-            .keyboardShortcut("-")
+        Button { if let live { settings.stepIcons(live.shownMode, bigger: false) } } label: { Label("Smaller Icons", systemImage: ViewActions.Symbol.smaller) }
+            .keyboardShortcut(unlessViewer(KeyboardShortcut("-")))
             .disabled(tab == nil)
         Divider()
         Toggle(isOn: $settings.showHidden) { Label("Hidden Files", systemImage: ViewActions.Symbol.hidden) }
@@ -488,8 +498,8 @@ private struct ViewCommands: View {
             Toggle(isOn: .constant(false)) { Label("Preview", systemImage: ViewActions.Symbol.preview) }.disabled(true)
         }
         Divider()
-        Button { tab?.reloadByUser() } label: { Label("Reload", systemImage: "arrow.clockwise") }
-            .keyboardShortcut("r")
+        Button { live?.reloadByUser() } label: { Label("Reload", systemImage: "arrow.clockwise") }
+            .keyboardShortcut(unlessViewer(KeyboardShortcut("r")))
             .disabled(tab == nil)
         Divider()
     }

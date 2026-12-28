@@ -41,8 +41,30 @@ final class DigitShortcuts: ObservableObject {
         }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             let plus = MainActor.assumeIsolated { DigitShortcuts.shared.plus }
-            return DigitShortcuts.translated(event, plus: plus)
+            let event = DigitShortcuts.translated(event, plus: plus)
+            return MainActor.assumeIsolated { DigitShortcuts.changeView(event) } ? nil : event
         }
+    }
+
+    /// ⌘1 to ⌘4 in a browser window, done here and only shown in the View menu. The ticked items of the
+    /// menu bar keep the state they were made with until the menu is opened: after a start the keys did
+    /// nothing, and with two panes they changed the pane that was active before.
+    private static func changeView(_ event: NSEvent) -> Bool {
+        guard event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command,
+              let window = event.window, window.attachedSheet == nil,
+              let tab = NavigationGestures.windowModel(for: window)?.activeTab else { return false }
+        let mode: ViewMode
+        switch event.charactersIgnoringModifiers {
+        case "1": mode = .icons
+        case "2": mode = .details
+        case "3": mode = .columns
+        case "4": mode = .list
+        default: return false
+        }
+        // Dimmed in the menu where there is no path to show.
+        guard mode != .columns || tab.canShowColumns else { return false }
+        tab.setViewMode(mode)
+        return true
     }
 
     private func layoutChanged() {

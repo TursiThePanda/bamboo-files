@@ -92,6 +92,9 @@ struct IconsView: View {
                 }
                 .gesture(selectionDrag)
             }
+            // A sideways scroll view is only as high as what is in it: List shrank to its rows, which are
+            // counted from that height, and never grew again.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .scrollPosition($scroll)
             .onScrollGeometryChange(for: CGRect.self) { $0.visibleRect } action: { _, rect in
                 visible = rect
@@ -319,7 +322,7 @@ struct IconsView: View {
                         bandRefused = true
                         return
                     }
-                    let flags = NSEvent.modifierFlags
+                    let flags = dragger.pressFlags
                     bandBase = flags.contains(.command) || flags.contains(.shift) ? tab.selection : []
                     bandStart = drag.startLocation
                     focused = true
@@ -387,7 +390,7 @@ struct IconsView: View {
 
     private func select(_ item: FileItem) {
         focused = true
-        let flags = NSEvent.modifierFlags
+        let flags = dragger.pressFlags
         if flags.contains(.command) {
             if tab.selection.contains(item.url) { tab.selection.remove(item.url) } else { tab.selection.insert(item.url) }
             anchor = item.url
@@ -702,6 +705,9 @@ final class IconDragger: NSObject, ObservableObject, NSDraggingSource {
     var frames: [URL: CGRect] = [:]
     private var monitor: Any?
     private var pressed: (item: FileItem, point: NSPoint, window: NSWindow)?
+    /// The keys held when the button went down. The gestures end a moment later, and after a quick ⇧ or
+    /// ⌘ click the key could be up again by then: the click selected that one item only.
+    private(set) var pressFlags: NSEvent.ModifierFlags = []
 
     func start() {
         guard monitor == nil else { return }
@@ -726,6 +732,7 @@ final class IconDragger: NSObject, ObservableObject, NSDraggingSource {
     private func handle(_ event: NSEvent) {
         switch event.type {
         case .leftMouseDown:
+            pressFlags = event.modifierFlags
             // Not while a name is being typed: a drag across its letters selects text, and
             // started a drag of the file instead.
             if let item = hovered, let window = event.window, !(window.firstResponder is NSTextView) { pressed = (item, event.locationInWindow, window) } else { pressed = nil }

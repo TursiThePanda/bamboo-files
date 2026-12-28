@@ -345,6 +345,8 @@ enum FileActions {
                 item.state = checked ? .on : .off
                 if action.isTag, let color = TagStore.shared.color(for: action.title) { item.image = TagDot.image(color) }
             }
+            // macOS 27 hides the pictures of menu items that do not ask for them (tag colours too).
+            if #available(macOS 27.0, *), item.image != nil { item.preferredImageVisibility = .visible }
             if !action.children.isEmpty {
                 item.submenu = nsMenu(action.children)
             }
@@ -371,7 +373,11 @@ final class ClosureMenuItem: NSMenuItem {
 /// SwiftUI version of the same menu, for the icon view.
 struct ActionMenuContent: View {
     let actions: [FileAction]
-    var body: some View {
+    /// With the pictures, which macOS 27 hides in a menu that does not ask for them (tag colours too), in
+    /// the colour of the text as in the details view's menu, not in the window's accent colour.
+    var body: some View { entries.labelStyle(.titleAndIcon).tint(.primary) }
+
+    private var entries: some View {
         ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
             if action.isSeparator {
                 Divider()
