@@ -165,7 +165,7 @@ private struct ViewSettings: View {
                 Picker("Folder previews", selection: $settings.folderPreviews) {
                     ForEach(FolderPreviewStyle.allCases) { Text($0.title).tag($0) }
                 }
-                Text("In Icons, a folder shows some of the files in it. Folders on servers, network shares and phones, and those with an icon of their own, stay plain.")
+                Text("In Icons, a folder shows some of the files in it. Folders on SFTP, FTP and S3 servers and phones, and those with an icon of their own, stay plain.")
                     .font(.callout).foregroundStyle(.secondary)
                 Text("Pinch on the trackpad or choose View > Bigger Icons or Smaller Icons to change the icon size of the view you are in.")
                     .font(.callout).foregroundStyle(.secondary)

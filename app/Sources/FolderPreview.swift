@@ -61,7 +61,7 @@ enum FolderPreview {
         applies(to: item, size: size) ? drawn.object(forKey: key(item, size: size) as NSString) : nil
     }
 
-    /// Nil: the folder keeps its plain icon (nothing to show, its own icon, a share, a guarded place).
+    /// Nil: the folder keeps its plain icon (nothing to show, its own icon, a guarded place).
     static func image(for item: FileItem, size: CGFloat) async -> NSImage? {
         guard applies(to: item, size: size) else { return nil }
         let style = Settings.shared.folderPreviews, key = key(item, size: size) as NSString
@@ -97,15 +97,27 @@ enum FolderPreview {
         return rep
     }
 
+    /// Folders on shares that are looked into at a time. Fewer than Quick Look's slots, so the thumbnails of
+    /// the files beside them always have room: folders come first in the list and would take every slot.
+    private static let shareSlots = AsyncGate(slots: 2)
+
     /// Nil when the caller went away meanwhile.
     private static func load(_ folder: URL, count: Int) async -> (images: [NSImage], hasFolders: Bool)? {
         let path = folder.path
-        // Off the main thread too, and before the volume's line: a share is not asked, nor kept busy.
-        guard let allowed = try? await offMainBlocking(qos: .utility, {
-            FolderPeek.isOnDisk(path, mounts: MountTable.entries())
-                && (!FolderPeek.isGuarded(path, home: NSHomeDirectory()) || FileAccess.hasFullDiskAccess)
+        // Off the main thread too. A share is not asked about access: the user is already looking at a folder in it.
+        guard let place = try? await offMainBlocking(qos: .utility, { () -> FolderPeek.Place in
+            let place = FolderPeek.place(of: path, mounts: MountTable.entries())
+            return place == .disk && FolderPeek.isGuarded(path, home: NSHomeDirectory()) && !FileAccess.hasFullDiskAccess ? .other : place
         }) else { return nil }
-        guard allowed else { return ([], false) }
+        switch place {
+        case .other: return ([], false)
+        case .disk: return await pictures(of: folder, count: count)
+        case .share: return (try? await shareSlots.run { await pictures(of: folder, count: count) }) ?? nil
+        }
+    }
+
+    private static func pictures(of folder: URL, count: Int) async -> (images: [NSImage], hasFolders: Bool)? {
+        let path = folder.path
         // More than are drawn: Quick Look has no picture of some.
         guard let look = try? await VolumeGate.shared.run(on: folder, qos: .utility, { FolderPeek.look(in: path, limit: count * 3) }) else { return nil }
         var images: [NSImage] = []

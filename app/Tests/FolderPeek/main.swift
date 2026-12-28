@@ -13,9 +13,12 @@ check(FolderPeek.isGuarded(home + "/Documents", home: home) && FolderPeek.isGuar
 check(!FolderPeek.isGuarded(home + "/Documents2", home: home) && !FolderPeek.isGuarded(home + "/Pictures/a", home: home), "other places")
 
 let mounts: [String: MountTable.Entry] = ["/": .init(type: "apfs", from: "/dev/disk3s1"), "/Volumes/nas": .init(type: "smbfs", from: "//me@nas/home"),
-                                          "/Volumes/usb": .init(type: "exfat", from: "/dev/disk5s1")]
-check(FolderPeek.isOnDisk("/Users/me/x", mounts: mounts) && FolderPeek.isOnDisk("/Volumes/usb/x", mounts: mounts), "disks of this Mac")
-check(!FolderPeek.isOnDisk("/Volumes/nas", mounts: mounts) && !FolderPeek.isOnDisk("/Volumes/nas/x", mounts: mounts), "a share is left alone")
+                                          "/Volumes/usb": .init(type: "exfat", from: "/dev/disk5s1"),
+                                          "/Volumes/phone": .init(type: "macfuse", from: "phone@macfuse0")]
+check(FolderPeek.place(of: "/Users/me/x", mounts: mounts) == .disk && FolderPeek.place(of: "/Volumes/usb/x", mounts: mounts) == .disk, "disks of this Mac")
+check(FolderPeek.place(of: "/Volumes/nas/x", mounts: mounts) == .share, "a folder on a share")
+check(FolderPeek.place(of: "/Volumes/nas", mounts: mounts) == .other, "the share itself is not woken for its icon")
+check(FolderPeek.place(of: "/Volumes/phone/x", mounts: mounts) == .other, "other mounts are left alone")
 
 let fm = FileManager.default
 let root = fm.temporaryDirectory.appendingPathComponent("folder-peek-\(UUID().uuidString)")
@@ -37,7 +40,7 @@ check(names(folder("signed", ["a.png", ".localized"])).isEmpty, "a folder of the
 func hasFolders(_ path: String) -> Bool { FolderPeek.look(in: path, limit: 2).hasFolders }
 check(!hasFolders(mixed), "no folder inside")
 let app = folder("apps", ["a.png"])
-_ = folder("apps/Some.app", []); _ = folder("apps/.git", [])
+_ = folder("apps/Some.app", []); _ = folder("apps/.git", []); _ = folder("apps/@eaDir", [])
 check(!hasFolders(app), "an app and a hidden folder are not folders to show")
 _ = folder("apps/inner v1.2", [])
 check(hasFolders(app) && names(app) == ["a.png"], "a folder inside beside a file")

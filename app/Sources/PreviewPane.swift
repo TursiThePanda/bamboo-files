@@ -83,13 +83,36 @@ struct ItemPicture: View {
                 // A server file: its icon; Space shows the full preview after a download.
                 if item.url.isFileURL {
                     LoadedIcon(path: item.url.path, modified: item.modified, themed: item.isBrowsable, placeholder: item.quickIcon) { icon in
-                        bigIcon(icon)
+                        if item.isBrowsable { FolderPicture(item: item, icon: icon) { bigIcon($0) } } else { bigIcon(icon) }
                     }
                 } else {
                     bigIcon(item.icon)
                 }
             }
         }
+    }
+}
+
+/// A folder with some of its files in it, as Icons shows it (Settings > View > Folder previews); its icon
+/// until the preview is made, and when it has none.
+private struct FolderPicture<Content: View>: View {
+    let item: FileItem
+    let icon: NSImage
+    @ViewBuilder let content: (NSImage) -> Content
+
+    private static var size: CGFloat { 128 }
+    @ObservedObject private var settings = Settings.shared
+    @ObservedObject private var tint = IconTint.shared
+    /// With what it was made for: the picture of the folder selected before must not stand here.
+    @State private var made: (key: String, image: NSImage?)?
+
+    var body: some View {
+        let key = FolderPreview.key(item, size: Self.size)
+        content((made?.key == key ? made?.image : nil) ?? FolderPreview.cached(item, size: Self.size) ?? icon)
+            .task(id: key) {
+                let image = await FolderPreview.image(for: item, size: Self.size)
+                if !Task.isCancelled { made = (key, image) }
+            }
     }
 }
 

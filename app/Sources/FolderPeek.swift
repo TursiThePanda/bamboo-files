@@ -32,11 +32,15 @@ enum FolderPeek {
         return roots.contains { path == $0 || path.hasPrefix($0 + "/") }
     }
 
-    /// Only a disk of this Mac: a share may be slow or asleep, and reading every folder on it for an icon
-    /// would keep it busy. Answered from the kernel's table, the volume is not asked.
-    static func isOnDisk(_ path: String, mounts: [String: MountTable.Entry]) -> Bool {
+    enum Place { case disk, share, other }
+
+    /// Answered from the kernel's table, the volume itself is not asked. A connected share counts only inside:
+    /// its own icon among the volumes must not wake it. Other mounts (a phone, a mounted cloud) are left alone.
+    static func place(of path: String, mounts: [String: MountTable.Entry]) -> Place {
         let mount = mounts.keys.filter { $0 == "/" || path == $0 || path.hasPrefix($0 + "/") }.max { $0.count < $1.count }
-        return mount.flatMap { mounts[$0] }?.from.hasPrefix("/dev/") == true
+        guard let mount, let entry = mounts[mount] else { return .other }
+        if entry.from.hasPrefix("/dev/") { return .disk }
+        return path != mount && ["smbfs", "nfs", "afpfs", "webdav"].contains(entry.type) ? .share : .other
     }
 
     /// The user's own icon or colour of a folder, or the system's sign on Pictures, Documents and the like.
@@ -68,7 +72,8 @@ enum FolderPeek {
 
     /// An app or a document that is a folder on the disk (Pages, a photo library) does not count as one.
     private static func isPlainFolder(_ name: String) -> Bool {
-        guard !name.hasPrefix(".") else { return false }
+        // @eaDir, #recycle: a NAS keeps its own things there.
+        guard let first = name.first, !".@#".contains(first) else { return false }
         let ext = (name as NSString).pathExtension
         guard !ext.isEmpty, let type = UTType(filenameExtension: ext, conformingTo: .directory) else { return true }
         return !type.conforms(to: .package) && !type.conforms(to: .bundle)
@@ -77,7 +82,7 @@ enum FolderPeek {
     /// What the icon shows of the folder, at most `limit` files; empty when it keeps its plain icon.
     static func look(in path: String, limit: Int, mounts: [String: MountTable.Entry] = MountTable.entries()) -> Look {
         var st = stat()
-        guard isOnDisk(path, mounts: mounts), lstat(path, &st) == 0, st.st_mode & S_IFMT == S_IFDIR, !isDataless(st),
+        guard place(of: path, mounts: mounts) != .other, lstat(path, &st) == 0, st.st_mode & S_IFMT == S_IFDIR, !isDataless(st),
               !hasOwnIcon(path), let dir = opendir(path) else { return Look() }
         defer { closedir(dir) }
         var look = Look(), names: [String] = [], seen = 0
