@@ -44,7 +44,7 @@ Il pulsante Vista nell’intestazione e Vista > Ordina per ordinano per nome, da
 ## Spostarsi
 
 - Invio apre l’elemento selezionato. Backspace va alla cartella di inclusione (anche ⌘↑).
-- ⌘[ e ⌘] vanno indietro e avanti. Lo stesso fanno uno scorrimento con due dita sul trackpad e i tasti laterali del mouse.
+- ⌘[ e ⌘] vanno indietro e avanti. Lo stesso fanno uno scorrimento con due dita sul trackpad e i tasti laterali del mouse. Se Colonne o Elenco è più largo della finestra, lo scorrimento con due dita fa invece scorrere il contenuto.
 - Inizia a digitare un nome per selezionare il primo elemento corrispondente.
 - Trascina su uno spazio vuoto per selezionare con un rettangolo.
 - Spazio mostra un’anteprima con Quick Look (anche ⌘Y). Un doppio clic su un’immagine apre il visore; vedi [Immagini](pictures.md).

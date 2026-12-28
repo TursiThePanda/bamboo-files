@@ -50,7 +50,7 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 - Tags in the lists as coloured dots next to the name, and a Tags submenu in the context menu to add or remove them.
 - Copying is fast and safe: copyfile(3) clones on APFS (instant), keeps all metadata, reports bytes for progress, and can pause and cancel. One job runs at a time so two copies do not fight over a disk.
 - Full file management: new file and folder, rename, duplicate, move to Trash, clipboard with cut, drag and drop. A Get Info window with permissions and owner comes in a later stage.
-- Back and forward like a web browser: two-finger swipe on the trackpad, three-finger swipe if the trackpad is set that way, and the side buttons of a mouse.
+- Back and forward like a web browser: two-finger swipe on the trackpad, three-finger swipe if the trackpad is set that way, and the side buttons of a mouse. Where List or Columns is wider than the pane, two fingers sideways only scroll, also at the end of the content (David 2026-12-28).
 - Keyboard: arrows, Enter opens, Backspace goes up, F2 renames, Delete moves to Trash. These are the Windows habits. Finder's own shortcuts work too (checked against Apple's list 2026-12-06: ⌘D Duplicate, ⇧⌘D Desktop, ⇧⌘O Documents, ⇧⌘I iCloud Drive, ⇧⌘G Go to Folder = the path field like ⌘L, ⌃⌘N New Folder with Selection, ⌃⌘T Add to Favourites (Finder's Add to Sidebar), ⌘E Eject). Not taken over: Return renames in Finder (here it opens, David's Windows habit); Finder's Computer (⇧⌘C) and Network (⇧⌘K) windows have no Bamboo equivalent.
 
 ### Stage 2: network folders

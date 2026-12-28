@@ -44,7 +44,7 @@ The View button in the header and View > Sort By sort by name, dates, size or ki
 ## Moving around
 
 - Return opens the selected item. Backspace goes to the enclosing folder (⌘↑ does too).
-- ⌘[ and ⌘] go back and forward. So do a two-finger swipe on the trackpad and the side buttons of a mouse.
+- ⌘[ and ⌘] go back and forward. So do a two-finger swipe on the trackpad and the side buttons of a mouse. Where Columns or List is wider than the window, the two-finger swipe scrolls it instead.
 - Start typing a name to select the first item that matches.
 - Drag over empty space to select with a rectangle.
 - Space shows a Quick Look preview (⌘Y does too). A double-click on a picture opens the viewer; see [Pictures](pictures.md).

@@ -44,7 +44,7 @@ El botón Visualización de la cabecera y Visualización > Ordenar por ordenan p
 ## Desplazarse
 
 - Retorno abre el ítem seleccionado. Retroceso va a la carpeta contenedora (⌘↑ también).
-- ⌘[ y ⌘] van atrás y adelante. También lo hacen deslizar dos dedos en el trackpad y los botones laterales del ratón.
+- ⌘[ y ⌘] van atrás y adelante. También lo hacen deslizar dos dedos en el trackpad y los botones laterales del ratón. Si Columnas o Lista no caben en la ventana, deslizar dos dedos desplaza su contenido.
 - Empieza a escribir un nombre para seleccionar el primer ítem que coincida.
 - Arrastra sobre un espacio vacío para seleccionar con un rectángulo.
 - Espacio muestra una vista previa con Vista rápida (⌘Y también). Un doble clic en una imagen abre el visor; consulta [Imágenes](pictures.md).
