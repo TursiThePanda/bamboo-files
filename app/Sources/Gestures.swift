@@ -76,18 +76,27 @@ enum NavigationGestures {
     /// The scroll view under the pointer whose content is wider than it is.
     private static func sidewaysScroll(under event: NSEvent) -> NSScrollView? {
         guard let window = event.window else { return nil }
-        return sidewaysScroll(in: window, at: event.locationInWindow)
+        return scrolls(in: window, at: event.locationInWindow).first {
+            ($0.documentView?.frame.width ?? 0) > $0.contentView.bounds.width + 1
+        }
     }
 
-    static func sidewaysScroll(in window: NSWindow, at point: NSPoint) -> NSScrollView? {
-        guard let root = window.contentView, let frame = root.superview else { return nil }
-        var view = root.hitTest(frame.convert(point, from: nil))
+    /// The point is over a List or Columns view, whether its content fits or not.
+    static func scrollsSideways(in window: NSWindow, at point: NSPoint, model: WindowModel) -> Bool {
+        let panes = model.dualPane ? model.panes : Array(model.panes.prefix(1))
+        guard panes.contains(where: { [.list, .columns].contains($0.activeTab.shownMode) }) else { return false }
+        return scrolls(in: window, at: point).contains { $0.hasHorizontalScroller }
+    }
+
+    /// The scroll views under a point, the innermost first.
+    private static func scrolls(in window: NSWindow, at point: NSPoint) -> [NSScrollView] {
+        guard let root = window.contentView, let frame = root.superview else { return [] }
+        var view = root.hitTest(frame.convert(point, from: nil)), found: [NSScrollView] = []
         while let current = view {
-            if let scroll = current as? NSScrollView, let document = scroll.documentView,
-               document.frame.width > scroll.contentView.bounds.width + 1 { return scroll }
+            if let scroll = current as? NSScrollView { found.append(scroll) }
             view = current.superview
         }
-        return nil
+        return found
     }
 
     /// The wheel of a mouse turns only up and down. The List view has nothing below, so there it goes
@@ -110,10 +119,10 @@ enum NavigationGestures {
               event.phase == .began,
               abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) * 1.5,
               let model = model(for: event) else { return false }
-        // List and Columns wider than the pane scroll sideways, and the swipe is theirs alone. It used to be
-        // Back or Forward once they stood at the end, where Columns always stands after opening a folder:
-        // a swipe meant for scrolling left the folder (David, 2026-12-28).
-        if sidewaysScroll(under: event) != nil { return false }
+        // In List and Columns two fingers sideways always scroll, in Details and Icons they are always Back
+        // and Forward. A rule that looked at the width or the position of the content made one gesture do
+        // two things in one view (David, 2026-12-28).
+        if let window = event.window, scrollsSideways(in: window, at: event.locationInWindow, model: model) { return false }
         let tab = model.activeTab
         // Swiping right goes back, swiping left goes forward, like Safari.
         let canBack = tab.canGoBack, canForward = tab.canGoForward

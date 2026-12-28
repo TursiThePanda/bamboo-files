@@ -44,7 +44,7 @@ Die Taste „Darstellung“ in der Kopfzeile und „Darstellung > Sortieren nach
 ## Navigieren
 
 - Der Zeilenschalter öffnet das ausgewählte Objekt. Die Rückschritttaste geht zum übergeordneten Ordner (⌘↑ ebenso).
-- ⌘[ und ⌘] gehen zurück und vorwärts. Ebenso ein Streichen mit zwei Fingern auf dem Trackpad und die Seitentasten einer Maus. Sind Spalten oder Liste breiter als das Fenster, scrollt das Streichen mit zwei Fingern stattdessen den Inhalt.
+- ⌘[ und ⌘] gehen zurück und vorwärts. Ebenso ein Streichen mit zwei Fingern auf dem Trackpad und die Seitentasten einer Maus. In Spalten und Liste scrollt das Streichen mit zwei Fingern stattdessen zur Seite.
 - Beginnen Sie, einen Namen einzugeben, um das erste passende Objekt auszuwählen.
 - Ziehen Sie über eine leere Fläche, um mit einem Rechteck auszuwählen.
 - Die Leertaste zeigt eine Vorschau mit „Übersicht“ (⌘Y ebenso). Ein Doppelklick auf ein Bild öffnet den Betrachter; siehe [Bilder](pictures.md).

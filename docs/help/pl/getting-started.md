@@ -44,7 +44,7 @@ Przycisk Widok w nagłówku oraz Widok > Sortuj według sortują według nazwy, 
 ## Poruszanie się
 
 - Return otwiera zaznaczoną rzecz. Backspace przechodzi do folderu nadrzędnego (tak samo ⌘↑).
-- ⌘[ i ⌘] przechodzą wstecz i dalej. To samo robi przesunięcie dwoma palcami na gładziku i boczne przyciski myszy. Gdy Kolumny lub Lista nie mieszczą się w oknie, przesunięcie dwoma palcami przewija ich zawartość.
+- ⌘[ i ⌘] przechodzą wstecz i dalej. To samo robi przesunięcie dwoma palcami na gładziku i boczne przyciski myszy. W widokach Kolumny i Lista przesunięcie dwoma palcami przewija zawartość w bok.
 - Zacznij pisać nazwę, aby zaznaczyć pierwszą pasującą rzecz.
 - Przeciągnij po pustym miejscu, aby zaznaczać prostokątem.
 - Spacja pokazuje Szybki przegląd (tak samo ⌘Y). Dwukrotne kliknięcie obrazu otwiera przeglądarkę; zobacz [Obrazy](pictures.md).

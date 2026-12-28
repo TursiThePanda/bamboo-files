@@ -44,7 +44,7 @@ Tlačítko Zobrazení v záhlaví a Zobrazení > Řadit podle řadí podle názv
 ## Pohyb mezi složkami
 
 - Return otevře vybranou položku. Backspace přejde do nadřazené složky (stejně jako ⌘↑).
-- ⌘[ a ⌘] přejdou zpět a vpřed. Totéž udělá přejetí dvěma prsty po trackpadu a boční tlačítka myši. Když se Sloupce nebo Seznam nevejdou do okna, přejetí dvěma prsty je místo toho posouvá.
+- ⌘[ a ⌘] přejdou zpět a vpřed. Totéž udělá přejetí dvěma prsty po trackpadu a boční tlačítka myši. Ve Sloupcích a Seznamu přejetí dvěma prsty místo toho posouvá obsah do strany.
 - Když začnete psát název, vybere se první položka, která mu odpovídá.
 - Tažením přes prázdné místo vyberete položky obdélníkem.
 - Mezerník zobrazí rychlý náhled (stejně jako ⌘Y). Dvojité kliknutí na obrázek otevře prohlížeč, viz [Obrázky](pictures.md).

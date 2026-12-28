@@ -44,7 +44,7 @@ Le bouton Présentation de l’en-tête et Présentation > Trier par trient par 
 ## Se déplacer
 
 - Retour ouvre l’élément sélectionné. Supprimer (⌫) va au dossier parent (⌘↑ aussi).
-- ⌘[ et ⌘] reculent et avancent. Un balayage à deux doigts sur le trackpad et les boutons latéraux d’une souris font de même. Si Colonnes ou Liste dépasse la largeur de la fenêtre, le balayage à deux doigts fait défiler le contenu.
+- ⌘[ et ⌘] reculent et avancent. Un balayage à deux doigts sur le trackpad et les boutons latéraux d’une souris font de même. En Colonnes et en Liste, le balayage à deux doigts fait défiler le contenu sur le côté.
 - Commencez à taper un nom pour sélectionner le premier élément correspondant.
 - Faites glisser sur un espace vide pour sélectionner avec un rectangle.
 - La barre d’espace affiche un aperçu Coup d’œil (⌘Y aussi). Un double-clic sur une image ouvre la visionneuse ; voir [Images](pictures.md).
