@@ -141,6 +141,9 @@ private struct ViewSettings: View {
                         .tag(choice.rawValue)
                     }
                 }
+                Picker("Path in the header", selection: $settings.pathLook) {
+                    ForEach(PathLook.allCases) { Text($0.title).tag($0) }
+                }
                 Picker("New folders open in", selection: $settings.defaultViewMode) {
                     ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
                 }

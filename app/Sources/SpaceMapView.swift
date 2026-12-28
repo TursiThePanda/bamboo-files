@@ -491,6 +491,8 @@ struct SpaceMapWindow: View {
 /// The window header of the space map, built from the browser header's parts: Up in a glass
 /// capsule, the path as arrow pieces in a glass capsule, and the counts and scan controls in one more.
 struct SpaceMapHeader: View {
+    /// The look of the path.
+    @ObservedObject private var settings = Settings.shared
     @ObservedObject var model: SpaceMapModel
     var width: CGFloat
 
@@ -519,19 +521,19 @@ struct SpaceMapHeader: View {
 
     /// The folders from the top of the scan to the one shown, as the browser's path bar draws them.
     private var path: some View {
-        let parts = [model.tree.root.name] + model.currentFolder
+        let parts = [model.tree.root.name] + model.currentFolder, look = settings.pathLook
         return GeometryReader { geo in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: -ArrowSegment.tip + 2) {
+                HStack(spacing: look.spacing) {
                     ForEach(parts.indices, id: \.self) { index in
-                        ArrowCrumb(name: parts[index], help: model.url(of: Array(model.currentFolder.prefix(index))).path,
-                                   isFirst: index == 0, isCurrent: index == parts.count - 1) {
+                        PathCrumb(name: parts[index], help: model.url(of: Array(model.currentFolder.prefix(index))).path,
+                                  look: look, isFirst: index == 0, isCurrent: index == parts.count - 1) {
                             model.open(Array(model.currentFolder.prefix(index)))
                         }
                         .zIndex(Double(parts.count - index))
                     }
                 }
-                // The last arrow keeps clear of the capsule's round end.
+                // The last piece keeps clear of the capsule's round end.
                 .padding(.trailing, 12)
                 // A short path starts at the left; only a path wider than the bar scrolls to its end
                 // (the trailing anchor would push a short one against the right edge).

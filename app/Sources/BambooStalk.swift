@@ -1,0 +1,174 @@
+import SwiftUI
+
+/// How the path is drawn (Settings > View; David, 2026-12-28).
+enum PathLook: String, CaseIterable, Identifiable {
+    case bamboo, arrows
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .bamboo: return String(localized: "Bamboo stalk", comment: "Look of the path in the header: a stalk of bamboo")
+        case .arrows: return String(localized: "Arrows", comment: "Look of the path in the header: a row of arrows")
+        }
+    }
+    /// Between two pieces. Arrows overlap by the tip, which leaves 2 pt between them.
+    var spacing: CGFloat { self == .bamboo ? StalkSegment.gap : 2 - ArrowSegment.tip }
+    /// Space before and after the text of a piece.
+    func lead(first: Bool) -> CGFloat { first ? 14 : self == .bamboo ? 11 : ArrowSegment.tip + 7 }
+    var trail: CGFloat { self == .bamboo ? 11 : ArrowSegment.tip + 6 }
+    /// Where a piece takes the mouse.
+    func hitShape(first: Bool) -> AnyShape {
+        self == .bamboo ? AnyShape(Rectangle()) : AnyShape(ArrowSegment(notched: !first))
+    }
+}
+
+/// The drawing behind one piece of the path, in the look chosen in Settings.
+struct PathPiece: View {
+    let look: PathLook
+    var isFirst = false
+    var isCurrent = false
+    var hover = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        switch look {
+        case .bamboo: StalkPiece(isFirst: isFirst, isCurrent: isCurrent, hover: hover)
+        case .arrows:
+            ArrowSegment(notched: !isFirst)
+                .fill(isCurrent ? Color.bambooTint.opacity(hover ? 0.36 : 0.28) : ArrowSegment.pieceFill(scheme, hover: hover))
+        }
+    }
+}
+
+/// The path as a stalk of bamboo (David, 2026-12-28): every folder is one piece of the stalk, and the
+/// pieces meet in a joint, where the stalk is a little thicker and has a thin ring. Kept quiet: only the
+/// current folder is clearly tinted.
+struct StalkSegment: Shape {
+    /// Between two pieces; the ring of the joint fills it.
+    static let gap: CGFloat = 1.5
+    /// How much thinner the stalk is between the joints, above and below.
+    static let waist: CGFloat = 2
+
+    /// The first piece has a round end instead of a joint on its left.
+    var isFirst = false
+
+    func path(in rect: CGRect) -> Path {
+        let top = rect.minY + Self.waist, bottom = rect.maxY - Self.waist
+        // Where the thickening towards a joint begins, and how steeply it ends.
+        let flare: CGFloat = 9, bend: CGFloat = 2
+        var p = Path()
+        if isFirst {
+            let r = min((bottom - top) / 2, rect.width / 2)
+            let left = rect.minX + Self.waist
+            p.move(to: CGPoint(x: left + r, y: bottom))
+            p.addArc(center: CGPoint(x: left + r, y: rect.midY), radius: r, startAngle: .degrees(90), endAngle: .degrees(270), clockwise: false)
+        } else {
+            p.move(to: CGPoint(x: rect.minX + flare, y: bottom))
+            p.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY), control: CGPoint(x: rect.minX + bend, y: bottom))
+            p.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
+            p.addQuadCurve(to: CGPoint(x: rect.minX + flare, y: top), control: CGPoint(x: rect.minX + bend, y: top))
+        }
+        p.addLine(to: CGPoint(x: rect.maxX - flare, y: top))
+        p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY), control: CGPoint(x: rect.maxX - bend, y: top))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        p.addQuadCurve(to: CGPoint(x: rect.maxX - flare, y: bottom), control: CGPoint(x: rect.maxX - bend, y: bottom))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The drawing behind one piece of the path, with the ring of the joint at its end.
+struct StalkPiece: View {
+    var isFirst = false
+    var isCurrent = false
+    var hover = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        StalkSegment(isFirst: isFirst)
+            .fill(Color.bambooTint.opacity(tint))
+            .overlay(alignment: .trailing) {
+                Capsule()
+                    .fill(Color.bambooTint.opacity(contrast == .increased ? 1 : scheme == .dark ? 0.6 : 0.75))
+                    .frame(width: StalkSegment.gap)
+                    .offset(x: StalkSegment.gap)
+            }
+    }
+
+    private var tint: Double {
+        if isCurrent { return hover ? 0.46 : 0.38 }
+        // Light glass takes more colour before it shows.
+        return scheme == .dark ? (hover ? 0.2 : 0.08) : (hover ? 0.26 : 0.14)
+    }
+}
+
+/// Two small leaves at the end of the stalk, where there is room for them.
+struct StalkLeaves: View {
+    static let width: CGFloat = 24
+
+    var body: some View {
+        ZStack {
+            Leaf(from: CGPoint(x: 0.04, y: 0.49), to: CGPoint(x: 0.96, y: 0.2)).fill(Color.bambooTint.opacity(0.55))
+            Leaf(from: CGPoint(x: 0.04, y: 0.53), to: CGPoint(x: 0.76, y: 0.86)).fill(Color.bambooTint.opacity(0.4))
+        }
+        .frame(width: Self.width)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Pointed at both ends, widest nearer the stalk. The points are parts of the frame.
+    private struct Leaf: Shape {
+        let from: CGPoint, to: CGPoint
+        func path(in rect: CGRect) -> Path {
+            let a = CGPoint(x: rect.minX + from.x * rect.width, y: rect.minY + from.y * rect.height)
+            let b = CGPoint(x: rect.minX + to.x * rect.width, y: rect.minY + to.y * rect.height)
+            let dx = b.x - a.x, dy = b.y - a.y
+            func side(_ s: CGFloat) -> CGPoint { CGPoint(x: a.x + dx * 0.4 - dy * 0.42 * s, y: a.y + dy * 0.4 + dx * 0.42 * s) }
+            var p = Path()
+            p.move(to: a)
+            p.addQuadCurve(to: b, control: side(1))
+            p.addQuadCurve(to: a, control: side(-1))
+            return p
+        }
+    }
+}
+
+/// One segment of the path: pointed on the right, notched on the left where the previous
+/// segment's tip fits in. The first segment has a rounded left end instead.
+struct ArrowSegment: Shape {
+    static let tip: CGFloat = 9
+
+    /// Fill of a folder piece. The 2 pt gap between pieces is the only separator, so the
+    /// pieces must stand out from the toolbar glass: on light glass 6 % black barely showed
+    /// the gap (David, 2026-12-06), hence the stronger light value.
+    static func pieceFill(_ scheme: ColorScheme, hover: Bool) -> Color {
+        scheme == .dark ? Color.primary.opacity(hover ? 0.13 : 0.06)
+                        : Color.black.opacity(hover ? 0.17 : 0.11)
+    }
+    var notched = true
+
+    func path(in rect: CGRect) -> Path {
+        let t = Self.tip, r: CGFloat = 5
+        var p = Path()
+        if notched {
+            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        } else {
+            p.move(to: CGPoint(x: rect.minX + r, y: rect.minY))
+        }
+        p.addLine(to: CGPoint(x: rect.maxX - t, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX - t, y: rect.maxY))
+        if notched {
+            p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            p.addLine(to: CGPoint(x: rect.minX + t, y: rect.midY))
+        } else {
+            p.addLine(to: CGPoint(x: rect.minX + r, y: rect.maxY))
+            p.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - r), control: CGPoint(x: rect.minX, y: rect.maxY))
+            p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
+            p.addQuadCurve(to: CGPoint(x: rect.minX + r, y: rect.minY), control: CGPoint(x: rect.minX, y: rect.minY))
+        }
+        p.closeSubpath()
+        return p
+    }
+}

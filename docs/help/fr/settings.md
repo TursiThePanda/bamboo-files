@@ -18,6 +18,7 @@ Ouverture :
 ## Présentation
 
 - **Couleur de surlignage** : la couleur des lignes sélectionnées et des autres surlignages de la fenêtre. Par défaut, elle suit la couleur des dossiers définie dans Réglages Système. Toute l’app l’utilise : sélections, commandes dans toutes les fenêtres, icônes de la barre latérale et icônes de dossier, recolorées quand elle diffère de la couleur des dossiers de macOS. Les menus, le bouton par défaut des dialogues et le texte sélectionné gardent la couleur d’accentuation des Réglages Système, car macOS les dessine.
+- **Chemin dans l’en-tête** : la façon de dessiner le chemin : en tige de bambou ou en flèches. La carte de l’espace a le même aspect.
 - **Présentation des nouveaux dossiers** : la présentation des dossiers que vous n’avez encore jamais ouverts.
 - **Taille des icônes dans Détails, Colonnes et Liste** et **Taille des icônes en Icônes** : identique à un pincement ou à ⌘+ et ⌘−.
 - **Afficher les fichiers masqués** : identique à ⇧⌘.

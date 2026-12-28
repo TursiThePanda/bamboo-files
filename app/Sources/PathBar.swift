@@ -9,6 +9,8 @@ struct PathBar: View {
     @ObservedObject private var servers = ServerStore.shared
     /// BAM-151: redraws the crumbs (and a search's title) when a folder's real name arrives.
     @ObservedObject private var names = LocalNames.shared
+    /// Redraws the crumbs when another look of the path is chosen.
+    @ObservedObject private var settings = Settings.shared
     /// In the window header the toolbar draws the capsule; the bar then adds no frame of its own.
     var inToolbar = false
     @State private var editing = false
@@ -84,11 +86,11 @@ struct PathBar: View {
     /// fold into a "…" menu, nearest the start first, so the first step and the folders around
     /// the current one stay readable. If even that is too long, the row scrolls so the end shows.
     private var crumbs: some View {
-        let parts = components(of: tab.url)
+        let parts = components(of: tab.url), look = settings.pathLook
         return GeometryReader { geo in
             ScrollView(.horizontal, showsIndicators: false) {
-                crumbRow(parts, folded: Self.folded(parts, in: geo.size.width))
-                    // The last arrow keeps clear of the capsule's round end, also when scrolled.
+                crumbRow(parts, look: look, fit: Self.fit(parts, look: look, in: geo.size.width))
+                    // The last piece keeps clear of the capsule's round end, also when scrolled.
                     .padding(.trailing, 12)
                     .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .leading)
                     .contentShape(Rectangle())
@@ -106,58 +108,60 @@ struct PathBar: View {
         }
     }
 
-    /// How many folders after the first one must fold into "…" for the crumbs to fit `width`.
+    /// How many folders after the first one must fold into "…" for the crumbs to fit `width`, and whether
+    /// there is room for the leaves after the last one.
     /// `parts.count - 1` folds the first one too, leaving "…" and the current folder (a narrow
     /// pane). Worked out from the text widths, not by laying out every variant, so resizing the
     /// window stays smooth. When even that is too wide, the row scrolls.
-    private static func folded(_ parts: [CrumbPart], in width: CGFloat) -> Int {
-        guard parts.count > 1, width > 0 else { return 0 }
-        let overlap = ArrowSegment.tip - 2
+    private static func fit(_ parts: [CrumbPart], look: PathLook, in width: CGFloat) -> (folded: Int, leaves: Bool) {
+        guard width > 0 else { return (0, false) }
         func crumb(_ index: Int) -> CGFloat {
             let part = parts[index]
             let font = NSFont.systemFont(ofSize: NSFont.systemFontSize,
                                          weight: index == parts.count - 1 ? .semibold : .regular)
             let text = (part.name as NSString).size(withAttributes: [.font: font]).width
-            let lead: CGFloat = index == 0 ? 14 : ArrowSegment.tip + 7
-            return ceil(text) + lead + ArrowSegment.tip + 6 + (part.symbol == nil ? 0 : 18)
+            return ceil(text) + look.lead(first: index == 0) + look.trail + (part.symbol == nil ? 0 : 18)
         }
         let widths = parts.indices.map(crumb)
-        let more = ("…" as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
-            + 2 * ArrowSegment.tip + 13
         // Room for the space the row leaves after the last segment.
         let room = width - 24
-        var total = widths.reduce(0, +) - overlap * CGFloat(parts.count - 1)
-        if total <= room { return 0 }
-        total += more - overlap
+        var total = widths.reduce(0, +) + look.spacing * CGFloat(parts.count - 1)
+        if total <= room || parts.count < 2 {
+            return (0, look == .bamboo && total + look.spacing + StalkLeaves.width <= room)
+        }
+        let more = ("…" as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
+            + look.lead(first: false) + look.trail
+        total += more + look.spacing
         for folded in 1..<(parts.count - 1) {
-            total -= widths[folded] - overlap
-            if total <= room { return folded }
+            total -= widths[folded] + look.spacing
+            if total <= room { return (folded, false) }
         }
         // Only "…" (now holding the first step as well) and the current folder.
-        return parts.count - 1
+        return (parts.count - 1, false)
     }
 
-    /// The crumbs with `folded` folders after the first one replaced by "…".
-    private func crumbRow(_ parts: [CrumbPart], folded: Int) -> some View {
+    /// The crumbs with the folded folders after the first one replaced by "…".
+    private func crumbRow(_ parts: [CrumbPart], look: PathLook, fit: (folded: Int, leaves: Bool)) -> some View {
+        let folded = fit.folded
         // Folding everything but the current folder takes the first step into "…" as well.
         // Never for a path of one step (home, a cloud drive): there is nothing to fold.
         let all = parts.count > 1 && folded >= parts.count - 1
         let hidden = all ? Array(parts[0..<(parts.count - 1)]) : folded > 0 ? Array(parts[1...folded]) : []
         let shown = Array(parts.enumerated()).filter { all ? $0.offset == parts.count - 1 : $0.offset == 0 || $0.offset > folded }
-        // Arrow segments: each folder points into the next one, overlapping by the tip.
-        return HStack(spacing: -ArrowSegment.tip + 2) {
+        return HStack(spacing: look.spacing) {
             if all {
-                FoldedCrumbs(parts: hidden, isFirst: true) { tab.go(to: $0.url) }
+                FoldedCrumbs(parts: hidden, look: look, isFirst: true) { tab.go(to: $0.url) }
                     .zIndex(Double(parts.count))
             }
             ForEach(shown, id: \.offset) { index, part in
-                Crumb(part: part, isFirst: index == 0, isCurrent: index == parts.count - 1) { tab.go(to: part.url) }
+                Crumb(part: part, look: look, isFirst: index == 0, isCurrent: index == parts.count - 1) { tab.go(to: part.url) }
                     .zIndex(Double(parts.count - index))
                 if index == 0 && !hidden.isEmpty && !all {
-                    FoldedCrumbs(parts: hidden) { tab.go(to: $0.url) }
+                    FoldedCrumbs(parts: hidden, look: look) { tab.go(to: $0.url) }
                         .zIndex(Double(parts.count - 1))
                 }
             }
+            if fit.leaves { StalkLeaves() }
         }
         .frame(maxHeight: .infinity)
     }
@@ -333,13 +337,14 @@ struct CrumbPart {
 
 private struct Crumb: View {
     let part: CrumbPart
+    let look: PathLook
     let isFirst: Bool
     let isCurrent: Bool
     let action: () -> Void
 
     var body: some View {
-        ArrowCrumb(name: part.name, symbol: part.symbol, help: part.url.isFileURL ? part.url.path : part.name,
-                   isFirst: isFirst, isCurrent: isCurrent, action: action)
+        PathCrumb(name: part.name, symbol: part.symbol, help: part.url.isFileURL ? part.url.path : part.name,
+                  look: look, isFirst: isFirst, isCurrent: isCurrent, action: action)
             .dropDestination(for: URL.self) { urls, _ in
                 guard part.url.isFileURL else { return false }
                 FileQueue.shared.copyOrMove(urls, to: part.url)
@@ -348,17 +353,17 @@ private struct Crumb: View {
     }
 }
 
-/// One arrow-shaped step of a path bar (the space map's path uses it too): the drawing and the
+/// One step of a path bar in the chosen look (the space map's path uses it too): the drawing and the
 /// hover only, nothing about where the step leads.
-struct ArrowCrumb: View {
+struct PathCrumb: View {
     let name: String
     var symbol: String? = nil
     var help = ""
+    let look: PathLook
     let isFirst: Bool
     let isCurrent: Bool
     let action: () -> Void
     @State private var hover = false
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Button(action: action) {
@@ -370,37 +375,28 @@ struct ArrowCrumb: View {
                 // A path too long for the bar folds into "…" and scrolls instead.
                 Text(name).lineLimit(1).fixedSize()
             }
-            .padding(.leading, isFirst ? 14 : ArrowSegment.tip + 7)
-            .padding(.trailing, ArrowSegment.tip + 6)
+            .padding(.leading, look.lead(first: isFirst))
+            .padding(.trailing, look.trail)
             .frame(maxHeight: .infinity)
-            .background {
-                // Glass cut into arrow pieces: every folder is a tinted piece, the gap between
-                // two pieces is the separator (David's pick, variant C, 2026-12-05).
-                ArrowSegment(notched: !isFirst).fill(fill)
-            }
+            .background { PathPiece(look: look, isFirst: isFirst, isCurrent: isCurrent, hover: hover) }
             .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
             .fontWeight(isCurrent ? .semibold : .regular)
-            .contentShape(ArrowSegment(notched: !isFirst))
+            .contentShape(look.hitShape(first: isFirst))
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
         .help(help)
-    }
-
-    private var fill: Color {
-        if isCurrent { return Color.bambooTint.opacity(hover ? 0.36 : 0.28) }
-        return ArrowSegment.pieceFill(scheme, hover: hover)
     }
 }
 
 /// The folders a long path folds away, as a "…" segment that lists them in a menu.
 private struct FoldedCrumbs: View {
     let parts: [CrumbPart]
+    let look: PathLook
     /// At the start of the row (a narrow pane): a rounded left end, like the first folder.
     var isFirst = false
     let go: (CrumbPart) -> Void
     @State private var hover = false
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Menu {
@@ -409,12 +405,12 @@ private struct FoldedCrumbs: View {
             }
         } label: {
             Text(verbatim: "…")
-                .padding(.leading, isFirst ? 14 : ArrowSegment.tip + 7)
-                .padding(.trailing, ArrowSegment.tip + 6)
+                .padding(.leading, look.lead(first: isFirst))
+                .padding(.trailing, look.trail)
                 .frame(maxHeight: .infinity)
-                .background { ArrowSegment(notched: !isFirst).fill(ArrowSegment.pieceFill(scheme, hover: hover)) }
+                .background { PathPiece(look: look, isFirst: isFirst, hover: hover) }
                 .foregroundStyle(.secondary)
-                .contentShape(ArrowSegment(notched: !isFirst))
+                .contentShape(look.hitShape(first: isFirst))
         }
         .menuIndicator(.hidden)
         .menuStyle(.button)
@@ -423,44 +419,5 @@ private struct FoldedCrumbs: View {
         .onHover { hover = $0 }
         .help(String(localized: "Folders in between: \(parts.map(\.name).joined(separator: " › "))"))
         .accessibilityLabel(String(localized: "Folders in between"))
-    }
-}
-
-/// One segment of the path: pointed on the right, notched on the left where the previous
-/// segment's tip fits in. The first segment has a rounded left end instead.
-struct ArrowSegment: Shape {
-    static let tip: CGFloat = 9
-
-    /// Fill of a folder piece. The 2 pt gap between pieces is the only separator, so the
-    /// pieces must stand out from the toolbar glass: on light glass 6 % black barely showed
-    /// the gap (David, 2026-12-06), hence the stronger light value.
-    static func pieceFill(_ scheme: ColorScheme, hover: Bool) -> Color {
-        scheme == .dark ? Color.primary.opacity(hover ? 0.13 : 0.06)
-                        : Color.black.opacity(hover ? 0.17 : 0.11)
-    }
-    var notched = true
-
-    func path(in rect: CGRect) -> Path {
-        let t = Self.tip, r: CGFloat = 5
-        var p = Path()
-        if notched {
-            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        } else {
-            p.move(to: CGPoint(x: rect.minX + r, y: rect.minY))
-        }
-        p.addLine(to: CGPoint(x: rect.maxX - t, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        p.addLine(to: CGPoint(x: rect.maxX - t, y: rect.maxY))
-        if notched {
-            p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-            p.addLine(to: CGPoint(x: rect.minX + t, y: rect.midY))
-        } else {
-            p.addLine(to: CGPoint(x: rect.minX + r, y: rect.maxY))
-            p.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - r), control: CGPoint(x: rect.minX, y: rect.maxY))
-            p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
-            p.addQuadCurve(to: CGPoint(x: rect.minX + r, y: rect.minY), control: CGPoint(x: rect.minX, y: rect.minY))
-        }
-        p.closeSubpath()
-        return p
     }
 }
