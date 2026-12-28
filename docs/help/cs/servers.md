@@ -10,7 +10,7 @@ Když u uloženého serveru změníte hostitele nebo protokol, Bamboo staré hes
 
 Adresu můžete zadat i do řádku cesty (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. U serveru, který ještě není uložený, se otevře předvyplněný dialog pro připojení.
 
-Servery v místní síti, které se samy ohlašují (SMB, NFS, WebDAV, SFTP), se v sekci Servery objeví automaticky. Kliknutím se k serveru připojíte. Kde je to potřeba, zeptá se macOS na přihlašovací údaje a sdílenou složku.
+Servery v místní síti, které se samy ohlašují (SMB, NFS, WebDAV, SFTP), se automaticky objeví v sekci V této síti pod sekcí Servery. Kliknutím se k serveru připojíte. Kde je to potřeba, zeptá se macOS na přihlašovací údaje a sdílenou složku. Sdílené složky, které připojil Finder nebo jiná aplikace, jsou v sekci Servery, dokud je neodpojíte. Natrvalo je přidáte pravým tlačítkem a volbou Přidat mezi servery….
 
 ## Ikona, barva a skupiny
 

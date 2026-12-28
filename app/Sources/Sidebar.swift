@@ -185,9 +185,34 @@ struct Sidebar: View {
                 let unsavedVolumes = volumes.network.filter { vol in !servers.servers.contains { $0.matches(vol.remoteURL) } }
                 let unsavedHosts = network.hosts.filter { host in !servers.servers.contains { $0.isHost(host.name) } }
             Section(isExpanded: settings.expanded(.remote)) {
-                // Servers outside any group first, then each group as a sub-group. Its fold state is
-                // the group's own `collapsed`, the one Settings > Servers shows too.
+                // Servers outside any group first, then shares that are not saved, then each group as a
+                // sub-group. Its fold state is the group's own `collapsed`, the one Settings > Servers shows too.
                 ForEach(servers.servers.filter { serverGroups.group($0.groupID) == nil }) { serverRow($0) }
+                // Network volumes mounted elsewhere (Finder, another app) that are not saved servers: a
+                // connected share is looked for here (David, 2026-12-28), so not under On This Network.
+                ForEach(unsavedVolumes) { vol in
+                    HStack(spacing: 6) {
+                        let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
+                        // A symbol, not the volume's own icon: reading that touches the share.
+                        symbolRow(names.name(key, default: vol.name), symbol: "externaldrive.connected.to.line.below",
+                                  rename: key) { names.set(key, $0) }
+                        if let kind = vol.protocolName { ProtocolBadge(text: kind) }
+                        ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
+                    }
+                    // The full name, which may be cut short, the protocol (BAM-40), and that the row
+                    // goes away when it is disconnected unless it is added to the servers.
+                    .help([names.name("volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)", default: vol.name),
+                           vol.protocolName, Self.mountedNote].compactMap { $0 }.joined(separator: "\n"))
+                    .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
+                    .contextMenu {
+                        Button("Rename") {
+                            let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
+                            startRename(key, names.name(key, default: vol.name))
+                        }
+                        Button("Add to Servers…") { saveAsServer(vol) }
+                        Button("Disconnect") { volumes.eject(vol.url) }
+                    }
+                }
                 ForEach(serverGroups.groups) { group in
                     let members = servers.servers.filter { $0.groupID == group.id }
                     groupRow(group)
@@ -205,35 +230,11 @@ struct Sidebar: View {
                 }
             }
 
-            // Not saved servers: their own section under Remote, shown with it and gone when it is folded,
+            // Computers found on the network that are not saved: a section of their own, folded by itself,
             // so its heading is a real section header with the same margin, font and colour (BAM-130).
             // A nested Section would draw the heading as an ordinary first level row.
-            if settings.expanded(.remote).wrappedValue && (!unsavedVolumes.isEmpty || !unsavedHosts.isEmpty) {
-            Section("On This Network") {
-                // Network volumes mounted elsewhere (Finder, another app) that are not saved servers.
-                ForEach(unsavedVolumes) { vol in
-                    HStack(spacing: 6) {
-                        let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
-                        // A symbol, not the volume's own icon: reading that touches the share.
-                        symbolRow(names.name(key, default: vol.name), symbol: "externaldrive.connected.to.line.below",
-                                  rename: key) { names.set(key, $0) }
-                        if let kind = vol.protocolName { ProtocolBadge(text: kind) }
-                        ejectButton(vol.url).frame(width: ProtocolBadge.statusWidth)
-                    }
-                    // The full name, which may be cut short, the protocol (BAM-40), and that the row
-                    // goes away with the network unless it is added to the servers.
-                    .help([names.name("volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)", default: vol.name),
-                           vol.protocolName, Self.unsavedNote].compactMap { $0 }.joined(separator: "\n"))
-                    .sidebarTag(Row.folder(vol.url), tab: window.activeTab) { selectedRow }
-                    .contextMenu {
-                        Button("Rename") {
-                            let key = "volume:\(vol.remoteURL?.absoluteString ?? vol.url.path)"
-                            startRename(key, names.name(key, default: vol.name))
-                        }
-                        Button("Add to Servers…") { saveAsServer(vol) }
-                        Button("Disconnect") { volumes.eject(vol.url) }
-                    }
-                }
+            if !unsavedHosts.isEmpty {
+            Section("On This Network", isExpanded: settings.expanded(Settings.networkSection)) {
                 // Servers announced on the local network that are not saved yet.
                 ForEach(unsavedHosts) { host in
                         let title = names.name("host:\(host.name)", default: host.name)
@@ -714,7 +715,12 @@ struct Sidebar: View {
         }
     }
 
-    /// Added to the tooltip of a computer or volume that is not a saved server.
+    /// Added to the tooltip of a mounted share that is not a saved server.
+    private static var mountedNote: String {
+        String(localized: "Not saved: it disappears when it is disconnected. Right-click to add it to Servers.")
+    }
+
+    /// Added to the tooltip of a computer on the network that is not a saved server.
     private static var unsavedNote: String {
         String(localized: "Not saved: it disappears when the network changes. Right-click to add it to Servers.")
     }
@@ -822,10 +828,12 @@ struct ProtocolBadge: View {
 
 extension Settings {
     /// Whether a sidebar section is open, for `Section(isExpanded:)`.
-    func expanded(_ section: SidebarSection) -> Binding<Bool> {
-        Binding(get: { !self.collapsedSections.contains(section.rawValue) },
+    func expanded(_ section: SidebarSection) -> Binding<Bool> { expanded(section.rawValue) }
+
+    func expanded(_ section: String) -> Binding<Bool> {
+        Binding(get: { !self.collapsedSections.contains(section) },
                 set: { open in
-                    if open { self.collapsedSections.remove(section.rawValue) } else { self.collapsedSections.insert(section.rawValue) }
+                    if open { self.collapsedSections.remove(section) } else { self.collapsedSections.insert(section) }
                 })
     }
 }

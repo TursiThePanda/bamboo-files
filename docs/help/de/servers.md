@@ -10,7 +10,7 @@ Wenn Sie bei einem gespeicherten Server den Host oder das Protokoll ändern, sen
 
 Sie können auch eine Adresse in die Pfadleiste (⌘L) eingeben: `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Bei einem Server, der noch nicht gesichert ist, öffnet sich der Verbindungsdialog bereits ausgefüllt.
 
-Server in Ihrem lokalen Netzwerk, die sich selbst ankündigen (SMB, NFS, WebDAV, SFTP), erscheinen von allein im Abschnitt „Server“. Ein Klick darauf verbindet; macOS fragt nach Anmeldung und Freigabe, wo es nötig ist.
+Server in Ihrem lokalen Netzwerk, die sich selbst ankündigen (SMB, NFS, WebDAV, SFTP), erscheinen von allein im Abschnitt „In diesem Netzwerk“ unter „Server“. Ein Klick darauf verbindet; macOS fragt nach Anmeldung und Freigabe, wo es nötig ist. Freigaben, die der Finder oder eine andere App verbunden hat, stehen unter „Server“, bis sie getrennt werden. Mit einem Rechtsklick und „Zu Servern hinzufügen…“ bleiben sie dort.
 
 ## Symbol, Farbe und Gruppen
 

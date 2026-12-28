@@ -57,6 +57,7 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 
 - A Connect to Network Folder dialog with a protocol picker: SMB, NFS, WebDAV, SFTP, S3. Fields: server, share or path, user name, password, "remember"; S3 adds region and plain HTTP. SMB, NFS and WebDAV connect in stage 2, SFTP and S3 in stage 5.
 - Saved servers appear in the sidebar under Servers whether they are mounted or not. A click mounts.
+- Shares mounted by Finder or another app are under Servers too, saved or not. On This Network holds only computers found on the network that are not saved. The two sections fold separately (David 2026-12-28; before, mounted shares were under On This Network and folding Servers hid it). Whoever had Servers folded keeps both folded after the update.
 - Passwords live in the login Keychain.
 - Per server: mount at app start, reconnect after sleep, reconnect after a network change.
 - The NAS (smb://<NAS address>/home, by IP because the NAS's DNS name points to a reverse proxy) is the first saved server.

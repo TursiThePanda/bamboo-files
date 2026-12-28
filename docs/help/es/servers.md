@@ -10,7 +10,7 @@ Si cambias el host o el protocolo de un servidor guardado, Bamboo no envía la c
 
 También puedes escribir una dirección en la barra de ruta (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Si el servidor todavía no está guardado, se abre el cuadro de diálogo de conexión ya rellenado.
 
-Los servidores de tu red local que se anuncian (SMB, NFS, WebDAV, SFTP) aparecen solos en la sección Servidores. Un clic en uno lo conecta; macOS pide el inicio de sesión y el recurso compartido cuando hace falta.
+Los servidores de tu red local que se anuncian (SMB, NFS, WebDAV, SFTP) aparecen solos en la sección En esta red, debajo de Servidores. Un clic en uno lo conecta; macOS pide el inicio de sesión y el recurso compartido cuando hace falta. Los recursos compartidos que ha conectado el Finder u otra app están en Servidores hasta que se desconectan; para conservarlos, haz clic con el botón derecho y elige Añadir a Servidores….
 
 ## Icono, color y grupos
 

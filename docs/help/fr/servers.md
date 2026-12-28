@@ -10,7 +10,7 @@ Si vous changez l’hôte ou le protocole d’un serveur enregistré, Bamboo n�
 
 Vous pouvez aussi saisir une adresse dans la barre du chemin (⌘L) : `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Pour un serveur qui n’est pas encore enregistré, la fenêtre de connexion s’ouvre déjà remplie.
 
-Les serveurs de votre réseau local qui s’annoncent (SMB, NFS, WebDAV, SFTP) apparaissent d’eux-mêmes dans la section Serveurs. Un clic sur l’un d’eux le connecte ; macOS demande l’identifiant et le partage quand il en a besoin.
+Les serveurs de votre réseau local qui s’annoncent (SMB, NFS, WebDAV, SFTP) apparaissent d’eux-mêmes dans la section Sur ce réseau, sous Serveurs. Un clic sur l’un d’eux le connecte ; macOS demande l’identifiant et le partage quand il en a besoin. Les partages connectés par le Finder ou une autre app se trouvent dans Serveurs jusqu’à leur déconnexion ; pour les garder, faites un clic droit et choisissez Ajouter aux serveurs….
 
 ## Icône, couleur et groupes
 

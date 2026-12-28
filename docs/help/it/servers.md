@@ -10,7 +10,7 @@ Se cambi l’host o il protocollo di un server salvato, Bamboo non invia la vecc
 
 Puoi anche digitare un indirizzo nella barra del percorso (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Per un server non ancora salvato, si apre la finestra di connessione già compilata.
 
-I server della tua rete locale che si annunciano (SMB, NFS, WebDAV, SFTP) compaiono da soli nella sezione Server. Un clic su uno di essi lo connette; macOS chiede il login e la condivisione dove serve.
+I server della tua rete locale che si annunciano (SMB, NFS, WebDAV, SFTP) compaiono da soli nella sezione In questa rete, sotto Server. Un clic su uno di essi lo connette; macOS chiede il login e la condivisione dove serve. Le condivisioni connesse dal Finder o da un’altra app restano in Server finché non vengono disconnesse; per conservarle, fai clic con il tasto destro e scegli Aggiungi ai server….
 
 ## Icona, colore e gruppi
 

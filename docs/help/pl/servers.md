@@ -10,7 +10,7 @@ Jeśli zmienisz host lub protokół zapisanego serwera, Bamboo nie wyśle stareg
 
 Adres możesz też wpisać w pasku ścieżki (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. Dla serwera, który nie jest jeszcze zachowany, otwiera się wypełnione okno łączenia.
 
-Serwery w sieci lokalnej, które same się ogłaszają (SMB, NFS, WebDAV, SFTP), pojawiają się w sekcji Serwery automatycznie. Kliknięcie serwera nawiązuje połączenie. Tam, gdzie to potrzebne, macOS pyta o dane logowania i udział.
+Serwery w sieci lokalnej, które same się ogłaszają (SMB, NFS, WebDAV, SFTP), pojawiają się automatycznie w sekcji W tej sieci, pod sekcją Serwery. Kliknięcie serwera nawiązuje połączenie. Tam, gdzie to potrzebne, macOS pyta o dane logowania i udział. Udziały połączone przez Findera lub inną aplikację są w sekcji Serwery, dopóki nie zostaną rozłączone. Aby je zachować, kliknij prawym przyciskiem i wybierz Dodaj do serwerów….
 
 ## Ikona, kolor i grupy
 

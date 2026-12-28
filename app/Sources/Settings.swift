@@ -66,6 +66,9 @@ final class Settings: ObservableObject {
     @Published var browserColumnWidth: CGFloat { didSet { defaults.set(Double(browserColumnWidth), forKey: "browserColumnWidth") } }
     static let browserColumnRange: ClosedRange<CGFloat> = 140...600
 
+    /// On This Network in `collapsedSections`. Not a `SidebarSection`: it is shown and hidden with Servers.
+    static let networkSection = "network"
+
     func shows(_ section: SidebarSection) -> Bool { !hiddenSections.contains(section.rawValue) }
 
     static let listIconRange: ClosedRange<CGFloat> = 16...64
@@ -111,7 +114,16 @@ final class Settings: ObservableObject {
         pathLook = PathLook(rawValue: defaults.string(forKey: "pathLook") ?? "") ?? .arrows
         appColor = defaults.string(forKey: "appColor") ?? "folder"
         hiddenSections = Set(defaults.stringArray(forKey: "hiddenSections") ?? [])
-        collapsedSections = Set(defaults.stringArray(forKey: "collapsedSections") ?? [])
+        var folded = Set(defaults.stringArray(forKey: "collapsedSections") ?? [])
+        // Up to 0.9.6 On This Network folded together with Servers. Once: what was folded stays folded.
+        if !defaults.bool(forKey: "networkFoldsAlone") {
+            if folded.contains(SidebarSection.remote.rawValue) {
+                folded.insert(Self.networkSection)
+                defaults.set(Array(folded), forKey: "collapsedSections")
+            }
+            defaults.set(true, forKey: "networkFoldsAlone")
+        }
+        collapsedSections = folded
         headerButtons = HeaderButton.saved(defaults.stringArray(forKey: "headerExtras"), before: defaults.stringArray(forKey: "headerButtons"))
         browserColumnWidth = CGFloat(defaults.object(forKey: "browserColumnWidth") as? Double ?? 220).clamped(to: Self.browserColumnRange)
         let left = defaults.stringArray(forKey: "columns") ?? ["modified", "size", "kind"]

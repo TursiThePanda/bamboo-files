@@ -45814,6 +45814,46 @@
           }
         }
       }
+    },
+    "Not saved: it disappears when it is disconnected. Right-click to add it to Servers." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuloženo: po odpojení zmizí. Pravým tlačítkem ho přidáte mezi servery."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gesichert: Er verschwindet, wenn er getrennt wird. Mit einem Rechtsklick fügst du ihn zu den Servern hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No guardado: desaparece al desconectarlo. Haz clic con el botón derecho para añadirlo a Servidores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non enregistré : il disparaît quand il est déconnecté. Faites un clic droit pour l’ajouter aux serveurs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non salvato: sparisce quando viene disconnesso. Fai clic con il tasto destro per aggiungerlo ai server."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niezapisany: zniknie po rozłączeniu. Kliknij prawym przyciskiem, aby dodać go do serwerów."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

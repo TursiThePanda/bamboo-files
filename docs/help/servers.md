@@ -10,7 +10,7 @@ If you change a saved server's host or protocol, Bamboo does not send the old pa
 
 You can also type an address in the path bar (⌘L): `smb://nas.local/share`, `nfs://server/export`, `https://dav.example.com/files`, `sftp://user@host/folder`, `ftp://host/folder`, `s3://ACCESSKEY@endpoint/bucket`. For a server that is not saved yet, the connect dialog opens filled in.
 
-Servers on your local network that announce themselves (SMB, NFS, WebDAV, SFTP) appear in the Servers section on their own. A click on one connects; macOS asks for the login and the share where it needs to.
+Servers on your local network that announce themselves (SMB, NFS, WebDAV, SFTP) appear on their own under On This Network, below Servers. A click on one connects; macOS asks for the login and the share where it needs to. Shares that Finder or another app has connected are listed under Servers until they are disconnected; right-click one and choose Add to Servers… to keep it.
 
 ## Icon, colour and groups
 
