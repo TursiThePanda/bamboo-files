@@ -21,24 +21,26 @@ struct ColumnsView: View {
         // With the panel open the preview is there already.
         let preview = showPreview ? nil : ColumnsModel.previewItem(of: tab)
         GeometryReader { geo in
-            let width = settings.browserColumnWidth
-            let last = Self.lastWidth(in: geo.size.width, columns: folders.count, column: width,
-                                      preview: preview == nil ? nil : max(width, Self.previewWidth))
+            let grid = ColumnGrid(pane: geo.size.width - Self.endWidth, wanted: settings.browserColumnWidth,
+                                  columns: folders.count, preview: preview != nil, dragging: widthAtDrag != nil)
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) {
                         ForEach(Array(folders.enumerated()), id: \.element) { index, folder in
-                            let isLast = preview == nil && index == folders.count - 1
                             column(folder, next: index + 1 < folders.count ? folders[index + 1] : nil)
-                                .frame(width: isLast ? last.width : width)
-                            // At the edge of the pane there is nothing to divide.
-                            if !(isLast && last.fills) { divider }
+                                .frame(width: grid.width(at: index))
+                            if index < grid.shown - 1 { divider(grid) }
                         }
                         if let preview {
                             ColumnPreview(item: preview)
-                                .frame(width: last.width)
+                                .frame(width: grid.previewWidth)
                                 .id(preview.url)
-                            if !last.fills { Divider() }
+                            if grid.used < grid.shown { divider(grid) }
+                        }
+                        // Empty columns up to the edge of the pane.
+                        ForEach(grid.used..<max(grid.used, grid.shown), id: \.self) { index in
+                            Color.clear.frame(width: grid.width(at: index))
+                            if index < grid.shown - 1 { divider(grid) }
                         }
                         Color.clear.frame(width: Self.endWidth).id("end")
                     }
@@ -53,22 +55,12 @@ struct ColumnsView: View {
                 .onChange(of: folders) { _, now in model.show(now); toEnd(proxy) }
                 .onChange(of: preview?.url) { _, now in if now != nil { toEnd(proxy) } }
                 // The pane got narrower (Get Info, the window): the last column stays in sight.
-                .onChange(of: last.fills) { _, fills in if !fills, widthAtDrag == nil { toEnd(proxy) } }
+                .onChange(of: grid.fits) { _, fits in if !fits, widthAtDrag == nil { toEnd(proxy) } }
             }
         }
     }
 
-    private static let previewWidth: CGFloat = 260
     private static let endWidth: CGFloat = 1
-
-    /// The last column (or the preview) takes what is left of the pane, so no empty strip stays beside it
-    /// (David, 2026-12-28). The others keep the width that was set, so nothing moves under the pointer
-    /// when a column is added. `fills` is false when the columns are wider than the pane, which then scrolls.
-    static func lastWidth(in pane: CGFloat, columns: Int, column: CGFloat, preview: CGFloat?) -> (width: CGFloat, fills: Bool) {
-        let before = CGFloat(preview == nil ? columns - 1 : columns) * (column + 1)
-        let own = preview ?? column, left = pane - before - endWidth
-        return left >= own ? (left, true) : (own, false)
-    }
 
     /// The last column in sight, once it is laid out.
     private func toEnd(_ proxy: ScrollViewProxy) {
@@ -102,14 +94,14 @@ struct ColumnsView: View {
     }
 
     /// Drag to change the width of the columns.
-    private var divider: some View {
+    private func divider(_ grid: ColumnGrid) -> some View {
         Divider()
             .overlay {
                 Color.clear.frame(width: 9).contentShape(Rectangle())
                     .pointerStyle(.columnResize)
                     .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
                         .onChanged { drag in
-                            let from = widthAtDrag ?? settings.browserColumnWidth
+                            let from = widthAtDrag ?? grid.slot - 1
                             widthAtDrag = from
                             settings.browserColumnWidth = (from + drag.translation.width).rounded().clamped(to: Settings.browserColumnRange)
                         }
@@ -117,6 +109,43 @@ struct ColumnsView: View {
             }
             .zIndex(1)
     }
+}
+
+/// The widths in the Columns view. All columns are equally wide, and as many as come nearest to the width
+/// that was set fill the pane exactly: no narrow strip is left at its edge, and every column has its own edge
+/// (David, 2026-12-28). The width depends on the pane alone, so nothing moves when a column is added.
+struct ColumnGrid {
+    /// A column with the 1 pt line after it.
+    let slot: CGFloat
+    /// Places taken by the folders and the preview.
+    let used: Int
+    /// Places drawn: those, and empty ones up to the edge of the pane.
+    let shown: Int
+    /// Everything is in sight; otherwise the view scrolls.
+    var fits: Bool { used <= places }
+    let previewWidth: CGFloat
+    private let places: Int
+    /// What whole points leave over, for the last place.
+    private let rest: CGFloat
+
+    /// `dragging`: the width follows the pointer exactly, and is fitted to the pane afterwards.
+    init(pane: CGFloat, wanted: CGFloat, columns: Int, preview: Bool, dragging: Bool) {
+        let pane = max(pane, 1), least = Settings.browserColumnRange.lowerBound + 1
+        let most = max(1, Int(pane / least))
+        let places = dragging ? max(1, Int(pane / (wanted + 1))) : min(most, max(1, Int((pane / (wanted + 1)).rounded())))
+        let slot = dragging ? wanted + 1 : max(1, (pane / CGFloat(places)).rounded(.down))
+        // A picture needs some room: as many places as make 260 pt.
+        let span = preview ? max(1, Int((260 / slot).rounded(.up))) : 0
+        self.places = places
+        self.slot = slot
+        used = columns + span
+        shown = max(places, used)
+        rest = used <= places ? max(0, pane - CGFloat(places) * slot) : 0
+        previewWidth = slot * CGFloat(span) - (used < shown ? 1 : 0) + (used < shown ? 0 : rest)
+    }
+
+    /// The last place has no line after it, the edge of the pane is there.
+    func width(at index: Int) -> CGFloat { index == shown - 1 ? slot + rest : slot - 1 }
 }
 
 /// The selected file in the last column.

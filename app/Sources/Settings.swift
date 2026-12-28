@@ -64,7 +64,7 @@ final class Settings: ObservableObject {
     @Published var headerButtons: [HeaderButton] { didSet { defaults.set(headerButtons.map(\.rawValue), forKey: "headerExtras") } }
     /// Width of one column in the Columns view, shared by all of them.
     @Published var browserColumnWidth: CGFloat { didSet { defaults.set(Double(browserColumnWidth), forKey: "browserColumnWidth") } }
-    static let browserColumnRange: ClosedRange<CGFloat> = 140...600
+    nonisolated static let browserColumnRange: ClosedRange<CGFloat> = 140...600
 
     /// On This Network in `collapsedSections`. Not a `SidebarSection`: it is shown and hidden with Servers.
     static let networkSection = "network"
