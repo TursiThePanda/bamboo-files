@@ -36,7 +36,7 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/volume-gate-tests"
 "$OUT/volume-gate-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
-    "$ROOT/app/Sources/FileStamp.swift" "$ROOT/app/Tests/FileStamp/main.swift" \
+    "$ROOT/app/Sources/FileStamp.swift" "$ROOT/app/Sources/MountTable.swift" "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Tests/FileStamp/main.swift" \
     -o "$OUT/file-stamp-tests"
 "$OUT/file-stamp-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \

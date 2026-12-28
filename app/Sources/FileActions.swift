@@ -301,28 +301,29 @@ enum FileActions {
         return String(localized: "Compress to \(format.title)", comment: "%@ is an archive format such as ZIP or 7z")
     }
 
-    static func newFolder(in tab: TabModel) {
-        if tab.url.isRemote { RemoteFiles.newFolder(in: tab); return }
-        if let url = FileQueue.newFolder(in: tab.url) {
+    /// Selects what `make` made and starts its rename, if the tab still shows that folder by then.
+    private static func begin(in tab: TabModel, _ make: @escaping @MainActor () async -> URL?) {
+        let folder = tab.url
+        Task {
+            guard let url = await make(), tab.url == folder else { return }
             tab.selection = [url]
             tab.renameRequest = url
         }
+    }
+
+    static func newFolder(in tab: TabModel) {
+        if tab.url.isRemote { RemoteFiles.newFolder(in: tab); return }
+        begin(in: tab) { await FileQueue.newFolder(in: tab.url) }
     }
 
     static func newFolder(withSelectionIn tab: TabModel) {
         guard tab.url.isFileURL, !tab.isVirtual, !tab.selectedURLs.isEmpty else { return }
-        if let url = FileQueue.newFolder(with: tab.selectedURLs, in: tab.url) {
-            tab.selection = [url]
-            tab.renameRequest = url
-        }
+        begin(in: tab) { await FileQueue.newFolder(with: tab.selectedURLs, in: tab.url) }
     }
 
     static func newTextFile(in tab: TabModel) {
         if tab.url.isRemote { RemoteFiles.newTextFile(in: tab); return }
-        if let url = FileQueue.newTextFile(in: tab.url) {
-            tab.selection = [url]
-            tab.renameRequest = url
-        }
+        begin(in: tab) { await FileQueue.newTextFile(in: tab.url) }
     }
 
     static func openInTerminal(_ url: URL) { Terminals.open(url) }

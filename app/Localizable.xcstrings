@@ -20545,6 +20545,46 @@
         }
       }
     },
+    "It is the same item in both places, reached in two ways, so it was not moved." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na obou místech je to jedna a tatáž položka, jen otevřená dvěma cestami, takže se nepřesunula."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An beiden Orten ist es dasselbe Objekt, nur auf zwei Wegen erreicht, daher wurde es nicht bewegt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es el mismo elemento en los dos lugares, al que se llega por dos caminos, así que no se ha movido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le même élément aux deux endroits, atteint par deux chemins ; il n’a donc pas été déplacé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È lo stesso elemento in entrambi i posti, raggiunto in due modi, quindi non è stato spostato."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W obu miejscach jest to ta sama rzecz, otwarta dwiema drogami, więc nie została przeniesiona."
+          }
+        }
+      }
+    },
     "It was deleted outside Bamboo Files. The window is closed because there is nothing left to show." : {
       "localizations" : {
         "cs" : {
@@ -38322,6 +38362,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plik na serwerze może być teraz niepełny (%@). Twoja wersja jest kompletna na tym Macu."
+          }
+        }
+      }
+    },
+    "The file was changed on the phone in the meantime, so it was not replaced." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor se mezitím v telefonu změnil, takže se nenahradil."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei wurde inzwischen auf dem Telefon geändert, daher wurde sie nicht ersetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo se modificó mientras tanto en el teléfono, así que no se ha reemplazado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier a été modifié entre-temps sur le téléphone ; il n’a donc pas été remplacé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel frattempo il file è stato modificato sul telefono, quindi non è stato sostituito."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik został w międzyczasie zmieniony w telefonie, więc nie został zastąpiony."
           }
         }
       }

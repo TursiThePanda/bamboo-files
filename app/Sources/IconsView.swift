@@ -478,7 +478,7 @@ struct IconsView: View {
         renaming = nil
         focused = true
         guard let name, !name.isEmpty, name != item.name else { return }
-        if let renamed = FileQueue.rename(item.url, to: name, isFolder: item.isBrowsable) { select(whenListed: renamed) }
+        if let renamed = FileQueue.rename(item.url, to: name, isFolder: item.isBrowsable, failed: { select(whenListed: item.url) }) { select(whenListed: renamed) }
     }
 
     /// Files, folders, and server items dragged from Bamboo (their address type).

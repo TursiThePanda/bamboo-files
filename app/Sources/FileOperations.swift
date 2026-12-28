@@ -173,7 +173,9 @@ final class FileQueue: ObservableObject {
     func extract(_ urls: [URL], to folder: URL? = nil) {
         for url in urls where ArchiveFormat.isArchive(url) {
             enqueue(.extract, [url], folder ?? url.deletingLastPathComponent(), { ok in
-                if ok && Settings.shared.trashArchiveAfterExtract { FileQueue.trash(ArchiveFormat.parts(of: url)) }
+                if ok && Settings.shared.trashArchiveAfterExtract {
+                    Task { if let parts = try? await offMainBlocking({ ArchiveFormat.parts(of: url) }) { FileQueue.trash(parts) } }
+                }
             })
         }
     }
@@ -364,6 +366,29 @@ final class FileQueue: ObservableObject {
             TrashStore.deletePermanently(urls, stillSame: stillSame, done: done)
             return
         }
+        // Pressed twice while a slow disk works on the first: the second would only find nothing there.
+        let urls = urls.filter { !trashing.contains($0) }
+        guard let first = urls.first else { done?([]); return }
+        trashing.formUnion(urls)
+        let manager = FileUndo.current
+        Task {
+            // A share that does not answer, or thousands of items, must not hold the window (#107).
+            let moved = try? await VolumeGate.shared.run(on: first, .listing) { moveToTrash(urls) }
+            trashing.subtract(urls)
+            guard let (trashed, noTrash, failed) = moved else { done?([]); return }
+            FileUndo.moved(trashed, action: String(localized: "Move to Trash", comment: "Undo action name (Edit > Undo Move to Trash)"), in: manager)
+            // The Trash of another disk does not report changes the way the home one does.
+            TrashStore.shared.refresh()
+            reportNotTrashed(failed)
+            let removed = trashed.map(\.from)
+            done?(noTrash.isEmpty ? removed : removed + (await offerDelete(noTrash, stillSame: stillSame)))
+        }
+    }
+    /// On their way to the Trash.
+    private static var trashing: Set<URL> = []
+
+    /// The disk's part of `trash`: what went, what has no Trash to go to, and what failed.
+    private nonisolated static func moveToTrash(_ urls: [URL]) -> ([FileUndo.Step], [URL], [(url: URL, error: Error)]) {
         var noTrash: [URL] = []
         var trashed: [FileUndo.Step] = []
         var failed: [(url: URL, error: Error)] = []
@@ -382,13 +407,7 @@ final class FileQueue: ObservableObject {
             }
         }
         PutBack.shared.remember(trashed.map { (from: $0.from, trashed: $0.to) })
-        FileUndo.moved(trashed, action: String(localized: "Move to Trash", comment: "Undo action name (Edit > Undo Move to Trash)"))
-        // The Trash of another disk does not report changes the way the home one does.
-        TrashStore.shared.refresh()
-        reportNotTrashed(failed)
-        let removed = trashed.map(\.from)
-        guard !noTrash.isEmpty else { done?(removed); return }
-        Task { done?(removed + (await offerDelete(noTrash, stillSame: stillSame))) }
+        return (trashed, noTrash, failed)
     }
 
     /// One alert for all of them: 200 locked files must not be 200 alerts.
@@ -441,11 +460,30 @@ final class FileQueue: ObservableObject {
         return (lines + (failed.count > 12 ? ["…"] : [])).joined(separator: "\n")
     }
 
-    static func newFolder(in folder: URL) -> URL? {
-        let url = uniqueURL(folder.appendingPathComponent(String(localized: "New Folder", comment: "Name of a newly created folder")))
+    /// Makes something under a free name in `folder`, off the main thread (#107): its address and what it looks
+    /// like for Undo. A name taken between the look and the making (a second press) gives the next one.
+    private static func make(in folder: URL, _ name: String, isFolder: Bool) async throws -> (URL, FileUndo.Mark) {
+        try await VolumeGate.shared.run(on: folder, .listing) {
+            let wanted = folder.appendingPathComponent(name, isDirectory: false)
+            for turn in 1... {
+                let url = uniqueURL(wanted, isFolder: isFolder)
+                do {
+                    if isFolder { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false) }
+                    else { try Data().write(to: url, options: .withoutOverwriting) }
+                    // As the listing writes it: a folder's address ends in a slash, or its row would not be found.
+                    let made = URL(fileURLWithPath: url.path, isDirectory: isFolder)
+                    return (made, FileUndo.mark(made))
+                } catch let error as CocoaError where error.code == .fileWriteFileExists && turn < 20 { continue }
+            }
+            throw CocoaError(.fileWriteFileExists)
+        }
+    }
+
+    static func newFolder(in folder: URL) async -> URL? {
+        let manager = FileUndo.current
         do {
-            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
-            FileUndo.created([url], action: String(localized: "New Folder", comment: "Undo action name (Edit > Undo New Folder)"))
+            let (url, mark) = try await make(in: folder, String(localized: "New Folder", comment: "Name of a newly created folder"), isFolder: true)
+            FileUndo.created([url], action: String(localized: "New Folder", comment: "Undo action name (Edit > Undo New Folder)"), in: manager, marks: [url: mark])
             return url
         } catch {
             Alerts.error(String(localized: "Could not create a folder"), error)
@@ -456,29 +494,30 @@ final class FileQueue: ObservableObject {
     /// File > New Folder with Selection (⌃⌘N), as in Finder: a new folder beside the items,
     /// the items moved into it. One undo step takes them out again and trashes the folder, if it
     /// is empty by then.
-    static func newFolder(with urls: [URL], in folder: URL) -> URL? {
+    static func newFolder(with urls: [URL], in folder: URL) async -> URL? {
         let urls = urls.filter(\.isFileURL)
         guard !urls.isEmpty else { return nil }
         let action = String(localized: "New Folder with Selection", comment: "Undo action name and File menu item")
-        let target = uniqueURL(folder.appendingPathComponent(String(localized: "New Folder With Items", comment: "Name of a folder made from selected items")))
+        let manager = FileUndo.current
+        // The mark is taken while the folder is empty: Undo trashes it only when it is empty again, so an
+        // item that could not go back to its place (or one put in since) is not trashed with it.
+        let target: URL, empty: FileUndo.Mark
         do {
-            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: false)
+            (target, empty) = try await make(in: folder, String(localized: "New Folder With Items", comment: "Name of a folder made from selected items"), isFolder: true)
         } catch {
             Alerts.error(String(localized: "Could not create a folder"), error)
             return nil
         }
-        // Taken while the folder is empty: Undo trashes it only when it is empty again, so an
-        // item that could not go back to its place (or one put in since) is not trashed with it.
-        let empty = FileUndo.mark(target)
-        var steps: [FileUndo.Step] = []
-        for url in urls {
-            let to = target.appendingPathComponent(url.lastPathComponent)
-            if (try? FileManager.default.moveItem(at: url, to: to)) != nil { steps.append(.init(from: url, to: to)) }
-        }
+        let steps = (try? await VolumeGate.shared.run(on: folder, .listing) { () -> [FileUndo.Step] in
+            urls.compactMap { url in
+                let to = target.appendingPathComponent(url.lastPathComponent, isDirectory: false)
+                return (try? FileManager.default.moveItem(at: url, to: to)) == nil ? nil : FileUndo.Step(from: url, to: to)
+            }
+        }) ?? []
         if steps.count < urls.count {
             Alerts.error(String(localized: "Some items could not be moved into the new folder"))
         }
-        if let manager = FileUndo.current {
+        if let manager {
             // Undo runs the group backwards: the items come out first, then the folder goes.
             manager.beginUndoGrouping()
             FileUndo.created([target], action: action, in: manager, marks: [target: empty])
@@ -489,20 +528,22 @@ final class FileQueue: ObservableObject {
         return target
     }
 
-    static func newTextFile(in folder: URL) -> URL? {
-        let url = uniqueURL(folder.appendingPathComponent(String(localized: "New Text File", comment: "Name of a newly created text file, without its .txt extension"))
-            .appendingPathExtension("txt"))
-        guard FileManager.default.createFile(atPath: url.path, contents: Data()) else {
-            Alerts.error(String(localized: "Could not create a file in \(folder.lastPathComponent)", comment: "%@ is a folder name"))
+    static func newTextFile(in folder: URL) async -> URL? {
+        let manager = FileUndo.current
+        do {
+            let (url, mark) = try await make(in: folder, String(localized: "New Text File", comment: "Name of a newly created text file, without its .txt extension") + ".txt", isFolder: false)
+            FileUndo.created([url], action: String(localized: "New Text File", comment: "Undo action name (Edit > Undo New Text File)"), in: manager, marks: [url: mark])
+            return url
+        } catch {
+            Alerts.error(String(localized: "Could not create a file in \(folder.lastPathComponent)", comment: "%@ is a folder name"), error)
             return nil
         }
-        FileUndo.created([url], action: String(localized: "New Text File", comment: "Undo action name (Edit > Undo New Text File)"))
-        return url
     }
 
     /// The one way a rename of an item in a pane goes, here and on servers and phones. A file that
-    /// would lose or change its extension asks first; nil is also a cancelled question.
-    static func rename(_ url: URL, to name: String, isFolder: Bool) -> URL? {
+    /// would lose or change its extension asks first; nil is also a cancelled question. The new address comes
+    /// back at once and the disk works off the main thread (#107); `failed`: it kept its name after all.
+    static func rename(_ url: URL, to name: String, isFolder: Bool, failed: (@MainActor () -> Void)? = nil) -> URL? {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty, typed != url.lastPathComponent else { return nil }
         guard !typed.contains("/") else { Alerts.error(String(localized: "A name cannot contain “/”")); return nil }
@@ -510,15 +551,18 @@ final class FileQueue: ObservableObject {
         // Keeping the old extension can bring back the old name: that is no rename.
         guard clean != url.lastPathComponent else { return nil }
         if !url.isFileURL { return RemoteFiles.rename(url, to: clean) }
-        let target = url.deletingLastPathComponent().appendingPathComponent(clean)
-        do {
-            try FileManager.default.moveItem(at: url, to: target)
-            FileUndo.moved([FileUndo.Step(from: url, to: target)], action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"))
-            return target
-        } catch {
-            Alerts.error(String(localized: "Could not rename “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
-            return nil
+        let target = url.deletingLastPathComponent().appendingPathComponent(clean, isDirectory: url.hasDirectoryPath)
+        let manager = FileUndo.current
+        Task {
+            do {
+                try await VolumeGate.shared.run(on: url, .listing) { try FileManager.default.moveItem(at: url, to: target) }
+                FileUndo.moved([FileUndo.Step(from: url, to: target)], action: String(localized: "Rename", comment: "Undo action name (Edit > Undo Rename)"), in: manager)
+            } catch {
+                failed?()
+                Alerts.error(String(localized: "Could not rename “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
+            }
         }
+        return target
     }
 
     /// A copy job like any other, with progress and Cancel (#60); each copy lands beside its original.

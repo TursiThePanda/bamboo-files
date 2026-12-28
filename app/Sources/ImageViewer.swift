@@ -2,6 +2,7 @@ import AppKit
 import AVKit
 import CoreImage
 import ImageIO
+import os
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -341,7 +342,18 @@ final class ViewerModel: ObservableObject {
     }
     private nonisolated static let generation = Generation()
     /// At most two picture decodes are in the service at once, so a burst of steps cannot fill it.
-    private nonisolated static let decodeSlots = DispatchSemaphore(value: 2)
+    /// A waiter holds no thread, and each volume has a line of its own: a share that has stopped answering
+    /// must take neither the app's threads nor the pictures on other disks with it (#110).
+    private nonisolated static func decodeSlots(for url: URL) -> AsyncGate {
+        let volume = VolumeGate.mountPoint(of: url.plainPath) ?? "/"
+        return gates.withLock { all in
+            if let gate = all[volume] { return gate }
+            let gate = AsyncGate(slots: 2)
+            all[volume] = gate
+            return gate
+        }
+    }
+    private nonisolated static let gates = OSAllocatedUnfairLock(initialState: [String: AsyncGate]())
 
     /// Decodes the picture off the main thread; the neighbours are decoded too, so stepping is
     /// instant. Stepping on cancels what is no longer wanted.
@@ -377,7 +389,8 @@ final class ViewerModel: ObservableObject {
                 let decoded: NSImage?
                 var stamp: FileStamp?
                 if VideoFile.isVideo(target) {
-                    stamp = await FileStamp.take(target)
+                    stamp = (try? await VolumeGate.shared.run(on: target) { try? FileStamp.look(target).get() }) ?? nil
+                    if Task.isCancelled { return }
                     // Kept at once: a video that is playing may be trashed before its poster is
                     // ready (BAM-154). A picture still is not stamped before it has been decoded.
                     if !Task.isCancelled, let stamp { stamps[target] = stamp }
@@ -386,14 +399,12 @@ final class ViewerModel: ObservableObject {
                     // The picture shown comes first; the neighbours are only a prefetch and yield to it.
                     let qos: DispatchQoS.QoSClass = target == current ? .userInitiated : .utility
                     let stampBox = StampBox()
-                    decoded = (try? await offMainBlocking(qos: qos) { () -> NSImage? in
-                        Self.decodeSlots.wait()
-                        defer { Self.decodeSlots.signal() }
+                    decoded = (try? await Self.decodeSlots(for: target).run { try await VolumeGate.shared.run(on: target, qos: qos) { () -> NSImage? in
                         guard Self.generation.value == generation else { return nil }
                         // Taken before the decode: a change in between shows at the next check.
                         if case .success(let taken) = FileStamp.look(target) { stampBox.value = taken }
                         return ImageFile.decode(target, maxPixels: limit)
-                    }) ?? nil
+                    } }) ?? nil
                     stamp = stampBox.value
                 }
                 if Task.isCancelled { return }
@@ -411,7 +422,7 @@ final class ViewerModel: ObservableObject {
         animationTask = video ? nil : Task {
             // Stepping quickly: only the picture the user stays on asks for its extras.
             guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
-            let found = (try? await offMainBlocking(qos: .utility) { ImageFile.animation(url, maxPixels: limit) }) ?? nil
+            let found = (try? await VolumeGate.shared.run(on: url, qos: .utility) { ImageFile.animation(url, maxPixels: limit) }) ?? nil
             if !Task.isCancelled, url == current { animation = found }
         }
         backdropTask?.cancel()
@@ -422,7 +433,7 @@ final class ViewerModel: ObservableObject {
             if VideoFile.isVideo(url) {
                 small = await VideoFile.poster(url, maxPixels: 96).flatMap(ImageFile.blurred)
             } else {
-                small = (try? await offMainBlocking(qos: .utility) { ImageFile.thumbnail(url, size: 96).flatMap(ImageFile.blurred) }) ?? nil
+                small = (try? await VolumeGate.shared.run(on: url, qos: .utility) { ImageFile.thumbnail(url, size: 96).flatMap(ImageFile.blurred) }) ?? nil
             }
             if !Task.isCancelled, url == current { backdrop = small }
         }
@@ -435,7 +446,7 @@ final class ViewerModel: ObservableObject {
         infoTask = Task {
             // Stepping quickly: only the picture the user stays on asks for its extras.
             guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
-            let facts = try? await offMainBlocking(qos: .utility) { () -> (Bool, Int64?, Date?, String?) in
+            let facts = try? await VolumeGate.shared.run(on: url, qos: .utility) { () -> (Bool, Int64?, Date?, String?) in
                 var fresh = url
                 fresh.removeAllCachedResourceValues()
                 let v = try? fresh.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
@@ -463,7 +474,7 @@ final class ViewerModel: ObservableObject {
               rep.pixelsWide < Int(shown.size.width.rounded()) || rep.pixelsHigh < Int(shown.size.height.rounded()) else { return }
         sharp = url
         sharpTask = Task {
-            let full = (try? await offMainBlocking { ImageFile.decode(url, maxPixels: ImageFile.largestDecode) }) ?? nil
+            let full = (try? await VolumeGate.shared.run(on: url) { ImageFile.decode(url, maxPixels: ImageFile.largestDecode) }) ?? nil
             if !Task.isCancelled, url == current, let full { image = full }
         }
     }
@@ -785,7 +796,7 @@ enum VideoFile {
     /// Nil when the service cannot read the file.
     nonisolated static func info(_ url: URL) async -> Info? {
         guard let hint = UTType(filenameExtension: url.pathExtension.lowercased())?.identifier else { return nil }
-        let found = (try? await offMainBlocking(qos: .utility) { () -> Info? in
+        let found = (try? await VolumeGate.shared.run(on: url, qos: .utility) { () -> Info? in
             guard let info = DecoderClient.mediaInfo(url, typeHint: hint) else { return nil }
             var playable = false
             if let v = info["video"] as? [String: Any], let codec = v["codec"] as? Int { playable = playableCodecs.contains(codec) }
@@ -797,7 +808,7 @@ enum VideoFile {
     /// A frame of the video, upright (the phone's rotation applied), at most `maxPixels` on the long side.
     nonisolated static func poster(_ url: URL, maxPixels: Int) async -> NSImage? {
         guard let hint = UTType(filenameExtension: url.pathExtension.lowercased())?.identifier else { return nil }
-        let image = (try? await offMainBlocking(qos: .utility) { DecoderClient.mediaPoster(url, typeHint: hint, maxPixels: maxPixels) }) ?? nil
+        let image = (try? await VolumeGate.shared.run(on: url, qos: .utility) { DecoderClient.mediaPoster(url, typeHint: hint, maxPixels: maxPixels) }) ?? nil
         return image.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
     }
 

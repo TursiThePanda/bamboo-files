@@ -530,7 +530,11 @@ private struct ColumnTable: NSViewRepresentable {
             let item = items.first { $0.url == url }
             let typed = field.stringValue
             let renamed = (obj.userInfo?["NSTextMovement"] as? Int) == NSTextMovement.cancel.rawValue ? nil
-                : FileQueue.rename(url, to: typed, isFolder: item?.isBrowsable ?? false)
+                : FileQueue.rename(url, to: typed, isFolder: item?.isBrowsable ?? false, failed: { [weak self, weak field] in
+                    guard let self, let item = self.items.first(where: { $0.url == url }) else { return }
+                    field?.attributedStringValue = FileNameText.make(item)
+                    self.tab.selection = [url]
+                })
             endRename(field, renamed == nil ? url : nil)
             if let renamed { tab.selection = [renamed] }
         }

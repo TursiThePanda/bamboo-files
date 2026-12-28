@@ -57,8 +57,8 @@ enum ArchiveFormat: String, CaseIterable, Identifiable {
     static func parts(of url: URL) -> [URL] {
         guard url.pathExtension == "001" else { return [url] }
         let stem = url.deletingPathExtension().path
-        return (1...999).map { URL(fileURLWithPath: stem + String(format: ".%03d", $0)) }
-            .prefix { FileManager.default.fileExists(atPath: $0.path) }
+        return (1...999).lazy.map { URL(fileURLWithPath: stem + String(format: ".%03d", $0), isDirectory: false) }
+            .prefix { FileManager.default.fileExists(atPath: $0.path) }.map { $0 }
     }
 
     /// Formats that can carry a password.

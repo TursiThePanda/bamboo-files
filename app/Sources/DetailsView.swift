@@ -796,13 +796,21 @@ struct DetailsView: NSViewRepresentable {
             let movement = obj.userInfo?["NSTextMovement"] as? Int
             if movement == NSTextMovement.cancel.rawValue {
                 showName(in: field, of: url)
-            } else if let renamed = FileQueue.rename(url, to: field.stringValue, isFolder: items.first(where: { $0.url == url })?.isBrowsable ?? false) {
+            } else if let renamed = FileQueue.rename(url, to: field.stringValue, isFolder: items.first(where: { $0.url == url })?.isBrowsable ?? false, failed: { [weak self] in self?.keptName(url) }) {
                 tab.selection = [renamed]
             } else {
                 showName(in: field, of: url)
             }
             table?.window?.makeFirstResponder(table)
             catchUpAfterRename()
+        }
+
+        /// The disk refused the new name: the row shows the old one again.
+        private func keptName(_ url: URL) {
+            guard let table, let index = items.firstIndex(where: { $0.url == url }) else { return }
+            tab.selection = [url]
+            let row = rows.row(of: index)
+            if let field = (table.view(atColumn: max(0, table.column(withIdentifier: .init("name"))), row: row, makeIfNecessary: false) as? NSTableCellView)?.textField { showName(in: field, of: url) }
         }
 
         /// The list as it is now, when it changed while a name was typed.

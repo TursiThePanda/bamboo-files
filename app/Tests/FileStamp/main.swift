@@ -144,6 +144,10 @@ Task {
     check(!vThere && vGone && !vNoDisk, "vanished: there=\(vThere) gone=\(vGone) no folder=\(vNoDisk)")
     let results = ["\(none)", "\(same)", "\(gone)", "\(taken == dStamp)", "\(missing == nil)", "\(there)", "\(notThere)"]
     check(results == ["unknown", "same", "gone", "true", "true", "true", "false"], "async answers: \(results)")
+    // A disk connected at a folder, or inside one, is known from the mount table (#105). Only asked, nothing is deleted.
+    check(MountTable.disk(at: root) == nil, "an ordinary folder is no disk")
+    check(MountTable.disk(at: URL(fileURLWithPath: "/System/Volumes/Data")) == "Data", "a disk is known by its mount point")
+    check(MountTable.disk(at: URL(fileURLWithPath: "/System/Volumes")) != nil, "and so is a folder with a disk inside")
     try? FileManager.default.removeItem(at: root)
     print(failures == 0 ? "all passed" : "\(failures) failed")
     exit(failures == 0 ? 0 : 1)
