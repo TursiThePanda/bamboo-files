@@ -6,6 +6,8 @@ David designs, decides and tests Bamboo Files. The code is written by an AI (Cla
 
 If you like Bamboo Files, please give it a star. It helps other people find it and motivates me to keep making Bamboo Files better for everyone. Found a bug, or missing a feature? [Open an issue](https://github.com/TursiThePanda/bamboo-files/issues/new) and tell me. Wishes for future releases are welcome.
 
+Have a lot of photos in folders? Try [Bamboo Pictures](https://github.com/TursiThePanda/bamboo-pictures) too, a photo library for the Mac from the same maker. It has albums, search, basic editing and a finder of duplicates, and it leaves the pictures in the folders where they are.
+
 ![The same window in each theme colour: the folders with some of their files showing, the path, sidebar icons, the selection and the checkboxes follow it](docs/screenshots/theme-colours.gif)
 
 ## Why not just Finder
@@ -95,10 +97,6 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 - Help in the app (Help > Bamboo Files Help) and in [docs/help](docs/help/README.md)
 
 Bamboo Files is in English, Czech, German, French, Polish, Spanish and Italian. It follows the language order in System Settings, or the language chosen in Settings > General. The Help pages are in the same languages.
-
-## Also try Bamboo Pictures
-
-If you have a lot of photos in folders, try [Bamboo Pictures](https://github.com/TursiThePanda/bamboo-pictures) too. It is a photo library for the Mac with albums, search, basic editing and a finder of duplicates, and it leaves the pictures in the folders where they are.
 
 ## Install
 
