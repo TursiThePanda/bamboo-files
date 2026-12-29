@@ -381,7 +381,10 @@ final class FileQueue: ObservableObject {
             TrashStore.shared.refresh()
             reportNotTrashed(failed)
             let removed = trashed.map(\.from)
-            done?(noTrash.isEmpty ? removed : removed + (await offerDelete(noTrash, stillSame: stillSame)))
+            // Asked on a line of its own. Inside `done?(…)` the question was skipped with the rest of the
+            // call when nobody passed `done`: Move to Trash on a share did nothing at all (0.9.4 to 0.10.0).
+            let deleted = noTrash.isEmpty ? [] : await offerDelete(noTrash, stillSame: stillSame)
+            done?(removed + deleted)
         }
     }
     /// On their way to the Trash.
