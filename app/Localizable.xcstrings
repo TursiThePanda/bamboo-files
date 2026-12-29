@@ -5848,6 +5848,47 @@
         }
       }
     },
+    "Arrows" : {
+      "comment" : "Look of the path in the header: a row of arrows",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šipky"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfeile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flechas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flèches"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frecce"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strzałki"
+          }
+        }
+      }
+    },
     "Artist" : {
       "localizations" : {
         "cs" : {
@@ -7047,6 +7088,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bamboo zachował kopię nieczytelnych danych. Dopóki pozostają nieczytelne, zmiany nie są zapisywane. Zaczęcie nowej listy zastąpi zapisane dane."
+          }
+        }
+      }
+    },
+    "Bamboo stalk" : {
+      "comment" : "Look of the path in the header: a stalk of bamboo",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambú"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambou"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambù"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambus"
           }
         }
       }
@@ -13713,6 +13795,47 @@
         }
       }
     },
+    "Dividing lines" : {
+      "comment" : "Look of the path in the header: plain names with short vertical lines between them",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dělicí čáry"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trennlinien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líneas divisorias"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lignes de séparation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linee divisorie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linie podziału"
+          }
+        }
+      }
+    },
     "Document" : {
       "comment" : "Kind of item whose type is unknown",
       "localizations" : {
@@ -17194,6 +17317,46 @@
         }
       }
     },
+    "Folder previews" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Náhledy složek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordnervorschau"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vistas previas de carpetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçus des dossiers"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprime delle cartelle"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podglądy folderów"
+          }
+        }
+      }
+    },
     "Folders" : {
       "comment" : "Heading of a group: the folders",
       "localizations" : {
@@ -18515,6 +18678,47 @@
         }
       }
     },
+    "Grid" : {
+      "comment" : "Folder previews: four small pictures on the folder",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mřížka"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuadrícula"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grille"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Griglia"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siatka"
+          }
+        }
+      }
+    },
     "Group" : {
       "comment" : "Undo action name (Edit > Undo Group)",
       "localizations" : {
@@ -19680,6 +19884,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obraz"
+          }
+        }
+      }
+    },
+    "In Icons, a folder shows some of the files in it. Folders on SFTP, FTP and S3 servers and phones, and those with an icon of their own, stay plain." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V Ikonách složka ukazuje některé ze svých souborů. Složky na serverech SFTP, FTP a S3 a na telefonech a složky s vlastní ikonou zůstávají obyčejné."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In „Symbole“ zeigt ein Ordner einige seiner Dateien. Ordner auf SFTP-, FTP- und S3-Servern und auf Telefonen sowie Ordner mit eigenem Symbol bleiben schlicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Iconos, una carpeta muestra algunos de sus archivos. Las carpetas de servidores SFTP, FTP y S3 y de teléfonos, y las que tienen icono propio, no cambian."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Icônes, un dossier montre quelques-uns de ses fichiers. Les dossiers des serveurs SFTP, FTP et S3 et des téléphones, et ceux qui ont leur propre icône, restent simples."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Icone, una cartella mostra alcuni dei suoi file. Le cartelle su server SFTP, FTP e S3 e su telefoni, e quelle con un’icona propria, restano semplici."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W widoku Ikony folder pokazuje niektóre ze swoich plików. Foldery na serwerach SFTP, FTP i S3 oraz na telefonach oraz foldery z własną ikoną pozostają zwykłe."
           }
         }
       }
@@ -26006,6 +26250,46 @@
         }
       }
     },
+    "Not saved: it disappears when it is disconnected. Right-click to add it to Servers." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuloženo: po odpojení zmizí. Pravým tlačítkem ho přidáte mezi servery."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gesichert: Er verschwindet, wenn er getrennt wird. Mit einem Rechtsklick fügst du ihn zu den Servern hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No guardado: desaparece al desconectarlo. Haz clic con el botón derecho para añadirlo a Servidores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non enregistré : il disparaît quand il est déconnecté. Faites un clic droit pour l’ajouter aux serveurs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non salvato: sparisce quando viene disconnesso. Fai clic con il tasto destro per aggiungerlo ai server."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niezapisany: zniknie po rozłączeniu. Kliknij prawym przyciskiem, aby dodać go do serwerów."
+          }
+        }
+      }
+    },
     "Not saved: it disappears when the network changes. Right-click to add it to Servers." : {
       "localizations" : {
         "cs" : {
@@ -26248,6 +26532,7 @@
       }
     },
     "Off" : {
+      "comment" : "Folder previews: plain folder icons",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -26684,6 +26969,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwieraj telefony z Androidem jako dysk"
+          }
+        }
+      }
+    },
+    "Open folder" : {
+      "comment" : "Folder previews: the files stand in an open folder",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřená složka"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geöffneter Ordner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta abierta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier ouvert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartella aperta"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwarty folder"
           }
         }
       }
@@ -28131,6 +28457,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ścieżka"
+          }
+        }
+      }
+    },
+    "Path in the header" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cesta v záhlaví"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad in der Kopfzeile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta en la cabecera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chemin dans l’en-tête"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percorso nell’intestazione"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ścieżka w nagłówku"
           }
         }
       }
@@ -32757,6 +33123,46 @@
         }
       }
     },
+    "Same in all folders" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stejné ve všech složkách"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In allen Ordnern gleich"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iguales en todas las carpetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identiques dans tous les dossiers"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uguali in tutte le cartelle"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takie same we wszystkich folderach"
+          }
+        }
+      }
+    },
     "Same size" : {
       "comment" : "Copy conflict: both items are equally large",
       "localizations" : {
@@ -33841,6 +34247,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odznacz wszystko"
+          }
+        }
+      }
+    },
+    "Separate for each folder" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro každou složku zvlášť"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für jeden Ordner eigene"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propios de cada carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propres à chaque dossier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propri di ogni cartella"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osobne dla każdego folderu"
           }
         }
       }
@@ -34975,6 +35421,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pasek boczny"
+          }
+        }
+      }
+    },
+    "Single picture" : {
+      "comment" : "Folder previews: one picture on the folder",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden obrázek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einzelnes Bild"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sola imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une seule image"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sola immagine"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden obraz"
           }
         }
       }
@@ -38124,6 +38611,47 @@
         }
       }
     },
+    "The file did not arrive whole." : {
+      "comment" : "After an upload or a download: the sizes differ",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soubor nedorazil celý."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei ist nicht vollständig angekommen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo no ha llegado completo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier n’est pas arrivé en entier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file non è arrivato per intero."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plik nie dotarł w całości."
+          }
+        }
+      }
+    },
     "The file does not exist." : {
       "localizations" : {
         "cs" : {
@@ -41021,6 +41549,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serwer wysłał dane przed rozpoczęciem TLS."
+          }
+        }
+      }
+    },
+    "The server sent only a part of the list of this folder." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server poslal jen část seznamu této složky."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat nur einen Teil der Liste dieses Ordners gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor solo ha enviado una parte de la lista de esta carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur n’a envoyé qu’une partie de la liste de ce dossier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server ha inviato solo una parte dell’elenco di questa cartella."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer wysłał tylko część listy tego folderu."
           }
         }
       }
@@ -44484,6 +45052,46 @@
         }
       }
     },
+    "View, sorting and groups" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazení, řazení a skupiny"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht, Sortierung und Gruppen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista, orden y grupos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Présentation, tri et groupes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista, ordinamento e gruppi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widok, sortowanie i grupy"
+          }
+        }
+      }
+    },
     "Waiting" : {
       "localizations" : {
         "cs" : {
@@ -44560,6 +45168,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To, co nieukończone, zostanie zatrzymane, a niepełna kopia usunięta. To, co już skopiowano lub przeniesiono, tak zostanie."
+          }
+        }
+      }
+    },
+    "What you choose stays when you go to another folder. A new tab or window starts with your last choice." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co si zvolíte, zůstane i po přechodu do jiné složky. Nový panel nebo okno začne s vaší poslední volbou."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Wahl bleibt beim Wechsel in einen anderen Ordner bestehen. Ein neuer Tab oder ein neues Fenster beginnt mit Ihrer letzten Wahl."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que elijas se mantiene al ir a otra carpeta. Una pestaña o ventana nueva empieza con tu última elección."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre choix reste en place quand vous passez à un autre dossier. Un nouvel onglet ou une nouvelle fenêtre reprend votre dernier choix."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che scegli resta quando passi a un’altra cartella. Una nuova scheda o finestra inizia con la tua ultima scelta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybrane ustawienie pozostaje po przejściu do innego folderu. Nowa karta lub okno zaczyna od ostatniego wyboru."
           }
         }
       }
@@ -45568,653 +46216,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dopasuj do okna"
-          }
-        }
-      }
-    },
-    "Path in the header" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cesta v záhlaví"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pfad in der Kopfzeile"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruta en la cabecera"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chemin dans l’en-tête"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Percorso nell’intestazione"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ścieżka w nagłówku"
-          }
-        }
-      }
-    },
-    "Arrows" : {
-      "comment" : "Look of the path in the header: a row of arrows",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Šipky"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pfeile"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flechas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flèches"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frecce"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strzałki"
-          }
-        }
-      }
-    },
-    "Bamboo stalk" : {
-      "comment" : "Look of the path in the header: a stalk of bamboo",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bambus"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bambus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bambú"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bambou"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bambù"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bambus"
-          }
-        }
-      }
-    },
-    "Dividing lines" : {
-      "comment" : "Look of the path in the header: plain names with short vertical lines between them",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dělicí čáry"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trennlinien"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Líneas divisorias"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lignes de séparation"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linee divisorie"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linie podziału"
-          }
-        }
-      }
-    },
-    "Not saved: it disappears when it is disconnected. Right-click to add it to Servers." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neuloženo: po odpojení zmizí. Pravým tlačítkem ho přidáte mezi servery."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht gesichert: Er verschwindet, wenn er getrennt wird. Mit einem Rechtsklick fügst du ihn zu den Servern hinzu."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No guardado: desaparece al desconectarlo. Haz clic con el botón derecho para añadirlo a Servidores."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non enregistré : il disparaît quand il est déconnecté. Faites un clic droit pour l’ajouter aux serveurs."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non salvato: sparisce quando viene disconnesso. Fai clic con il tasto destro per aggiungerlo ai server."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niezapisany: zniknie po rozłączeniu. Kliknij prawym przyciskiem, aby dodać go do serwerów."
-          }
-        }
-      }
-    },
-    "View, sorting and groups" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazení, řazení a skupiny"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ansicht, Sortierung und Gruppen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vista, orden y grupos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Présentation, tri et groupes"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vista, ordinamento e gruppi"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Widok, sortowanie i grupy"
-          }
-        }
-      }
-    },
-    "Same in all folders" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stejné ve všech složkách"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In allen Ordnern gleich"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iguales en todas las carpetas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Identiques dans tous les dossiers"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uguali in tutte le cartelle"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Takie same we wszystkich folderach"
-          }
-        }
-      }
-    },
-    "Separate for each folder" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro každou složku zvlášť"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für jeden Ordner eigene"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Propios de cada carpeta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Propres à chaque dossier"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Propri di ogni cartella"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Osobne dla każdego folderu"
-          }
-        }
-      }
-    },
-    "What you choose stays when you go to another folder. A new tab or window starts with your last choice." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Co si zvolíte, zůstane i po přechodu do jiné složky. Nový panel nebo okno začne s vaší poslední volbou."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ihre Wahl bleibt beim Wechsel in einen anderen Ordner bestehen. Ein neuer Tab oder ein neues Fenster beginnt mit Ihrer letzten Wahl."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo que elijas se mantiene al ir a otra carpeta. Una pestaña o ventana nueva empieza con tu última elección."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre choix reste en place quand vous passez à un autre dossier. Un nouvel onglet ou une nouvelle fenêtre reprend votre dernier choix."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ciò che scegli resta quando passi a un’altra cartella. Una nuova scheda o finestra inizia con la tua ultima scelta."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wybrane ustawienie pozostaje po przejściu do innego folderu. Nowa karta lub okno zaczyna od ostatniego wyboru."
-          }
-        }
-      }
-    },
-    "Folder previews" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Náhledy složek"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordnervorschau"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vistas previas de carpetas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aperçus des dossiers"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anteprime delle cartelle"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podglądy folderów"
-          }
-        }
-      }
-    },
-    "Open folder" : {
-      "comment" : "Folder previews: the files stand in an open folder",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevřená složka"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geöffneter Ordner"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carpeta abierta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dossier ouvert"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cartella aperta"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwarty folder"
-          }
-        }
-      }
-    },
-    "Grid" : {
-      "comment" : "Folder previews: four small pictures on the folder",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mřížka"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raster"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuadrícula"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grille"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Griglia"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siatka"
-          }
-        }
-      }
-    },
-    "Single picture" : {
-      "comment" : "Folder previews: one picture on the folder",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeden obrázek"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einzelnes Bild"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una sola imagen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une seule image"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una sola immagine"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeden obraz"
-          }
-        }
-      }
-    },
-    "In Icons, a folder shows some of the files in it. Folders on SFTP, FTP and S3 servers and phones, and those with an icon of their own, stay plain." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "V Ikonách složka ukazuje některé ze svých souborů. Složky na serverech SFTP, FTP a S3 a na telefonech a složky s vlastní ikonou zůstávají obyčejné."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In „Symbole“ zeigt ein Ordner einige seiner Dateien. Ordner auf SFTP-, FTP- und S3-Servern und auf Telefonen sowie Ordner mit eigenem Symbol bleiben schlicht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Iconos, una carpeta muestra algunos de sus archivos. Las carpetas de servidores SFTP, FTP y S3 y de teléfonos, y las que tienen icono propio, no cambian."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Icônes, un dossier montre quelques-uns de ses fichiers. Les dossiers des serveurs SFTP, FTP et S3 et des téléphones, et ceux qui ont leur propre icône, restent simples."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Icone, una cartella mostra alcuni dei suoi file. Le cartelle su server SFTP, FTP e S3 e su telefoni, e quelle con un’icona propria, restano semplici."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W widoku Ikony folder pokazuje niektóre ze swoich plików. Foldery na serwerach SFTP, FTP i S3 oraz na telefonach oraz foldery z własną ikoną pozostają zwykłe."
-          }
-        }
-      }
-    },
-    "The file did not arrive whole." : {
-      "comment" : "After an upload or a download: the sizes differ",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soubor nedorazil celý."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Datei ist nicht vollständig angekommen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El archivo no ha llegado completo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le fichier n’est pas arrivé en entier."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il file non è arrivato per intero."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plik nie dotarł w całości."
-          }
-        }
-      }
-    },
-    "The server sent only a part of the list of this folder." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server poslal jen část seznamu této složky."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Server hat nur einen Teil der Liste dieses Ordners gesendet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El servidor solo ha enviado una parte de la lista de esta carpeta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le serveur n’a envoyé qu’une partie de la liste de ce dossier."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il server ha inviato solo una parte dell’elenco di questa cartella."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serwer wysłał tylko część listy tego folderu."
           }
         }
       }
