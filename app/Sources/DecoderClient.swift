@@ -253,7 +253,7 @@ enum DecoderClient {
             case .failed, .timedOut: return .noAnswer
             }
         }
-        guard let image = cgImage(r.surface) else { return .notAPicture }
+        guard SafeNumber.isPictureSize(r.w, r.h), let image = cgImage(r.surface) else { return .notAPicture }
         return .image(image, width: r.w, height: r.h)
     }
 
@@ -271,20 +271,24 @@ enum DecoderClient {
     /// a copy, as in `decodeImage`.
     nonisolated static func decodeAnimation(_ url: URL, maxPixels: Int) -> (frames: [CGImage], delays: [Double], width: Int, height: Int)? {
         guard let file = open(url) else { return nil }
-        struct Result: @unchecked Sendable { let surfaces: [IOSurface]; let delays: [NSNumber]; let w: Int; let h: Int }
+        struct Result: @unchecked Sendable { let surfaces: [IOSurface]; let delays: [Double]; let w: Int; let h: Int }
         let r: Result? = call(timeout: 30) { p, done in
             p.decodeAnimation(of: file, maxPixels: maxPixels) { s, d, w, h in
-                done(s.map { Result(surfaces: $0, delays: d, w: w, h: h) })
+                // Element by element: an array that holds something else must not end the app (#141).
+                let surfaces = (s as [Any]?)?.compactMap { $0 as? IOSurface }
+                let delays = (d as [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
+                done(surfaces.map { Result(surfaces: $0, delays: delays, w: w, h: h) })
             }
         }
         withExtendedLifetime(file) {}
-        guard let r, r.surfaces.count > 1, r.surfaces.count <= maxFrames, r.delays.count == r.surfaces.count else { return nil }
+        guard let r, r.surfaces.count > 1, r.surfaces.count <= maxFrames, r.delays.count == r.surfaces.count,
+              SafeNumber.isPictureSize(r.w, r.h) else { return nil }
         var frames: [CGImage] = []
         for s in r.surfaces {
             guard let image = cgImage(s) else { return nil }
             frames.append(image)
         }
-        return (frames, r.delays.map { min(max($0.doubleValue, 0.02), 60) }, r.w, r.h)
+        return (frames, r.delays.map(SafeNumber.delay), r.w, r.h)
     }
 
     /// The most pictures the app takes from one animation (the service caps them too).

@@ -5,6 +5,9 @@ import Foundation
 // Folder removal after a merge against canned server answers: a tiny server on 127.0.0.1 answers
 // the real S3Client (HTTP) and the real FTPClient (control connection) with what a test says.
 
+// Started again by the SFTP tests in the place of ssh (its first argument is ssh's "-x").
+if CommandLine.arguments.count > 1, CommandLine.arguments[1] == "-x" { FakeSFTP.run() }
+
 nonisolated(unsafe) var failures = 0   // the tests run on one thread
 func check(_ ok: Bool, _ what: String, line: Int = #line) {
     if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what) (line \(line))") }
@@ -348,6 +351,65 @@ do {
     check(Askpass.pendingID(for: id2) != id2 && Askpass.pendingID(for: id2) == Askpass.pendingID(for: id2), "pending id is stable and not the server's own")
     sessions.setPasswordAsker(nil)
     sessions.disconnect(target)
+}
+
+// MARK: S3 lists that are cut off (#149)
+do {
+    let page = "<ListBucketResult><IsTruncated>true</IsTruncated><Contents><Key>d/a.txt</Key><Size>18446744073709551615</Size></Contents>"
+    for (what, token) in [("no token", ""), ("an empty token", "<NextContinuationToken/>"), ("the same token again", "<NextContinuationToken>t</NextContinuationToken>")] {
+        let asked = Log()
+        let server = Loopback { fd in
+            // One request for each connection.
+            guard let first = readLine(fd) else { return }
+            asked.add(first)
+            while let line = readLine(fd), !line.isEmpty {}
+            // Past a few rounds it is an endless loop: the list ends, so that the test does too.
+            let body = asked.all.count > 5 ? "<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>" : page + token + "</ListBucketResult>"
+            writeAll(fd, "HTTP/1.1 200 OK\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n" + body)
+        }
+        var threw = false
+        do { _ = try s3Client(server).list("/bucket/d") } catch { threw = true }
+        check(threw && asked.all.count <= 2, "S3: a list cut off with \(what) is an error (\(asked.all.count) requests)")
+    }
+}
+
+// MARK: numbers and paths a server makes up (#139, #140, #182)
+do {
+    check(FTPClient.passivePort("Entering Passive Mode (192,168,1,2,25,46)") == 25 * 256 + 46, "PASV: the port")
+    check(FTPClient.passivePort("Entering Passive Mode (1,2,3,4,36028797018963968,1)") == nil, "PASV: a huge number is no port")
+    check(FTPClient.passivePort("Entering Passive Mode (1,2,3,4,256,1)") == nil && FTPClient.passivePort("no numbers") == nil, "PASV: nor is one over a byte, or none")
+    var a = RemoteAttributes()
+    a.size = .max
+    check(a.byteCount == nil, "a size of 2^64-1 is not known")
+    a.size = UInt64(Int64.max)
+    check(a.byteCount == .max, "the largest size there is")
+    let target = RemoteTarget(URL(string: "sftp://host/")!)!
+    check(target.url(path: "home/anna").absoluteString == "sftp://host/home/anna", "a relative path gives an address, not a crash")
+}
+
+// MARK: SFTP, against a small server in place of ssh
+do {
+    let target = RemoteTarget(URL(string: "sftp://test/")!)!
+    let c = try SFTPClient(target: target, serverID: nil, program: URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL.path)
+    defer { c.close() }
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bamboo-sftp-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let local = dir.appendingPathComponent("up"), down = dir.appendingPathComponent("down")
+    let data = Data((0..<100_000).map { UInt8(truncatingIfNeeded: $0 &* 31) })
+    try data.write(to: local)
+    func fails(_ work: () throws -> Void) -> Bool { do { try work(); return false } catch { return true } }
+
+    check(!fails { try c.upload(local, to: "/good") { _ in true } }, "SFTP: a whole upload")
+    try c.download("/good", to: down) { _ in true }
+    check(try Data(contentsOf: down) == data, "SFTP: and it comes back the same")
+    check(fails { try c.upload(local, to: "/full") { _ in true } }, "SFTP: an upload whose end the server refuses is an error (#121)")
+    check(fails { try c.upload(local, to: "/cut") { _ in true } }, "SFTP: so is one that is shorter on the server")
+    check(!fails { try c.upload(local, to: "/mute") { _ in true } }, "SFTP: a server that does not tell the size is believed")
+    try c.download("/zero", to: down) { _ in true }
+    check(try Data(contentsOf: down) == FakeSFTP.zeroText, "SFTP: a file said to be empty is read to its end (#165)")
+    check(fails { _ = try c.realPath("relative") }, "SFTP: a relative real path is refused (#139)")
+    check(try c.realPath(".") == "/home", "SFTP: a whole one is taken")
 }
 
 if failures > 0 { print("\(failures) FAILED"); exit(1) }

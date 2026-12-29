@@ -57,15 +57,15 @@ enum RemoteTree {
         if isCancelled() { throw Cancelled() }
         try checkDepth(path)
         let attrs = try client.stat(path)
-        guard attrs.isDirectory else { return Int64(attrs.size ?? 0) }
+        guard attrs.isDirectory else { return attrs.byteCount ?? 0 }
         var total: Int64 = 0
         for entry in try client.list(path) {
             let child = path + "/" + entry.name
-            guard entry.attributes.isDirectory else { total += Int64(entry.attributes.size ?? 0); continue }
+            guard entry.attributes.isDirectory else { total = total.addingCapped(entry.attributes.byteCount ?? 0); continue }
             // A real folder lies where its parent does; only a link has to be asked where it leads.
             let real = entry.attributes.isSymlink ? try realPath(client, child) : ((inside.last ?? "") == "/" ? "" : (inside.last ?? "")) + "/" + entry.name
             if inside.contains(real) { throw LinkLoop(link: child) }
-            do { total += try size(client, child, inside: inside + [real], isCancelled: isCancelled) } catch {
+            do { total = total.addingCapped(try size(client, child, inside: inside + [real], isCancelled: isCancelled)) } catch {
                 // A folder inside that cannot be read: the copy leaves it out and says so (#66).
                 guard isOfOneItem(error) else { throw error }
             }
@@ -121,10 +121,10 @@ enum RemoteTree {
                     if unlink(child.path) != 0 { rmdir(child.path) }
                     // A phone does not say that it was this Mac's disk that is full.
                     if let free = try? local.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity,
-                       !entry.attributes.isDirectory, Int64(entry.attributes.size ?? 0) > Int64(free) {
+                       !entry.attributes.isDirectory, (entry.attributes.byteCount ?? 0) > Int64(free) {
                         throw CocoaError(.fileWriteOutOfSpace, userInfo: [NSFilePathErrorKey: child.path])
                     }
-                    hooks.fileDone?(Int64(entry.attributes.isDirectory ? 0 : entry.attributes.size ?? 0))
+                    hooks.fileDone?(entry.attributes.isDirectory ? 0 : entry.attributes.byteCount ?? 0)
                     inside.leave(path, because: error.localizedDescription)
                 }
             }
@@ -132,9 +132,19 @@ enum RemoteTree {
         } else {
             try client.download(remote, to: local) { hooks.progress?($0) ?? !hooks.isCancelled() }
             if hooks.isCancelled() { return }
-            hooks.fileDone?(Int64(attrs.size ?? 0))
+            // Less than the server has: not arrived, so a move must not take the original (#128). More is
+            // fine, the file may have grown since.
+            if client.sizesAreExact, let size = attrs.byteCount, let here = byteCount(local), here < size {
+                throw RemoteError.status(4, String(localized: "The file did not arrive whole.", comment: "After an upload or a download: the sizes differ"))
+            }
+            hooks.fileDone?(attrs.byteCount ?? 0)
             items.arrived(file: remote)
         }
         hooks.finish(local, attrs)
+    }
+
+    private static func byteCount(_ local: URL) -> Int64? {
+        var info = stat()
+        return stat(local.path, &info) == 0 ? Int64(info.st_size) : nil
     }
 }

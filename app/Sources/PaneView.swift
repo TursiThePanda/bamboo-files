@@ -166,7 +166,7 @@ private struct StatusLine: View {
         let count = tab.items.count
         let sel = tab.selectedItems
         if sel.isEmpty { return String(localized: "\(count) items", comment: "Status line: the number of items in the folder.") }
-        let bytes = sel.compactMap(\.size).reduce(0, +)
+        let bytes = sel.compactMap(\.size).reduce(Int64(0), { $0.addingCapped($1) })
         if bytes > 0 {
             let size = Format.size.string(fromByteCount: bytes)
             return String(localized: "\(sel.count) of \(count) selected, \(size)", comment: "Status line: selected items, all items in the folder, total size of the selection.")

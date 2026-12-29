@@ -800,7 +800,7 @@ enum VideoFile {
             guard let info = DecoderClient.mediaInfo(url, typeHint: hint) else { return nil }
             var playable = false
             if let v = info["video"] as? [String: Any], let codec = v["codec"] as? Int { playable = playableCodecs.contains(codec) }
-            return Info(duration: info["duration"] as? Double ?? 0, playable: playable)
+            return Info(duration: (info["duration"] as? Double).flatMap { SafeNumber.whole($0) == nil ? nil : $0 } ?? 0, playable: playable)
         }) ?? nil
         return found
     }
@@ -814,7 +814,7 @@ enum VideoFile {
 
     /// "1:05" or "1:02:03".
     static func clock(_ seconds: Double) -> String {
-        let total = Int(seconds.rounded())
+        let total = SafeNumber.whole(seconds) ?? 0
         let h = total / 3600, m = total % 3600 / 60, s = total % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }

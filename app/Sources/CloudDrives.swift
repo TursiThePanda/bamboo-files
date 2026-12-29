@@ -77,7 +77,9 @@ final class CloudDrives: ObservableObject {
         let parts = folder.split(separator: "-", maxSplits: 1).map(String.init)
         let known = ["GoogleDrive": "Google Drive", "OneDrive": "OneDrive", "Dropbox": "Dropbox", "Box": "Box",
                      "pCloudDrive": "pCloud", "Nextcloud": "Nextcloud", "ProtonDrive": "Proton Drive"]
-        let provider = known[parts[0]] ?? parts[0]
+        // A name of hyphens only has no parts; it ended the app at every start (#181).
+        guard let first = parts.first else { return folder }
+        let provider = known[first] ?? first
         return parts.count == 2 ? "\(provider) (\(parts[1]))" : provider
     }
 

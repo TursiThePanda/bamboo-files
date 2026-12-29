@@ -112,6 +112,7 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     let key: String
     /// Tells this session from an earlier one of the same phone (an object address can be reused).
     let sessionID = UUID()
+    var sizesAreExact: Bool { false }
     private let process = Process()
     private let input: FileHandle
     private let output: FileHandle

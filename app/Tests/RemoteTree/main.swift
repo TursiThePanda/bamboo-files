@@ -23,6 +23,11 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
     var refuse: Set<String> = []
     /// Folders that exist and cannot be listed.
     var locked: Set<String> = []
+    /// download() of these paths ends early and says nothing about it.
+    var short: Set<String> = []
+    /// A size other than 10 for these paths.
+    var sizes: [String: UInt64] = [:]
+    var sizesAreExact = true
     /// realPath() of this path fails.
     var failRealPath: String?
     /// Past this many listings the walk is called runaway.
@@ -54,13 +59,13 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
                 var target = RemoteAttributes(); target.permissions = 0o040755
                 return RemoteEntry(name: name, longName: "", attributes: a).showingTarget(target)
             }
-            else { a.permissions = 0o100644; a.size = 10 }
+            else { a.permissions = 0o100644; a.size = sizes[path + "/" + name] ?? 10 }
             return RemoteEntry(name: name, longName: "", attributes: a)
         }
     }
     func stat(_ path: String) throws -> RemoteAttributes {
         var a = RemoteAttributes()
-        if tree[resolve(path)] != nil || locked.contains(path) { a.permissions = 0o040755 } else { a.permissions = 0o100644; a.size = 10 }
+        if tree[resolve(path)] != nil || locked.contains(path) { a.permissions = 0o040755 } else { a.permissions = 0o100644; a.size = sizes[path] ?? 10 }
         return a
     }
     func realPath(_ path: String) throws -> String {
@@ -80,7 +85,7 @@ final class FakeClient: RemoteClient, @unchecked Sendable {
             throw RemoteError.status(2, "No such file")
         }
         downloads.append(remote)
-        try Data("x".utf8).write(to: local)
+        try Data(repeating: 0x78, count: short.contains(remote) ? 4 : 10).write(to: local)
     }
     func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws {}
 }
@@ -272,6 +277,32 @@ do {
     defer { try? FileManager.default.removeItem(at: out) }
     let items = try RemoteTree.download(c, "/d", out.appendingPathComponent("d"), hooks())
     check(items.files == ["/d/a.txt", "/d/l"] && items.folders == ["/d"], "a link to a folder counts as the link alone (\(items.files))")
+}
+
+// MARK: a file that did not arrive whole stays in the source (#128)
+do {
+    let c = FakeClient(["/d": ["a.txt", "cut.txt"]])
+    c.short = ["/d/cut.txt"]
+    let out = scratch()
+    defer { try? FileManager.default.removeItem(at: out) }
+    let items = try RemoteTree.download(c, "/d", out.appendingPathComponent("d"), hooks())
+    check(items.files == ["/d/a.txt"] && items.left == ["/d/cut.txt"], "a file cut off in a folder is left in the source (\(items.files), \(items.left))")
+    check(!SourceItems.isThere(out.appendingPathComponent("d/cut.txt")), "and the half does not stay under its name")
+    var threw = false
+    do { try RemoteTree.download(c, "/d/cut.txt", out.appendingPathComponent("one.txt"), hooks()) } catch { threw = true }
+    check(threw, "a file cut off on its own is an error")
+    c.sizesAreExact = false
+    check((try? RemoteTree.download(c, "/d/cut.txt", out.appendingPathComponent("two.txt"), hooks()))?.files == ["/d/cut.txt"], "a phone's remembered size is not held against the file")
+}
+
+// MARK: sizes no file can have (#140)
+do {
+    let c = FakeClient(["/d": ["a", "b", "c"]])
+    c.sizes = ["/d/a": .max, "/d/b": UInt64(Int64.max), "/d/c": UInt64(Int64.max)]
+    check(try RemoteTree.size(c, "/d") == .max, "sizes past the largest number are capped, not added")
+    c.sizes = ["/d/a": 1 << 63, "/d/b": 1, "/d/c": 2]
+    check(try RemoteTree.size(c, "/d") == 3, "a size of 2^63 counts as not known")
+    check(try RemoteTree.size(c, "/d/a") == 0, "also for one file")
 }
 
 exit(failures == 0 ? 0 : 1)

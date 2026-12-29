@@ -40,6 +40,18 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/volume-gate-tests"
 "$OUT/volume-gate-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/SafeNumbers.swift" "$ROOT/app/Tests/SafeNumbers/main.swift" \
+    -o "$OUT/safe-numbers-tests"
+"$OUT/safe-numbers-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/VolumeTrash.swift" "$ROOT/app/Tests/VolumeTrash/main.swift" \
+    -o "$OUT/volume-trash-tests"
+"$OUT/volume-trash-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/CloudDrives.swift" "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Tests/CloudDrives/main.swift" \
+    -o "$OUT/cloud-drives-tests"
+"$OUT/cloud-drives-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/FileStamp.swift" "$ROOT/app/Sources/MountTable.swift" "$ROOT/app/Sources/PlainPath.swift" "$ROOT/app/Tests/FileStamp/main.swift" \
     -o "$OUT/file-stamp-tests"
 "$OUT/file-stamp-tests"
@@ -167,7 +179,7 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/AskpassPolicy.swift" "$ROOT/app/Sources/AlertKeys.swift" \
     "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
-    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/RemoteServers/Loopback.swift" "$ROOT/app/Tests/RemoteServers/main.swift" \
+    "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/RemoteServers/Loopback.swift" "$ROOT/app/Tests/RemoteServers/FakeSFTP.swift" "$ROOT/app/Tests/RemoteServers/main.swift" \
     -o "$OUT/remote-servers-tests"
 "$OUT/remote-servers-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
@@ -226,6 +238,12 @@ fi
 
 # JobWorker.run() is on a worker thread: MainActor.assumeIsolated there traps (BAM-63). Job fields are
 # copied in init (called on the main thread); anything later hops with DispatchQueue.main first.
+# `done?(await question())` skips the question when nobody passed `done`: Move to Trash on a share did
+# nothing at all in 0.9.4 to 0.10.0. The question goes on a line of its own.
+if grep -nE '[A-Za-z_]\?(\.[A-Za-z_]+)?\([^)]*await ' "$ROOT"/app/Sources/*.swift | grep -vE '^[^:]+:[0-9]+: *//'; then
+    echo "await inside an optional call: it is skipped when the closure is nil" >&2
+    exit 1
+fi
 if grep -n "assumeIsolated" "$ROOT/app/Sources/JobWorker.swift" | grep -v "self\.[a-zA-Z]* = MainActor" | grep -v "DispatchQueue.main"; then
     echo "JobWorker: assumeIsolated off the main thread: copy the value in init instead" >&2
     exit 1

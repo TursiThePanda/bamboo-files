@@ -88,7 +88,7 @@ final class JobWorker: @unchecked Sendable {
                 target = FileQueue.uniqueURL(target)
             } else if FileUndo.exists(target) {
                 // (Not fileExists: a link that points nowhere has the name too.)
-                let choice = resolveConflict(target, incoming: { localSide(src, deep: $0) }, existing: { localSide(target, deep: $0) }, merge: FolderMerge.isMergeableFolder(src) && FolderMerge.isMergeableFolder(target))
+                let choice = resolveConflict(target, incoming: { localSide(src, deep: $0) }, existing: { localSide(target, deep: $0) }, merge: FolderMerge.isMergeableFolder(src) && FolderMerge.isMergeableFolder(target), noTrash: !hasTrash(target))
                 switch choice {
                 case .skip: continue
                 case .cancel: return .cancelled
@@ -222,7 +222,7 @@ final class JobWorker: @unchecked Sendable {
                     }
                 }
             }
-            finishedBytes += size
+            finishedBytes = finishedBytes.addingCapped(size)
             currentBytes = 0
             report(force: true)
             // Only now, with everything copied: copy() throws when a single file failed. Links that a
@@ -250,7 +250,7 @@ final class JobWorker: @unchecked Sendable {
             isMergeable: { FolderMerge.isMergeableFolder($0) },
             decide: { [self] s, d in
                 // Folder against file (either way) is asked like any conflict; Merge is not offered.
-                switch resolveConflict(d, incoming: { localSide(s, deep: $0) }, existing: { localSide(d, deep: $0) }, inMerge: true) {
+                switch resolveConflict(d, incoming: { localSide(s, deep: $0) }, existing: { localSide(d, deep: $0) }, noTrash: !hasTrash(d), inMerge: true) {
                 case .replace, .merge: return .replace
                 case .keepBoth: return .keepBoth
                 case .skip: return .skip
@@ -407,7 +407,7 @@ final class JobWorker: @unchecked Sendable {
         let now = Date()
         guard force || now.timeIntervalSince(lastUpdate) > 0.1 else { return }
         lastUpdate = now
-        let done = finishedBytes + currentBytes
+        let done = finishedBytes.addingCapped(currentBytes)
         let speed = Double(done) / max(0.001, now.timeIntervalSince(startTime))
         publish {
             $0.doneBytes = done
@@ -523,6 +523,10 @@ final class JobWorker: @unchecked Sendable {
         if all && choice != .cancel { applyToAll.remember(choice, merge: merge, mixed: mixed) }
         return choice
     }
+
+    /// Whether Replace can put `url` in a Trash, asked before the question so that it says what will happen.
+    /// Only its address was looked at, so on a mounted share Return deleted the old file for good (#116).
+    func hasTrash(_ url: URL) -> Bool { url.isFileURL && VolumeTrash.exists(for: url) }
 
     func removeForReplace(_ url: URL) throws {
         // As with a delete (#105): what is on a disk mounted there would go with it.

@@ -142,7 +142,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
                 let date = c.child("LastModified")?.text.flatMap(Self.parseDate)
                 entries.append(Self.file(name, size: size, modified: date))
             }
-            token = xml.first("IsTruncated")?.text == "true" ? xml.first("NextContinuationToken")?.text : nil
+            token = try Self.nextPage(xml, after: token)
         } while token != nil
         if entries.isEmpty && !prefix.isEmpty {
             // An empty listing of a folder that does not exist at all, as opposed to an empty one.
@@ -151,6 +151,17 @@ final class S3Client: @unchecked Sendable, RemoteClient {
             }
         }
         return entries
+    }
+
+    /// The token of the page after this one, nil when this is the last. A list that is cut off and gives no
+    /// way on is an error: taken for complete, a delete or a rename did a part of the folder and said it was
+    /// done. An empty token, or the same one again, asked for the same page for ever (#149).
+    private static func nextPage(_ xml: XMLTree, after token: String?) throws -> String? {
+        guard xml.first("IsTruncated")?.text == "true" else { return nil }
+        guard let next = xml.first("NextContinuationToken")?.text, !next.isEmpty, next != token else {
+            throw S3Error.unsupported(String(localized: "The server sent only a part of the list of this folder."))
+        }
+        return next
     }
 
     /// One page of every key below a folder, no delimiter (for RemoteSearch.runFlat). Keys are given
@@ -292,7 +303,7 @@ final class S3Client: @unchecked Sendable, RemoteClient {
                 c.child("Key")?.text.map { Object(key: $0, size: Int64(c.child("Size")?.text ?? "") ?? 0, storageClass: c.child("StorageClass")?.text,
                                                    version: (c.child("ETag")?.text ?? "") + " " + (c.child("LastModified")?.text ?? "")) }
             }
-            token = xml.first("IsTruncated")?.text == "true" ? xml.first("NextContinuationToken")?.text : nil
+            token = try Self.nextPage(xml, after: token)
         } while token != nil
         return objects
     }
@@ -651,6 +662,7 @@ private final class Transfer: NSObject, URLSessionDataDelegate, URLSessionTaskDe
         task.resume()
         try watch(task) { progress(lock.withLock { received }) }
         try check()
+        if lock.withLock({ failure == nil }) { try output?.finishWriting() }
     }
 
     func upload(_ request: URLRequest, file: URL, session: URLSession, progress: (Int64) -> Bool) throws {

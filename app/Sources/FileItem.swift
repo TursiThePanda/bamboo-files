@@ -99,7 +99,7 @@ struct FileItem: Identifiable, Hashable {
         self.isDirectory = attrs.isDirectory
         self.isPackage = false
         self.isHidden = entry.name.hasPrefix(".")
-        self.size = attrs.isDirectory ? nil : attrs.size.map { Int64($0) }
+        self.size = attrs.isDirectory ? nil : attrs.byteCount
         self.modified = attrs.modified
         self.created = nil
         self.added = nil

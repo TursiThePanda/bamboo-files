@@ -43,13 +43,19 @@ struct RemoteTarget: Hashable, Sendable {
         c.user = user
         c.host = host
         c.port = port
-        c.path = path.isEmpty ? "/" : path
+        // With a host the path must start with "/", or there is no URL at all: a server that answered with a
+        // relative path ended the app here (#139).
+        c.path = path.hasPrefix("/") ? path : "/" + path
         return c.url!
     }
 }
 
 struct RemoteAttributes: Sendable {
+    /// As the server sent it, which may be any number. Count with `byteCount`.
     var size: UInt64?
+    /// The size as a number of bytes; nil when the server did not say, or said one that no file can have
+    /// (2^63 and above, such as a -1 written without its sign, ended the app: #140).
+    var byteCount: Int64? { size.flatMap { Int64(exactly: $0) } }
     var uid: UInt32?
     var gid: UInt32?
     var permissions: UInt32?
@@ -66,6 +72,28 @@ struct RemoteAttributes: Sendable {
     /// date" (1601, 31 December 1969): it does not fit, and turning it into a number ended the app (#111).
     static func time(_ date: Date) -> UInt32? { UInt32(exactly: date.timeIntervalSince1970.rounded(.down)) }
     var modified: Date? { modifyTime.map { Date(timeIntervalSince1970: TimeInterval($0)) } }
+}
+
+extension Int64 {
+    /// The sum, or the largest number there is: sizes that a server made up must not end the app (#140).
+    func addingCapped(_ other: Int64) -> Int64 {
+        let (sum, overflow) = addingReportingOverflow(other)
+        return overflow ? (other < 0 ? .min : .max) : sum
+    }
+}
+
+extension FileHandle {
+    /// The end of a file that was written whole. Some disks say only here that the data did not fit (a full
+    /// or over-quota share), and a move deletes the original next, so the answer must not be lost (#128).
+    func finishWriting() throws {
+        var info = statfs()
+        if fstatfs(fileDescriptor, &info) == 0, info.f_flags & UInt32(MNT_LOCAL) == 0, fsync(fileDescriptor) != 0 {
+            let code = errno
+            // Not every file system can do it; that says nothing about the data.
+            if ![ENOTSUP, EINVAL, ENOSYS, ENOTTY].contains(code) { throw NSError(domain: NSPOSIXErrorDomain, code: Int(code)) }
+        }
+        try close()
+    }
 }
 
 struct RemoteEntry: Sendable {
@@ -144,9 +172,12 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func upload(_ local: URL, to remote: String, mode: UInt32, progress: (Int64) -> Bool) throws
     /// False where Unix permissions mean nothing (S3).
     var hasPermissions: Bool { get }
+    /// False where the size of a file is only what a database remembers of it (phones).
+    var sizesAreExact: Bool { get }
 }
 
 extension RemoteClient {
+    var sizesAreExact: Bool { true }
     func lstat(_ path: String) throws -> RemoteAttributes { try stat(path) }
     func isPresent(_ path: String) throws -> Bool {
         do { _ = try lstat(path); return true } catch let error as RemoteError where error.isNoSuchFile { return false }

@@ -24,7 +24,7 @@ extension JobWorker {
         func side(_ url: URL, deep: Bool = true) -> ConflictSide {
             if url.isFileURL { return .local(url, deep: deep, isCancelled: { [job] in job.cancelRequested }) }
             guard let attrs = try? client(url).stat(url.path) else { return ConflictSide(url: url) }
-            return ConflictSide(url: url, isDirectory: attrs.isDirectory, size: attrs.isDirectory ? nil : attrs.size.map(Int64.init),
+            return ConflictSide(url: url, isDirectory: attrs.isDirectory, size: attrs.isDirectory ? nil : attrs.byteCount,
                                 modified: attrs.modified)
         }
         func sameServer(_ a: URL, _ b: URL) -> Bool {
@@ -53,8 +53,8 @@ extension JobWorker {
         var total: Int64 = 0
         var refused: [String: String] = [:]
         for src in sources where counted(src) {
-            if src.isFileURL { total += sizeOf(src); continue }
-            do { total += try remoteSize(try client(src), src.path, isCancelled: { [job] in job.cancelRequested }) }
+            if src.isFileURL { total = total.addingCapped(sizeOf(src)); continue }
+            do { total = total.addingCapped(try remoteSize(try client(src), src.path, isCancelled: { [job] in job.cancelRequested })) }
             catch is RemoteTree.Cancelled { return .cancelled }
             catch { refused[src.absoluteString] = error.localizedDescription }
         }
@@ -154,7 +154,7 @@ extension JobWorker {
                     // This phone does not move items: through this Mac then, like between two servers.
                     // The source goes only when everything has arrived (#86).
                     let size = sizeOf(src, isCancelled: { [job] in job.cancelRequested })
-                    publish { $0.totalBytes += size }
+                    publish { $0.totalBytes = $0.totalBytes.addingCapped(size) }
                 }
             }
             /// S3 puts a new object in place of the old one only when all of it has arrived, so a file
@@ -306,7 +306,7 @@ extension JobWorker {
                 isCancelled: { [job] in job.cancelRequested },
                 decide: { [self] s, d in
                     // Folder against file (either way) is asked like any conflict; Merge is not offered.
-                    switch resolveConflict(d, incoming: { side(s, deep: $0) }, existing: { side(d, deep: $0) }, noTrash: !d.isFileURL, inMerge: true) {
+                    switch resolveConflict(d, incoming: { side(s, deep: $0) }, existing: { side(d, deep: $0) }, noTrash: !hasTrash(d), inMerge: true) {
                     case .replace, .merge: return .replace
                     case .keepBoth: return .keepBoth
                     case .skip: return .skip
@@ -355,7 +355,7 @@ extension JobWorker {
                 replacing = true
             } else if taken {
                 let mergeable = store(src).isMergeableFolder(src) && store(target).isMergeableFolder(target)
-                let choice = resolveConflict(target, incoming: { side(src, deep: $0) }, existing: { side(target, deep: $0) }, merge: mergeable, noTrash: !target.isFileURL)
+                let choice = resolveConflict(target, incoming: { side(src, deep: $0) }, existing: { side(target, deep: $0) }, merge: mergeable, noTrash: !hasTrash(target))
                 switch choice {
                 case .skip:
                     leftBehind(src)
@@ -497,7 +497,7 @@ extension JobWorker {
     }
 
     private func fileDone(_ size: Int64) {
-        finishedBytes += size
+        finishedBytes = finishedBytes.addingCapped(size)
         currentBytes = 0
         report(force: true)
     }
@@ -593,7 +593,7 @@ final class ServerMergeStore: MergeStore {
     func size(_ url: URL) -> Int64? {
         if let size = (try? client(url) as? FTPClient)?.quickSize(url.path) { return size }
         guard let attrs = try? client(url).stat(url.path), !attrs.isDirectory else { return nil }
-        return attrs.size.map(Int64.init)
+        return attrs.byteCount
     }
 
     func removeIfEmpty(_ folder: URL) { try? client(folder).removeEmptyDirectory(folder.path) }

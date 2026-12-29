@@ -538,21 +538,27 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
 
     // MARK: Data channel
 
+    /// The port in the text of a 227 answer: the last two of its six numbers. Each is one byte; larger
+    /// ones ended the app when they were put together (#182).
+    static func passivePort(_ text: String) -> Int? {
+        let numbers = text.split(whereSeparator: { !$0.isNumber }).suffix(6).compactMap { UInt8($0) }
+        return numbers.count == 6 ? Int(numbers[4]) * 256 + Int(numbers[5]) : nil
+    }
+
     private func openData() throws -> FTPSocket {
         var port: Int?
         if let r = try? send("EPSV"), r.code == 229,
-           let open = r.text.firstIndex(of: "("), let close = r.text.lastIndex(of: ")") {
+           let open = r.text.firstIndex(of: "("), let close = r.text.lastIndex(of: ")"), open < close {
             // "Entering Extended Passive Mode (|||6446|)"
             let inner = r.text[r.text.index(after: open)..<close]
-            port = Int(inner.split(separator: "|").first ?? "")
+            port = UInt16(inner.split(separator: "|").first ?? "").map(Int.init)
         }
         if port == nil {
             let r = try expect("PASV", [227])
             // "Entering Passive Mode (192,168,1,2,25,46)": the address is ignored (it is often a
             // private one behind NAT), the server's own name is used.
-            let digits = r.text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
-            guard digits.count >= 6 else { throw FTPError.connection(String(localized: "Unexpected passive answer: \(r.text)")) }
-            port = digits[digits.count - 2] * 256 + digits[digits.count - 1]
+            port = Self.passivePort(r.text)
+            guard port != nil else { throw FTPError.connection(String(localized: "Unexpected passive answer: \(r.text)")) }
         }
         guard let port else { throw FTPError.connection(String(localized: "The server gave no data port.")) }
         let socket = try FTPSocket(host: target.host, port: port, tls: tls && protectedData, trustAny: config.trustAnyCertificate)
@@ -834,6 +840,7 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         let handle = try FileHandle(forWritingTo: local)
         defer { try? handle.close() }
         var done: Int64 = 0
+        var stopped = false
         try c.withData("RETR \(remote)") { data in
             var buffer = [UInt8](repeating: 0, count: 262_144)
             while true {
@@ -841,9 +848,10 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
                 if n == 0 { return true }
                 try handle.write(contentsOf: buffer[0..<n])
                 done += Int64(n)
-                if !progress(done) { return false }
+                if !progress(done) { stopped = true; return false }
             }
         }
+        if !stopped { try handle.finishWriting() }
         _ = progress(done)
     }
 

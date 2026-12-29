@@ -60,7 +60,7 @@ enum FileDetails {
             let turned = (5...8).contains((p[kCGImagePropertyOrientation] as? Int) ?? 1)
             add(String(localized: "Dimensions"), turned ? "\(h) × \(w)" : "\(w) × \(h)")
         }
-        if let dpi = p[kCGImagePropertyDPIWidth] as? Double { add(String(localized: "Resolution"), "\(Int(dpi.rounded())) dpi") }
+        if let dpi = (p[kCGImagePropertyDPIWidth] as? Double).flatMap(SafeNumber.whole) { add(String(localized: "Resolution"), "\(dpi) dpi") }
         let model = p[kCGImagePropertyColorModel] as? String
         let profile = p[kCGImagePropertyProfileName] as? String
         add(String(localized: "Colour"), [model, profile].compactMap { $0 }.joined(separator: ", "))
@@ -79,8 +79,8 @@ enum FileDetails {
         if let taken = exif[kCGImagePropertyExifDateTimeOriginal] as? String, let date = exifDate.date(from: taken) {
             add(String(localized: "Taken"), Format.date.string(from: date))
         }
-        if let t = exif[kCGImagePropertyExifExposureTime] as? Double, t > 0 {
-            add(String(localized: "Exposure"), t < 1 ? "1/\(Int((1 / t).rounded())) s" : "\(t.formatted()) s")
+        if let t = exif[kCGImagePropertyExifExposureTime] as? Double, t > 0, let part = SafeNumber.whole(1 / t) {
+            add(String(localized: "Exposure"), t < 1 ? "1/\(part) s" : "\(t.formatted()) s")
         }
         if let f = exif[kCGImagePropertyExifFNumber] as? Double { add(String(localized: "Aperture"), "f/\(f.formatted())") }
         if let iso = (exif[kCGImagePropertyExifISOSpeedRatings] as? [Int])?.first { add("ISO", "\(iso)") }
@@ -103,8 +103,8 @@ enum FileDetails {
             let place = String(format: "%.5f, %.5f", lat, lon)
             let map = URL(string: "https://maps.apple.com/?ll=\(lat),\(lon)&q=\(lat),\(lon)")
             rows.append(DetailRow(label: String(localized: "Location"), value: place, link: map))
-            if let alt = gps[kCGImagePropertyGPSAltitude] as? Double {
-                add(String(localized: "Altitude"), "\(Int(alt.rounded())) m")
+            if let alt = (gps[kCGImagePropertyGPSAltitude] as? Double).flatMap(SafeNumber.whole) {
+                add(String(localized: "Altitude"), "\(alt) m")
             }
         }
         return rows.isEmpty ? nil : DetailGroup(title: String(localized: "Image"), rows: rows)
@@ -131,11 +131,11 @@ enum FileDetails {
             if let fps = v["fps"] as? Double, fps > 0 {
                 add(String(localized: "Frame rate"), "\(fps.formatted(.number.precision(.fractionLength(0...2)))) fps")
             }
-            add(String(localized: "Video codec"), (v["codec"] as? Int).map { codec(FourCharCode($0)) })
+            add(String(localized: "Video codec"), SafeNumber.fourCharCode(v["codec"] as? Int).map(codec))
             if let rate = v["rate"] as? Double, rate > 0 { add(String(localized: "Video bit rate"), bitRate(rate)) }
         }
         if let a = info["audio"] as? [String: Any] {
-            add(String(localized: "Audio codec"), (a["codec"] as? Int).map { codec(FourCharCode($0)) })
+            add(String(localized: "Audio codec"), SafeNumber.fourCharCode(a["codec"] as? Int).map(codec))
             if let sampleRate = a["sampleRate"] as? Double, let channelCount = a["channels"] as? Int {
                 let khz = (sampleRate / 1000).formatted(.number.precision(.fractionLength(0...1)))
                 let channels = channelCount == 1 ? String(localized: "mono")
@@ -152,14 +152,15 @@ enum FileDetails {
         return DetailGroup(title: video ? String(localized: "Video") : String(localized: "Audio"), rows: rows)
     }
 
-    private static func durationText(_ seconds: Double) -> String {
-        let total = Int(seconds.rounded())
+    private static func durationText(_ seconds: Double) -> String? {
+        guard let total = SafeNumber.whole(seconds) else { return nil }
         let h = total / 3600, m = total / 60 % 60, s = total % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
 
-    private static func bitRate(_ bitsPerSecond: Double) -> String {
-        bitsPerSecond >= 1_000_000
+    private static func bitRate(_ bitsPerSecond: Double) -> String? {
+        guard bitsPerSecond.isFinite else { return nil }
+        return bitsPerSecond >= 1_000_000
             ? "\((bitsPerSecond / 1_000_000).formatted(.number.precision(.fractionLength(0...1)))) Mb/s"
             : "\(Int((bitsPerSecond / 1000).rounded())) kb/s"
     }

@@ -37,11 +37,12 @@ final class SFTPClient: @unchecked Sendable {
     }
 
     /// Starts ssh and waits until the server answers (a password dialog may come first).
-    init(target: RemoteTarget, serverID: UUID?) throws {
+    /// `program` is a seam for the tests: something that speaks SFTP without a server.
+    init(target: RemoteTarget, serverID: UUID?, program: String = "/usr/bin/ssh") throws {
         self.target = target
         let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
         input = stdin.fileHandleForWriting
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
+        process.executableURL = URL(fileURLWithPath: program)
         var args = [
             "-x", "-a", "-T",
             "-o", "ClearAllForwardings=yes",
@@ -268,7 +269,10 @@ final class SFTPClient: @unchecked Sendable {
         guard answer.type == 104 else { throw RemoteError.unexpected("type \(answer.type)") }
         var r = Reader(answer.payload)
         guard try r.uint32() >= 1 else { throw RemoteError.unexpected("empty realpath") }
-        return try r.string()
+        let real = try r.string()
+        // The protocol wants the whole path. Anything else is no address on this server (#139).
+        guard real.hasPrefix("/") else { throw RemoteError.unexpected("relative realpath") }
+        return real
     }
 
     func stat(_ path: String) throws -> RemoteAttributes { try attributes(try request(17) { $0.appendString(path) }) }
@@ -369,7 +373,10 @@ final class SFTPClient: @unchecked Sendable {
     func download(_ remote: String, to local: URL, progress: (Int64) -> Bool) throws {
         let h = try handle(try request(3) { $0.appendString(remote); $0.appendUInt32(0x01); $0.appendUInt32(0) })
         defer { _ = try? request(4) { $0.appendBytes(h) } }
-        let size = (try? attributes(try request(8) { $0.appendBytes(h) }))?.size
+        // Zero is what virtual files (/proc, some gateways) say while they do have content: read those to the
+        // end, like a file without a size (#165).
+        let told = (try? attributes(try request(8) { $0.appendBytes(h) }))?.size
+        let size = told == 0 ? nil : told
         FileManager.default.createFile(atPath: local.path, contents: nil)
         let out = try FileHandle(forWritingTo: local)
         defer { try? out.close() }
@@ -415,6 +422,7 @@ final class SFTPClient: @unchecked Sendable {
                 return
             }
         }
+        try out.finishWriting()
     }
 
     /// Uploads one file. `progress` gets the bytes done so far and returns false to stop.
@@ -428,7 +436,8 @@ final class SFTPClient: @unchecked Sendable {
             $0.appendUInt32(0x4)
             $0.appendUInt32(mode)
         })
-        defer { _ = try? request(4) { $0.appendBytes(h) } }
+        var closed = false
+        defer { if !closed { _ = try? request(4) { $0.appendBytes(h) } } }
         var queue: [Ticket] = []
         var offset: UInt64 = 0
         var done: Int64 = 0
@@ -447,6 +456,13 @@ final class SFTPClient: @unchecked Sendable {
                 for left in queue { _ = try? wait(left) }
                 return
             }
+        }
+        // A full disk or quota may be reported only here, and a move deletes the original next (#121).
+        closed = true
+        try checkStatus(try request(4) { $0.appendBytes(h) })
+        // A server that will not say how big the file is gets the benefit of the doubt.
+        if let there = (try? stat(remote))?.size, there != offset {
+            throw RemoteError.status(4, String(localized: "The file did not arrive whole.", comment: "After an upload or a download: the sizes differ"))
         }
         _ = progress(done)
     }
