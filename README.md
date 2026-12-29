@@ -1,27 +1,27 @@
 # Bamboo Files
 
-A file manager for macOS that works like a cross between Windows Explorer and Finder, with network folders that stay connected.
+A file manager for the Mac, a cross between Windows Explorer and Finder. Its network folders stay connected.
 
-I design Bamboo Files, decide what goes into it and test it. The code is written by an AI (Claude).
+I design Bamboo Files, decide what goes into it and test it. An AI (Claude) writes the code.
 
-If you like Bamboo Files, please give it a star. It helps other people find it and motivates me to keep making Bamboo Files better for everyone. Found a bug, or missing a feature? [Open an issue](https://github.com/TursiThePanda/bamboo-files/issues/new) and tell me. Wishes for future releases are welcome.
+If you like it, please give it a star. Stars help other people find the app, and they keep me going. If something is broken or missing, [open an issue](https://github.com/TursiThePanda/bamboo-files/issues/new) and tell me. You can also write what you would like to see in a future release.
 
-Have a lot of photos in folders? Try my other app too, [Bamboo Pictures](https://github.com/TursiThePanda/bamboo-pictures). It is a photo library for the Mac with albums, search, basic editing and a finder of duplicates, and it leaves the pictures in the folders where they are.
+I also make [Bamboo Pictures](https://github.com/TursiThePanda/bamboo-pictures), a photo library for the Mac. Try it if you have a lot of photos in folders: they stay where they are, and you get albums, search, basic editing and a search for duplicates.
 
 ![The same window in each theme colour: the folders with some of their files showing, the path, sidebar icons, the selection and the checkboxes follow it](docs/screenshots/theme-colours.gif)
 
 ## Why not just Finder
 
-Finder is fine for local files. It gets in the way as soon as you work with servers or come from Windows or Linux:
+Finder is fine for local files. If you work with servers, or you are used to Windows or Linux, it gets in the way:
 
 - A network share mounted in Finder is gone after the Mac sleeps or changes network, and it does not stay in the sidebar. Bamboo Files keeps your servers in the sidebar and mounts them again on its own.
 - Finder has no SFTP and no S3. Bamboo Files browses SFTP, FTP and FTPS servers and S3 buckets like any folder, and a file you open from a server goes back up when you save it.
 - Two panes side by side, with F5 to copy and F6 to move to the other one, as in Total Commander.
 - A path bar you can type into, like Explorer's address bar: paths, `~`, `smb://` and `sftp://` addresses.
 - Windows keys work: Return opens, Backspace goes up, F2 renames.
-- Finder's preview column shows a few facts. Bamboo Files has an inspector there: permissions you can change, checksums, the size of a folder, EXIF data and older versions from Time Machine.
+- Finder's preview column shows only a few facts. The inspector in Bamboo Files has permissions you can change, checksums, the size of a folder, EXIF data and older versions from Time Machine.
 - Finder makes ZIP files only. Bamboo Files also makes 7z and tar archives, encrypts them with AES-256, splits them into parts, and opens RAR.
-- Finder cannot open an Android phone at all. Bamboo Files shows a phone plugged in over USB under This Mac, like a USB stick, with no macFUSE or other system extension to install.
+- Finder cannot open an Android phone. Bamboo Files shows a phone plugged in over USB under This Mac, like a USB stick, and you do not have to install macFUSE or another system extension.
 
 ## What it does
 
