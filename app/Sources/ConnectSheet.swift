@@ -145,8 +145,11 @@ struct ConnectSheet: View {
 
             Text(server.displayAddress).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
             }
+            // A scroll view cuts off what reaches over its edge, such as the outline of the active field.
+            .padding(6)
             }
             .frame(maxHeight: bodyMaxHeight)
+            .padding(-6)
 
             HStack {
                 Spacer()
