@@ -96,6 +96,10 @@ Finder is fine for local files. It gets in the way as soon as you work with serv
 
 Bamboo Files is in English, Czech, German, French, Polish, Spanish and Italian. It follows the language order in System Settings, or the language chosen in Settings > General. The Help pages are in the same languages.
 
+## Also try Bamboo Pictures
+
+If you have a lot of photos in folders, try [Bamboo Pictures](https://github.com/TursiThePanda/bamboo-pictures) too. It is a photo library for the Mac with albums, search, basic editing and a finder of duplicates, and it leaves the pictures in the folders where they are.
+
 ## Install
 
 Needs macOS 26 or newer on Apple Silicon.
