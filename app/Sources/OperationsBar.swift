@@ -30,7 +30,8 @@ private struct JobRow: View {
                 case .cancelled: Text("Cancelled").font(.caption).foregroundStyle(.secondary)
                 case .failed(let message): Text(message).font(.caption).foregroundStyle(.red).lineLimit(2)
                 case .running, .paused:
-                    ProgressView(value: job.fraction)
+                    // Before the files are counted, or for one item, there is no part to show.
+                    if job.kind == .delete, job.totalItems <= 1 { ProgressView().progressViewStyle(.linear) } else { ProgressView(value: job.fraction) }
                     Text(detail).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
@@ -43,10 +44,12 @@ private struct JobRow: View {
                     }
                         .help(job.state == .paused ? "Resume" : "Pause")
                 }
-                Button { FileQueue.shared.cancel(job) } label: {
-                    Image(systemName: "xmark.circle.fill").accessibilityLabel(String(localized: "Cancel"))
+                if job.canCancel {
+                    Button { FileQueue.shared.cancel(job) } label: {
+                        Image(systemName: "xmark.circle.fill").accessibilityLabel(String(localized: "Cancel"))
+                    }
+                        .help("Cancel")
                 }
-                    .help("Cancel")
             } else {
                 Button { FileQueue.shared.remove(job) } label: {
                     Image(systemName: "xmark").accessibilityLabel(String(localized: "Remove from the list"))
@@ -60,7 +63,9 @@ private struct JobRow: View {
 
     private var detail: String {
         var parts: [String] = []
-        if job.totalBytes > 0 || job.totalItems > 0 {
+        if job.kind == .delete, job.totalItems == 0, job.doneItems > 0 {
+            parts.append(String(localized: "\(job.doneItems) items", comment: "Status line: the number of items in the folder."))
+        } else if job.totalBytes > 0 || job.totalItems > 1 {
             let done = job.kind == .delete ? job.doneItems.formatted() : Format.size.string(fromByteCount: job.doneBytes)
             let total = job.kind == .delete ? job.totalItems.formatted() : Format.size.string(fromByteCount: job.totalBytes)
             parts.append(String(localized: "\(done) of \(total)", comment: "Copy progress: bytes done of bytes in total, e.g. 1.2 GB of 4 GB."))

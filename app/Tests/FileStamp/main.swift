@@ -142,11 +142,17 @@ do {
         return folder
     }
     let all = folder()
-    var told: [Int] = [], totals: Set<Int> = []
-    let watch = DeleteWatch(isCancelled: { false }) { done, total, _ in told.append(done); totals.insert(total) }
-    let r = FileStamp.removeChecked([all], stillSame: nil, watch: watch)
     // The folder, "in", ten files and the link.
-    check(told == Array(1...13) && totals == [13], "each item is told once, out of the right total (\(told), \(totals))")
+    check(DeleteWatch.count([all], isOver: { false }) == 13, "all that is in a folder is counted, a link as one")
+    check(DeleteWatch.count([all], isOver: { true }) == nil, "the counting ends with the delete")
+    var told: [Int] = [], totals: [Int] = []
+    // Waits at the first item until the counting beside it is through.
+    let watch = DeleteWatch(countAfter: 0, isCancelled: { false }) { done, total, _ in
+        if done == 1 { usleep(300_000) }
+        told.append(done); totals.append(total)
+    }
+    let r = FileStamp.removeChecked([all], stillSame: nil, watch: watch)
+    check(told == Array(1...13) && totals.dropFirst().allSatisfy { $0 == 13 }, "each item is told once, out of the right total (\(told), \(totals))")
     check(r.deleted == [all] && r.failed.isEmpty && !watch.stopped && !fm.fileExists(atPath: all.path), "the watched folder is gone")
     check(fm.fileExists(atPath: outside.path), "what a link points to stays")
 

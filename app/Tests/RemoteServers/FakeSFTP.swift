@@ -2,11 +2,25 @@ import Foundation
 
 /// As much of an SFTP server as the tests need, over stdin and stdout: files in memory. The names say what
 /// goes wrong: "/full" fails at the end, "/cut" loses its last byte, "/mute" has no size, "/zero" says 0.
+/// "/tree" is a folder with files, a folder and a link to "/kept", for the deletes; "/log" lists what was deleted.
 enum FakeSFTP {
     static let zeroText = Data(String(repeating: "read me to the end\n", count: 5000).utf8)
 
     static func run() -> Never {
         var files: [String: Data] = ["/zero": zeroText]
+        var tree: [String: Int] = ["/tree": 0o040755, "/tree/a": 0o100644, "/tree/b": 0o100644, "/tree/in": 0o040755,
+                                   "/tree/in/c": 0o100644, "/tree/link": 0o120777, "/kept": 0o040755, "/kept/x": 0o100644]
+        var listed: Set<String> = []
+        func inside(_ folder: String) -> [String] {
+            tree.keys.filter { $0.hasPrefix(folder + "/") && !$0.dropFirst(folder.count + 1).contains("/") }.sorted()
+        }
+        func remove(_ path: String, folder: Bool) -> Int {
+            guard let mode = tree[path] else { return 2 }
+            guard (mode & 0o170000 == 0o040000) == folder, inside(path).isEmpty else { return 4 }
+            tree[path] = nil
+            files["/log", default: Data()].append(Data((path + "\n").utf8))
+            return 0
+        }
         func read(_ count: Int) -> Data {
             var out = Data()
             while out.count < count {
@@ -52,7 +66,25 @@ enum FakeSFTP {
                 file.replaceSubrange(at..<(at + data.count), with: data)
                 files[key] = file
                 status(0)
-            case 7, 8, 17: size(String(decoding: string(), as: UTF8.self))
+            case 11:
+                let name = string()
+                listed.remove(String(decoding: name, as: UTF8.self))
+                answer(102, id + text(name))
+            case 12:
+                let folder = String(decoding: string(), as: UTF8.self)
+                if !listed.insert(folder).inserted { status(1); continue }
+                let names = inside(folder)
+                answer(104, id + bytes(names.count, 4) + names.reduce(Data()) {
+                    $0 + text(Data(($1 as NSString).lastPathComponent.utf8)) + text(Data()) + bytes(4, 4) + bytes(tree[$1] ?? 0, 4)
+                })
+            case 13: status(remove(String(decoding: string(), as: UTF8.self), folder: false))
+            case 15: status(remove(String(decoding: string(), as: UTF8.self), folder: true))
+            case 7, 17:
+                let name = String(decoding: string(), as: UTF8.self)
+                // stat follows the link, lstat does not.
+                guard let mode = tree[type == 17 && name == "/tree/link" ? "/kept" : name] else { size(name); continue }
+                answer(105, id + bytes(4, 4) + bytes(mode, 4))
+            case 8: size(String(decoding: string(), as: UTF8.self))
             case 16:
                 let real = String(decoding: string(), as: UTF8.self) == "." ? "/home" : "home/relative"
                 answer(104, id + bytes(1, 4) + text(Data(real.utf8)) + text(Data()) + bytes(0, 4))

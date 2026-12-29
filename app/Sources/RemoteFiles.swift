@@ -119,8 +119,11 @@ enum RemoteFiles {
         let title = urls.count == 1
             ? String(localized: "Could not delete “\(name)”", comment: "%@ is a file name")
             : String(localized: "Could not delete \(urls.count) items")
-        perform(title, in: folder) { client in
-            for url in urls { try client.removeRecursively(url.path) }
+        Task {
+            let error = await FileQueue.deleteOnServer(urls, in: folder)
+            // Also after an error or Cancel: a part of it may be gone.
+            changed(folder)
+            if let error { Alerts.error(title, error) }
         }
     }
 

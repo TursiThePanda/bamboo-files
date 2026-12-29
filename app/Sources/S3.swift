@@ -257,11 +257,26 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         _ = try send("PUT", bucket: bucket, key: key, body: Data())
     }
 
-    func removeRecursively(_ path: String) throws {
+    func removeRecursively(_ path: String) throws { try removeRecursively(path) { _ in } }
+
+    /// One request for every thousand objects, so there is no need to give up.
+    func removalSteps(_ path: String, check: () throws -> Void) throws -> Int? {
+        try check()
+        let (bucket, key) = split(path)
+        guard let bucket else { return nil }
+        do {
+            if !key.isEmpty, !key.hasSuffix("/"), try head(bucket: bucket, key: key) != nil { return 1 }
+            let prefix = key.isEmpty || key.hasSuffix("/") ? key : key + "/"
+            return try allKeys(bucket: bucket, prefix: prefix).count + (key.isEmpty ? 1 : 0)
+        } catch { return nil }
+    }
+
+    func removeRecursively(_ path: String, step: (String) throws -> Void) throws {
         let (bucket, key) = split(path)
         guard let bucket else { return }
         if !key.isEmpty && !key.hasSuffix("/") {
             if try head(bucket: bucket, key: key) != nil {
+                try step((key as NSString).lastPathComponent)
                 _ = try send("DELETE", bucket: bucket, key: key)
                 return
             }
@@ -269,9 +284,10 @@ final class S3Client: @unchecked Sendable, RemoteClient {
         // A folder (or the whole bucket): every object under the prefix, then the bucket itself.
         let prefix = key.isEmpty ? "" : (key.hasSuffix("/") ? key : key + "/")
         for object in try allKeys(bucket: bucket, prefix: prefix) {
+            try step((object as NSString).lastPathComponent)
             _ = try send("DELETE", bucket: bucket, key: object)
         }
-        if key.isEmpty { _ = try send("DELETE", bucket: bucket, key: "") }
+        if key.isEmpty { try step(bucket); _ = try send("DELETE", bucket: bucket, key: "") }
     }
 
     func removeEmptyDirectory(_ path: String) throws {

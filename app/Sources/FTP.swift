@@ -782,8 +782,12 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
         try withData("STOR \(path)") { _ in true }
     }
 
-    func removeRecursively(_ path: String) throws {
+    func removeRecursively(_ path: String) throws { try removeRecursively(path) { _ in } }
+    func removalSteps(_ path: String, check: () throws -> Void) throws -> Int? { try countByListing(path, check: check) }
+
+    func removeRecursively(_ path: String, step: (String) throws -> Void) throws {
         defer { forget(path) }
+        try step((path as NSString).lastPathComponent)
         if try stat(path).isDirectory {
             // Some servers list a link to a folder as a folder, and going into it would empty the folder it
             // points to. DELE takes a link away and refuses a real folder (#113).
@@ -792,7 +796,12 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
                 return
             } catch FTPError.reply {}
             for entry in try list(path) where entry.name != "." && entry.name != ".." {
-                try removeRecursively((path as NSString).appendingPathComponent(entry.name))
+                let child = (path as NSString).appendingPathComponent(entry.name)
+                guard !entry.attributes.isRealFolder, entry.attributes.permissions != nil else { try removeRecursively(child, step: step); continue }
+                // The list says it is a file or a link: no need to ask again, and DELE refuses a folder.
+                defer { forget(child) }
+                try step(entry.name)
+                _ = try lock.withLock { try begin("DELE \(child)", [250]) }
             }
             _ = try lock.withLock { try begin("RMD \(path)", [250, 257]) }
         } else {

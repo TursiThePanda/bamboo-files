@@ -323,13 +323,23 @@ final class SFTPClient: @unchecked Sendable {
     func removeEmptyDirectory(_ path: String) throws { try removeDirectory(path) }
 
     /// Deletes a file, or a folder with everything in it.
-    func removeRecursively(_ path: String) throws {
+    func removeRecursively(_ path: String) throws { try removeRecursively(path) { _ in } }
+    func removalSteps(_ path: String, check: () throws -> Void) throws -> Int? { try countByListing(path, check: check) }
+
+    func removeRecursively(_ path: String, step: (String) throws -> Void) throws {
         let attrs = try lstat(path)
+        try step((path as NSString).lastPathComponent)
         if attrs.isDirectory {
             for entry in try list(path) {
                 let child = path + "/" + entry.name
-                // list() resolved links; delete the link itself, never what it points to.
-                if (try? lstat(child))?.isDirectory == true { try removeRecursively(child) } else { try removeFile(child) }
+                // list() resolved links; delete the link itself, never what it points to. What the list calls a
+                // file or a link is not asked about again: a server does not remove a folder as a file.
+                let listed = entry.attributes
+                let isPlain = listed.isSymlink || (listed.permissions.map { $0 & 0o170000 == 0o100000 } ?? false)
+                if !isPlain, (try? lstat(child))?.isDirectory == true { try removeRecursively(child, step: step) } else {
+                    try step(entry.name)
+                    try removeFile(child)
+                }
             }
             try removeDirectory(path)
         } else {

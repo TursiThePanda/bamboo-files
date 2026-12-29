@@ -73,6 +73,8 @@ final class FileJob: ObservableObject, Identifiable {
     /// Pause works on copies and moves, and holds back any job that has not started. The tools that
     /// pack, unpack and convert go on to their end, so those have no Pause button (#57).
     var canPause: Bool { kind == .copy || kind == .move || !started }
+    /// A phone deletes a folder in one go and cannot be stopped in the middle of it.
+    var canCancel: Bool { !(kind == .delete && sources.count == 1 && sources[0].isMTP) }
     /// A worker has picked the job up. Until then pausing only holds it back in the queue.
     var started = false
 
@@ -361,12 +363,14 @@ final class FileQueue: ObservableObject {
 
     // MARK: Deleting for good
 
-    /// Deletes for good what the person agreed to delete, with its progress in the bar. It does not wait for a
-    /// copy, and it is over at once most of the time, so it shows only when it takes longer than a moment.
-    static func deleteForGood(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)?) async
-        -> (deleted: [URL], kept: [String], failed: [(url: URL, error: Error)]) {
-        guard let first = urls.first else { return ([], [], []) }
-        let job = FileJob(kind: .delete, sources: urls, destination: first.deletingLastPathComponent())
+    /// How a delete ended, for its line in the bar.
+    private enum DeleteEnd: Sendable { case done, stopped, failed(String), nothing }
+
+    /// Runs a delete with its progress in the bar. It does not wait for a copy, and it is over at once most of
+    /// the time, so it shows only when it takes longer than a moment.
+    private static func showingDelete<T: Sendable>(_ urls: [URL], in folder: URL,
+                                                   _ work: @escaping @Sendable (_ job: FileJob, _ report: @escaping (Int, Int, String) -> Void) -> (T, DeleteEnd)) async -> T {
+        let job = FileJob(kind: .delete, sources: urls, destination: folder)
         job.started = true
         job.state = .running
         let show = Task {
@@ -375,31 +379,73 @@ final class FileQueue: ObservableObject {
         }
         // Quitting asks the worker to stop and waits for it, as for a copy.
         busyWorkers.withLock { $0 += 1 }
-        let (result, stopped) = await withCheckedContinuation { (c: CheckedContinuation<((deleted: [URL], kept: [String], failed: [(url: URL, error: Error)]), Bool), Never>) in
+        let (result, end) = await withCheckedContinuation { (c: CheckedContinuation<(T, DeleteEnd), Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 var last = Date.distantPast
-                let watch = DeleteWatch(isCancelled: { job.cancelRequested }) { done, total, name in
+                let result = work(job) { done, total, name in
                     guard Date().timeIntervalSince(last) > 0.1 else { return }
                     last = Date()
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated { job.doneItems = done; job.totalItems = total; job.currentName = name }
                     }
                 }
-                let result = FileStamp.removeChecked(urls, stillSame: stillSame, watch: watch)
                 busyWorkers.withLock { $0 -= 1 }
-                c.resume(returning: (result, watch.stopped))
+                c.resume(returning: result)
             }
         }
         show.cancel()
-        if stopped { job.state = .cancelled }
-        else if !result.failed.isEmpty { job.state = .failed(failureList(result.failed)) }
-        else { job.state = .done }
-        // Nothing deleted because nothing could be vouched for is not "Done"; the alert says what happened.
-        if result.deleted.isEmpty, case .done = job.state { shared.jobs.removeAll { $0 === job } }
+        switch end {
+        case .done: job.state = .done
+        case .stopped: job.state = .cancelled
+        case .failed(let why): job.state = .failed(why)
+        case .nothing: job.state = .done; shared.jobs.removeAll { $0 === job }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
             MainActor.assumeIsolated { if case .done = job.state { shared.jobs.removeAll { $0 === job } } }
         }
         return result
+    }
+
+    /// Deletes for good what the person agreed to delete, on this Mac's disks and on mounted shares.
+    static func deleteForGood(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)?) async
+        -> (deleted: [URL], kept: [String], failed: [(url: URL, error: Error)]) {
+        guard let first = urls.first else { return ([], [], []) }
+        return await showingDelete(urls, in: first.deletingLastPathComponent()) { job, report in
+            let watch = DeleteWatch(isCancelled: { job.cancelRequested }, report: report)
+            let result = FileStamp.removeChecked(urls, stillSame: stillSame, watch: watch)
+            // Nothing deleted because nothing could be vouched for is not "Done"; the alert says what happened.
+            let end: DeleteEnd = watch.stopped ? .stopped : !result.failed.isEmpty ? .failed(failureList(result.failed))
+                : result.deleted.isEmpty ? .nothing : .done
+            return (result, end)
+        }
+    }
+
+    /// Deletes on a server or a phone. Returns the error that ended it; a cancelled delete is none.
+    static func deleteOnServer(_ urls: [URL], in folder: URL) async -> Error? {
+        await showingDelete(urls, in: folder) { job, report in
+            func check() throws { if job.cancelRequested { throw CancellationError() } }
+            do {
+                let client = try RemoteSessions.client(for: folder)
+                var total: Int? = 0
+                for url in urls {
+                    guard let sum = total, let steps = try client.removalSteps(url.path, check: check) else { total = nil; break }
+                    total = sum + steps
+                }
+                var done = 0
+                for url in urls {
+                    try client.removeRecursively(url.path) { name in
+                        try check()
+                        done += 1
+                        report(done, total ?? 0, name)
+                    }
+                }
+                return (nil, .done)
+            } catch is CancellationError {
+                return (nil, .stopped)
+            } catch {
+                return (error, .failed(error.localizedDescription))
+            }
+        }
     }
 
     // MARK: Simple operations that need no queue

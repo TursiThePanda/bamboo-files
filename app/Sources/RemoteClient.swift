@@ -161,6 +161,12 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
     func makeDirectory(_ path: String) throws
     func createEmptyFile(_ path: String) throws
     func removeRecursively(_ path: String) throws
+    /// The same, with `step` called with a name right before each item goes (a folder before its content).
+    /// What `step` throws ends the delete there. A phone deletes a folder in one go: one step for all of it.
+    func removeRecursively(_ path: String, step: (String) throws -> Void) throws
+    /// How many steps `removeRecursively` will take. Nil when it cannot be told or takes too long to find out.
+    /// Throws only what `check` throws; it is called between two requests.
+    func removalSteps(_ path: String, check: () throws -> Void) throws -> Int?
     /// Removes a folder only when nothing at all is in it (not even a name that list() leaves out); throws otherwise.
     func removeEmptyDirectory(_ path: String) throws
     func rename(_ from: String, to: String) throws
@@ -178,6 +184,32 @@ protocol RemoteClient: AnyObject, Sendable, ReplaceStore {
 
 extension RemoteClient {
     var sizesAreExact: Bool { true }
+    func removeRecursively(_ path: String, step: (String) throws -> Void) throws {
+        try step((path as NSString).lastPathComponent)
+        try removeRecursively(path)
+    }
+    func removalSteps(_ path: String, check: () throws -> Void) throws -> Int? { 1 }
+
+    /// Counts by listing every folder. Some FTP servers show a link as the folder it points to, and that can
+    /// lead round in a circle, so the counting gives up after a while; the delete itself never enters a link.
+    func countByListing(_ path: String, check: () throws -> Void) throws -> Int? {
+        let end = Date().addingTimeInterval(15)
+        func count(_ folder: String, depth: Int) throws -> Int? {
+            try check()
+            guard depth < 100, Date() < end, let entries = try? list(folder) else { return nil }
+            var total = 0
+            for entry in entries where entry.name != "." && entry.name != ".." {
+                total += 1
+                guard entry.attributes.isRealFolder else { continue }
+                guard let inside = try count((folder as NSString).appendingPathComponent(entry.name), depth: depth + 1) else { return nil }
+                total += inside
+            }
+            return total
+        }
+        try check()
+        guard let item = try? lstat(path) else { return nil }
+        return item.isRealFolder ? try count(path, depth: 0).map { $0 + 1 } : 1
+    }
     func lstat(_ path: String) throws -> RemoteAttributes { try stat(path) }
     func isPresent(_ path: String) throws -> Bool {
         do { _ = try lstat(path); return true } catch let error as RemoteError where error.isNoSuchFile { return false }

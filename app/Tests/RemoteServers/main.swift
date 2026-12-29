@@ -410,6 +410,129 @@ do {
     check(try Data(contentsOf: down) == FakeSFTP.zeroText, "SFTP: a file said to be empty is read to its end (#165)")
     check(fails { _ = try c.realPath("relative") }, "SFTP: a relative real path is refused (#139)")
     check(try c.realPath(".") == "/home", "SFTP: a whole one is taken")
+
+    // Deleting with progress: the count, each step, Cancel, and the link that is not followed.
+    check(try c.removalSteps("/tree", check: {}) == 6, "SFTP: a folder is counted with all in it, a link as one")
+    var steps: [String] = []
+    check(stops { try c.removeRecursively("/tree") { name in if steps.count == 2 { throw CancellationError() }; steps.append(name) } }, "SFTP: a delete can be stopped")
+    func gone() throws -> [String] {
+        try c.download("/log", to: down) { _ in true }
+        return try String(contentsOf: down, encoding: .utf8).split(separator: "\n").map(String.init)
+    }
+    let first = try gone()
+    check(steps == ["tree", "a"] && first == ["/tree/a"], "SFTP: and then nothing more goes")
+    let left = try c.removalSteps("/tree", check: {})
+    steps = []
+    try c.removeRecursively("/tree") { steps.append($0) }
+    check(left == 5 && steps.count == 5, "SFTP: as many steps as were counted (\(steps))")
+    check(try gone().last == "/tree" && c.removalSteps("/kept", check: {}) == 2, "SFTP: the folder is gone, what its link points to stays")
+    check(stops { _ = try c.removalSteps("/kept", check: { throw CancellationError() }) }, "SFTP: the counting can be stopped")
+}
+
+func stops(_ work: () throws -> Void) -> Bool {
+    do { try work(); return false } catch is CancellationError { return true } catch { return false }
+}
+
+// MARK: Deleting with progress, S3 and FTP
+do {
+    let keys = ["dir/", "dir/a", "dir/b", "dir/in/c"]
+    let requests = Log()
+    let server = s3Server(requests) { method, _ in method == "HEAD" ? (404, "") : method == "GET" ? listing(keys) : (204, "") }
+    let c = s3Client(server)
+    check(try c.removalSteps("/bkt/dir", check: {}) == 4, "S3: every object under the folder is counted")
+    check(try c.removalSteps("/bkt", check: {}) == 5, "S3: and the bucket itself")
+    var steps: [String] = []
+    try c.removeRecursively("/bkt/dir") { steps.append($0) }
+    check(steps == ["dir", "a", "b", "c"] && deletes(requests.all).count == 4, "S3: each object is told before it goes (\(steps))")
+    requests.clear()
+    steps = []
+    check(stops { try c.removeRecursively("/bkt/dir") { name in if steps.count == 2 { throw CancellationError() }; steps.append(name) } }
+          && deletes(requests.all) == ["DELETE /bkt/dir/", "DELETE /bkt/dir/a"], "S3: a stopped delete sends no more")
+}
+do {
+    let fake = FTPTree(["/tree": ["a", "in/", "link/"], "/tree/in": ["b", "c"], "/tree/link": ["x"]], links: ["/tree/link"])
+    let c = try ftpClient(fake.server)
+    defer { c.close() }
+    // The server shows the link as a folder, so what it points to is counted too: more than there is to delete.
+    check(try c.removalSteps("/tree", check: {}) == 7, "FTP: a folder is counted with all in it")
+    var steps: [String] = []
+    check(stops { try c.removeRecursively("/tree") { name in if steps.count == 2 { throw CancellationError() }; steps.append(name) } }
+          && fake.gone.all == ["/tree/a"], "FTP: a delete can be stopped (\(fake.gone.all))")
+    steps = []
+    try c.removeRecursively("/tree") { steps.append($0) }
+    check(steps == ["tree", "in", "b", "c", "link"], "FTP: each item is told once (\(steps))")
+    check(fake.gone.all == ["/tree/a", "/tree/in/b", "/tree/in/c", "/tree/in", "/tree/link", "/tree"], "FTP: a link goes as itself, not what it points to (\(fake.gone.all))")
+}
+
+/// A fake FTP server that lists `tree` (folder -> names, "/" at the end of a folder's) and deletes from it.
+/// `links`: shown as folders, but DELE takes them.
+final class FTPTree: @unchecked Sendable {
+    let gone = Log()
+    private let lock = NSLock()
+    private var tree: [String: [String]]
+    private let links: Set<String>
+    private var dataServers: [Loopback] = []
+    private(set) var server: Loopback!
+
+    init(_ tree: [String: [String]], links: Set<String>) {
+        self.tree = tree
+        self.links = links
+        server = Loopback { [unowned self] fd in self.serve(fd) }
+    }
+
+    private final class Payload: @unchecked Sendable { let ready = DispatchSemaphore(value: 0), sent = DispatchSemaphore(value: 0); var text = "" }
+
+    private func remove(_ path: String, folder: Bool) -> Bool {
+        lock.withLock {
+            let isFolder = tree[path] != nil && !links.contains(path)
+            guard isFolder == folder, !folder || tree[path]?.isEmpty == true else { return false }
+            let parent = (path as NSString).deletingLastPathComponent, name = (path as NSString).lastPathComponent
+            tree[parent]?.removeAll { $0 == name || $0 == name + "/" }
+            tree[path] = nil
+            gone.add(path)
+            return true
+        }
+    }
+
+    private func serve(_ fd: Int32) {
+        writeAll(fd, "220 fake\r\n")
+        var next = Payload()
+        while let line = readLine(fd) {
+            let verb = line.split(separator: " ").first.map { $0.uppercased() } ?? ""
+            let arg = line.count > verb.count ? String(line.dropFirst(verb.count + 1)) : ""
+            switch verb {
+            case "USER": writeAll(fd, "331 password please\r\n")
+            case "PASS": writeAll(fd, "230 in\r\n")
+            case "FEAT": writeAll(fd, "211-Features:\r\n MLST type*;size*;modify*;\r\n UTF8\r\n211 End\r\n")
+            case "OPTS", "TYPE", "NOOP": writeAll(fd, "200 ok\r\n")
+            case "EPSV":
+                let mine = Payload()
+                next = mine
+                let data = Loopback { dfd in
+                    _ = mine.ready.wait(timeout: .now() + 5)
+                    writeAll(dfd, mine.text)
+                    mine.sent.signal()
+                }
+                lock.withLock { dataServers.append(data) }
+                writeAll(fd, "229 Entering Extended Passive Mode (|||\(data.port)|)\r\n")
+            case "MLSD":
+                next.text = lock.withLock { tree[arg] ?? [] }.map {
+                    $0.hasSuffix("/") ? "type=dir; \($0.dropLast())\r\n" : "type=file;size=1; \($0)\r\n"
+                }.joined()
+                writeAll(fd, "150 here it comes\r\n")
+                next.ready.signal()
+                _ = next.sent.wait(timeout: .now() + 5)
+                writeAll(fd, "226 done\r\n")
+            case "MLST":
+                let kind = lock.withLock { tree[arg] != nil } ? "dir" : "file"
+                writeAll(fd, "250-Here\r\n type=\(kind);size=1; \(arg)\r\n250 End\r\n")
+            case "DELE": writeAll(fd, remove(arg, folder: false) ? "250 gone\r\n" : "550 a folder\r\n")
+            case "RMD": writeAll(fd, remove(arg, folder: true) ? "250 gone\r\n" : "550 not empty\r\n")
+            case "QUIT": writeAll(fd, "221 bye\r\n"); return
+            default: writeAll(fd, "502 not here\r\n")
+            }
+        }
+    }
 }
 
 if failures > 0 { print("\(failures) FAILED"); exit(1) }

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// What the image viewer knew about the file it showed (BAM-153), to tell before a trash, a
 /// move or a rename that the file at that name is still the one on screen. Another app, Finder
@@ -174,9 +175,10 @@ struct FileStamp: Equatable, Sendable {
         // A file manager of its own: a delegate on the shared one would hear of every delete in the app.
         let files = FileManager()
         files.delegate = watch
-        watch?.count(urls)
+        watch?.begin(urls)
+        defer { watch?.end() }
         for url in urls {
-            if watch?.stopped == true { break }
+            if watch?.mayGoOn() == false { break }
             if let disk = MountTable.disk(at: url) { failed.append((url, MountedDisk(name: disk))); continue }
             if let stillSame, !stillSame(url) { kept.append(url.lastPathComponent); continue }
             do { try files.removeItem(at: url); deleted.append(url) } catch {
@@ -203,36 +205,68 @@ struct FileStamp: Equatable, Sendable {
 
 /// Follows a delete file by file and stops it. Used by one worker thread at a time.
 final class DeleteWatch: NSObject, FileManagerDelegate, @unchecked Sendable {
-    /// Files and folders to delete, the chosen items and all that is in them.
-    private(set) var total = 0
-    private(set) var done = 0
     private(set) var stopped = false
+    private let countAfter: TimeInterval
     private let isCancelled: () -> Bool
     private let report: (_ done: Int, _ total: Int, _ name: String) -> Void
+    private let done = OSAllocatedUnfairLock(initialState: 0)
+    /// Written by the counting thread: how many files there are, 0 until that is known.
+    private let total = OSAllocatedUnfairLock(initialState: 0)
+    private let over = OSAllocatedUnfairLock(initialState: false)
 
-    init(isCancelled: @escaping () -> Bool, report: @escaping (_ done: Int, _ total: Int, _ name: String) -> Void) {
+    /// `total` is 0 as long as the files are being counted.
+    init(countAfter: TimeInterval = 0.5, isCancelled: @escaping () -> Bool, report: @escaping (_ done: Int, _ total: Int, _ name: String) -> Void) {
+        self.countAfter = countAfter
         self.isCancelled = isCancelled
         self.report = report
     }
 
-    /// Links are counted as themselves; what they point to is not deleted.
-    fileprivate func count(_ urls: [URL]) {
-        for url in urls where MountTable.disk(at: url) == nil {
-            total += 1
-            guard let inside = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil, errorHandler: { _, _ in true }) else { continue }
+    /// Counts beside the delete, which does not wait for it: on a share the counting alone took a tenth of the
+    /// time. It begins when the progress is about to show, so a short delete is not counted at all. What went
+    /// before is added; the total can be off by the few files that go while their folder is being listed.
+    fileprivate func begin(_ urls: [URL]) {
+        let (done, total, over) = (done, total, over)
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + countAfter) {
+            // The last one told is still there.
+            let gone = max(0, done.withLock { $0 } - 1)
+            if let count = Self.count(urls, isOver: { over.withLock { $0 } }) { total.withLock { $0 = gone + count } }
+        }
+    }
+    fileprivate func end() { over.withLock { $0 = true } }
+
+    /// Files and folders to delete, the chosen items and all that is in them. Links count as themselves; what
+    /// they point to is not deleted. Nil when `isOver` turned true first.
+    static func count(_ urls: [URL], isOver: () -> Bool) -> Int? {
+        var count = 0
+        for url in urls {
+            if isOver() { return nil }
+            // An item that is gone already is among those that went before.
+            var info = stat()
+            guard lstat(url.path, &info) == 0, MountTable.disk(at: url) == nil else { continue }
+            count += 1
+            guard (info.st_mode & S_IFMT) == S_IFDIR,
+                  let inside = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil, errorHandler: { _, _ in true }) else { continue }
             while autoreleasepool(invoking: { inside.nextObject() != nil }) {
-                if isCancelled() { stopped = true; return }
-                total += 1
+                if isOver() { return nil }
+                count += 1
             }
         }
+        return count
     }
 
     /// Asked for a folder before its content, and for each file right before it goes.
     func fileManager(_ fileManager: FileManager, shouldRemoveItemAt URL: URL) -> Bool {
         if stopped || isCancelled() { stopped = true; return false }
-        done += 1
-        report(done, total, URL.lastPathComponent)
+        let done = done.withLock { $0 += 1; return $0 }
+        let known = total.withLock { $0 }
+        report(done, known == 0 ? 0 : max(known, done), URL.lastPathComponent)
         return true
+    }
+
+    /// Between two items, before the disk is asked anything.
+    fileprivate func mayGoOn() -> Bool {
+        if isCancelled() { stopped = true }
+        return !stopped
     }
 }
 
