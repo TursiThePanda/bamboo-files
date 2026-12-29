@@ -777,7 +777,10 @@ Right-click > Rename turns a Favourites or Remote row into a text field (Return 
 ### Settings window (David 2026-12-05)
 Bamboo > Settings… (⌘,) with three tabs. General: the view new folders open in, hidden files, the two icon sizes. Sidebar: show or hide Favourites, Recents, This Mac, Remote and Tags. Header: the extra buttons of the one-pane header and their order (see "Header, View button and menus"). Rejected: a full NSToolbar customisation sheet, because Bamboo draws its own header (see the address bar decision) and the system sheet would not know its buttons.
 
-### App icon (David 2026-12-05)
+### App icon (David 2026-12-29)
+Chosen: a flat folder cut into three bamboo stalks, white on green #1E7B4A, in dark mode green #4FBF6B on black #161616, with a light green sprout #A8E063 on the tab. It is a pair with the icon of Bamboo Pictures: the same outline, gaps and sprout; that one has a large photo and shades of orange, so the two are not mistaken for each other. app/AppIcon.icon has a fill and two layers (drawing, sprout), without glass and shadow. In the clear and tinted styles macOS colours everything itself, the background too; an app cannot keep its own background there (tried with ictool).
+
+### First app icon (David 2026-12-05, replaced 2026-12-29)
 Chosen: draft 3A, a folder made only of vertical bamboo stalks (darker green) with a sprout on the tab, on a light green background (dark green in dark mode). Built as an Icon Composer document app/AppIcon.icon with a fill and two layers (folder, sprout), compiled by actool like Droidmount's icon; macOS 26 draws light, dark, clear and tinted versions from it. The first icon was a flat picture with its own cream rounded square, which macOS 26 put on a white plate. Rejected on the way (icon-drafts/round2 to round5): two panes split by a stalk, a plain folder with a big leaf, a diagonal stalk on orange, a grid of stalk cross-sections, the old folder with horizontal stalks turned vertical, and folders with light front stalks in front of the bamboo back (they read as a fence).
 
 ### Name (David 2026-12-05)
