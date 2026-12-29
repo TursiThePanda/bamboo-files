@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Bamboo > Settings… (⌘,).
 struct SettingsView: View {
@@ -73,7 +74,6 @@ private struct GeneralSettings: View {
     @ObservedObject private var tint = IconTint.shared
     /// Looked up once when Settings opens. As computed values they ran on every redraw (each
     /// step of the icon size sliders): LaunchServices queries and every terminal's Info.plist.
-    @State private var systemPictureApp = ImageViewer.systemPictureApp
     @State private var pictureApps = ImageViewer.pictureApps
     @State private var terminals = Terminals.installed
 
@@ -84,6 +84,12 @@ private struct GeneralSettings: View {
             NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5)).fill()
             return true
         }
+    }
+
+    private var ownAppTypes: String {
+        settings.ownAppPictureTypes.map { UTType($0)?.localizedDescription ?? $0 }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            .formatted(.list(type: .and))
     }
 
     var body: some View {
@@ -103,10 +109,18 @@ private struct GeneralSettings: View {
                 // that only worked in English.
                 Picker("Picture viewer", selection: $settings.imageApp) {
                     Text(verbatim: "Bamboo Files").tag("bamboo")
-                    Text("Default app (\(systemPictureApp))").tag("system")
+                    Text("Default app of each file type").tag("system")
                     Divider()
                     ForEach(pictureApps, id: \.path) { app in
                         Label { Text(app.displayName) } icon: { Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)) }.tag(app.path)
+                    }
+                }
+                if settings.imageApp != "system", !settings.ownAppPictureTypes.isEmpty {
+                    HStack {
+                        Text("Types with their own app, chosen in Get Info: \(ownAppTypes)")
+                            .font(.callout).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Reset") { settings.ownAppPictureTypes = [] }
                     }
                 }
                 Picker("Open in Terminal uses", selection: $settings.terminalApp) {

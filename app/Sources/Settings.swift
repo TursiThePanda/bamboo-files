@@ -63,6 +63,9 @@ final class Settings: ObservableObject {
     /// What opens a picture on double-click or Return: "bamboo" (the built-in viewer), "system"
     /// (the default app macOS has for its type) or the path of an app.
     @Published var imageApp: String { didSet { defaults.set(imageApp, forKey: "imageApp") } }
+    /// Picture types (identifiers) given an app in Get Info: they open in the default app macOS has
+    /// for them, whatever `imageApp` says.
+    @Published var ownAppPictureTypes: Set<String> { didSet { defaults.set(ownAppPictureTypes.sorted(), forKey: "ownAppPictureTypes") } }
     /// The image viewer fills its background with the picture's colours, blurred, instead of black.
     @Published var viewerGlass: Bool { didSet { defaults.set(viewerGlass, forKey: "viewerGlass") } }
     /// Sidebar sections switched off in Settings.
@@ -127,6 +130,7 @@ final class Settings: ObservableObject {
         uploadEditedFiles = defaults.object(forKey: "uploadEditedFiles") as? Bool ?? true
         terminalApp = defaults.string(forKey: "terminalApp") ?? Terminals.appleTerminal
         imageApp = defaults.string(forKey: "imageApp") ?? "bamboo"
+        ownAppPictureTypes = Set(defaults.stringArray(forKey: "ownAppPictureTypes") ?? [])
         viewerGlass = defaults.object(forKey: "viewerGlass") as? Bool ?? true
         pathLook = PathLook(rawValue: defaults.string(forKey: "pathLook") ?? "") ?? .arrows
         appColor = defaults.string(forKey: "appColor") ?? "folder"

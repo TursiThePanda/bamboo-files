@@ -88,6 +88,10 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/name-extension-tests"
 "$OUT/name-extension-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/PictureOpener.swift" "$ROOT/app/Tests/PictureOpener/main.swift" \
+    -o "$OUT/picture-opener-tests"
+"$OUT/picture-opener-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/NumberedName.swift" "$ROOT/app/Tests/NumberedName/main.swift" \
     -o "$OUT/numbered-name-tests"
 "$OUT/numbered-name-tests"

@@ -96,9 +96,7 @@ enum ImageViewer {
     }
 
     static func isImage(_ item: FileItem) -> Bool {
-        guard item.url.isFileURL, !item.isDirectory,
-              let type = UTType(filenameExtension: item.url.pathExtension) else { return false }
-        return type.conforms(to: .image) && !type.conforms(to: .pdf)
+        item.url.isFileURL && !item.isDirectory && PictureOpener.pictureType(item.url) != nil
     }
 
     /// A video file (QuickTime, MP4, ...): the viewer plays these beside the pictures (BAM-51).
@@ -121,15 +119,20 @@ enum ImageViewer {
         return container
     }
 
-    /// Double-click or Return on a picture: the viewer, the system's default app or the app chosen in Settings.
+    static func opener(for url: URL) -> PictureOpener {
+        PictureOpener.of(PictureOpener.pictureType(url), choice: Settings.shared.imageApp, ownApp: Settings.shared.ownAppPictureTypes)
+    }
+
+    /// Double-click or Return on a picture: the viewer, the default app of its type or the app chosen in Settings.
     static func openPicture(_ item: FileItem, among items: [FileItem]) {
-        let choice = Settings.shared.imageApp
-        if choice == "bamboo" { open(item, among: items); return }
-        if choice != "system", FileManager.default.fileExists(atPath: choice) {
-            NSWorkspace.shared.open([item.url], withApplicationAt: URL(fileURLWithPath: choice), configuration: NSWorkspace.OpenConfiguration())
-            return
+        switch opener(for: item.url) {
+        case .viewer:
+            open(item, among: items)
+        case .app(let path) where FileManager.default.fileExists(atPath: path):
+            NSWorkspace.shared.open([item.url], withApplicationAt: URL(fileURLWithPath: path), configuration: NSWorkspace.OpenConfiguration())
+        case .app, .systemDefault:
+            NSWorkspace.shared.open(item.url)
         }
-        NSWorkspace.shared.open(item.url)
     }
 
     /// Apps that open JPEG pictures, for the choice in Settings.
@@ -139,10 +142,6 @@ enum ImageViewer {
         return NSWorkspace.shared.urlsForApplications(toOpen: .jpeg)
             .filter { $0.standardizedFileURL != own && seen.insert($0.lastPathComponent).inserted }
             .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
-    }
-
-    static var systemPictureApp: String {
-        NSWorkspace.shared.urlForApplication(toOpen: .jpeg)?.displayName ?? "Preview"
     }
 
     /// Opens `item` with the other pictures of `items` (the tab's list, in its order) to step through.

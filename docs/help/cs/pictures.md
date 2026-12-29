@@ -2,7 +2,7 @@
 
 Bamboo Files má vlastní prohlížeč obrázků. Obrázek v něm otevřete dvojitým kliknutím, klávesou Return nebo příkazem Soubor > Otevřít v prohlížeči obrázků. Prohlížeč prochází všechny obrázky ve složce v pořadí, v jakém je složka ukazuje. Když vyberete několik obrázků a otevřete je najednou, prochází jen ty vybrané.
 
-Pokud chcete obrázky otevírat v jiné aplikaci, zvolte ji v Nastavení > Obecné > Prohlížeč obrázků.
+Pokud chcete obrázky otevírat v jiné aplikaci, zvolte ji v Nastavení > Obecné > Prohlížeč obrázků. Pokud chcete změnit jen jeden druh obrázků, například JPEG, vyberte takový soubor, otevřete Informace (⌘I) a v části Otevřít v aplikaci zvolte aplikaci pro všechny tyto soubory. Tento druh se pak otevírá ve své aplikaci bez ohledu na nastavení Prohlížeč obrázků. Zpět to vrátí tlačítko Obnovit pod tímto nastavením.
 
 Prohlížeč funguje ve složkách na tomto Macu a na připojených discích. Obrázky na serverech SFTP, FTP a S3 a v telefonech se otevírají ve výchozí aplikaci.
 

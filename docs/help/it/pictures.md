@@ -2,7 +2,7 @@
 
 Bamboo Files ha un proprio visore per le immagini. Un doppio clic o Invio su un’immagine la apre, e lo stesso fa File > Apri nel visore di immagini. Il visore passa in rassegna tutte le immagini della cartella, nell’ordine in cui la cartella le mostra. Quando selezioni più immagini e le apri insieme, passa in rassegna solo quelle.
 
-Per aprire invece le immagini in un’altra app, sceglila in Impostazioni > Generali > Visore di immagini.
+Per aprire invece le immagini in un’altra app, sceglila in Impostazioni > Generali > Visore di immagini. Per cambiare solo un tipo di immagine, per esempio JPEG, seleziona un file di quel tipo, apri Ottieni informazioni (⌘I) e in Apri con scegli l’app per tutti questi file. Quel tipo si apre allora nella propria app, qualunque sia l’impostazione Visore di immagini. Il pulsante Ripristina, sotto questa impostazione, annulla la scelta.
 
 Il visore funziona nelle cartelle su questo Mac e sui dischi montati. Le immagini sui server SFTP, FTP e S3 e sui telefoni si aprono nell’app predefinita.
 

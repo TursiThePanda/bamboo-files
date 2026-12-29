@@ -2,7 +2,7 @@
 
 Bamboo Files a sa propre visionneuse d’images. Un double-clic ou Retour sur une image l’ouvre, tout comme Fichier > Ouvrir dans la visionneuse. La visionneuse parcourt toutes les images du dossier, dans l’ordre où le dossier les affiche. Quand vous sélectionnez plusieurs images et les ouvrez ensemble, elle ne parcourt que celles-là.
 
-Pour ouvrir plutôt les images dans une autre app, choisissez-la dans Réglages > Général > Visionneuse d’images.
+Pour ouvrir plutôt les images dans une autre app, choisissez-la dans Réglages > Général > Visionneuse d’images. Pour ne changer qu’un type d’image, par exemple JPEG, sélectionnez un fichier de ce type, ouvrez Lire les informations (⌘I) et choisissez sous Ouvrir avec l’app pour tous ces fichiers. Ce type s’ouvre alors dans sa propre app, quel que soit le réglage Visionneuse d’images. Le bouton Réinitialiser, sous ce réglage, annule ce choix.
 
 La visionneuse fonctionne dans les dossiers de ce Mac et sur les disques montés. Les images situées sur des serveurs SFTP, FTP et S3 et sur des téléphones s’ouvrent dans l’app par défaut.
 

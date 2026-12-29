@@ -2,7 +2,7 @@
 
 Bamboo Files hat einen eigenen Betrachter für Bilder. Ein Doppelklick oder der Zeilenschalter auf einem Bild öffnet es, ebenso „Ablage > Im Bildbetrachter öffnen“. Der Betrachter geht alle Bilder des Ordners durch, in der Reihenfolge, in der der Ordner sie zeigt. Wenn Sie mehrere Bilder auswählen und zusammen öffnen, geht er nur diese durch.
 
-Um Bilder stattdessen in einer anderen App zu öffnen, wählen Sie sie unter „Einstellungen > Allgemein > Bildbetrachter“.
+Um Bilder stattdessen in einer anderen App zu öffnen, wählen Sie sie unter „Einstellungen > Allgemein > Bildbetrachter“. Um nur eine Bildart zu ändern, zum Beispiel JPEG, wählen Sie eine solche Datei aus, öffnen Sie die Informationen (⌘I) und wählen Sie unter „Öffnen mit“ die App für alle diese Dateien. Diese Art wird dann immer in ihrer eigenen App geöffnet, unabhängig von der Einstellung „Bildbetrachter“. „Zurücksetzen“ unter dieser Einstellung macht das rückgängig.
 
 Der Betrachter funktioniert in Ordnern auf diesem Mac und auf aktivierten Volumes. Bilder auf SFTP-, FTP- und S3-Servern und auf Telefonen öffnen sich in der Standard-App.
 

@@ -2,7 +2,7 @@
 
 Bamboo Files tiene su propio visor de imágenes. Un doble clic o Retorno sobre una imagen la abre, y también Archivo > Abrir en el visor de imágenes. El visor recorre todas las imágenes de la carpeta, en el orden en que la carpeta las muestra. Cuando seleccionas varias imágenes y las abres juntas, recorre solo esas.
 
-Para abrir las imágenes en otra app, elígela en Ajustes > General > Visor de imágenes.
+Para abrir las imágenes en otra app, elígela en Ajustes > General > Visor de imágenes. Para cambiar solo un tipo de imagen, por ejemplo JPEG, selecciona un archivo de ese tipo, abre Obtener información (⌘I) y elige en Abrir con la app para todos esos archivos. Ese tipo se abre entonces en su propia app, sea cual sea el ajuste Visor de imágenes. El botón Restablecer, debajo de ese ajuste, lo deshace.
 
 El visor funciona en carpetas de este Mac y en discos montados. Las imágenes de servidores SFTP, FTP y S3 y de teléfonos se abren en la app por omisión.
 
