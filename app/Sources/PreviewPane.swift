@@ -6,6 +6,12 @@ import UniformTypeIdentifiers
 /// The preview pane on the right, like Windows Explorer's (⌥⌘P).
 struct PreviewPane: View {
     @ObservedObject var tab: TabModel
+    /// The height the operations bar takes from the pane.
+    var barHeight: CGFloat = 0
+
+    /// The picture gives the bar its room, so that the information under it moves up and the bar does not
+    /// cover its last rows. Not below what a folder's icon needs.
+    private var pictureHeight: CGFloat { max(152, 240 - barHeight) }
 
     /// The narrowest the pane gets; PreviewSplit and the window's minimum use the same number.
     static let minWidth: CGFloat = 240
@@ -43,7 +49,7 @@ struct PreviewPane: View {
                 .frame(maxWidth: .infinity)
                 // The same margin as the icon and the text below: a picture ran to the pane's edges.
                 .padding(12)
-                .frame(height: 240)
+                .frame(height: pictureHeight)
                 Divider()
                 ScrollView {
                     InspectorView(item: item, reload: tab.reload, isOpenFolder: selected.isEmpty)

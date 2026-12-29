@@ -166,14 +166,22 @@ struct FileStamp: Equatable, Sendable {
     /// Deletes for good what the person agreed to delete, but only the items that `stillSame` still
     /// vouches for (nil: all). The rest are kept and named: they were changed, replaced, gone or not
     /// reachable, which cannot be told apart here (BAM-155). Blocks: call it off the main thread.
-    nonisolated static func removeChecked(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)?)
+    /// `watch` hears of every file and can stop the work; what it stopped is in none of the lists.
+    nonisolated static func removeChecked(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)?, watch: DeleteWatch? = nil)
         -> (deleted: [URL], kept: [String], failed: [(url: URL, error: Error)]) {
         var deleted: [URL] = [], kept: [String] = []
         var failed: [(url: URL, error: Error)] = []
+        // A file manager of its own: a delegate on the shared one would hear of every delete in the app.
+        let files = FileManager()
+        files.delegate = watch
+        watch?.count(urls)
         for url in urls {
+            if watch?.stopped == true { break }
             if let disk = MountTable.disk(at: url) { failed.append((url, MountedDisk(name: disk))); continue }
             if let stillSame, !stillSame(url) { kept.append(url.lastPathComponent); continue }
-            do { try FileManager.default.removeItem(at: url); deleted.append(url) } catch { failed.append((url, error)) }
+            do { try files.removeItem(at: url); deleted.append(url) } catch {
+                if watch?.stopped != true { failed.append((url, error)) }
+            }
         }
         return (deleted, kept, failed)
     }
@@ -190,6 +198,41 @@ struct FileStamp: Equatable, Sendable {
             lock.unlock()
             c?.resume(returning: value)
         }
+    }
+}
+
+/// Follows a delete file by file and stops it. Used by one worker thread at a time.
+final class DeleteWatch: NSObject, FileManagerDelegate, @unchecked Sendable {
+    /// Files and folders to delete, the chosen items and all that is in them.
+    private(set) var total = 0
+    private(set) var done = 0
+    private(set) var stopped = false
+    private let isCancelled: () -> Bool
+    private let report: (_ done: Int, _ total: Int, _ name: String) -> Void
+
+    init(isCancelled: @escaping () -> Bool, report: @escaping (_ done: Int, _ total: Int, _ name: String) -> Void) {
+        self.isCancelled = isCancelled
+        self.report = report
+    }
+
+    /// Links are counted as themselves; what they point to is not deleted.
+    fileprivate func count(_ urls: [URL]) {
+        for url in urls where MountTable.disk(at: url) == nil {
+            total += 1
+            guard let inside = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil, errorHandler: { _, _ in true }) else { continue }
+            while autoreleasepool(invoking: { inside.nextObject() != nil }) {
+                if isCancelled() { stopped = true; return }
+                total += 1
+            }
+        }
+    }
+
+    /// Asked for a folder before its content, and for each file right before it goes.
+    func fileManager(_ fileManager: FileManager, shouldRemoveItemAt URL: URL) -> Bool {
+        if stopped || isCancelled() { stopped = true; return false }
+        done += 1
+        report(done, total, URL.lastPathComponent)
+        return true
     }
 }
 

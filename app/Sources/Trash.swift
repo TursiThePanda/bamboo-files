@@ -154,16 +154,13 @@ final class TrashStore: ObservableObject {
 
     /// Deletes off the main thread (a full Trash takes a while), then refreshes the list.
     private static func removeForGood(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)? = nil, done: (@MainActor ([URL]) -> Void)?) {
-        Task.detached(priority: .userInitiated) {
-            let (deleted, kept, failedItems) = FileStamp.removeChecked(urls, stillSame: stillSame)
-            let failed = failedItems.map { "\($0.url.lastPathComponent): \($0.error.localizedDescription)" }
-            await MainActor.run { [failed, deleted, kept] in
-                PutBack.shared.forget(deleted)
-                done?(deleted)
-                TrashStore.shared.refresh()
-                FileQueue.reportKept(kept)
-                if !failed.isEmpty { Alerts.error(String(localized: "Some items could not be deleted"), detail: failed.joined(separator: "\n")) }
-            }
+        Task {
+            let (deleted, kept, failed) = await FileQueue.deleteForGood(urls, stillSame: stillSame)
+            PutBack.shared.forget(deleted)
+            done?(deleted)
+            TrashStore.shared.refresh()
+            FileQueue.reportKept(kept)
+            if !failed.isEmpty { Alerts.error(String(localized: "Some items could not be deleted"), detail: FileQueue.failureList(failed)) }
         }
     }
 

@@ -10,7 +10,7 @@ enum QuitGuard {
     static func ask() -> NSApplication.TerminateReply {
         let jobs = FileQueue.shared.visibleJobs
         let unsent = RemoteEdits.shared.unsentNames
-        if jobs.isEmpty && unsent.isEmpty { return whenFinished { !RenameWork.shared.isWorking } }
+        if jobs.isEmpty && unsent.isEmpty { return whenFinished { !FileQueue.isWorking && !RenameWork.shared.isWorking } }
         let alert = NSAlert()
         if jobs.isEmpty {
             alert.messageText = String(localized: "Quit before your changes are on the server?")
@@ -18,8 +18,15 @@ enum QuitGuard {
                 + String(localized: "Your version is kept on this Mac, and Bamboo Files offers to upload it at the next start.")
         } else {
             alert.messageText = String(localized: "Bamboo Files is still working. Quit anyway?")
+            var what: [String] = []
+            if jobs.contains(where: { $0.kind != .delete }) {
+                what.append(String(localized: "What is not finished stops, and its incomplete copy is removed. What was already copied or moved stays so."))
+            }
+            if jobs.contains(where: { $0.kind == .delete }) {
+                what.append(String(localized: "Deleting stops. What is already deleted cannot be restored."))
+            }
             alert.informativeText = jobs.prefix(4).map(\.title).joined(separator: "\n") + (jobs.count > 4 ? "\n…" : "") + "\n\n"
-                + String(localized: "What is not finished stops, and its incomplete copy is removed. What was already copied or moved stays so.")
+                + what.joined(separator: "\n")
         }
         alert.addButton(withTitle: String(localized: "Quit", comment: "Button: quit the app although work is going on"))
         alert.addButton(withTitle: String(localized: "Cancel"))

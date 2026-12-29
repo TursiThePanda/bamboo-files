@@ -69,6 +69,8 @@ struct MainView: View {
     @AppStorage("showPreview") private var showPreview = false
     /// The preview pane's width, kept between launches.
     @AppStorage("previewWidth") private var previewWidth: Double = 320
+    /// How high the operations bar is; 0 while nothing runs.
+    @State private var barHeight: CGFloat = 0
     /// The width of the area right of the sidebar, from which the header's width is worked out.
     /// Not @State: the width changes on every step of a window animation, and a @State here
     /// rebuilt the whole window (split view, toolbar and all) each time. Only HeaderSlot reads it.
@@ -90,9 +92,11 @@ struct MainView: View {
                          mainMinWidth: panesMinWidth) {
                 PaneSplit(window: window) { dividerX = $0 }
             } preview: {
-                PreviewPane(tab: window.activeTab)
+                PreviewPane(tab: window.activeTab, barHeight: barHeight)
             }
-            OperationsBar()
+            // In a stack of its own: an empty bar has no size to report.
+            VStack(spacing: 0) { OperationsBar() }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
             let geometry = headerGeometry

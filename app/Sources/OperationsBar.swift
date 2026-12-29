@@ -60,9 +60,9 @@ private struct JobRow: View {
 
     private var detail: String {
         var parts: [String] = []
-        if job.totalBytes > 0 {
-            let done = Format.size.string(fromByteCount: job.doneBytes)
-            let total = Format.size.string(fromByteCount: job.totalBytes)
+        if job.totalBytes > 0 || job.totalItems > 0 {
+            let done = job.kind == .delete ? job.doneItems.formatted() : Format.size.string(fromByteCount: job.doneBytes)
+            let total = job.kind == .delete ? job.totalItems.formatted() : Format.size.string(fromByteCount: job.totalBytes)
             parts.append(String(localized: "\(done) of \(total)", comment: "Copy progress: bytes done of bytes in total, e.g. 1.2 GB of 4 GB."))
         }
         if job.bytesPerSecond > 0 { parts.append(String(localized: "\(Format.size.string(fromByteCount: Int64(job.bytesPerSecond)))/s", comment: "Copy speed, e.g. 50 MB/s.")) }

@@ -5,7 +5,7 @@ import os
 /// A copy, move or compress job in the queue.
 @MainActor
 final class FileJob: ObservableObject, Identifiable {
-    enum Kind { case copy, move, compress, extract, convert }
+    enum Kind { case copy, move, compress, extract, convert, delete }
     /// The undo manager of the window the job was started in; its Undo step goes there.
     weak var undoManager: UndoManager?
     enum State: Equatable { case waiting, running, paused, done, cancelled, failed(String) }
@@ -35,6 +35,9 @@ final class FileJob: ObservableObject, Identifiable {
     @Published var state: State = .waiting
     @Published var totalBytes: Int64 = 0
     @Published var doneBytes: Int64 = 0
+    /// Files done and in total: a delete counts those, bytes say nothing about how long it takes.
+    @Published var totalItems = 0
+    @Published var doneItems = 0
     @Published var currentName = ""
     @Published var bytesPerSecond: Double = 0
 
@@ -94,6 +97,7 @@ final class FileJob: ObservableObject, Identifiable {
                     : String(localized: "Compressing “\(name)” to \(formatName) with a password", comment: "Progress line; second %@ is an archive format such as ZIP or 7z")
             case .extract: return String(localized: "Extracting “\(name)”", comment: "Progress line; %@ is an archive name")
             case .convert: return String(localized: "Converting “\(name)”", comment: "Progress line; %@ is a picture name")
+            case .delete: return String(localized: "Deleting “\(name)”", comment: "Progress line; %@ is a file name")
             }
         }
         let count = sources.count
@@ -107,10 +111,14 @@ final class FileJob: ObservableObject, Identifiable {
                 : String(localized: "Compressing \(count) items to \(formatName) with a password", comment: "Progress line; %@ is an archive format such as ZIP or 7z")
         case .extract: return String(localized: "Extracting \(count) items", comment: "Progress line")
         case .convert: return String(localized: "Converting \(count) pictures", comment: "Progress line")
+        case .delete: return String(localized: "Deleting \(count) items", comment: "Progress line")
         }
     }
 
-    var fraction: Double { totalBytes > 0 ? min(1, Double(doneBytes) / Double(totalBytes)) : 0 }
+    var fraction: Double {
+        if kind == .delete { return totalItems > 0 ? min(1, Double(doneItems) / Double(totalItems)) : 0 }
+        return totalBytes > 0 ? min(1, Double(doneBytes) / Double(totalBytes)) : 0
+    }
     var isFinished: Bool {
         switch state {
         case .done, .cancelled, .failed: return true
@@ -351,6 +359,49 @@ final class FileQueue: ObservableObject {
         }
     }
 
+    // MARK: Deleting for good
+
+    /// Deletes for good what the person agreed to delete, with its progress in the bar. It does not wait for a
+    /// copy, and it is over at once most of the time, so it shows only when it takes longer than a moment.
+    static func deleteForGood(_ urls: [URL], stillSame: (@Sendable (URL) -> Bool)?) async
+        -> (deleted: [URL], kept: [String], failed: [(url: URL, error: Error)]) {
+        guard let first = urls.first else { return ([], [], []) }
+        let job = FileJob(kind: .delete, sources: urls, destination: first.deletingLastPathComponent())
+        job.started = true
+        job.state = .running
+        let show = Task {
+            try await Task.sleep(for: .milliseconds(500))
+            shared.jobs.append(job)
+        }
+        // Quitting asks the worker to stop and waits for it, as for a copy.
+        busyWorkers.withLock { $0 += 1 }
+        let (result, stopped) = await withCheckedContinuation { (c: CheckedContinuation<((deleted: [URL], kept: [String], failed: [(url: URL, error: Error)]), Bool), Never>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                var last = Date.distantPast
+                let watch = DeleteWatch(isCancelled: { job.cancelRequested }) { done, total, name in
+                    guard Date().timeIntervalSince(last) > 0.1 else { return }
+                    last = Date()
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated { job.doneItems = done; job.totalItems = total; job.currentName = name }
+                    }
+                }
+                let result = FileStamp.removeChecked(urls, stillSame: stillSame, watch: watch)
+                busyWorkers.withLock { $0 -= 1 }
+                c.resume(returning: (result, watch.stopped))
+            }
+        }
+        show.cancel()
+        if stopped { job.state = .cancelled }
+        else if !result.failed.isEmpty { job.state = .failed(failureList(result.failed)) }
+        else { job.state = .done }
+        // Nothing deleted because nothing could be vouched for is not "Done"; the alert says what happened.
+        if result.deleted.isEmpty, case .done = job.state { shared.jobs.removeAll { $0 === job } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+            MainActor.assumeIsolated { if case .done = job.state { shared.jobs.removeAll { $0 === job } } }
+        }
+        return result
+    }
+
     // MARK: Simple operations that need no queue
 
     /// Moves items to the Trash. Volumes without a Trash (most network shares) ask before deleting for good.
@@ -441,7 +492,7 @@ final class FileQueue: ObservableObject {
         // The person asked for the Trash, not for this: the delete is marked as destructive.
         guard DestructiveAsk.confirm(alert) else { return [] }
         // Usually on a network share: off the main thread, so the window does not wait for it.
-        guard let (deleted, kept, failed) = try? await offMainBlocking({ FileStamp.removeChecked(noTrash, stillSame: stillSame) }) else { return [] }
+        let (deleted, kept, failed) = await deleteForGood(noTrash, stillSame: stillSame)
         reportKept(kept)
         if failed.count == 1 {
             Alerts.error(String(localized: "Could not delete \(failed[0].url.lastPathComponent)", comment: "%@ is a file name"), failed[0].error)

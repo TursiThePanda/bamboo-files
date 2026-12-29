@@ -128,6 +128,40 @@ do {
     check(r4.deleted == [k2] && r4.kept.isEmpty, "no check asked: deleted")
 }
 
+// A delete that is watched: every file is counted and told, and it can be stopped on the way.
+do {
+    let fm = FileManager.default
+    let outside = write("outside.txt", "stays")
+    func folder() -> URL {
+        let folder = root.appendingPathComponent("watched")
+        do {
+            try fm.createDirectory(at: folder.appendingPathComponent("in"), withIntermediateDirectories: true)
+            for i in 0..<10 { try Data("x".utf8).write(to: folder.appendingPathComponent("in/f\(i)")) }
+            try fm.createSymbolicLink(at: folder.appendingPathComponent("link"), withDestinationURL: outside)
+        } catch { print("could not make the folder: \(error)"); exit(1) }
+        return folder
+    }
+    let all = folder()
+    var told: [Int] = [], totals: Set<Int> = []
+    let watch = DeleteWatch(isCancelled: { false }) { done, total, _ in told.append(done); totals.insert(total) }
+    let r = FileStamp.removeChecked([all], stillSame: nil, watch: watch)
+    // The folder, "in", ten files and the link.
+    check(told == Array(1...13) && totals == [13], "each item is told once, out of the right total (\(told), \(totals))")
+    check(r.deleted == [all] && r.failed.isEmpty && !watch.stopped && !fm.fileExists(atPath: all.path), "the watched folder is gone")
+    check(fm.fileExists(atPath: outside.path), "what a link points to stays")
+
+    let half = folder(), next = write("next.txt", "stays")
+    var seen = 0
+    let stopping = DeleteWatch(isCancelled: { seen >= 5 }) { done, _, _ in seen = done }
+    let s = FileStamp.removeChecked([half, next], stillSame: nil, watch: stopping)
+    check(stopping.stopped && s.deleted.isEmpty && s.failed.isEmpty && s.kept.isEmpty, "a stopped delete is neither deleted nor failed")
+    check(fm.fileExists(atPath: half.path) && fm.fileExists(atPath: next.path), "what was not reached stays")
+    check((try? fm.contentsOfDirectory(atPath: half.path))?.isEmpty == false, "the folder keeps what is left in it")
+    let early = DeleteWatch(isCancelled: { true }) { _, _, _ in }
+    let e = FileStamp.removeChecked([next, half], stillSame: nil, watch: early)
+    check(e.deleted.isEmpty && fm.fileExists(atPath: next.path), "cancelled before it began: nothing goes")
+}
+
 // Async: no stamp means unknown; a real one is answered.
 Task {
     let none = await FileStamp.verdict(of: e, against: nil)
