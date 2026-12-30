@@ -4,11 +4,11 @@ A file manager for the Mac, a cross between Windows Explorer and Finder. Its net
 
 I design Bamboo Files, decide what goes into it and test it. An AI (Claude) writes the code.
 
-[Ailurus Memory](https://github.com/TursiThePanda/ailurus-memory), another app of mine, helped a lot with the development. It is a memory for AI agents: Claude writes down how each part was built, what we decided and how a problem was solved, and looks it up the next time. That saves tokens, because it does not have to work everything out again. The memory stays on my own server in one encrypted file. It runs on the Mac, Windows and Linux, and in Docker.
-
 If you like it, please give it a star. Stars help other people find the app, and they keep me going. If something is broken or missing, [open an issue](https://github.com/TursiThePanda/bamboo-files/issues/new) and tell me. You can also write what you would like to see in a future release.
 
 I also make [Bamboo Pictures](https://github.com/TursiThePanda/bamboo-pictures), a photo library for the Mac. Try it if you have a lot of photos in folders: they stay where they are, and you get albums, search, basic editing and a search for duplicates.
+
+[Ailurus Memory](https://github.com/TursiThePanda/ailurus-memory), another app of mine, helped a lot with the development. It is a memory for AI agents: Claude writes down how each part was built, what we decided and how a problem was solved, and looks it up the next time. That saves tokens, because it does not have to work everything out again. The memory stays on my own server in one encrypted file. It runs on the Mac, Windows and Linux, and in Docker.
 
 ![The same window in each theme colour: the folders with some of their files showing, the path, sidebar icons, the selection and the checkboxes follow it](docs/screenshots/theme-colours.gif)
 
