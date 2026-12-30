@@ -1,4 +1,4 @@
-# <img src="docs/icon.png" alt="" width="56" align="center"> Bamboo Files
+# <img src="docs/icon.png" alt="" width="56" align="absmiddle"> Bamboo Files
 
 A file manager for the Mac, a cross between Windows Explorer and Finder. Its network folders stay connected.
 
