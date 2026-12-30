@@ -1,5 +1,7 @@
 # Bamboo Files
 
+<img src="docs/icon.png" alt="" width="96" align="right">
+
 A file manager for the Mac, a cross between Windows Explorer and Finder. Its network folders stay connected.
 
 I design Bamboo Files, decide what goes into it and test it. An AI (Claude) writes the code.
