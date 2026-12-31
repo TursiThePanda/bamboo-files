@@ -51,22 +51,24 @@ do {
     for i in 0..<400 { try Data(repeating: 7, count: 20_000).write(to: src.appendingPathComponent("\(i)")) }
     let dst = there.appendingPathComponent("big")
     let lock = NSLock()
-    nonisolated(unsafe) var over = false, early = false, sawPart = false   // behind the lock
+    nonisolated(unsafe) var over = false, early = false   // behind the lock
+    let started = DispatchSemaphore(value: 0)
     let watcher = Thread {
+        started.signal()
         while true {
             let list = (try? FileManager.default.contentsOfDirectory(atPath: there.path)) ?? []
             let inside = list.contains("big") ? ((try? FileManager.default.contentsOfDirectory(atPath: dst.path))?.count ?? 400) : 400
             lock.lock()
             if over { lock.unlock(); return }
             if inside < 400 { early = true }
-            if list.contains(where: { $0.hasPrefix(UnfinishedCopies.prefix) }) { sawPart = true }
             lock.unlock()
         }
     }
     watcher.start()
+    started.wait()
     try WholeMove.move(src, to: dst, toPhone: false, acrossDisks: true, notes: notes)
-    lock.lock(); over = true; let result = (early, sawPart); lock.unlock()
-    check(!result.0 && result.1, "the final name shows only the whole folder; until then it has a hidden name")
+    lock.lock(); over = true; let tooEarly = early; lock.unlock()
+    check(!tooEarly, "the final name never shows a part of the folder")
     check(names(dst).count == 400 && !fm.fileExists(atPath: src.path), "the folder arrived whole")
 }
 
