@@ -2,7 +2,7 @@
 
 Bamboo Files ma własną przeglądarkę obrazów. Dwukrotne kliknięcie obrazu lub Return otwiera go, tak samo jak Plik > Otwórz w przeglądarce obrazów. Przeglądarka przechodzi przez wszystkie obrazy w folderze, w kolejności, w jakiej pokazuje je folder. Gdy zaznaczysz kilka obrazów i otworzysz je razem, przechodzi tylko przez nie.
 
-Jeśli wolisz otwierać obrazy w innej aplikacji, wybierz ją w Ustawieniach > Ogólne > Przeglądarka obrazów.
+Jeśli wolisz otwierać obrazy w innej aplikacji, wybierz ją w Ustawieniach > Ogólne > Przeglądarka obrazów. Aby zmienić tylko jeden rodzaj obrazów, na przykład JPEG, zaznacz taki plik, otwórz Pokaż informacje (⌘I) i w części Otwórz w aplikacji wybierz aplikację dla wszystkich takich plików. Ten rodzaj otwiera się wtedy we własnej aplikacji, niezależnie od ustawienia Przeglądarka obrazów. Przycisk Resetuj pod tym ustawieniem to cofa.
 
 Przeglądarka działa w folderach na tym Macu i na zamontowanych dyskach. Obrazy na serwerach SFTP, FTP i S3 oraz w telefonach otwierają się w domyślnej aplikacji.
 

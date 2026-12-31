@@ -6,12 +6,21 @@ import UniformTypeIdentifiers
 /// the inspector.
 struct OpenWithControls: View {
     let url: URL
+    @ObservedObject private var settings = Settings.shared
     @State private var apps: [URL] = []
     @State private var chosen: URL?
     @State private var note: String?
     /// Read in `load`, not while drawing: both ask the system (LaunchServices, the file's type).
     @State private var type: UTType?
     @State private var defaultApp: URL?
+
+    /// A picture that a double-click opens somewhere else than in its default app, because of
+    /// Settings > Picture viewer. The default app can then be chosen here too: without that, an app
+    /// that already was the default could not be made to open the pictures.
+    private var bypassesDefault: Bool {
+        guard let picture = PictureOpener.pictureType(url) else { return false }
+        return PictureOpener.of(picture, choice: settings.imageApp, ownApp: settings.ownAppPictureTypes) != .systemDefault
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -26,11 +35,12 @@ struct OpenWithControls: View {
                     .tag(Optional(app))
                 }
             }
-            if let type, let chosen, chosen != defaultApp {
+            if let type, let chosen, chosen != defaultApp || bypassesDefault {
                 Button("Use \(chosen.deletingPathExtension().lastPathComponent) for All \(type.localizedDescription ?? url.pathExtension) Files") {
                     Task {
                         do {
-                            try await NSWorkspace.shared.setDefaultApplication(at: chosen, toOpen: type)
+                            if chosen != defaultApp { try await NSWorkspace.shared.setDefaultApplication(at: chosen, toOpen: type) }
+                            if let picture = PictureOpener.pictureType(url) { settings.ownAppPictureTypes.insert(picture.identifier) }
                             note = String(localized: "Done. Files of this type now open in \(chosen.deletingPathExtension().lastPathComponent).", comment: "%@ is an app name")
                             await load()
                         } catch {
@@ -39,7 +49,7 @@ struct OpenWithControls: View {
                     }
                 }
             }
-            if let chosen, chosen != defaultApp {
+            if let chosen, chosen != defaultApp || bypassesDefault {
                 Button("Open with \(chosen.deletingPathExtension().lastPathComponent)") {
                     NSWorkspace.shared.open([url], withApplicationAt: chosen, configuration: NSWorkspace.OpenConfiguration())
                 }

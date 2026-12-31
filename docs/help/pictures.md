@@ -2,7 +2,7 @@
 
 Bamboo Files has its own viewer for pictures. A double-click or Return on a picture opens it, and so does File > Open in Image Viewer. The viewer steps through all the pictures of the folder, in the order the folder shows them. When you select several pictures and open them together, it steps through those only.
 
-To open pictures in another app instead, choose it in Settings > General > Picture viewer.
+To open pictures in another app instead, choose it in Settings > General > Picture viewer. To change only one kind of picture, for example JPEG, select such a file, open Get Info (⌘I) and choose the app for all its files under Open With. That kind then opens in its own app, whatever Picture viewer says. Reset below Picture viewer takes it back.
 
 The viewer works in folders on this Mac and on mounted disks. Pictures on SFTP, FTP and S3 servers and on phones open in the default app.
 

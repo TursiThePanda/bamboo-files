@@ -414,10 +414,9 @@ final class TabModel: ObservableObject, Identifiable {
         if files.contains(where: { !$0.url.isFileURL }) { RemoteFiles.open(files); return }
         // Several pictures open one viewer that steps through just them.
         let pictures = files.filter(ImageViewer.isImage)
-        if let first = pictures.first {
-            if Settings.shared.imageApp == "bamboo" { ImageViewer.open(first, among: pictures) }
-            else { for picture in pictures { ImageViewer.openPicture(picture, among: items) } }
-        }
+        let viewed = pictures.filter { ImageViewer.opener(for: $0.url) == .viewer }
+        if let first = viewed.first { ImageViewer.open(first, among: viewed) }
+        for picture in pictures where ImageViewer.opener(for: picture.url) != .viewer { ImageViewer.openPicture(picture, among: items) }
         for item in files where !ImageViewer.isImage(item) { NSWorkspace.shared.open(item.url) }
     }
 
