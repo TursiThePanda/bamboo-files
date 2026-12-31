@@ -329,4 +329,47 @@ for move in [false, true] {
     check(snapshot(r.dst)["ok.txt"] == "O", "unreadable subfolder (\(move ? "move" : "copy")): the rest arrives")
 }
 
+// Names that differ only in case, or in the way an accent is written, on a disk that takes them for one (#118).
+// The disk is made up: `list`, `exists` and `same` answer for it.
+for move in [true, false] {
+    func merge(src: [String], dst: [String], caseSensitive: Bool, folders: Set<String> = [], keepBoth: String? = nil) -> (put: [String], left: [String], result: FolderMerge.Result, there: [String], walked: Int) {
+        func key(_ name: String) -> String { caseSensitive ? name.utf8.map(String.init).joined(separator: ".") : name.precomposedStringWithCanonicalMapping.lowercased() }
+        var there = dst, put: [String] = [], left: [String] = [], walked = 0
+        let a = URL(fileURLWithPath: "/made-up/src"), b = URL(fileURLWithPath: "/made-up/dst")
+        var hooks = FolderMerge.Hooks(
+            isCancelled: { false }, isMergeable: { folders.contains($0.lastPathComponent) },
+            decide: { s, _ in s.lastPathComponent == keepBoth ? .keepBoth : .replace },
+            transfer: { s, d in put.append(s.lastPathComponent); there.append(d.lastPathComponent) },
+            replace: { s, d in put.append(s.lastPathComponent); there.removeAll { key($0) == key(d.lastPathComponent) }; there.append(d.lastPathComponent) },
+            unique: { _ in b.appendingPathComponent("b.txt") }, same: { _, _ in false }, placed: { _, _ in }, left: { left.append($0.lastPathComponent) })
+        hooks.list = { folder in
+            if folder == a { return src }
+            if folder == b { return there }
+            if folder.path.hasPrefix(a.path) { walked += 1 }
+            return []
+        }
+        hooks.exists = { url in there.contains { key($0) == key(url.lastPathComponent) } }
+        hooks.removeEmpty = { _ in }
+        let result = FolderMerge.merge(a, into: b, move: move, hooks: hooks)
+        return (put, left, result, there, walked)
+    }
+    let how = move ? "move" : "copy"
+    var r = merge(src: ["Report.txt", "report.txt", "z.txt"], dst: [], caseSensitive: false)
+    check(r.put == ["Report.txt", "z.txt"] && r.left == ["report.txt"] && r.result.errors.count == 1 && !r.result.complete,
+          "case clash (\(how)): the second one stays and is reported, although the rule is Replace (\(r.put))")
+    r = merge(src: ["Report.txt", "report.txt"], dst: ["REPORT.TXT"], caseSensitive: false)
+    check(r.put == ["Report.txt"] && r.left == ["report.txt"], "case clash (\(how)): also after the first one replaced an older item")
+    r = merge(src: ["report.txt"], dst: ["Report.txt"], caseSensitive: false)
+    check(r.put == ["report.txt"] && r.result.errors.isEmpty, "case clash (\(how)): an older item in other case is an ordinary conflict")
+    r = merge(src: ["Report.txt", "report.txt"], dst: ["report.txt"], caseSensitive: true)
+    check(r.put == ["Report.txt", "report.txt"] && r.result.errors.isEmpty, "case clash (\(how)): a disk that tells them apart gets both")
+    r = merge(src: ["\u{e9}.txt", "e\u{301}.txt"], dst: [], caseSensitive: false)
+    check(r.put.count == 1 && r.left.count == 1, "case clash (\(how)): two spellings of one accent")
+    // Keep Both gave a.txt the name b.txt a moment ago, and the source has a b.txt of its own.
+    r = merge(src: ["a.txt", "b.txt"], dst: ["a.txt"], caseSensitive: true, keepBoth: "a.txt")
+    check(r.put == ["a.txt"] && r.left == ["b.txt"], "case clash (\(how)): a name made by Keep Both is not replaced by the next item (\(r.put))")
+    r = merge(src: ["Docs", "docs"], dst: ["DOCS"], caseSensitive: false, folders: ["Docs", "docs"])
+    check(r.walked == 1 && r.left == ["docs"], "case clash (\(how)): two folders are not merged into one")
+}
+
 exit(failures == 0 ? 0 : 1)

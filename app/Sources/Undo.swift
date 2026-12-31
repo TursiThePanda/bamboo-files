@@ -153,20 +153,28 @@ enum FileUndo {
             MainActor.assumeIsolated {
                 let back = inOrder(on: disks) { () -> Batch in
                     let batch = await batch.value
-                    let done = (try? await offMain { () -> [Step] in
+                    let (done, reasons, stays) = (try? await offMain { () -> ([Step], [String], [String]) in
+                        var reasons: [String] = [], stays: [String] = []
                         RenameWork.shared.begin()
                         defer { RenameWork.shared.end() }
                         // Undo: the folders first (private), then the files, then the folders' properties.
                         let made = restoring ? FolderMerge.EmptiedFolder.prepare(batch.folders) : []
                         let done = batch.steps.compactMap { step -> Step? in
-                            move(step.to, to: step.from, inPlaceOfPart: step.partOfItStays) ? Step(from: step.to, to: step.from) : nil
+                            move(step.to, to: step.from, inPlaceOfPart: step.partOfItStays, failed: { reasons.append($0) }, stays: { stays.append($0) })
+                                ? Step(from: step.to, to: step.from) : nil
                         }
                         if restoring { FolderMerge.EmptiedFolder.finish(made) } else { FolderMerge.EmptiedFolder.remove(batch.folders) }
-                        return done
-                    }) ?? []
+                        return (done, reasons, stays)
+                    }) ?? ([], [], [])
                     if done.count < batch.steps.count {
+                        // The reason of a copy that failed (a full disk, one pulled out), where there is one (#123).
                         Alerts.error(String(localized: "Some items could not be put back"),
-                                     detail: String(localized: "They were moved, renamed or deleted since, or something else has their name now."))
+                                     detail: reasons.isEmpty
+                                        ? String(localized: "They were moved, renamed or deleted since, or something else has their name now.")
+                                        : reasons.prefix(8).joined(separator: "\n"))
+                    }
+                    if !stays.isEmpty {
+                        Alerts.error(String(localized: "Some items were left where they are"), detail: stays.prefix(8).joined(separator: "\n"))
                     }
                     announce(done)
                     return Batch(steps: done, folders: batch.folders)
@@ -434,7 +442,10 @@ enum FileUndo {
         }
     }
 
-    private nonisolated static func move(_ source: URL, to target: URL, inPlaceOfPart: Bool = false) -> Bool {
+    /// `failed` hears why a move did not work, where the disk said so. `stays`: the item is back, and something
+    /// is still at the place it came from.
+    private nonisolated static func move(_ source: URL, to target: URL, inPlaceOfPart: Bool = false,
+                                         failed: (String) -> Void = { _ in }, stays: (String) -> Void = { _ in }) -> Bool {
         let fm = FileManager.default
         // Not fileExists, which follows links: a link that points nowhere is an item too.
         guard exists(source) else { return false }
@@ -443,8 +454,8 @@ enum FileUndo {
             guard (try? fm.trashItem(at: target, resultingItemURL: &trashed)) != nil else { return false }
             // Copied and not moved: what kept the original from going (a locked file) was copied along with
             // it, and a move fails as a whole when it cannot remove its source.
-            do { try fm.copyItem(at: source, to: target) } catch {
-                try? fm.removeItem(at: target)
+            do { try WholeMove.copy(source, to: target) } catch {
+                failed("\(source.lastPathComponent): \(error.localizedDescription)")
                 if let trashed = trashed as URL?, !exists(target) { try? fm.moveItem(at: trashed, to: target) }
                 return false
             }
@@ -455,9 +466,13 @@ enum FileUndo {
         guard !exists(target) else { return false }
         do {
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try fm.moveItem(at: source, to: target)
+            try WholeMove.move(source, to: target, toPhone: Phones.contains(target), fromPhone: Phones.contains(source))
+            return true
+        } catch let error as WholeMove.OriginalStays {
+            stays("\(source.lastPathComponent): \(error.localizedDescription)")
             return true
         } catch {
+            failed("\(source.lastPathComponent): \(error.localizedDescription)")
             return false
         }
     }

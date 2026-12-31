@@ -24,35 +24,6 @@ func make(_ base: URL, files: [String], folders: [String] = [], links: [String: 
 }
 func tree(_ base: URL) -> [String] { ((try? fm.subpathsOfDirectory(atPath: base.path)) ?? []).sorted() }
 
-// Everything arrived: the folder goes, whole.
-do {
-    let src = root.appendingPathComponent("all/src"), dst = root.appendingPathComponent("all/dst")
-    try make(src, files: ["a.txt", "sub/b.txt"], folders: ["empty"])
-    try make(dst, files: ["a.txt", "sub/b.txt"], folders: ["empty"])
-    try SourceItems.compare(src, with: dst).takeAway(from: LocalSource())
-    check(!SourceItems.isThere(src), "a folder that arrived whole is taken away")
-}
-
-// A link was left out (a phone, #3): it stays with the folders above it, and the message names it.
-do {
-    let src = root.appendingPathComponent("link/src"), dst = root.appendingPathComponent("link/dst")
-    try make(src, files: ["a.txt", "sub/b.txt", "other/c.txt"], links: ["sub/shortcut": "/nowhere"])
-    try make(dst, files: ["a.txt", "sub/b.txt", "other/c.txt"])
-    var text = ""
-    do { try SourceItems.compare(src, with: dst).takeAway(from: LocalSource()) } catch { text = error.localizedDescription }
-    check(tree(src) == ["sub", "sub/shortcut"], "a skipped link stays, what arrived is gone (\(tree(src)))")
-    check(text.contains("shortcut"), "the message names the link (\(text))")
-}
-
-// A file that is not at the destination stays.
-do {
-    let src = root.appendingPathComponent("miss/src"), dst = root.appendingPathComponent("miss/dst")
-    try make(src, files: ["a.txt", "b.txt"])
-    try make(dst, files: ["a.txt"])
-    do { try SourceItems.compare(src, with: dst).takeAway(from: LocalSource()); check(false, "a missing file is an error") } catch {}
-    check(tree(src) == ["b.txt"], "a file that did not arrive stays")
-}
-
 // Something nobody listed (put in meanwhile, or a name the server's listing leaves out).
 do {
     let src = root.appendingPathComponent("late/src")

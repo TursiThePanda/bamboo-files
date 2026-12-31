@@ -90,15 +90,12 @@ enum ArchivePasswords {
     private static let service = AppIdentity.sub("archive")
     private static let account = "passwords"
 
-    static func all() -> [String] {
-        guard let data = KeychainItem.read(service: service, account: account) else { return [] }
-        return (try? JSONDecoder().decode([String].self, from: data)) ?? []
-    }
+    static func all() -> [String] { KeychainItem.reading(service: service, account: account).passwords }
 
     static func remember(_ password: String) {
-        var list = all().filter { $0 != password }
-        list.insert(password, at: 0)
-        save(Array(list.prefix(50)))
+        // Not over passwords that could not be read just now (#126).
+        guard let list = KeychainItem.reading(service: service, account: account).passwords(adding: password) else { return notSaved() }
+        save(list)
     }
 
     static func forgetAll() { save([]) }
@@ -110,13 +107,15 @@ enum ArchivePasswords {
         }
         // Updated in place: deleting first lost every saved password when the add then failed.
         let status = KeychainItem.store(data, service: service, account: account, label: "Bamboo Files archive passwords")
-        if status != errSecSuccess {
-            // Called from the copy queue's worker thread too.
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    Alerts.error(String(localized: "The archive password could not be saved"),
-                                 detail: String(localized: "The Keychain refused it. It may be locked, or access was denied."))
-                }
+        if status != errSecSuccess { notSaved() }
+    }
+
+    private static func notSaved() {
+        // Called from the copy queue's worker thread too.
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                Alerts.error(String(localized: "The archive password could not be saved"),
+                             detail: String(localized: "The Keychain refused it. It may be locked, or access was denied."))
             }
         }
     }

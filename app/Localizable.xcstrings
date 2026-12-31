@@ -46421,6 +46421,88 @@
           }
         }
       }
+    },
+    "Some items were added or changed while the copy ran, so they were left in the original folder: %@" : {
+      "comment" : "After a move to another disk; %@ is a list of file names",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Některé položky během kopírování přibyly nebo se změnily, a proto zůstaly v původní složce: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Objekte kamen während des Kopierens hinzu oder wurden geändert und blieben deshalb im ursprünglichen Ordner: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos se añadieron o cambiaron durante la copia, así que se dejaron en la carpeta original: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments ont été ajoutés ou modifiés pendant la copie et sont donc restés dans le dossier d’origine : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi sono stati aggiunti o modificati durante la copia, quindi sono rimasti nella cartella originale: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektóre elementy dodano lub zmieniono podczas kopiowania, dlatego pozostały w oryginalnym folderze: %@"
+          }
+        }
+      }
+    },
+    "Another item from the same folder already has this name at the destination. This one was left where it is." : {
+      "comment" : "After a merge of two folders; the name of the item stands before it",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V cíli už má tento název jiná položka ze stejné složky. Tato zůstala na svém místě."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Ziel trägt bereits ein anderes Objekt aus demselben Ordner diesen Namen. Dieses Objekt blieb, wo es ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el destino, otro elemento de la misma carpeta ya tiene este nombre. Este se dejó donde está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À destination, un autre élément du même dossier porte déjà ce nom. Celui-ci est resté à sa place."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella destinazione un altro elemento della stessa cartella ha già questo nome. Questo è rimasto dov’è."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W miejscu docelowym inny element z tego samego folderu ma już tę nazwę. Ten element pozostał na swoim miejscu."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
