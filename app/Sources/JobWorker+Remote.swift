@@ -169,6 +169,9 @@ extension JobWorker {
             // What comes to this Mac gets its name when it is complete (#59), except on a phone, where a
             // rename may be a copy.
             let isPart = target.isFileURL && (replacing || !Phones.contains(target))
+            func notRemoved(_ url: URL) {
+                job.notices.append(String(localized: "The unfinished copy could not be removed: \(url.absoluteString)", comment: "%@ is a path"))
+            }
             // So does what goes to an SFTP or FTP server (#117). S3 shows an object only when it is whole, and
             // the phone helper has temporary names of its own.
             var isUpload = target.isSFTP || target.isFTP
@@ -176,6 +179,7 @@ extension JobWorker {
                 var isDir: ObjCBool = false
                 let isFolder = try src.isFileURL ? fm.fileExists(atPath: src.path, isDirectory: &isDir) && isDir.boolValue : client(src).stat(src.path).isDirectory
                 isUpload = try uploads.canRename(beside: target, isFolder: isFolder)
+                if let left = uploads.takeTryLeft() { notRemoved(left) }
             }
             let landing = isPart ? parts.name(beside: target) : isUpload ? uploads.name(beside: target)
                 : replacing && !atomic ? Self.temporaryName(beside: target) : target
@@ -183,9 +187,7 @@ extension JobWorker {
                 if atomic { return }
                 if landing.isFileURL { removePart(landing); return }
                 // A server that does not answer is the usual reason for a cancel, so this is said then, too.
-                if !uploads.remove(landing) {
-                    job.notices.append(String(localized: "The unfinished copy could not be removed: \(landing.absoluteString)", comment: "%@ is a path"))
-                }
+                if !uploads.remove(landing) { notRemoved(landing) }
             }
             /// An upload of a folder that broke off: the file that is half there goes, the folder gets its name.
             func keepFolder() -> Bool {

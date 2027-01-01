@@ -25,9 +25,13 @@ final class UnfinishedUploads {
     private let note: URL
     private var number = 0
     private var entries: [Entry] = []
+    private var tryLeft: URL?
+    /// The folders that take uploads only. Not a note: its name has no process number.
+    private let dropBoxes: URL
 
     init(notes: URL = UnfinishedUploads.notes, connect: @escaping (URL) throws -> RemoteClient = { try RemoteSessions.client(for: $0) }) {
         note = notes.appendingPathComponent("\(getpid())-\(token)")
+        dropBoxes = notes.appendingPathComponent("Upload Only")
         self.connect = connect
     }
 
@@ -95,18 +99,26 @@ final class UnfinishedUploads {
             } catch { failure = error }
         }
         if (try? present(part)) == false, (try? present(target)) == true { return settled(part) }
-        if let failure { throw failure }
+        guard let failure else { return }
+        // Refused although it works in a folder above: the next upload here goes straight to its name.
+        if RemoteTree.isOfOneItem(failure), let isFolder = try? connect(part).stat(part.path).isDirectory {
+            Self.renames.withLock { $0[Self.place(of: target, isFolder: isFolder)] = false }
+        }
+        throw failure
     }
+
+    private static func place(of target: URL, isFolder: Bool) -> String { server(of: target, isFolder: isFolder) + target.deletingLastPathComponent().path }
+    private static func server(of target: URL, isFolder: Bool) -> String { (isFolder ? "d " : "f ") + (RemoteTarget(target)?.key ?? "") }
 
     /// What is known of folders: whether an item in them can be renamed.
     private static let renames = OSAllocatedUnfairLock(initialState: [String: Bool]())
+    static func forgetForTest() { renames.withLock { $0 = [:] } }
 
     /// Whether a hidden name can be used in the folder of `target`. Some servers take uploads and nothing else,
     /// some refuse names with a dot in front, some rename files but no folders. An empty item finds that out,
     /// before everything has been sent for nothing; the answer holds for the folders inside, too.
     func canRename(beside target: URL, isFolder: Bool) throws -> Bool {
-        let folder = target.deletingLastPathComponent()
-        let server = (isFolder ? "d " : "f ") + (RemoteTarget(target)?.key ?? "")
+        let folder = target.deletingLastPathComponent(), server = Self.server(of: target, isFolder: isFolder)
         let known = Self.renames.withLock { known -> Bool? in
             if let answer = known[server + folder.path] { return answer }
             var above = folder.path
@@ -117,6 +129,7 @@ final class UnfinishedUploads {
             return nil
         }
         if let known { return known }
+        if Self.readKept(dropBoxes).contains(server + folder.path) { return false }
         let first = name(beside: target), second = name(beside: target)
         do {
             let client = try connect(first)
@@ -132,11 +145,23 @@ final class UnfinishedUploads {
             guard RemoteTree.isOfOneItem(error) else { throw error }
             works = false
         }
-        _ = remove(works ? second : first)
         settled(works ? first : second)
+        if !remove(works ? second : first), !works {
+            // A folder that takes uploads and gives nothing back. The empty item stays there, so this is
+            // remembered for good: one is enough.
+            tryLeft = first
+            settled(first)
+            try? FileManager.default.createDirectory(at: dropBoxes.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? JSONEncoder().encode(Self.readKept(dropBoxes) + [server + folder.path]).write(to: dropBoxes, options: .atomic)
+        }
         Self.renames.withLock { $0[server + folder.path] = works }
         return works
     }
+
+    /// The empty item of the last `canRename`, when the server would not remove it. Handed out once.
+    func takeTryLeft() -> URL? { defer { tryLeft = nil }; return tryLeft }
+
+    private static func readKept(_ file: URL) -> [String] { (try? JSONDecoder().decode([String].self, from: Data(contentsOf: file))) ?? [] }
 
     // MARK: After a crash
 

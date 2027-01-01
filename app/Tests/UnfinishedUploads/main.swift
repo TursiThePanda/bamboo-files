@@ -128,6 +128,23 @@ do {
 }
 do {
     let server = Memory(), uploads = job(server)
+    server.noRename = true; server.noDelete = true
+    check(try !uploads.canRename(beside: url("/in/x", "box"), isFolder: false) && uploads.takeTryLeft() != nil && server.items.count == 1, "a folder that only takes uploads: the empty item that stays is told")
+    check(noteNames() == ["Upload Only"], "it is not tried to remove it again and again")
+    UnfinishedUploads.forgetForTest()   // the next start of the app
+    check(try !job(server).canRename(beside: url("/in/y", "box"), isFolder: false) && server.items.count == 1 && uploads.takeTryLeft() == nil, "the next start puts no second one there")
+}
+try? fm.removeItem(at: notes)
+do {
+    let server = Memory(), uploads = job(server)
+    _ = try uploads.canRename(beside: url("/a/x", "strict"), isFolder: false)
+    let target = url("/a/in/x", "strict"), part = uploads.name(beside: target)
+    server.items[part.path] = "new"; server.noRename = true
+    check(try uploads.canRename(beside: target, isFolder: false) && message { try uploads.rename(part, to: target) } != nil && uploads.remove(part), "a folder inside that is stricter: the first upload fails")
+    check(try !uploads.canRename(beside: target, isFolder: false) && uploads.canRename(beside: url("/a/y", "strict"), isFolder: false), "the next one goes straight to its name, only there")
+}
+do {
+    let server = Memory(), uploads = job(server)
     server.noDots = true
     check(try !uploads.canRename(beside: url("/a/x", "dots"), isFolder: false) && noteNames().isEmpty, "a server that refuses names with a dot in front")
     server.down = true
