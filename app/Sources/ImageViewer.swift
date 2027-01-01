@@ -611,7 +611,9 @@ final class ViewerModel: ObservableObject {
                     if FileManager.default.fileExists(atPath: target.path) {
                         throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: target.path])
                     }
-                    try FileManager.default.moveItem(at: url, to: target)
+                    RenameWork.shared.begin()   // to another disk it is a copy: quitting waits for it (#119)
+                    defer { RenameWork.shared.end() }
+                    try WholeMove.move(url, to: target, toPhone: Phones.contains(target), fromPhone: Phones.contains(url))
                 }
                 // The strip first, so the announcement of the undo step finds nothing left to do.
                 remove(url)

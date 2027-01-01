@@ -155,15 +155,17 @@ final class JobWorker: @unchecked Sendable {
 
     /// Moves whose copy is whole but whose original could not be removed completely, by the target.
     /// The copy counts: it is there for Undo, and the message is about the original (#56).
-    private var originalStays: [URL: String] = [:]
+    /// `undo`: what stays is a part of what was copied, so Undo may put the whole in its place. Not when it was
+    /// added or changed meanwhile (#115): that is nowhere else.
+    private var originalStays: [URL: (reason: String, undo: Bool)] = [:]
 
     /// The Undo step of an item that arrived; says so when its original could not be removed.
     private func placed(_ src: URL, _ target: URL, errors: inout [String]) {
         let stays = originalStays.removeValue(forKey: target)
-        job.transfers.append(FileUndo.Step(from: src, to: target, partOfItStays: stays != nil))
+        job.transfers.append(FileUndo.Step(from: src, to: target, partOfItStays: stays?.undo == true))
         if kind == .copy { job.marks[target] = FileUndo.mark(target) }
         if let stays {
-            errors.append("\(src.lastPathComponent): " + String(localized: "Everything was copied, but the original could not be removed completely. \(stays)", comment: "After a move to another disk; %@ is the reason, a sentence of its own"))
+            errors.append("\(src.lastPathComponent): " + String(localized: "Everything was copied, but the original could not be removed completely. \(stays.reason)", comment: "After a move to another disk; %@ is the reason, a sentence of its own"))
         }
     }
 
@@ -198,6 +200,8 @@ final class JobWorker: @unchecked Sendable {
             let direct = !replacing && Phones.contains(target)
             let landing = direct ? target : parts.name(beside: target)
             let original = kind == .move && replacing ? FileIdentity(src) : nil
+            // Taken before the first byte is read: what differs from it afterwards was not copied like that (#115).
+            let record = kind == .move ? SourceRecord(src, dates: !Phones.contains(src)) : nil
             do {
                 // Asked again, right before: copyfile would copy into a folder of that name, and it is not ours to remove.
                 if direct, FileUndo.exists(target) { throw UnfinishedCopies.NameTaken(name: target.lastPathComponent) }
@@ -227,12 +231,15 @@ final class JobWorker: @unchecked Sendable {
             report(force: true)
             // Only now, with everything copied: copy() throws when a single file failed. Links that a
             // phone cannot hold were left out: they stay, with the folders they are in (#3).
-            if kind == .move {
+            if let record {
                 if replacing, FileIdentity(src) != original { throw SameItem() }
                 if skippedLinks && !Self.isLink(src.path) {
-                    try SourceItems.compare(src, with: target).takeAway(from: LocalSource())
+                    try record.takeAway(src, arrivedAt: target, linksLeftOut: true)
                 } else {
-                    do { try fm.removeItem(at: src) } catch { originalStays[target] = error.localizedDescription }
+                    do { try record.takeAway(src, arrivedAt: target) } catch {
+                        let isPart = !(error is SourceRecord.Changed || error is SourceItems.Stayed || error is SourceItems.NotEmptied)
+                        originalStays[target] = (error.localizedDescription, isPart)
+                    }
                 }
             }
         }

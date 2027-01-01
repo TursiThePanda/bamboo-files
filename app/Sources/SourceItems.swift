@@ -81,28 +81,6 @@ struct SourceItems {
         }
     }
 
-    /// After a copy of the local folder `src` to `target` that left links out: what of it is there.
-    static func compare(_ src: URL, with target: URL) -> SourceItems {
-        var items = SourceItems()
-        var info = stat()
-        guard lstat(src.path, &info) == 0 else { return items }
-        switch info.st_mode & S_IFMT {
-        case S_IFLNK: items.skip(link: src.path)
-        case S_IFDIR:
-            guard isThere(target), let names = try? FileManager.default.contentsOfDirectory(atPath: src.path) else {
-                items.leave(src.path)
-                return items
-            }
-            items.arrived(folder: src.path)
-            for name in names.sorted() {
-                items.add(compare(src.appendingPathComponent(name), with: target.appendingPathComponent(name)))
-            }
-        default:
-            if isThere(target) { items.arrived(file: src.path) } else { items.leave(src.path) }
-        }
-        return items
-    }
-
     /// Something has this name (a link that points nowhere too).
     static func isThere(_ url: URL) -> Bool {
         var info = stat()

@@ -130,6 +130,37 @@ enum FolderMerge {
         return lstat(url.path, &info) == 0
     }
 
+    /// Report.txt beside report.txt in the source, one name at the destination. What has it came with this very
+    /// merge, so no rule about replacing older items applies to it: the second one stays in the source (#118).
+    struct NameClash: LocalizedError {
+        var errorDescription: String? {
+            String(localized: "Another item from the same folder already has this name at the destination. This one was left where it is.", comment: "After a merge of two folders; the name of the item stands before it")
+        }
+    }
+
+    private struct UsedNames {
+        // Two spellings of one accent are one name here: Swift takes them for equal.
+        private var exact: Set<String> = []
+        private var folded: Set<String> = []
+
+        private static func fold(_ name: String) -> String {
+            name.precomposedStringWithCanonicalMapping.folding(options: .caseInsensitive, locale: nil)
+        }
+
+        mutating func insert(_ name: String) {
+            exact.insert(name)
+            folded.insert(Self.fold(name))
+        }
+
+        /// The taken name is one of these. In other letter case it is one only when the destination does not list
+        /// the very name: a disk that tells upper and lower case apart has an older item of its own there.
+        func clash(with name: String, listed: () -> [String]?) -> Bool {
+            if exact.contains(name) { return true }
+            guard folded.contains(Self.fold(name)) else { return false }
+            return listed()?.contains(name) != true
+        }
+    }
+
     private static func walk(_ src: URL, _ dst: URL, move: Bool, _ hooks: Hooks, _ result: inout Result, depth: Int) -> Bool {
         if depth > maxDepth {
             result.errors.append("\(src.lastPathComponent): " + String(localized: "folders nested too deep (a link to itself?)"))
@@ -145,6 +176,8 @@ enum FolderMerge {
             return false
         }
         var complete = true
+        /// The names in the destination that this merge has put something under, or has merged a folder into.
+        var used = UsedNames()
         for name in names {
             if hooks.isCancelled() { result.cancelled = true; return false }
             let s = src.appendingPathComponent(name)
@@ -155,6 +188,7 @@ enum FolderMerge {
                     let target = try place()
                     if replacing { try hooks.replace(s, target) } else { try hooks.transfer(s, target) }
                     hooks.placed(s, target)
+                    used.insert(target.lastPathComponent)
                 } catch { failed(error) }
             }
             func failed(_ error: Error) {
@@ -175,7 +209,10 @@ enum FolderMerge {
             } else if hooks.same(s, d) {
                 hooks.left(s)
                 complete = false
+            } else if used.clash(with: name, listed: { try? hooks.list(dst) }) {
+                failed(NameClash())
             } else if hooks.isMergeable(s) && hooks.isMergeable(d) {
+                used.insert(name)
                 if !walk(s, d, move: move, hooks, &result, depth: depth + 1) { complete = false }
             } else {
                 switch hooks.decide(s, d) {

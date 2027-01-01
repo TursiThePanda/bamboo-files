@@ -74,12 +74,15 @@ enum KeychainItem {
          kSecAttrAccount as String: account]
     }
 
-    static func read(service: String, account: String) -> Data? {
+    static func read(service: String, account: String) -> Data? { reading(service: service, account: account).data }
+
+    /// `read` that tells an item that is not there from a Keychain that refused.
+    static func reading(service: String, account: String) -> KeychainReading {
         var q = query(service, account)
         q[kSecReturnData as String] = true
         var out: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess else { return nil }
-        return out as? Data
+        let status = SecItemCopyMatching(q as CFDictionary, &out)
+        return KeychainReading(status: status, data: out as? Data)
     }
 
     static func delete(service: String, account: String) {
