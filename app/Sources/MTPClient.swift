@@ -268,9 +268,8 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
     func createEmptyFile(_ path: String) throws { _ = try request(["touch", path]) }
     func removeRecursively(_ path: String) throws { _ = try request(["rm", path]) }
     func removeEmptyDirectory(_ path: String) throws {
-        // The raw listing: list() leaves out names it does not trust, and those count too.
-        guard try request(["list", path]).isEmpty else { throw RemoteError.connection(String(localized: "The folder is not empty.")) }
-        _ = try request(["rm", path])
+        // One request, never a list and then an rm: an rm takes along whatever has come in between (#120).
+        _ = try request(["rmdir", path])
     }
     func rename(_ from: String, to: String) throws { _ = try request(["mv", from, to]) }
     /// MTP keeps no Unix permissions.
@@ -392,6 +391,7 @@ final class MTPClient: @unchecked Sendable, RemoteClient {
             guard reply.count > 3 else { return RemoteError.connection(lost) }
             return RemoteError.connection(lost + " " + leftAs(reply[3]))
         case "nomove": return MTPCannotMove()
+        case "notempty": return RemoteError.connection(String(localized: "The folder is not empty."))
         case "left": return RemoteError.status(4, leftAs(message))
         case "changed": return RemoteError.status(4, String(localized: "The file was changed on the phone in the meantime, so it was not replaced."))
         case "exist": return RemoteError.status(4, String(localized: "An item with this name already exists on the phone."))

@@ -68,5 +68,24 @@ check "nothing else is left of the send" "Café.txt Sub cam.jpg empty.txt foto.j
 export FAKEPHONE_MEANWHILE=foto.jpg
 check "a file changed while it was to be replaced stays" "err	changed	$D/foto.jpg made by the person" "$(ask "put\t$T/new\t$D/foto.jpg" | tail -1) $(got "put\t$T/new\t$D/foto.jpg" $D/foto.jpg)"
 unset FAKEPHONE_MEANWHILE
+# A folder that is removed only when it is empty (#120).
+last() { ask "$1" | tail -1; }
+inside() { ask "$1\nlist\t$S" | grep "^e$(printf '\t')" | cut -f2 | sort | tr '\n' ' '; }
+check "an empty folder goes" "ok Café.txt empty.txt foto.jpg new.jpg " "$(last "rmdir\t$S") $(names "rmdir\t$S")"
+check "a full one stays, with all that is in it" "err	notempty	$S foto.jpg " "$(last "${P}rmdir\t$S") $(inside "${P}rmdir\t$S")"
+export FAKEPHONE_REFUSEFULL=1
+check "also on a phone that refuses a full folder" "err	notempty	$S foto.jpg " "$(last "${P}rmdir\t$S") $(inside "${P}rmdir\t$S")"
+check "a delete that was asked for still takes all of it" "ok Café.txt empty.txt foto.jpg new.jpg " "$(last "${P}rm\t$S") $(names "${P}rm\t$S")"
+unset FAKEPHONE_REFUSEFULL; export FAKEPHONE_LATE=cam.jpg
+check "a picture taken after the folder was listed stays" "err	notempty	$S made by the person" "$(last "list\t$S\nrmdir\t$S") $(got "list\t$S\nrmdir\t$S" $S/cam.jpg)"
+unset FAKEPHONE_LATE; export FAKEPHONE_UNREADABLE=foto.jpg
+check "what the phone counts but does not describe counts" "err	notempty	$S" "$(last "${P}list\t$S\nrmdir\t$S")"
+unset FAKEPHONE_UNREADABLE; export FAKEPHONE_NOHANDLES=1
+check "not known what is in it: it stays" "err	io	Could not read the folder. $ALL" "$(last "rmdir\t$S") $(names "rmdir\t$S")"
+for how in empty cut; do export FAKEPHONE_NOHANDLES=$how
+check "an answer that says nothing ($how) is not an empty folder" "err	io	Could not read the folder. foto.jpg " "$(last "${P}rmdir\t$S") $(inside "${P}rmdir\t$S")"; done
+unset FAKEPHONE_NOHANDLES
+check "a file is not a folder" "err	notdir	$D/foto.jpg $ALL" "$(last "rmdir\t$D/foto.jpg") $(names "rmdir\t$D/foto.jpg")"
+check "nor is a storage removed" "err	inval	A storage cannot be deleted." "$(last "rmdir\t/Internal")"
 [ $fails = 0 ] || { echo "$fails FAILED"; exit 1; }
 echo "all phone helper tests passed"
