@@ -145,8 +145,10 @@ final class UnfinishedCopies {
         }
     }
 
+    static func isBamboo(_ pid: pid_t) -> Bool { NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == AppIdentity.id }
+
     @MainActor static func cleanAfterCrash() {
-        let left = abandoned { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier == AppIdentity.id }
+        let left = abandoned(isRunning: isBamboo)
         guard !left.isEmpty else { return }
         Task.detached(priority: .utility) { clean(left) }
     }

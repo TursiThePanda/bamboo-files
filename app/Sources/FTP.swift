@@ -816,10 +816,21 @@ final class FTPClient: @unchecked Sendable, RemoteClient {
     }
 
     func rename(_ from: String, to: String) throws {
-        defer { forget(from, to) }
-        _ = try lock.withLock {
-            try begin("RNFR \(from)", [350])
-            try expect("RNTO \(to)", [250])
+        do {
+            _ = try lock.withLock {
+                try begin("RNFR \(from)", [350])
+                try expect("RNTO \(to)", [250])
+            }
+        } catch {
+            forget(from, to)
+            throw error
+        }
+        // Every upload ends with a rename: the folder must not be listed anew for each file of a merge.
+        known.withLock { known in
+            known = known.filter { entry in ![from, to].contains { entry.key == $0 || entry.key.hasPrefix($0 + "/") } }
+            let (old, new) = (Self.place(from), Self.place(to))
+            known[old.folder]?.names.remove(old.name)
+            known[new.folder]?.names.insert(new.name)
         }
     }
 

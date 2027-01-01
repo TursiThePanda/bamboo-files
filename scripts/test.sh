@@ -199,6 +199,13 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/remote-servers-tests"
 "$OUT/remote-servers-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/AppIdentity.swift" "$ROOT/app/Sources/UnfinishedCopies.swift" "$ROOT/app/Sources/UnfinishedUploads.swift" "$ROOT/app/Sources/RemoteTree.swift" "$ROOT/app/Sources/SourceItems.swift" \
+    "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/AskpassPolicy.swift" "$ROOT/app/Sources/AlertKeys.swift" \
+    "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Sources/RemoteSearch.swift" \
+    "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/UnfinishedUploads/main.swift" \
+    -o "$OUT/unfinished-uploads-tests"
+"$OUT/unfinished-uploads-tests"
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/RemoteSearch.swift" "$ROOT/app/Sources/RemoteClient.swift" "$ROOT/app/Sources/S3.swift" "$ROOT/app/Sources/FTP.swift" \
     "$ROOT/app/Sources/SFTP.swift" "$ROOT/app/Sources/Askpass.swift" "$ROOT/app/Sources/AskpassPolicy.swift" "$ROOT/app/Sources/AlertKeys.swift" "$ROOT/app/Sources/S3ServerCopy.swift" "$ROOT/app/Sources/Security.swift" \
     "$ROOT/app/Sources/SafeReplace.swift" "$ROOT/app/Tests/RemoteServers/Stubs.swift" "$ROOT/app/Tests/RemoteServers/Loopback.swift" "$ROOT/app/Tests/RemoteSearch/main.swift" \
