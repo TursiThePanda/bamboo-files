@@ -22,6 +22,10 @@ final class JobWorker: @unchecked Sendable {
     private var applyToAll = ConflictMemory()
     /// The "For all" rule chosen in the conflict dialog; it decides what it can before the dialog.
     private var conflictRule: ConflictRule?
+    /// The rule was chosen in a question that said that Replace deletes for good.
+    private var ruleToldNoTrash = false
+    /// The question about the item that is being replaced said that it is deleted for good (#242).
+    private var replacesForGood = false
 
     init(job: FileJob) {
         self.job = job
@@ -444,11 +448,14 @@ final class JobWorker: @unchecked Sendable {
     /// cannot decide is asked. `incoming` and `existing` give the item as the dialog shows it; with
     /// `false` a folder is not walked for its size.
     func resolveConflict(_ target: URL, incoming: (_ deep: Bool) -> ConflictSide, existing: (_ deep: Bool) -> ConflictSide, merge: Bool = false, noTrash: Bool = false, inMerge: Bool = false) -> ConflictChoice {
+        // What an earlier answer decides for good was said for good, and what is asked now says it.
+        replacesForGood = noTrash
         if let rule = conflictRule {
             if merge { return .merge }
             let a = incoming(false), b = existing(false)
             if !a.isDirectory, !b.isDirectory, let outcome = rule.outcome(incoming: a, existing: b) {
-                return outcome == .replace ? .replace : .skip
+                let choice = outcome == .replace ? ConflictChoice.replace : .skip
+                if ConflictMemory.holds(choice, noTrash: noTrash, told: ruleToldNoTrash) { return choice }
             }
         }
         // A folder on one side only (or on both, where they cannot merge) is never decided by an
@@ -458,7 +465,7 @@ final class JobWorker: @unchecked Sendable {
             && (try? a.url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
             && (try? b.url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
         let mixed = ConflictMemory.isMixed(merge: merge, incomingIsFolder: a.isDirectory, existingIsFolder: b.isDirectory, bothPackages: packages, noTrash: noTrash)
-        if let all = applyToAll.answer(merge: merge, mixed: mixed) { return all }
+        if let all = applyToAll.answer(merge: merge, mixed: mixed, noTrash: noTrash) { return all }
         // Gathered here, off the main thread: a folder is walked for its size (capped, and it
         // stops when the job is cancelled).
         let incoming = incoming(true), existing = existing(true)
@@ -530,14 +537,23 @@ final class JobWorker: @unchecked Sendable {
                 pickedAny = true
             }
         }
-        if choice != .cancel, pickedAny { conflictRule = picked }
-        if all && choice != .cancel { applyToAll.remember(choice, merge: merge, mixed: mixed) }
+        if choice != .cancel, pickedAny {
+            // A rule that only stood there from before, with Skip or Keep Both clicked, agrees to nothing.
+            ruleToldNoTrash = picked == conflictRule ? ruleToldNoTrash || (noTrash && choice == .replace) : noTrash
+            conflictRule = picked
+        }
+        if all && choice != .cancel { applyToAll.remember(choice, merge: merge, mixed: mixed, noTrash: noTrash) }
         return choice
     }
 
     /// Whether Replace can put `url` in a Trash, asked before the question so that it says what will happen.
     /// Only its address was looked at, so on a mounted share Return deleted the old file for good (#116).
     func hasTrash(_ url: URL) -> Bool { url.isFileURL && VolumeTrash.exists(for: url) }
+
+    /// The question spoke of the Trash, and the disk has none after all. Nothing was deleted (#242).
+    private struct NoTrash: LocalizedError {
+        var errorDescription: String? { String(localized: "It was not replaced: the existing item could not be moved to the Trash, because this place has none. Nothing was deleted.") }
+    }
 
     func removeForReplace(_ url: URL) throws {
         // As with a delete (#105): what is on a disk mounted there would go with it.
@@ -552,7 +568,9 @@ final class JobWorker: @unchecked Sendable {
             }
         } catch let error as CocoaError where error.code == .featureUnsupported {
             // The volume has no Trash (most network shares). Any other error (no permission, a
-            // locked file) is reported instead: deleting for good is not what was asked.
+            // locked file) is reported instead: deleting for good is not what was asked. Nor is it
+            // where the question promised the Trash.
+            guard replacesForGood else { throw NoTrash() }
             var info = stat()
             let isFolder = lstat(url.path, &info) == 0 && info.st_mode & S_IFMT == S_IFDIR
             do { try FileManager.default.removeItem(at: url) } catch {

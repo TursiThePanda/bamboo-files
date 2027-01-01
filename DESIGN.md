@@ -43,7 +43,7 @@ The goal is a native Mac app that works like a cross between Windows Explorer an
 - One or two panes, switched with a toolbar button.
 - Quick Look on the space bar.
 - Drag and drop within the app and to and from other apps.
-- Copy and move with a queue window: progress, speed, pause, cancel, and a dialog when a name already exists (replace, skip, keep both, apply to all).
+- Copy and move with a queue window: progress, speed, pause, cancel, and a dialog when a name already exists (replace, skip, keep both, apply to all). Replace deletes for good only after a question that said so (#242): "Apply to all" and the "For all" rule remember whether their question spoke of the Trash or not, and ask again at the first place without one. A rule that only stood in that question while Skip was clicked agrees to nothing. Where the disk refuses the Trash after the question promised it, the old item stays and the error says so.
 - Context menu with the usual actions: open with, rename, duplicate, compress, move to Trash, copy path, show info, new folder, new file.
 - Hidden files toggle (⌘⇧.).
 - Sorting in every view: name, date modified, created, added, size, kind (and date last opened in Recents), ascending or descending. Sort By in the View button of the header, in the View menu and in the context menu of the folder, column headers in the details view. Remembered. Extra date columns are shown or hidden from the header's right-click menu.
