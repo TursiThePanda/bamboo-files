@@ -46583,6 +46583,46 @@
           }
         }
       }
+    },
+    "It was not replaced: the existing item could not be moved to the Trash, because this place has none. Nothing was deleted." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položka nebyla nahrazena: stávající položku nešlo přesunout do koše, protože toto místo žádný nemá. Nic se nesmazalo."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht ersetzt: Das vorhandene Objekt konnte nicht in den Papierkorb gelegt werden, weil dieser Ort keinen hat. Es wurde nichts gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha reemplazado: el ítem existente no se ha podido trasladar a la Papelera porque este lugar no tiene. No se ha eliminado nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Élément non remplacé : l’élément existant n’a pas pu être placé dans la corbeille, car cet endroit n’en a pas. Rien n’a été supprimé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non sostituito: l’elemento esistente non è stato spostato nel Cestino perché questo posto non ne ha uno. Non è stato eliminato nulla."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie zastąpiono: istniejącej rzeczy nie udało się przenieść do Kosza, ponieważ to miejsce go nie ma. Niczego nie usunięto."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
