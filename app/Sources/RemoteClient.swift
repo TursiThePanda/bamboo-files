@@ -225,7 +225,16 @@ extension SFTPClient: RemoteClient {
 
 /// The live client for any server address (sftp://, s3:// or ftp://).
 enum RemoteSessions {
+    /// Told of every client that is handed out. Set once, at the start.
+    nonisolated(unsafe) static var onClient: (@Sendable (URL, RemoteClient) -> Void)?
+
     static func client(for url: URL) throws -> RemoteClient {
+        let client = try session(for: url)
+        onClient?(url, client)
+        return client
+    }
+
+    private static func session(for url: URL) throws -> RemoteClient {
         switch url.scheme?.lowercased() {
         case "sftp": return try SFTPSessions.shared.client(for: url)
         case "s3": return try S3Sessions.shared.client(for: url)

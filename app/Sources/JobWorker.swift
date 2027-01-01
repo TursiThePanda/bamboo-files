@@ -37,6 +37,10 @@ final class JobWorker: @unchecked Sendable {
 
     /// Temporary names on this Mac's disks for what is not complete yet.
     let parts = UnfinishedCopies()
+    /// The same on a server.
+    let uploads = UnfinishedUploads()
+    /// The file on a server that an upload is writing, until it is whole.
+    var cutOff: String?
 
     /// Takes an unfinished copy away. When that does not work it is said, also after Cancel.
     func removePart(_ part: URL) {
@@ -52,7 +56,7 @@ final class JobWorker: @unchecked Sendable {
     }
 
     func run() -> Result {
-        defer { parts.finished() }
+        defer { parts.finished(); uploads.finished() }
         if kind == .compress { return compress() }
         if kind == .extract { return extract() }
         if kind == .convert { return convertImages() }

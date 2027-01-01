@@ -102,7 +102,7 @@ extension JobWorker {
                 }
             }
             guard replacing else { return }
-            do { leftover(try swapIn(landing.path, for: target.path, on: { try client(target) }, slow: slow)) } catch {
+            do { leftover(try swapIn(landing.path, for: target, on: { try client(target) }, slow: slow)) } catch {
                 let stranded = error as? SafeReplace.Stranded
                 if back() {
                     if let stranded { throw SafeReplace.Stranded(path: src.path, old: stranded.old, underlying: stranded.underlying) }
@@ -132,6 +132,7 @@ extension JobWorker {
         }
         func send(_ src: URL, at wanted: URL, replacing: Bool) throws -> RemoteMerge.Sent {
             var target = wanted
+            cutOff = nil
             // An edited file goes back into its place: it keeps its permissions and its owner, and a
             // link to it stays a link.
             var edited: RemoteAttributes?
@@ -168,10 +169,31 @@ extension JobWorker {
             // What comes to this Mac gets its name when it is complete (#59), except on a phone, where a
             // rename may be a copy.
             let isPart = target.isFileURL && (replacing || !Phones.contains(target))
-            let landing = isPart ? parts.name(beside: target) : replacing && !atomic ? Self.temporaryName(beside: target) : target
+            func notRemoved(_ url: URL) {
+                job.notices.append(String(localized: "The unfinished copy could not be removed: \(url.absoluteString)", comment: "%@ is a path"))
+            }
+            // So does what goes to an SFTP or FTP server (#117). S3 shows an object only when it is whole, and
+            // the phone helper has temporary names of its own.
+            var isUpload = target.isSFTP || target.isFTP
+            if isUpload, !replacing {
+                var isDir: ObjCBool = false
+                let isFolder = try src.isFileURL ? fm.fileExists(atPath: src.path, isDirectory: &isDir) && isDir.boolValue : client(src).stat(src.path).isDirectory
+                isUpload = try uploads.canRename(beside: target, isFolder: isFolder)
+                if let left = uploads.takeTryLeft() { notRemoved(left) }
+            }
+            let landing = isPart ? parts.name(beside: target) : isUpload ? uploads.name(beside: target)
+                : replacing && !atomic ? Self.temporaryName(beside: target) : target
             func removeLanding() {
                 if atomic { return }
-                if landing.isFileURL { removePart(landing) } else { try? client(landing).removeRecursively(landing.path) }
+                if landing.isFileURL { removePart(landing); return }
+                // A server that does not answer is the usual reason for a cancel, so this is said then, too.
+                if !uploads.remove(landing) { notRemoved(landing) }
+            }
+            /// An upload of a folder that broke off: the file that is half there goes, the folder gets its name.
+            func keepFolder() -> Bool {
+                guard (try? client(landing).stat(landing.path).isDirectory) == true else { return false }
+                if let cutOff, (try? client(landing).removeRecursively(cutOff)) == nil, (try? client(landing).isPresent(cutOff)) != false { return false }
+                return (try? uploads.rename(landing, to: target)) != nil
             }
             /// Writes an edited file into the one on the server. Not stopped by Cancel: half of the new
             /// content in the file is what must not happen.
@@ -207,6 +229,7 @@ extension JobWorker {
                         // whole new version is on this Mac.
                         guard let edited, !edited.isDirectory, !atomic, !job.cancelRequested, Self.isRefusal(error),
                               (try? present(landing)) == false else { throw error }
+                        uploads.settled(landing)
                         try writeInto(edited, using: nil)
                         return .copied {}
                     }
@@ -244,11 +267,14 @@ extension JobWorker {
                         try swapIn(landing, for: target)
                     } else if let edited, try mustStay(edited, landing.path, on: client(landing)) || isLink {
                         try writeInto(edited, using: landing.path)
+                        if (try? client(landing).isPresent(landing.path)) == false { uploads.settled(landing) }
                     } else {
-                        leftover(try swapIn(landing.path, for: target.path, on: { try client(target) }, slow: slowSwap))
+                        leftover(try swapIn(landing.path, for: target, on: { try client(target) }, slow: slowSwap))
+                        uploads.settled(landing)
                     }
                 }
                 if isPart, !replacing { try UnfinishedCopies.rename(landing, to: target) }
+                if isUpload, !replacing { try uploads.rename(landing, to: target) }
                 if kind == .copy, !items.left.isEmpty {
                     errors.append("\(src.lastPathComponent): " + String(localized: "Some items could not be copied: \(SourceItems.names(items.left, items.reasons))", comment: "%@ is a list of file names"))
                 }
@@ -267,6 +293,7 @@ extension JobWorker {
                 let cancelled = error is Cancelled || job.cancelRequested
                 if error is SafeReplace.Stranded || error is SafeReplace.HalfWritten {
                     if isPart { removeUnlessKept(landing, error) }
+                    uploads.settled(landing)
                     throw error
                 }
                 if cancelled || replacing { removeLanding() } else if isPart {
@@ -274,6 +301,8 @@ extension JobWorker {
                     var isDir: ObjCBool = false
                     let isFolder = fm.fileExists(atPath: landing.path, isDirectory: &isDir) && isDir.boolValue
                     if error is UnfinishedCopies.NameTaken || !isFolder || (try? UnfinishedCopies.rename(landing, to: target)) == nil { removeLanding() }
+                } else if isUpload, error is UnfinishedCopies.NameTaken || !keepFolder() {
+                    removeLanding()
                 }
                 if cancelled { throw Cancelled() }
                 throw error
@@ -417,7 +446,8 @@ extension JobWorker {
     /// take the name, the old one gets it back. `client` is asked for each step: the connection may
     /// drop between two of them, and the way back then needs a new one. Returns where the old item
     /// is when it could not be removed.
-    private func swapIn(_ new: String, for old: String, on client: () throws -> RemoteClient, slow: Bool) throws -> String? {
+    private func swapIn(_ new: String, for target: URL, on client: () throws -> RemoteClient, slow: Bool) throws -> String? {
+        let old = target.path
         if slow {
             let server = try client()
             let wasFile = (try? server.stat(old).isDirectory) == false
@@ -425,8 +455,10 @@ extension JobWorker {
             try SafeReplace.swapIn(new, for: old, on: server) { wasFile && (try? client().isPresent(old)) == true }
             return nil
         }
-        let folder = (old as NSString).deletingLastPathComponent
-        let aside = (folder == "/" ? "" : folder) + "/.bamboo-replaced-\(UUID().uuidString)"
+        // Noted only until this returns: after a crash the old item comes back, otherwise the message says where it is.
+        let hidden = uploads.aside(for: target)
+        defer { uploads.settled(hidden) }
+        let aside = hidden.path
         func isThere(_ path: String) -> Bool? {
             if let known = try? client().isPresent(path) { return known }
             return try? client().isPresent(path)
@@ -529,8 +561,10 @@ extension JobWorker {
             if isLink { items.add(inside, through: local.path) } else { items.arrived(folder: local.path); items.add(inside) }
         } else {
             let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+            cutOff = remote
             try client.upload(local, to: remote, mode: setMode || !(client is FTPClient) ? mode & 0o7777 : 0) { fileProgress($0) }
             if !job.cancelRequested {
+                cutOff = nil
                 fileDone(size)
                 items.arrived(file: local.path)
             }
