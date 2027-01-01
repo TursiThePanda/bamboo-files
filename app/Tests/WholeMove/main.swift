@@ -99,6 +99,36 @@ do {
     check(!names(there).contains { $0 == "half" || $0.hasPrefix(UnfinishedCopies.prefix) }, "and leaves nothing behind")
 }
 
+// A folder with what makes a copy difficult: a tag, a link, a hidden file, a locked and a read-only folder.
+do {
+    let src = root.appendingPathComponent("odd"), dst = there.appendingPathComponent("odd")
+    for f in ["locked", "readonly"] { try fm.createDirectory(at: src.appendingPathComponent(f), withIntermediateDirectories: true); try Data(f.utf8).write(to: src.appendingPathComponent(f + "/in.txt")) }
+    try Data("h".utf8).write(to: src.appendingPathComponent(".hidden"))
+    try fm.createSymbolicLink(atPath: src.appendingPathComponent("link").path, withDestinationPath: "nowhere")
+    try (src.appendingPathComponent(".hidden") as NSURL).setResourceValue(["Red"], forKey: .tagNamesKey)
+    try fm.setAttributes([.modificationDate: old], ofItemAtPath: src.appendingPathComponent(".hidden").path)
+    chmod(src.appendingPathComponent("readonly").path, 0o555)
+    chflags(src.appendingPathComponent("locked").path, UInt32(UF_IMMUTABLE))
+    defer { for u in [src, dst] { chflags(u.appendingPathComponent("locked").path, 0); chmod(u.appendingPathComponent("readonly").path, 0o755) } }
+    try WholeMove.copy(src, to: dst, notes: notes)
+    var info = stat(), mode = stat()
+    lstat(dst.appendingPathComponent("locked").path, &info); lstat(dst.appendingPathComponent("readonly").path, &mode)
+    check(names(dst) == names(src) && text(dst.appendingPathComponent("locked/in.txt")) == "locked" && text(dst.appendingPathComponent("readonly/in.txt")) == "readonly",
+          "a folder with a locked and a read-only folder in it arrives whole")
+    check(info.st_flags & UInt32(UF_IMMUTABLE) != 0 && mode.st_mode & 0o777 == 0o555, "they are locked and read-only again")
+    check((try? fm.destinationOfSymbolicLink(atPath: dst.appendingPathComponent("link").path)) == "nowhere", "a link stays a link")
+    let hidden = dst.appendingPathComponent(".hidden")
+    check((try? hidden.resourceValues(forKeys: [.tagNamesKey]))?.tagNames == ["Red"] && (try? fm.attributesOfItem(atPath: hidden.path)[.modificationDate] as? Date) == old, "tags and dates come along")
+}
+
+// A share may refuse an attribute (an SMB share does, com.apple.provenance on a hidden name): only that is passed over.
+do {
+    let watch = CopyWatch()
+    check(watch.failed(what: COPYFILE_COPY_XATTR, code: EACCES, source: nil) == COPYFILE_CONTINUE && watch.failure == nil, "an attribute that is refused does not end the copy")
+    check(watch.failed(what: COPYFILE_RECURSE_FILE, code: EACCES, source: nil) == COPYFILE_QUIT && watch.failure?.code == EACCES, "a file that is refused does")
+    check(watch.failed(what: COPYFILE_COPY_DATA, code: ENOSPC, source: nil) == COPYFILE_QUIT && watch.failure?.code == EACCES, "and the first reason is the one that is told")
+}
+
 // One disk: a plain rename, the item keeps its number.
 do {
     let src = try make("same.txt"), dst = there.appendingPathComponent("same.txt")
