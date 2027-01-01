@@ -317,51 +317,34 @@ final class JobWorker: @unchecked Sendable {
         // A phone (MTP) keeps file contents only. Droidmount's file system accepts permissions
         // and extended attributes and drops them, so copies to a phone send the data alone, and
         // copies from it take the data and dates (there is nothing else to read).
-        // COPYFILE_CLONE brings "never follow a link" and "never write over a file" with it; the
-        // phone copies ask for both by name. Without them a link inside a folder arrived as a
-        // copy of whatever it points to, a large folder included.
         let flags: copyfile_flags_t
         var from = src
-        copyFailure = nil
+        watch = CopyWatch()
         skipLinks = false
         skippedLinks = false
-        unlocked = [:]
         if Phones.contains(dst) {
             flags = copyfile_flags_t(COPYFILE_DATA | COPYFILE_RECURSIVE | COPYFILE_NOFOLLOW_SRC | COPYFILE_EXCL)
             // A phone has no links: the ones inside a folder are left out, and a link picked on
             // its own is meant and sends what it points to (the same rule as for servers).
             skipLinks = true
             if Self.isLink(src.path) { from = src.resolvingSymlinksInPath() }
-        } else if Phones.contains(src) {
-            flags = copyfile_flags_t(COPYFILE_DATA | COPYFILE_STAT | COPYFILE_RECURSIVE | COPYFILE_NOFOLLOW_SRC | COPYFILE_EXCL)
         } else {
-            flags = copyfile_flags_t(COPYFILE_ALL | COPYFILE_RECURSIVE | COPYFILE_CLONE)
+            flags = CopyWatch.flags(fromPhone: Phones.contains(src))
         }
         let rc = copyfile(from.path, dst.path, state, flags)
         let code = errno
         // The caller sees the cancel and removes what was written.
         if job.cancelRequested { return }
-        if let failure = copyFailure {
-            // Name the file inside a folder that failed, not only the folder.
-            var text = NSError(domain: NSPOSIXErrorDomain, code: Int(failure.code)).localizedDescription
-            if let path = failure.path, path != from.path {
-                let inside = path.hasPrefix(from.path + "/") ? String(path.dropFirst(from.path.count + 1)) : (path as NSString).lastPathComponent
-                text = "\(inside): \(text)"
-            }
-            throw NSError(domain: NSPOSIXErrorDomain, code: Int(failure.code), userInfo: [NSLocalizedDescriptionKey: text])
-        }
-        if rc != 0 { throw NSError(domain: NSPOSIXErrorDomain, code: Int(code == 0 ? EIO : code)) }
+        try watch.check(rc, code, from: from)
     }
 
     private var fileStartBytes: Int64 = 0
-    /// The first error copyfile reported for the copy that is running, with the file it was on.
-    private var copyFailure: (code: Int32, path: String?)?
+    /// Errors and locked folders of the copy that is running.
+    private var watch = CopyWatch()
     /// Leave links inside a folder out (copies to a phone).
     private var skipLinks = false
     /// The copy that ran last left at least one link out.
     private var skippedLinks = false
-    /// Copied folders whose lock was taken off, or that were made writable, while their contents arrive, with what they had.
-    private var unlocked: [String: (flags: UInt32, mode: mode_t)] = [:]
 
     private static func isLink(_ path: UnsafePointer<CChar>) -> Bool {
         var info = stat()
@@ -371,35 +354,8 @@ final class JobWorker: @unchecked Sendable {
     fileprivate func progress(what: Int32, stage: Int32, state: copyfile_state_t?, source: UnsafePointer<CChar>?, target: UnsafePointer<CChar>?) -> Int32 {
         // Read first: after anything else here, or after copyfile returns, errno may belong to another call.
         let code = errno
-        // A locked folder: copyfile locks the new folder as soon as it has made it, and then
-        // nothing can be put into it. The lock comes off until the folder is full. (copyfile
-        // sets it again on the way out of the folder; the line below is for when it does not.)
-        // The same for a folder that is read-only.
-        if stage == COPYFILE_FINISH, let target {
-            if what == COPYFILE_RECURSE_DIR {
-                var info = stat()
-                let locks = UInt32(UF_IMMUTABLE | UF_APPEND)
-                if lstat(target, &info) == 0, info.st_flags & locks != 0 || info.st_mode & S_IRWXU != S_IRWXU {
-                    if info.st_flags & locks != 0 { chflags(target, info.st_flags & ~locks) }
-                    if info.st_mode & S_IRWXU != S_IRWXU { chmod(target, info.st_mode & 0o7777 | S_IRWXU) }
-                    unlocked[String(cString: target)] = (info.st_flags, info.st_mode & 0o7777)
-                }
-            } else if what == COPYFILE_RECURSE_DIR_CLEANUP, let had = unlocked.removeValue(forKey: String(cString: target)) {
-                chmod(target, had.mode)
-                chflags(target, had.flags)
-            }
-        }
-        if stage == COPYFILE_ERR {
-            // An attribute the target disk cannot hold is dropped, as Finder does: the contents
-            // still arrive. (If copyfile counts it as a failure of the file, that comes as an
-            // error of its own.)
-            if what == COPYFILE_COPY_XATTR { return COPYFILE_CONTINUE }
-            // Anything else ends this copy. "Continue" here made copyfile carry on and report
-            // success, so a move then deleted source files that had never arrived, and on a full
-            // disk it tried the same file again for ever.
-            if copyFailure == nil { copyFailure = (code == 0 ? EIO : code, source.map { String(cString: $0) }) }
-            return COPYFILE_QUIT
-        }
+        watch.folder(what: what, stage: stage, target: target)
+        if stage == COPYFILE_ERR { return watch.failed(what: what, code: code, source: source) }
         while job.pauseRequested && !job.cancelRequested { Thread.sleep(forTimeInterval: 0.2) }
         if job.cancelRequested { return COPYFILE_QUIT }
         if skipLinks, what == COPYFILE_RECURSE_FILE, stage == COPYFILE_START, let source, Self.isLink(source) {
@@ -734,8 +690,8 @@ final class JobWorker: @unchecked Sendable {
                     try fm.moveItem(at: output, to: work)
                 } else {
                     // To another disk a move is a copy, and it fails at the end when a read-only folder
-                    // cannot be emptied (#55). The service deletes its own folder.
-                    try fm.copyItem(at: output, to: work)
+                    // cannot be emptied (#55). The service deletes its own folder. Not copyItem: see WholeMove.copy.
+                    try CopyWatch.copy(output, to: work)
                 }
                 return .ok
             } catch { return .failed(error.localizedDescription) }

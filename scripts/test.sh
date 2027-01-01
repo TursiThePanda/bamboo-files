@@ -191,7 +191,7 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     -o "$OUT/source-record-tests"
 "$OUT/source-record-tests" "$OUT"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
-    "$ROOT/app/Sources/AppIdentity.swift" "$ROOT/app/Sources/UnfinishedCopies.swift" "$ROOT/app/Sources/SourceItems.swift" "$ROOT/app/Sources/SourceRecord.swift" "$ROOT/app/Sources/WholeMove.swift" "$ROOT/app/Tests/WholeMove/main.swift" \
+    "$ROOT/app/Sources/AppIdentity.swift" "$ROOT/app/Sources/UnfinishedCopies.swift" "$ROOT/app/Sources/SourceItems.swift" "$ROOT/app/Sources/SourceRecord.swift" "$ROOT/app/Sources/CopyWatch.swift" "$ROOT/app/Sources/WholeMove.swift" "$ROOT/app/Tests/WholeMove/main.swift" \
     -o "$OUT/whole-move-tests"
 "$OUT/whole-move-tests" "$OUT"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \

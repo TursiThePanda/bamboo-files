@@ -21,17 +21,18 @@ enum WholeMove {
             return
         }
         let record = SourceRecord(source, dates: !fromPhone)
-        try copy(source, to: target, notes: notes)
+        try copy(source, to: target, fromPhone: fromPhone, notes: notes)
         do { try record.takeAway(source, arrivedAt: target) } catch { throw OriginalStays(reason: error.localizedDescription) }
     }
 
     /// Throws without leaving anything at `target`, also when something else has that name by then.
-    static func copy(_ source: URL, to target: URL, notes: URL = UnfinishedCopies.notes) throws {
+    static func copy(_ source: URL, to target: URL, fromPhone: Bool = false, notes: URL = UnfinishedCopies.notes) throws {
         let parts = UnfinishedCopies(notes: notes)
         defer { parts.finished() }
         let part = parts.name(beside: target)
         do {
-            try FileManager.default.copyItem(at: source, to: part)
+            // Not FileManager's copyItem: on some shares it fails for a hidden name, over an attribute nobody needs.
+            try CopyWatch.copy(source, to: part, fromPhone: fromPhone)
             try UnfinishedCopies.rename(part, to: target)
         } catch {
             if !UnfinishedCopies.remove(part) { parts.removeLater() }
