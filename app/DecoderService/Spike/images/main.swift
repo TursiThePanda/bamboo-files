@@ -55,7 +55,7 @@ if let first = pictures.first, let data = try? Data(contentsOf: first), data.cou
 for pic in pictures {
     let out = URL(fileURLWithPath: tmp + "/turned-" + pic.lastPathComponent)
     let was = DecoderClient.imageInfo(pic)?[kCGImagePropertyOrientation] as? Int ?? 1
-    if let t = DecoderClient.imageInfo(pic)?[DecoderClient.typeKey] as? String, ["public.jpeg", "public.heic", "public.png", "public.tiff"].contains(t) {
+    if let t = DecoderClient.imageInfo(pic)?[DecoderClient.typeKey] as? String, ["public.jpeg", "public.heic", "public.png", "public.tiff", "com.adobe.photoshop-image"].contains(t) {
         let next = was == 6 ? 8 : 6
         check(DecoderClient.rotateImage(pic, to: out, orientation: next), "\(pic.lastPathComponent): rotate written")
         check((DecoderClient.imageInfo(out)?[kCGImagePropertyOrientation] as? Int) == next, "\(pic.lastPathComponent): turned file carries orientation \(next)")
@@ -82,6 +82,41 @@ do {
     }
 }
 check(!DecoderClient.rotateImage(garbage,to: URL(fileURLWithPath: tmp + "/g-out"), orientation: 6), "garbage file: rotate refused")
+// #124: the turned file holds the original, so Undo can give it back byte for byte. ImageIO drops a video
+// stored behind a HEIC (a motion photo): such a picture is refused and stays as it was. In a JPEG the
+// video stays.
+func turnAndBack(_ source: URL, _ name: String, refused: Bool = false) {
+    let file = URL(fileURLWithPath: tmp + "/back-" + name)
+    guard let data = try? Data(contentsOf: source), (try? data.write(to: file)) != nil else { check(false, "\(name): copied"); return }
+    let was = DecoderClient.imageInfo(file)?[kCGImagePropertyOrientation] as? Int ?? 1, next = was == 6 ? 8 : 6
+    do {
+        let t = now()
+        let back = try PictureTurn.turn(file, isSame: { true }, write: { DecoderClient.rotateImage(file, to: $0, orientation: next) },
+                                        looksRight: { (DecoderClient.imageInfo($0)?[kCGImagePropertyOrientation] as? Int) == next })
+        let took = ms(now() - t)
+        check(!refused && (DecoderClient.imageInfo(file)?[kCGImagePropertyOrientation] as? Int) == next, "\(name): turned (\(back.keptBytes) of \(data.count) bytes kept, \(Int(took)) ms)")
+        check(try PictureTurn.restore(file, from: back, isSame: { true }) && (try? Data(contentsOf: file)) == data, "\(name): Undo gives the original byte for byte")
+    } catch PictureTurn.Failure.wouldLose {
+        check(refused && (try? Data(contentsOf: file)) == data, "\(name): refused, something would be lost; the file stays as it was")
+    } catch { check(false, "\(name): \(error)") }
+}
+for pic in pictures { turnAndBack(pic, pic.lastPathComponent) }
+for pic in pictures where ["jpg", "jpeg", "heic"].contains(pic.pathExtension.lowercased()) {
+    guard var data = try? Data(contentsOf: pic) else { continue }
+    let video = 3_000_000
+    data.append(contentsOf: withUnsafeBytes(of: UInt32(video + 8).bigEndian) { Data($0) } + Data("mpvd".utf8) + Data(repeating: 0x5a, count: video))
+    let motion = URL(fileURLWithPath: tmp + "/motion-" + pic.lastPathComponent)
+    try? data.write(to: motion)
+    turnAndBack(motion, motion.lastPathComponent, refused: pic.pathExtension.lowercased() == "heic")
+}
+// Convert Image… writes the same way.
+if let pic = pictures.first {
+    let png = URL(fileURLWithPath: tmp + "/converted.png"), jpg = URL(fileURLWithPath: tmp + "/converted.jpg")
+    check(DecoderClient.convertImage(pic, to: png, format: "public.png", quality: 1, maxPixels: 100, stripMetadata: false) == 0
+          && DecoderClient.decodeImage(png, maxPixels: 4096).map { max($0.width, $0.height) } == 100, "converted to PNG, 100 pixels")
+    check(DecoderClient.convertImage(garbage, to: jpg, format: "public.jpeg", quality: 0.8, maxPixels: 0, stripMetadata: true) == 1, "garbage file: convert fails")
+    check(DecoderClient.convertImage(pic, to: png, format: "public.png", quality: 1, maxPixels: 0, stripMetadata: false) == 1, "a taken name: convert never writes over it")
+}
 // Animated GIFs: all pictures with their delays; a file over the picture limit gives nil (the
 // viewer then shows the first picture); a still GIF gives nil.
 func makeGIF(frames: Int, size: Int, delay: Double, to path: String) -> URL {
@@ -121,6 +156,23 @@ if let first = pictures.first {
     t = now()
     check(DecoderClient.imageInfo(first) != nil, "after 8 stalls: next picture answers")
     check(ms(now() - t) < 1000, "after 8 stalls: answered within 1 s (took \(Int(ms(now() - t))) ms)")
+}
+// #129: another call's timeout drops the connection while a rotate waits in the service. The rotate is
+// tried again and answers; the first request still runs later. It must not write into the file the app
+// has by then (in the app: the user's picture). The file is overwritten here to see a late write.
+if let pic = pictures.first(where: { (DecoderClient.imageInfo($0)?[DecoderClient.typeKey] as? String) == "public.jpeg" }) {
+    let out = URL(fileURLWithPath: tmp + "/late.jpg")
+    let blocker = Thread { _ = DecoderClient.stall(seconds: 4, timeout: 1) }
+    blocker.start()
+    try? await Task.sleep(nanoseconds: 300_000_000)
+    let t = now()
+    check(DecoderClient.rotateImage(pic, to: out, orientation: 6), "rotate behind a stalled call: written by the second try")
+    print("     answered after \(Int(ms(now() - t))) ms")
+    if let h = try? FileHandle(forWritingTo: out) {   // the same file, not a new one
+        try? h.truncate(atOffset: 0); try? h.write(contentsOf: Data("the user's picture".utf8)); try? h.close()
+    }
+    try? await Task.sleep(nanoseconds: 6_000_000_000)
+    check((try? Data(contentsOf: out)) == Data("the user's picture".utf8), "rotate behind a stalled call: the late first try does not write into the file")
 }
 // BAM-31: a strip of thumbnails (60 at once) next to the picture the user opened must all
 // answer.

@@ -91,6 +91,12 @@ swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/PictureOpener.swift" "$ROOT/app/Tests/PictureOpener/main.swift" \
     -o "$OUT/picture-opener-tests"
 "$OUT/picture-opener-tests"
+
+# #124: what the decoder service wrote replaces a picture only when the original can be made from it again
+swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
+    "$ROOT/app/Sources/PictureTurn.swift" "$ROOT/app/Tests/PictureTurn/main.swift" \
+    -o "$OUT/picture-turn-tests"
+"$OUT/picture-turn-tests"
 swiftc $SWIFTC_EXTRA -swift-version 6 -target arm64-apple-macos26.0 \
     "$ROOT/app/Sources/NumberedName.swift" "$ROOT/app/Tests/NumberedName/main.swift" \
     -o "$OUT/numbered-name-tests"

@@ -294,14 +294,67 @@ enum DecoderClient {
     /// The most pictures the app takes from one animation (the service caps them too).
     static let maxFrames = 1000
 
-    /// Has the service write `url`'s picture with `orientation` into `output` (a file the app
-    /// made); true when it reports the whole file written.
+    /// A file for one try of a call that writes. It has no name from the start, so nothing is left of it
+    /// whatever happens, and only this try's request can reach it.
+    private final class Scratch: @unchecked Sendable {
+        let forService: FileHandle
+        private let fd: Int32
+
+        init?() {
+            let path = NSTemporaryDirectory() + "bamboo-decoder-" + UUID().uuidString
+            fd = Darwin.open(path, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
+            guard fd >= 0 else { return nil }
+            let other = Darwin.open(path, O_WRONLY | O_CLOEXEC | O_NOFOLLOW)
+            unlink(path)
+            guard other >= 0 else { Darwin.close(fd); return nil }
+            forService = FileHandle(fileDescriptor: other, closeOnDealloc: true)
+        }
+
+        deinit { if fd >= 0 { Darwin.close(fd) } }
+
+        /// false: nothing is in it, or the disk did not take it.
+        func copy(to output: FileHandle) -> Bool {
+            var buffer = [UInt8](repeating: 0, count: 1 << 20), at: off_t = 0
+            do {
+                while true {
+                    let n = pread(fd, &buffer, buffer.count, at)
+                    guard n >= 0 else { return false }
+                    if n == 0 { break }
+                    try output.write(contentsOf: buffer[0..<n])
+                    at += off_t(n)
+                }
+                guard at > 0 else { return false }
+                try output.synchronize()
+                return true
+            } catch { return false }
+        }
+    }
+
+    /// A call that writes a file. Every try writes into one of its own: when another call's timeout
+    /// drops the connection, the first request may still run in the service after the second one has
+    /// answered, and it wrote into the file that had become the user's picture by then (#129).
+    /// `output` gets a copy, a file the service never had a handle on (#124).
+    private static func write<T: Sendable>(to output: FileHandle, timeout: Double, isWritten: (T) -> Bool,
+                                           _ body: (DecoderProtocol, FileHandle, @escaping @Sendable (T?) -> Void) -> Void) -> T? {
+        for _ in 0..<2 {
+            guard let scratch = Scratch() else { return nil }
+            let (value, outcome) = attempt(timeout: timeout) { p, done in body(p, scratch.forService, done) }
+            if let value { return !isWritten(value) || scratch.copy(to: output) ? value : nil }
+            if outcome != .failed { return nil }
+        }
+        return nil
+    }
+
+    /// Has the service write `url`'s picture with `orientation`, and puts it into `output` (a file the
+    /// app made); true when all of it is there. What is in it is the service's word alone.
     nonisolated static func rotateImage(_ url: URL, to output: URL, orientation: Int) -> Bool {
         guard let file = open(url) else { return false }
         let fd = Darwin.open(output.path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0o600)
         guard fd >= 0 else { return false }
         let out = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        let ok: Bool? = call(timeout: 60) { p, done in p.rotateImage(of: file, to: out, orientation: orientation) { done($0) } }
+        let ok: Bool? = write(to: out, timeout: 60, isWritten: { $0 }) { p, scratch, done in
+            p.rotateImage(of: file, to: scratch, orientation: orientation) { done($0) }
+        }
         withExtendedLifetime(file) {}
         withExtendedLifetime(out) {}
         return ok == true
@@ -318,8 +371,8 @@ enum DecoderClient {
         var original = stat()
         if stat(url.path, &original) == 0 { _ = fchmod(fd, original.st_mode & 0o777) }
         let out = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        let r: Int? = call(timeout: 120) { p, done in
-            p.convertImage(of: file, to: out, format: format, quality: quality, maxPixels: maxPixels, stripMetadata: stripMetadata) { done($0) }
+        let r: Int? = write(to: out, timeout: 120, isWritten: { $0 == 0 }) { p, scratch, done in
+            p.convertImage(of: file, to: scratch, format: format, quality: quality, maxPixels: maxPixels, stripMetadata: stripMetadata) { done($0) }
         }
         withExtendedLifetime(file) {}
         withExtendedLifetime(out) {}
