@@ -160,7 +160,7 @@ struct MainView: View {
             // the header went into the » menu (David, 2026-12-06). The minimum is stated here.
             .frame(minWidth: detailMinWidth, minHeight: Self.detailMinHeight)
         }
-        .background(WindowTitle(tab: window.activeTab))
+        .background(WindowTitle(tab: window.activeTab, hasSheet: window.hasSheet))
         .background(WindowAccessor { w in
             NavigationGestures.register(w, model: window)
             // The same minimum on the window itself, so a drag and macOS's tiling both stop at
@@ -247,7 +247,9 @@ struct MainView: View {
             }
         }
         .onChange(of: window.dualPane) { _, now in storedDualPane = now }
-        .focusedSceneValue(\.windowModel, window)
+        // While a sheet is open the menus have no window to act on: F6 moved the very files that the
+        // rename sheet was about (#125).
+        .focusedSceneValue(\.windowModel, window.hasSheet ? nil : window)
         // Controls take the folder colour too, so the whole app matches the folders.
         .tint(Color(nsColor: iconTint.color))
     }
@@ -317,11 +319,12 @@ extension MainView {
 
 private struct WindowTitle: View {
     @ObservedObject var tab: TabModel
+    let hasSheet: Bool
     @ObservedObject private var servers = ServerStore.shared
     @ObservedObject private var names = LocalNames.shared
     var body: some View {
         Color.clear.navigationTitle(tab.title).navigationSubtitle(tab.url.displayPath)
-            .focusedSceneValue(\.menuState, MenuState(tab))
+            .focusedSceneValue(\.menuState, hasSheet ? nil : MenuState(tab))
     }
 }
 
