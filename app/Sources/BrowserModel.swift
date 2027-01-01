@@ -728,6 +728,13 @@ final class WindowModel: ObservableObject {
     }
     /// Set when the window closes: the model outlives it, with its panes and tabs.
     var isClosed = false
+    /// The window that shows this model (NavigationGestures.register).
+    weak var shownIn: NSWindow?
+    /// A sheet is open over the window. The menus are told through this; a command that runs asks `unlessSheet`.
+    @Published var hasSheet = false
+    /// The model for a command that acts on the files and tabs, nil while a sheet is open over them.
+    /// Asked when the command runs: a menu can still hold what it was made with.
+    var unlessSheet: WindowModel? { shownIn?.attachedSheet == nil ? self : nil }
     @Published var showConnectSheet = false
     @Published var batchRename: BatchRenameRequest?
     @Published var editingServer: Server?

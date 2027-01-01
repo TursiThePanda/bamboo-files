@@ -17,6 +17,7 @@ enum NavigationGestures {
         // Closed windows leave nothing behind.
         models = models.filter { $0.value.window != nil && $0.value.model != nil }
         models[ObjectIdentifier(window)] = WeakModel(window: window, model: model)
+        model.shownIn = window
         install()
     }
 
@@ -37,6 +38,19 @@ enum NavigationGestures {
     private static func install() {
         guard !installed else { return }
         installed = true
+
+        // Any sheet over a browser window, also one of the system's, turns the menu commands off. Looked at
+        // after the notice: before it the sheet is not there yet, and SwiftUI may be updating its views.
+        for name in [NSWindow.willBeginSheetNotification, NSWindow.didEndSheetNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
+                guard let window = note.object as? NSWindow else { return }
+                Task { @MainActor in
+                    guard let model = windowModel(for: window) else { return }
+                    let now = window.attachedSheet != nil
+                    if model.hasSheet != now { model.hasSheet = now }
+                }
+            }
+        }
 
         NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
             MainActor.assumeIsolated { wheelSideways(event) || handleScroll(event) } ? nil : event

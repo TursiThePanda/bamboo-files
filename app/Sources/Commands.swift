@@ -11,6 +11,9 @@ struct MenuState: Equatable {
     let tab: ObjectIdentifier
     let url: URL
     let selection: Set<URL>
+    /// How many of them the list holds. After a batch rename the new names are selected before the
+    /// list has them, and the menus stayed without a selection once it did.
+    let selectedCount: Int
     let viewMode: ViewMode
     let grouping: GroupKey?
     /// Columns is dimmed where there is no path (a search on a server is told by this alone).
@@ -23,6 +26,7 @@ struct MenuState: Equatable {
         self.tab = ObjectIdentifier(tab)
         url = tab.url
         selection = tab.selection
+        selectedCount = tab.selectedItems.count
         viewMode = tab.shownMode
         grouping = tab.grouping
         canShowColumns = tab.canShowColumns
@@ -53,10 +57,11 @@ enum TextEditing {
 }
 
 /// Menu bar commands. They act on the window in front. With no browser window in front
-/// (Settings, Get Info, Help or no window) every item stays in its place, dimmed (Apple's
-/// guidelines: disable a command instead of hiding it).
+/// (Settings, Get Info, Help or no window), and while a sheet is open over it, every item stays in
+/// its place, dimmed (Apple's guidelines: disable a command instead of hiding it).
 struct BambooCommands: Commands {
-    @FocusedValue(\.windowModel) private var window
+    @FocusedValue(\.windowModel) private var front
+    private var window: WindowModel? { front?.unlessSheet }
     @FocusedValue(\.menuState) private var state
     @Environment(\.openWindow) private var openWindow
 
@@ -100,7 +105,7 @@ struct BambooCommands: Commands {
                 .disabled(window == nil || window?.activeTab.isVirtual == true)
             Divider()
             // Everything the context menus offer is in the menu bar too (Apple's guidelines).
-            FileCommands(window: window, state: state)
+            FileCommands(front: window, state: state)
             Divider()
             Button { window?.connect() } label: { Label("Connect to Server…", systemImage: "network") }
                 .keyboardShortcut("k")
@@ -218,7 +223,7 @@ struct BambooCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
-            ViewCommands(window: window, state: state)
+            ViewCommands(front: window, state: state)
         }
     }
 
@@ -247,7 +252,8 @@ private struct EmptyTrashCommand: View {
 /// File menu: what can be done with the selected items. Finder keeps these in File; Edit is
 /// for the clipboard.
 private struct FileCommands: View {
-    let window: WindowModel?
+    let front: WindowModel?
+    private var window: WindowModel? { front?.unlessSheet }
     /// Worked out when it is asked for, so a command acts on the pane that is active when it is chosen.
     private var tab: TabModel? { window?.activeTab }
     /// Not read: a change of it is what rebuilds this menu content (see MenuState).
@@ -418,17 +424,17 @@ private struct OtherPaneCommands: View {
 
     var body: some View {
         Button {
-            if let o = window.otherTab { FileQueue.shared.copy(urls, to: o.url) }
+            if let o = window.unlessSheet?.otherTab { FileQueue.shared.copy(urls, to: o.url) }
         } label: { Self.copyLabel }
             .keyboardShortcut(Self.f5, modifiers: [])
             .disabled(urls.isEmpty || window.otherTab == nil)
         Button {
-            if let o = window.otherTab { FileQueue.shared.move(urls, to: o.url) }
+            if let o = window.unlessSheet?.otherTab { FileQueue.shared.move(urls, to: o.url) }
         } label: { Self.moveLabel }
             .keyboardShortcut(Self.f6, modifiers: [])
             .disabled(urls.isEmpty || window.otherTab == nil)
         Button {
-            if let o = window.otherTab { FileQueue.shared.extract(urls.filter(ArchiveFormat.isArchive), to: o.url) }
+            if let o = window.unlessSheet?.otherTab { FileQueue.shared.extract(urls.filter(ArchiveFormat.isArchive), to: o.url) }
         } label: { Self.extractLabel }
             .disabled(window.otherTab?.url.isFileURL != true || !urls.contains(where: ArchiveFormat.isArchive))
     }
@@ -449,7 +455,8 @@ private struct OtherPaneCommands: View {
 
 /// View menu items that follow the active tab and the settings.
 private struct ViewCommands: View {
-    let window: WindowModel?
+    let front: WindowModel?
+    private var window: WindowModel? { front?.unlessSheet }
     /// Worked out when it is asked for, so a command acts on the pane that is active when it is chosen.
     private var tab: TabModel? { window?.activeTab }
     /// Not read: a change of it is what rebuilds this menu content (see MenuState).
@@ -528,8 +535,8 @@ private struct PaneToggles: View {
     @AppStorage("showPreview") private var showPreview = false
 
     var body: some View {
-        Toggle(isOn: $window.dualPane) { Label("Two Panes", systemImage: ViewActions.Symbol.twoPanes) }.keyboardShortcut("2", modifiers: [.command, .option])
-        Button("Switch Pane") { window.switchPane() }
+        Toggle(isOn: Binding(get: { window.dualPane }, set: { window.unlessSheet?.dualPane = $0 })) { Label("Two Panes", systemImage: ViewActions.Symbol.twoPanes) }.keyboardShortcut("2", modifiers: [.command, .option])
+        Button("Switch Pane") { window.unlessSheet?.switchPane() }
             .keyboardShortcut("`", modifiers: .control)
             .disabled(!window.dualPane)
         Toggle(isOn: $showPreview) { Label("Preview", systemImage: ViewActions.Symbol.preview) }.keyboardShortcut("p", modifiers: [.command, .option])
