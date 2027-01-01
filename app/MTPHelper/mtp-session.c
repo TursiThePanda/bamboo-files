@@ -16,6 +16,7 @@
  *   mkdir <path>             -> ok
  *   touch <path>             -> ok              (new empty file)
  *   rm <path>                -> ok              (folders with their contents)
+ *   rmdir <path>             -> ok              (a folder with nothing in it; otherwise err notempty)
  *   mv <from> <to>           -> ok              (rename and/or move)
  *   get <path> <local file>  -> p <bytes> ... ok
  *   thumb <path> <local file> -> t <bytes> <milliseconds> ok   (the thumbnail the phone keeps
@@ -39,6 +40,7 @@
  * touch, mv, put: an item whose name differs only in upper and lower case is there; the message is its name),
  * nomove (mv: the phone does not move this object; it is where it was, under its old name, and can be
  * copied instead), left (mv: it broke off in between; the message is the name the item has now),
+ * notempty (rmdir: the folder has something in it, all of it is still there),
  * nothumb (the phone answered that it has no thumbnail for this object), nopartial, nooffset64
  * (range only, see above). Any other failure of
  * a thumb request is io: it may pass, so it must not be remembered as "has none".
@@ -553,6 +555,49 @@ static void do_rm(const char *path)
     ok();
 }
 
+/* Whether the phone counts anything in a folder, asked of the phone now: 0 nothing, 1 something, -1 it
+ * does not say. The count, not children(): a list leaves out objects that the phone says nothing about.
+ * The answer is read here, because ptp_getobjecthandles() makes 0 objects of a missing or cut off one:
+ * only the number 0 and nothing after it means an empty folder. */
+static int anything_in(uint32_t storage, uint32_t handle)
+{
+    PTPContainer ask = { .Code = PTP_OC_GetObjectHandles, .Param1 = storage, .Param2 = 0, .Param3 = handle, .Nparam = 3 };
+    unsigned char *data = NULL;
+    unsigned int len = 0;
+    uint16_t rc = ptp_transaction((PTPParams *) g_dev->params, &ask, PTP_DP_GETDATA, 0, &data, &len);
+    int r = -1;
+    if (rc == PTP_RC_OK && data && len >= 4) {
+        int none = !data[0] && !data[1] && !data[2] && !data[3];
+        r = !none ? 1 : len == 4 ? 0 : -1;
+    }
+    free(data);
+    return r;
+}
+
+/* Removes a folder that has nothing in it (#120). Android (AOSP) does not refuse to delete a full folder, it
+ * deletes everything in it (deletePath in MtpUtils.cpp); other makers may do either. So the count right before the delete is the only
+ * guard. Never remove_object(), which empties a folder that the phone would not delete. */
+static void do_rmdir(const char *path)
+{
+    place_t p;
+    const char *code;
+    if (resolve(path, &p, 0, GUARD, &code)) { fail(code, path); return; }
+    if (p.handle == ROOT || p.storage_index < 0) { err("inval", "A storage cannot be deleted."); return; }
+    if (!p.folder) { err("notdir", path); return; }
+    cache_drop(p.storage, p.handle);
+    int full = anything_in(p.storage, p.handle);
+    if (full < 0) { fail("io", "Could not read the folder."); return; }
+    if (full) { err("notempty", path); return; }
+    LIBMTP_Clear_Errorstack(g_dev);
+    int r = LIBMTP_Delete_Object(g_dev, p.handle);
+    cache_drop(p.storage, p.parent);
+    if (r == 0) { ok(); return; }
+    LIBMTP_Clear_Errorstack(g_dev);
+    /* A phone that does refuse: something came into the folder after the count. */
+    if (anything_in(p.storage, p.handle) > 0) { err("notempty", path); return; }
+    fail("io", "Could not delete it.");
+}
+
 static int same_but_case(const char *a, const char *b)
 {
     CFStringRef x = CFStringCreateWithCString(NULL, a, kCFStringEncodingUTF8);
@@ -1013,6 +1058,7 @@ int main(int argc, char **argv)
         else if (!strcmp(op, "mkdir") && n >= 2) do_mkdir(f[1]);
         else if (!strcmp(op, "touch") && n >= 2) do_touch(f[1]);
         else if (!strcmp(op, "rm") && n >= 2) do_rm(f[1]);
+        else if (!strcmp(op, "rmdir") && n >= 2) do_rmdir(f[1]);
         else if (!strcmp(op, "mv") && n >= 3) do_mv(f[1], f[2]);
         else if (!strcmp(op, "get") && n >= 3) do_get(f[1], f[2]);
         else if (!strcmp(op, "thumb") && n >= 3) do_thumb(f[1], f[2]);

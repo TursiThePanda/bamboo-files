@@ -27,6 +27,7 @@ while IFS=$'\\t' read -r op a b c d; do
     list) [[ $a == /unsafe* ]] && { print "e\\t../evil\\tf\\t1\\t1"; print "e\\ta/b\\tf\\t1\\t1"; print "e\\tfine\\tf\\t1\\t1"; print ok; continue }
       while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; sleep 0.3; print "e\\tx\\tf\\t1\\t1"; print ok ;;
     rm) while [[ $a == /gate* && ! -e $log.go ]]; do sleep 0.02; done; print ok ;;
+    rmdir) [[ $a == /full* ]] && print "err\\tnotempty\\t$a" || print ok ;;
     stat) print "e\\tx\\tf\\t1\\t1"; print ok ;;
     thumb)
       case $a in
@@ -259,7 +260,19 @@ do {
 }
 
 check(MTPClient.isReadOnly("list") && MTPClient.isReadOnly("stat") && MTPClient.isReadOnly("storages"), "reads may be cut off")
-check(!["rm", "mv", "mkdir", "touch", "put", "get", "frobnicate"].contains(where: MTPClient.isReadOnly), "everything else holds, unknown kinds too")
+check(!["rm", "rmdir", "mv", "mkdir", "touch", "put", "get", "frobnicate"].contains(where: MTPClient.isReadOnly), "everything else holds, unknown kinds too")
+
+// Removing a folder that should be empty is one request; the helper decides, and a full one stays (#120).
+do {
+    let c = try makeClient()
+    try c.removeEmptyDirectory("/empty")
+    check(started() == ["rmdir /empty"], "one request, no list and no rm: \(started())")
+    var said = ""
+    do { try c.removeEmptyDirectory("/full") } catch { said = error.localizedDescription }
+    check(said == "The folder is not empty.", "a full folder: \(said)")
+    check(started() == ["rmdir /empty", "rmdir /full"], "and nothing else is sent: \(started())")
+    c.close()
+}
 
 // A thumbnail whose row has scrolled away is dropped before it reaches the phone.
 do {

@@ -8,7 +8,12 @@
  * folder with the parent 0 (the top of the storage is 0xFFFFFFFF, but 0 for a move and in libmtp's send).
  * FAKEPHONE_NOMOVE=1: every move is refused. FAKEPHONE_DROP=<name>: the cable is pulled when an object
  * is to get that name. FAKEPHONE_PERSON=<name>: the person changes that file in DCIM on the phone, or makes it,
- * when the storages are asked for once more ("storages"); FAKEPHONE_MEANWHILE=<name>: while a file is sent. */
+ * when the storages are asked for once more ("storages"); FAKEPHONE_MEANWHILE=<name>: while a file is sent.
+ * A delete of a folder takes everything in it along without a word, as Android does (deletePath in MtpUtils.cpp);
+ * FAKEPHONE_REFUSEFULL=1: this phone refuses a full one. FAKEPHONE_LATE=<name>: an app on the phone saves that file
+ * into DCIM/Sub right after the folder was listed. FAKEPHONE_UNREADABLE=<name>: the phone counts that object but
+ * says nothing about it, and libmtp then leaves it out of the list without an error. FAKEPHONE_NOHANDLES=1: it
+ * does not say what is in a folder; =empty: it says OK and sends nothing; =cut: the numbers break off. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -41,10 +46,9 @@ static obj_t *add(uint32_t parent, const char *name, int folder, const char *dat
     abort();
 }
 
-static void person(const char *name)
+static void person_in(uint32_t dcim, const char *name)
 {
     if (!name) return;
-    uint32_t dcim = o[0].id;
     for (int i = 0; i < 64; i++) if (o[i].used && o[i].parent == dcim && !strcasecmp(o[i].name, name)) {
         snprintf(o[i].data, sizeof o[i].data, "%s", "made by the person");
         o[i].size = strlen(o[i].data);
@@ -52,6 +56,8 @@ static void person(const char *name)
     }
     add(dcim, name, 0, "made by the person");
 }
+static void person(const char *name) { person_in(o[0].id, name); }
+static uint32_t sub(void) { for (int i = 0; i < 64; i++) if (o[i].used && !strcmp(o[i].name, "Sub")) return o[i].id; return 0; }
 
 void LIBMTP_Init(void)
 {
@@ -80,6 +86,8 @@ LIBMTP_file_t *LIBMTP_Get_Files_And_Folders(LIBMTP_mtpdevice_t *d, uint32_t cons
     LIBMTP_file_t *list = NULL;
     if (gone) return NULL;
     for (int i = 0; i < 64; i++) if (o[i].used && o[i].parent == (parent == LIBMTP_FILES_AND_FOLDERS_ROOT ? TOP : parent)) {
+        const char *mute = getenv("FAKEPHONE_UNREADABLE");
+        if (mute && !strcmp(mute, o[i].name)) continue;
         LIBMTP_file_t *f = LIBMTP_new_file_t();
         f->item_id = o[i].id;
         if (!*o[i].seen) { snprintf(o[i].seen, sizeof o[i].seen, "%s", o[i].name); o[i].seensize = o[i].size; }
@@ -89,6 +97,7 @@ LIBMTP_file_t *LIBMTP_Get_Files_And_Folders(LIBMTP_mtpdevice_t *d, uint32_t cons
         f->next = list;
         list = f;
     }
+    if (parent == sub()) person_in(parent, getenv("FAKEPHONE_LATE"));
     return list;
 }
 int smtpfs_list_children_batched(LIBMTP_mtpdevice_t *d, uint32_t s, uint32_t p, smtpfs_entry_t **e, int *n) { (void) d; (void) s; (void) p; (void) e; (void) n; return -1; }
@@ -96,7 +105,32 @@ void smtpfs_settle_after_cancel(LIBMTP_mtpdevice_t *d) { (void) d; }
 void smtpfs_free_entries(smtpfs_entry_t *e, int n) { for (int i = 0; i < n; i++) free(e[i].name); free(e); }
 
 uint32_t LIBMTP_Create_Folder(LIBMTP_mtpdevice_t *d, char *name, uint32_t parent, uint32_t s) { (void) d; (void) s; return parent == 0 ? 0 : add(parent == 0xFFFFFFFFu ? TOP : parent, name, 1, "")->id; }
-int LIBMTP_Delete_Object(LIBMTP_mtpdevice_t *d, uint32_t id) { (void) d; obj_t *x = get(id); if (!x) return -1; x->used = 0; return 0; }
+/* GetObjectHandles only: how many, then their numbers, as they come over the cable. */
+uint16_t ptp_transaction(PTPParams *p, PTPContainer *ask, uint16_t flags, uint64_t sendlen, unsigned char **data, unsigned int *len)
+{
+    (void) p; (void) sendlen;
+    const char *how = getenv("FAKEPHONE_NOHANDLES");
+    *data = NULL;
+    *len = 0;
+    if (gone || ask->Code != PTP_OC_GetObjectHandles || flags != PTP_DP_GETDATA || (how && !strcmp(how, "1"))) return PTP_RC_GeneralError;
+    if (how && !strcmp(how, "empty")) return PTP_RC_OK;
+    uint32_t *h = calloc(65, sizeof *h);
+    for (int i = 0; i < 64; i++) if (o[i].used && o[i].parent == ask->Param3) { h[0]++; h[h[0]] = o[i].id; }
+    *data = (unsigned char *) h;
+    *len = how ? 2 : 4 * (h[0] + 1);
+    return PTP_RC_OK;
+}
+int LIBMTP_Delete_Object(LIBMTP_mtpdevice_t *d, uint32_t id)
+{
+    obj_t *x = get(id);
+    if (!x || gone) return -1;
+    for (int i = 0; i < 64; i++) if (o[i].used && o[i].parent == id) {
+        if (getenv("FAKEPHONE_REFUSEFULL")) return -1;
+        LIBMTP_Delete_Object(d, o[i].id);
+    }
+    x->used = 0;
+    return 0;
+}
 static void replace_at(obj_t *x, uint32_t parent, const char *name)
 {
     for (int i = 0; i < 64; i++)
