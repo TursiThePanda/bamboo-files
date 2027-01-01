@@ -46503,6 +46503,86 @@
           }
         }
       }
+    },
+    "The picture was not rotated: the new file did not come out right." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrázek nebyl otočen: nový soubor nevyšel správně."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bild wurde nicht gedreht: Die neue Datei ist fehlerhaft."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La imagen no se ha rotado: el archivo nuevo no ha salido bien."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’image n’a pas été pivotée : le nouveau fichier est incorrect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’immagine non è stata ruotata: il nuovo file non è riuscito bene."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz nie został obrócony: nowy plik jest nieprawidłowy."
+          }
+        }
+      }
+    },
+    "The picture was not rotated: something else in the file would be lost or changed, for example a video stored with the photo." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrázek nebyl otočen: v souboru by se ztratilo nebo změnilo i něco jiného, například video uložené s fotkou."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bild wurde nicht gedreht: In der Datei würde noch etwas anderes verloren gehen oder geändert, zum Beispiel ein mit dem Foto gespeichertes Video."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La imagen no se ha rotado: se perdería o cambiaría algo más en el archivo, por ejemplo un vídeo guardado con la foto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’image n’a pas été pivotée : autre chose dans le fichier serait perdu ou modifié, par exemple une vidéo enregistrée avec la photo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’immagine non è stata ruotata: nel file andrebbe perso o cambierebbe qualcos’altro, per esempio un video salvato con la foto."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz nie został obrócony: w pliku zostałoby utracone lub zmienione coś jeszcze, na przykład film zapisany razem ze zdjęciem."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

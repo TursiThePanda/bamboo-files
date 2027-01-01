@@ -23,26 +23,26 @@ enum ImageViewer {
     /// its target, and the viewer may be closed by the time ⌘Z is pressed in the browser.
     private static let undoTarget = UndoTarget()
 
+    /// What the next undo or redo of one rotation needs. Filled in when the turn before it is done,
+    /// which is after the step was registered.
+    private final class WayBack { var original: OriginalPicture? }
+
     /// Registers Edit > Undo for a rotation (and, while undoing, the redo) and shows the file again.
-    static func rotated(_ url: URL, clockwise: Bool, stamp: FileStamp? = nil, in given: UndoManager? = nil) {
-        model?.refresh(url, stamp: stamp)
+    static func rotated(_ url: URL, clockwise: Bool, turned: ImageFile.Turned, in given: UndoManager? = nil) {
+        model?.refresh(url, stamp: turned.stamp)
         guard let manager = given ?? FileUndo.current else { return }
+        let back = WayBack()
+        back.original = turned.original
+        registerBack(url, clockwise: !clockwise, back, in: manager)
+    }
+
+    private static func registerBack(_ url: URL, clockwise: Bool, _ back: WayBack, in manager: UndoManager) {
         manager.registerUndo(withTarget: undoTarget) { _ in
             MainActor.assumeIsolated {
                 // The redo must be registered while the undo runs, so it is registered first and
                 // the file is turned after.
-                registerOnly(url, clockwise: !clockwise, in: manager)
-                turnBack(url, clockwise: !clockwise)
-            }
-        }
-        manager.setActionName(String(localized: "Rotate"))
-    }
-
-    private static func registerOnly(_ url: URL, clockwise: Bool, in manager: UndoManager) {
-        manager.registerUndo(withTarget: undoTarget) { _ in
-            MainActor.assumeIsolated {
-                registerOnly(url, clockwise: !clockwise, in: manager)
-                turnBack(url, clockwise: !clockwise)
+                registerBack(url, clockwise: !clockwise, back, in: manager)
+                turnBack(url, clockwise: clockwise, back)
             }
         }
         manager.setActionName(String(localized: "Rotate"))
@@ -52,9 +52,14 @@ enum ImageViewer {
     /// seconds, and an earlier rotation may still be writing: the window must not freeze for it.
     /// It waits for the undo steps before it: with the picture just coming back from the Trash, a
     /// turn that ran at once found no file and said that it cannot be rotated.
-    private static func turnBack(_ url: URL, clockwise: Bool) {
+    private static func turnBack(_ url: URL, clockwise: Bool, _ back: WayBack) {
         let turn = FileUndo.afterEarlierSteps(on: [url]) { () -> Result<FileStamp?, Error> in
-            do { return .success(try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }) } catch { return .failure(error) }
+            let original = back.original
+            do {
+                let turned = try await offMainBlocking { try ImageFile.turnBack(url, clockwise: clockwise, original: original) }
+                back.original = turned.original
+                return .success(turned.stamp)
+            } catch { return .failure(error) }
         }
         Task { @MainActor in
             switch await turn.value {
@@ -80,15 +85,14 @@ enum ImageViewer {
     /// together for Edit > Undo, so one ⌘Z undoes the batch. A failure is shown once.
     static func rotateFiles(_ urls: [URL], clockwise: Bool) {
         Task { @MainActor in
-            var done: [(url: URL, stamp: FileStamp?)] = []
+            var done: [(url: URL, turned: ImageFile.Turned)] = []
             var failure: (URL, Error)?
             for url in urls {
                 do {
-                    let stamp = try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }
-                    done.append((url, stamp))
+                    done.append((url, try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }))
                 } catch { failure = failure ?? (url, error) }
             }
-            for one in done { rotated(one.url, clockwise: clockwise, stamp: one.stamp) }
+            for one in done { rotated(one.url, clockwise: clockwise, turned: one.turned) }
             if let (url, error) = failure {
                 Alerts.error(String(localized: "Could not rotate “\(url.lastPathComponent)”", comment: "%@ is a file name"), error)
             }
@@ -500,9 +504,9 @@ final class ViewerModel: ObservableObject {
         let turn = Task { () -> FileStamp? in
             let before = await earlier?.value
             do {
-                let stamp = try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }
-                ImageViewer.rotated(url, clockwise: clockwise, stamp: stamp)
-                return stamp
+                let turned = try await offMainBlocking { try ImageFile.rotate(url, clockwise: clockwise) }
+                ImageViewer.rotated(url, clockwise: clockwise, turned: turned)
+                return turned.stamp
             } catch {
                 message = error.localizedDescription
                 return before ?? nil
@@ -902,57 +906,57 @@ enum ImageFile {
         return ring[(i + (clockwise ? 1 : 3)) % 4]
     }
 
-    /// Copies every extended attribute the turned copy does not have yet.
-    nonisolated private static func copyAttributes(from source: URL, to target: URL) {
-        let size = listxattr(source.path, nil, 0, XATTR_NOFOLLOW)
-        guard size > 0 else { return }
-        var names = [CChar](repeating: 0, count: size)
-        guard listxattr(source.path, &names, size, XATTR_NOFOLLOW) == size else { return }
-        for name in names.split(separator: 0).map({ String(decoding: $0.map { UInt8(bitPattern: $0) }, as: UTF8.self) }) {
-            guard getxattr(target.path, name, nil, 0, 0, XATTR_NOFOLLOW) < 0 else { continue }
-            let length = getxattr(source.path, name, nil, 0, 0, XATTR_NOFOLLOW)
-            guard length >= 0 else { continue }
-            var value = [UInt8](repeating: 0, count: length)
-            guard getxattr(source.path, name, &value, length, 0, XATTR_NOFOLLOW) == length else { continue }
-            setxattr(target.path, name, value, length, 0, XATTR_NOFOLLOW)
-        }
-    }
-
-    enum Failure: LocalizedError {
-        case unsupported
-        var errorDescription: String? { String(localized: "This kind of picture cannot be rotated without re-saving it.") }
-    }
-
     /// One rotation writes at a time: two at once would both read the old orientation, and the
     /// second would overwrite the first (or find its temporary file gone).
     private nonisolated static let rotating = NSLock()
 
+    struct Turned: Sendable {
+        /// What the file looks like now (nil when the disk does not say).
+        let stamp: FileStamp?
+        /// The way back; nil after a turn that was taken back.
+        let original: OriginalPicture?
+    }
+
     /// Writes the turned orientation into the file. The new file is written aside and swapped in,
     /// so a failure leaves the picture as it was.
-    /// Returns what the file looks like after it (nil when the disk does not say).
-    @discardableResult
-    nonisolated static func rotate(_ given: URL, clockwise: Bool) throws -> FileStamp? {
+    nonisolated static func rotate(_ given: URL, clockwise: Bool) throws -> Turned {
         rotating.lock()
         defer { rotating.unlock() }
+        return try turn(given, clockwise: clockwise)
+    }
+
+    /// Undo of a turn: the original as it was, byte for byte. A file that was changed since is turned
+    /// back instead, and so is one whose original is not known.
+    nonisolated static func turnBack(_ given: URL, clockwise: Bool, original: OriginalPicture?) throws -> Turned {
+        rotating.lock()
+        defer { rotating.unlock() }
+        if let original {
+            let url = given.resolvingSymlinksInPath()
+            let identity = FileIdentity(url)
+            if identity != nil, try PictureTurn.restore(url, from: original, isSame: { FileIdentity(url) == identity }) {
+                return Turned(stamp: try? FileStamp.look(given).get(), original: nil)
+            }
+        }
+        return try turn(given, clockwise: clockwise)
+    }
+
+    /// Only with `rotating` held.
+    private nonisolated static func turn(_ given: URL, clockwise: Bool) throws -> Turned {
         // Through a link the file itself is turned (replacing the link would fail).
         let url = given.resolvingSymlinksInPath()
         let identity = FileIdentity(url)
-        guard identity != nil, canRotate(url), let info = DecoderClient.imageInfo(url) else { throw Failure.unsupported }
-        let now = (info[kCGImagePropertyOrientation] as? Int) ?? 1
-        let next = turned(now, clockwise: clockwise)
-        let folder = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let temporary = folder.appendingPathComponent(url.lastPathComponent)
-        // The sandboxed service turns the picture and writes it into this file through a handle.
-        guard DecoderClient.rotateImage(url, to: temporary, orientation: next) else { throw Failure.unsupported }
-        // The turned copy gets the original's extended attributes (quarantine, where it came
-        // from, tags); replaceItemAt keeps only some of them.
-        copyAttributes(from: url, to: temporary)
-        // Renamed, moved or trashed while this was being written (rotations run off the main
-        // thread): replaceItemAt would put the turned copy under the old name as a second file.
-        guard FileIdentity(url) == identity else { throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path]) }
-        _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
-        return try? FileStamp.look(given).get()
+        guard identity != nil, canRotate(url), let info = DecoderClient.imageInfo(url) else { throw PictureTurn.Failure.unsupported }
+        let next = turned((info[kCGImagePropertyOrientation] as? Int) ?? 1, clockwise: clockwise)
+        let original = try PictureTurn.turn(url, isSame: { FileIdentity(url) == identity }) { copy in
+            // The sandboxed service turns the picture; the client puts what it wrote into `copy`.
+            DecoderClient.rotateImage(url, to: copy, orientation: next)
+        } looksRight: { copy in
+            guard let now = DecoderClient.imageInfo(copy) else { return false }
+            return (now[kCGImagePropertyOrientation] as? Int) == next
+                && (now[DecoderClient.typeKey] as? String) == (info[DecoderClient.typeKey] as? String)
+                && [DecoderClient.countKey, kCGImagePropertyPixelWidth, kCGImagePropertyPixelHeight].allSatisfy { (now[$0] as? Int) == (info[$0] as? Int) }
+        }
+        return Turned(stamp: try? FileStamp.look(given).get(), original: original)
     }
 }
 
